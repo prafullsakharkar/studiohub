@@ -58,9 +58,12 @@ WORKDIR /app
 # zlib1g is named so that apt brings it to the newest security release at build time: the base image can
 # lag Debian's fix (the Containers scan reported zlib1g CVE-2026-76844 / CVE-2026-85091 on 2026-11-09 while
 # the fixed 1.3.1-1+deb13u1 was already published). Installing an installed package upgrades it.
+# libzstd1 likewise: the scan of 2026-11-30 reported CVE-2026-124851 in the base image's 1.5.7+dfsg-1, fixed in
+# Debian's 1.5.7+dfsg-1+deb13u1.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
         libssl3 \
+        libzstd1 \
         zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 app \
