@@ -5,7 +5,7 @@ import type { Task } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { TaskTimeCell } from '@/modules/production/work/TaskTimeCell';
-import { timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { ActiveTimerBanner } from '../components/ActiveTimerBanner';
@@ -17,7 +17,9 @@ import { ActiveTimerBanner } from '../components/ActiveTimerBanner';
  */
 type Captured = { status: number; body: any };
 const admin = loadSample<Record<string, Captured>>('identity/auth__me.json').list_admin.body as User;
-const task = (loadSample<Record<string, Captured>>('production/tasks.json').list_admin.body.results as Task[])[0];
+const tasks = loadSample<Record<string, Captured>>('production/tasks.json').list_admin.body.results as Task[];
+const task = tasks[0];
+const other = tasks[1];
 
 const shown = () => screen.getByRole('timer').textContent;
 const start = () =>
@@ -40,6 +42,14 @@ describe('timerElapsedSeconds', () => {
     expect(timerElapsedSeconds({ isRunning: true, startTime: now - 61_500, elapsedSeconds: 30 }, now)).toBe(91);
     expect(timerElapsedSeconds({ isRunning: false, startTime: null, elapsedSeconds: 30 }, now)).toBe(30);
     expect(timerElapsedSeconds({ isRunning: true, startTime: now + 5_000, elapsedSeconds: 0 }, now)).toBe(0);
+  });
+});
+
+describe('formatTimer', () => {
+  it('writes hours, minutes and seconds with two digits each', () => {
+    expect(formatTimer(0)).toBe('00:00:00');
+    expect(formatTimer(3_661)).toBe('01:01:01');
+    expect(formatTimer(36_000 + 59 * 60 + 59)).toBe('10:59:59');
   });
 });
 
@@ -116,5 +126,41 @@ describe('TaskTimeCell', () => {
     expect(screen.getByText('Timer running')).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(2_000));
     expect(shown()).toBe('00:00:02');
+  });
+
+  it('asks before a timer on another task replaces the running one, and keeps it unless told to discard it', () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+        <AuthContext.Provider value={{ user: admin, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+          <TaskTimeCell task={task} />
+          <TaskTimeCell task={other} />
+          <ActiveTimerBanner />
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${task.code}` })));
+    act(() => vi.advanceTimersByTime(90_000));
+
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${other.code}` })));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(`The timer on ${task.code} is at 00:01:30. Starting one on ${other.code} discards that time.`);
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Keep it running' })));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(useTimerStore.getState().activeTaskId).toBe(task.id);
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(shown()).toBe('00:01:40');
+
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${other.code}` })));
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Discard and start on ${other.code}` })));
+    expect(useTimerStore.getState().activeTaskId).toBe(other.id);
+    expect(shown()).toBe('00:00:00');
+  });
+
+  it('asks while the running timer is paused too', () => {
+    renderCell();
+    useTimerStore.setState({ isRunning: false, activeTaskId: other.id, activeTaskCode: other.code, startTime: null, elapsedSeconds: 600 });
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${task.code}` })));
+    expect(screen.getByRole('dialog')).toHaveTextContent(`The timer on ${other.code} is at 00:10:00.`);
+    expect(useTimerStore.getState().activeTaskId).toBe(other.id);
   });
 });
