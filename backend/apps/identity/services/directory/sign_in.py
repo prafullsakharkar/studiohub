@@ -129,9 +129,13 @@ class DirectorySignIn:
 
         email = UserService._normalized_email(entry.email)
 
-        if User.all_objects.filter(email__iexact=email).exists():
-            # Never take over a local account by e-mail: whoever controls the entry's mail
-            # attribute would sign in as it. An administrator links the two on purpose.
+        existing = User.all_objects.filter(email__iexact=email).first()
+        if existing is not None:
+            # Never take over an account by e-mail on its own: whoever controls the entry's mail
+            # attribute would sign in as it. An administrator links the two on purpose, or the
+            # studio lets sign-in link accounts that give little to take over (CR-61).
+            if config.link_existing_by_email and cls._may_link_at_sign_in(existing):
+                return cls._link_at_sign_in(existing, entry=entry, config=config)
             logger.warning("directory: the entry's e-mail belongs to an account; not linked")
             raise _refuse(LoginAttemptReason.DIRECTORY_EMAIL_CONFLICT)
 
@@ -162,6 +166,79 @@ class DirectorySignIn:
                 raise
             return linked.user
 
+        return user
+
+    @staticmethod
+    def _may_link_at_sign_in(user) -> bool:
+        """
+        Whether sign-in may link ``user`` to the entry with its e-mail (CR-61): an active, live,
+        unlinked account that is not a superuser and holds no administrative permission, i.e. no
+        code under the last-administrator guard's prefixes other than a read (``.view``): most
+        roles hold ``identity.user.view`` to pick people. Administrators are linked only by hand.
+        """
+        from apps.identity.resolvers.permission import PermissionResolver
+        from apps.identity.services.rbac import ADMIN_PERMISSION_PREFIXES
+
+        if not user.is_active or user.is_deleted or user.is_superuser:
+            return False
+        if ExternalIdentity.objects.filter(user=user).exists():
+            return False
+        codes = PermissionResolver.resolve(user=user)
+        return not any(
+            code.startswith(ADMIN_PERMISSION_PREFIXES) and not code.endswith(".view")
+            for code in codes
+        )
+
+    @classmethod
+    def _link_at_sign_in(cls, user, *, entry: DirectoryEntry, config: DirectoryConfiguration):
+        """
+        Link ``user`` to ``entry`` at its first directory sign-in (CR-61), as an administrator's
+        link does: the identity, an unusable local password, other sessions ended. The account
+        keeps its roles and gets the default role only when it has none; its name and e-mail
+        come from the entry.
+        """
+        from apps.identity.authentication.token import TokenService
+        from apps.identity.choices import SecurityEventType
+        from apps.identity.models import UserRole
+        from apps.identity.services.security_event import SecurityEventService
+
+        try:
+            with transaction.atomic():
+                identity = ExternalIdentity.objects.create(
+                    user=user,
+                    provider=PROVIDER,
+                    subject=entry.subject,
+                    username=entry.username,
+                    dn=entry.dn,
+                    last_synced_at=timezone.now(),
+                )
+                user.set_unusable_password()
+                user.save(update_fields=["password", "updated_at"])
+                TokenService.revoke_all_for_user(user=user)
+                if not UserRole.objects.filter(user=user, is_deleted=False).exists():
+                    cls._grant_default_role(user, config.default_role_code)
+                cls.refresh(identity=identity, entry=entry)
+                SecurityEventService.create(
+                    user=user,
+                    event_type=SecurityEventType.SETTINGS_UPDATED,
+                    description="Account linked to the directory at sign-in.",
+                    metadata={
+                        "area": "directory_link",
+                        "how": "sign_in",
+                        "username": entry.username,
+                    },
+                )
+        except IntegrityError:
+            # Two first sign-ins at once: the other one linked the account.
+            linked = (
+                ExternalIdentity.objects.select_related("user")
+                .filter(provider=PROVIDER, subject=entry.subject)
+                .first()
+            )
+            if linked is None or linked.user.pk != user.pk:
+                raise _refuse(LoginAttemptReason.DIRECTORY_EMAIL_CONFLICT) from None
+            return linked.user
+        logger.info("directory: an existing account was linked at sign-in")
         return user
 
     @classmethod

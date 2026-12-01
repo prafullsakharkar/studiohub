@@ -60,6 +60,7 @@ EDITABLE_FIELDS = (
     "timeout_seconds",
     "default_role_code",
     "require_mfa",
+    "link_existing_by_email",
 )
 
 #: Changing any of these means the last connection test no longer describes the saved settings.
