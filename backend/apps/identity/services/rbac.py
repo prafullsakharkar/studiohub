@@ -46,6 +46,19 @@ ADMIN_PERMISSION_PREFIXES = (
     "identity.user.",
 )
 
+# A read under those prefixes is not administrative: most roles hold
+# ``identity.user.view`` to pick people (CR-62).
+READ_PERMISSION_SUFFIX = ".view"
+
+
+def is_administrative_code(code: str) -> bool:
+    """
+    Whether ``code`` lets its holder administer accounts or access (CR-62): a code under
+    ``ADMIN_PERMISSION_PREFIXES`` other than a read. The last-administrator guard and directory
+    sign-in's linking (CR-61) share this definition.
+    """
+    return code.startswith(ADMIN_PERMISSION_PREFIXES) and not code.endswith(READ_PERMISSION_SUFFIX)
+
 
 # Arbitrary constant naming the advisory lock that serializes admin changes.
 ADMIN_GUARD_LOCK_KEY = 0x1D3A7E01
@@ -224,9 +237,10 @@ class RbacGuardMixin:
     @classmethod
     def _admin_holder_ids(cls) -> set[object]:
         """
-        Usable users currently holding at least one administrative permission.
+        Usable users who can currently administer (DOM-RBAC-05, CR-62): active, live superusers,
+        and holders of at least one administrative permission (``is_administrative_code``: a
+        code under ``ADMIN_PERMISSION_PREFIXES`` other than a read).
 
-        Administrative capability is defined by ``ADMIN_PERMISSION_PREFIXES``.
         Mirrors the resolver rules (DOM-RBAC-01) with set-based queries so the
         cost does not grow with the number of role holders, and reads current
         transaction state rather than the cache. Runs only on administrative
@@ -235,6 +249,14 @@ class RbacGuardMixin:
         cls._serialize_admin_changes()
 
         now = timezone.now()
+
+        superuser_ids = set(
+            User.objects.filter(
+                is_superuser=True,
+                is_active=True,
+                is_deleted=False,
+            ).values_list("pk", flat=True)
+        )
 
         code_filter = Q()
         for prefix in ADMIN_PERMISSION_PREFIXES:
@@ -250,11 +272,12 @@ class RbacGuardMixin:
                 permission__is_deleted=False,
                 permission__is_active=True,
             )
+            .exclude(permission__code__endswith=READ_PERMISSION_SUFFIX)
             .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
             .values_list("role_id", flat=True)
         )
         if not admin_role_ids:
-            return set()
+            return superuser_ids
 
         direct = UserRole.objects.filter(
             role_id__in=admin_role_ids,
@@ -270,7 +293,7 @@ class RbacGuardMixin:
         ).values_list("user_id", flat=True)
 
         candidate_ids = set(direct) | set(via_groups)
-        return set(
+        return superuser_ids | set(
             User.objects.filter(
                 pk__in=candidate_ids,
                 is_active=True,

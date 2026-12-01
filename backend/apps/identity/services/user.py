@@ -113,6 +113,36 @@ class UserService(
 
     @classmethod
     @transaction.atomic
+    def update(
+        cls,
+        instance,
+        *,
+        user=None,
+        **validated_data,
+    ):
+        """
+        Update a user, refusing to turn off the last administrator's ``is_active`` or
+        ``is_superuser`` (DOM-RBAC-05, CR-62).
+        """
+        turns_off = any(
+            field in validated_data and getattr(instance, field) and not validated_data[field]
+            for field in ("is_active", "is_superuser")
+        )
+        if not turns_off:
+            return super().update(instance, user=user, **validated_data)
+
+        from apps.identity.services.rbac import RbacGuardMixin
+
+        before = RbacGuardMixin._admin_holder_ids()
+
+        result = super().update(instance, user=user, **validated_data)
+
+        RbacGuardMixin._ensure_admins_remain(before)
+
+        return result
+
+    @classmethod
+    @transaction.atomic
     def delete(
         cls,
         instance,
@@ -290,7 +320,11 @@ class UserService(
         Runs inside the caller's transaction so a partially completed cascade
         rolls back: the account flag, sessions and refresh tokens, personal
         access tokens, API keys and the audit event succeed or fail together.
+        Refuses to close the last administrator's account (DOM-RBAC-05, CR-62).
         """
+        from apps.identity.services.rbac import RbacGuardMixin
+
+        before = RbacGuardMixin._admin_holder_ids()
 
         instance.is_active = False
 
@@ -300,6 +334,8 @@ class UserService(
                 "updated_at",
             ],
         )
+
+        RbacGuardMixin._ensure_admins_remain(before)
 
         from apps.identity.authentication.token import TokenService
         from apps.identity.choices import SecurityEventType

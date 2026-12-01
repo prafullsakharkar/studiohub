@@ -18,9 +18,11 @@ drift apart.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -32,6 +34,8 @@ from apps.identity.services.directory.client import DirectoryAmbiguous, Director
 from apps.identity.services.directory.configuration import DirectoryConfigurationService
 from apps.identity.services.directory.secret import DirectorySecretUnavailable
 from apps.identity.services.directory.sign_in import DirectorySignIn
+
+logger = logging.getLogger(__name__)
 
 
 class DirectoryUnreachable(APIException):
@@ -188,10 +192,16 @@ class DirectoryAccountService:
                 continue
             entry = found[identity.pk]
             if entry is None or entry.subject != identity.subject:
-                result.deactivated.append(identity.username)
                 if not dry_run:
-                    with transaction.atomic():
-                        UserService.deactivate(identity.user, user=actor)
+                    try:
+                        with transaction.atomic():
+                            UserService.deactivate(identity.user, user=actor)
+                    except ValidationError:
+                        # The last administrator stays active (DOM-RBAC-05, CR-62).
+                        logger.warning("directory sync: the last administrator was not deactivated")
+                        result.skipped.append(identity.username)
+                        continue
+                result.deactivated.append(identity.username)
                 continue
             result.refreshed += 1
             if not dry_run:
