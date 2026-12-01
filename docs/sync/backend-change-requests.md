@@ -1466,3 +1466,65 @@ The guard's own tests pass only because their administrators hold `identity.role
 - **No ADR.** The trust model is unchanged (superusers already pass every check); the change makes DOM-RBAC-05 hold as stated. The contract wording is updated in `docs/identity/CONTRACTS.md`.
 
 Verification: `docs/sync/backend-cr-62-verification.md`.
+
+### CR-63: the directory connection test says which step failed (**improvement**, **PROPOSED**, awaiting approval)
+
+Found on 2026-12-01, while setting up the development directory.
+
+**Problem.** `POST /api/v1/identity/directory/test-connection/` answers every failure with one message: "The directory could not be reached, or the service account was refused.". The development directory was refused because its self-signed certificate was not trusted. The screen gave no hint of that, so it took a diagnostic script to find. The cause is known inside the client, `DirectoryClient._bind`, which keeps `type(exc).__name__` in the exception; `DirectoryConfigurationService.test_connection` then throws it away. `test-user` has the same problem ("The directory could not be reached.").
+
+**Evidence.** ldap3 2.9.1 reports each cause with its own text. I provoked each locally, against a refused port, an unroutable address, an unknown host, and a local TLS server with a self-signed certificate:
+
+| Cause | ldap3 raises | Text contains |
+|---|---|---|
+| Nothing listening | `LDAPSocketOpenError` | `Connection refused` |
+| No answer | `LDAPSocketOpenError` | `timed out` |
+| Unknown host | `LDAPSocketOpenError` | `invalid server address` |
+| Certificate not trusted (self-signed, private CA) | `LDAPSocketOpenError` | `CERTIFICATE_VERIFY_FAILED` |
+| Certificate trusted but naming another host | `LDAPSocketOpenError` | `doesn't match any name` |
+| StartTLS refused | `start_tls()` false, or `LDAPStartTLSError` | (as above, for a certificate fault) |
+| Service account refused | `bind()` false | result `49` (invalidCredentials), already logged |
+| Search base unreadable | `search()` false | result `32` (noSuchObject) or `50` (insufficientAccessRights) |
+
+**Minimal diff** (backend only; no migration, no new setting):
+1. `DirectoryUnavailable` gains a `reason` from a fixed set: `unreachable`, `certificate_untrusted`, `certificate_name`, `tls_failed`, `starttls_refused`, `bind_refused`, `search_base`, `unknown`.
+   - `_bind`, `_service_connection` and `test_connection` in `client.py` set it.
+   - A helper reads the ldap3 text with the markers in the table. A text it does not recognise stays `unknown`.
+2. `test_connection` and `test_user` answer `detail` with one fixed sentence per reason, each naming the screen setting that fixes it:
+   - `unreachable`: "The server could not be reached (refused, timed out, or an unknown host). Check the address and port, and that this server can reach it."
+   - `certificate_untrusted`: "The server's certificate is not trusted. If it is self-signed or from a private CA, paste the CA certificate."
+   - `certificate_name`: "The server's certificate does not name this address. Use the name it carries in the server URI, or set Certificate name."
+   - `tls_failed`: "The secure connection could not be set up. For an older server, try Allow legacy ciphers."
+   - `starttls_refused`: "The server refused StartTLS. Use ldaps://, or turn StartTLS on at the server."
+   - `bind_refused`: "Connected, but the service account was refused. Check its DN and password."
+   - `search_base`: "Connected, but the search base cannot be read. Check that it exists and that the service account may read it."
+   - `unknown`: today's message.
+   
+   The response also gains `reason` (the code), so the screen and scripts can tell the causes apart without matching sentences.
+3. Never shown: the server's own text, the certificate's contents, or the password. Only the fixed sentence and code go out, and the logged warning names the reason code only.
+
+**Scope.**
+- Only the two test routes change. Both need `identity.directory.manage` (platform-admin).
+- Sign-in still fails with the same generic body (SEC-LOGIN-07) and records `ldap_unavailable` as before. Users learn nothing new.
+- The link and sync routes keep their `503 directory_unavailable`.
+
+**Tests (backend):**
+- the reader, on the exact ldap3 texts above;
+- through `POST …/test-connection/`:
+  - a refused port and an unknown host give `unreachable`;
+  - a real local TLS server with a self-signed certificate gives `certificate_untrusted` without the CA, and `certificate_name` with the CA under another name;
+  - a wrong service password gives `bind_refused`, and a missing search base gives `search_base` (ldap3's in-memory directory);
+  - a pass is unchanged;
+- `test-user` shows the same sentences;
+- no response contains the password or the certificate text.
+
+**Frontend.**
+- Nothing needed: the screen already shows `detail` as it comes (`DirectorySettingsPage`).
+- `reason` is added to the committed schema and `openapi.ts`, unused for now.
+- `_directory_flow.json`'s `test_connection_down` is captured again; its fake outage has no ldap3 text, so it stays `unknown` and keeps today's sentence.
+
+**Why no frontend workaround.** The cause is known only on the server.
+
+**Compatibility.**
+- The `detail` text changes for the recognised causes. One key, `reason`, is added. Nothing else changes.
+- A script matching today's sentence still sees it for `unknown`.
