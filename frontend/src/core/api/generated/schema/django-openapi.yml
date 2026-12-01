@@ -38915,6 +38915,8 @@ components:
           maxLength: 100
         require_mfa:
           type: boolean
+        link_existing_by_email:
+          type: boolean
         last_tested_at:
           type: string
           format: date-time
@@ -44187,6 +44189,8 @@ components:
           type: string
           maxLength: 100
         require_mfa:
+          type: boolean
+        link_existing_by_email:
           type: boolean
         last_tested_at:
           type: string

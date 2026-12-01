@@ -96,6 +96,9 @@ def test_capture_directory(monkeypatch, settings):
     flow["patch_tls_options_off"] = call(
         admin, "PATCH", DIRECTORY, {"tls_allow_legacy_ciphers": False, "tls_server_name": ""}
     )
+    # CR-61: link an existing account by e-mail at sign-in (and back off).
+    flow["patch_link_existing"] = call(admin, "PATCH", DIRECTORY, {"link_existing_by_email": True})
+    flow["patch_link_existing_off"] = call(admin, "PATCH", DIRECTORY, {"link_existing_by_email": False})
     fake.down = True
     flow["test_connection_down"] = call(admin, "POST", TEST_CONNECTION, {})
     fake.down = False

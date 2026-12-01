@@ -16155,6 +16155,7 @@ export interface components {
             timeout_seconds?: number;
             default_role_code?: string;
             require_mfa?: boolean;
+            link_existing_by_email?: boolean;
             /** Format: date-time */
             readonly last_tested_at: string | null;
             readonly forced_off: boolean;
@@ -19130,6 +19131,7 @@ export interface components {
             timeout_seconds?: number;
             default_role_code?: string;
             require_mfa?: boolean;
+            link_existing_by_email?: boolean;
             /** Format: date-time */
             readonly last_tested_at?: string | null;
             readonly forced_off?: boolean;
