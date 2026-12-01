@@ -172,22 +172,19 @@ class DirectorySignIn:
     def _may_link_at_sign_in(user) -> bool:
         """
         Whether sign-in may link ``user`` to the entry with its e-mail (CR-61): an active, live,
-        unlinked account that is not a superuser and holds no administrative permission, i.e. no
-        code under the last-administrator guard's prefixes other than a read (``.view``): most
-        roles hold ``identity.user.view`` to pick people. Administrators are linked only by hand.
+        unlinked account that is not a superuser and holds no administrative permission
+        (``is_administrative_code``, the last-administrator guard's definition, CR-62).
+        Administrators are linked only by hand.
         """
         from apps.identity.resolvers.permission import PermissionResolver
-        from apps.identity.services.rbac import ADMIN_PERMISSION_PREFIXES
+        from apps.identity.services.rbac import is_administrative_code
 
         if not user.is_active or user.is_deleted or user.is_superuser:
             return False
         if ExternalIdentity.objects.filter(user=user).exists():
             return False
         codes = PermissionResolver.resolve(user=user)
-        return not any(
-            code.startswith(ADMIN_PERMISSION_PREFIXES) and not code.endswith(".view")
-            for code in codes
-        )
+        return not any(is_administrative_code(code) for code in codes)
 
     @classmethod
     def _link_at_sign_in(cls, user, *, entry: DirectoryEntry, config: DirectoryConfiguration):

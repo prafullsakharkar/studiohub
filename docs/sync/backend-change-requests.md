@@ -1401,9 +1401,68 @@ Evidence (development database, 2026-12-01): `sandeep.yadav` and `omkar.more` si
 
 **Applied** on `feature/ldap-link-at-sign-in`, with one change from the text above, made during implementation:
 - **What counts as administrative.** Item 2 said "the same test as the last-administrator guard". Applied literally, that test refuses almost everyone: `identity.user.view` falls under its `identity.user.` prefix, and `artist`, `lead-artist`, `org-member`, `production-admin` and `vfx-supervisor` all hold it (to pick people). So an account counts as administrative when it holds a code under those prefixes **other than a `.view`**. Of the seeded roles, only `org-admin` and `platform-admin` are then administrative.
-- The last-administrator guard itself (`RbacGuardMixin._admin_holder_ids`) is unchanged. It also counts holders of `identity.user.view`, so it treats every artist as an administrator. That is a separate question, not part of this CR.
+- The last-administrator guard itself (`RbacGuardMixin._admin_holder_ids`) is unchanged. It also counts holders of `identity.user.view`, so it treats every artist as an administrator. That is a separate question, not part of this CR. (Fixed by CR-62, which also moves this CR's test into a shared `is_administrative_code`.)
 - The record is a security event (`area: directory_link`, `how: sign_in`), like an administrator's link, rather than a separate audit row.
 
 Frontend: the Directory (LDAP) screen's "New accounts" card has the switch, "Link existing accounts by e-mail at sign-in", with a hint. No role smoke or live test reads the directory settings keys, so none needed a change.
 
 Verification: `docs/sync/backend-cr-61-verification.md`.
+
+### CR-62: the last-administrator guard counts real administrators, and also covers deactivating one (**bug**, **APPLIED** on `fix/last-admin-guard`)
+
+Found while applying CR-61 (2026-12-01). DOM-RBAC-05: "The last user holding an administrative permission cannot be demoted/deleted".
+
+**Problem.** The guard (`RbacGuardMixin._admin_holder_ids` / `_ensure_admins_remain`, `services/rbac.py`) does not protect the last administrator, for two reasons.
+1. **It counts almost everyone as an administrator.** An administrator is anyone holding a code under `identity.role.`, `identity.permission.`, `identity.group.` or `identity.user.`. That includes the read-only `identity.user.view`, which `artist`, `lead-artist`, `org-member`, `production-admin` and `vfx-supervisor` hold so they can pick people. As long as one such account is active, the "after" set is never empty. So removing the `platform-admin` role from the last platform administrator, deleting that account, or revoking the last `identity.*` write permission from the role is allowed.
+2. **Deactivating is not guarded at all.** `UserService.deactivate` and `UserService.archive` (`POST …/users/{id}/deactivate/` and `…/archive/`), and a plain update that sets `is_active: false`, never call the guard. Only delete and the role, group and permission changes do. A deactivated account resolves to no permissions, so this removes an administrator as surely as a delete.
+
+Evidence (development database, read-only, 2026-12-01):
+- 490 active accounts;
+- **489** count as administrators today;
+- under the rule below, **3** do: `admin@studiohub.local` (platform-admin, superuser), `org.admin@studiohub.local` (org-admin) and one other org-admin.
+
+The guard's own tests pass only because their administrators hold `identity.role.update` and no artist exists in them.
+
+**Minimal diff** (backend only; no migration, no new permission code):
+1. **One definition of "administrative"**, shared with CR-61's sign-in rule: a code under the four prefixes **other than a read (`.view`)**. A helper `is_administrative_code(code)` in `services/rbac.py`. `_admin_holder_ids` filters on it (`permission__code__startswith=… AND NOT endswith(".view")`). `DirectorySignIn._may_link_at_sign_in` calls the same helper, so the two cannot drift.
+2. **An active, live superuser counts as an administrator** whatever their roles, since a superuser passes every check. So:
+   - the last `org-admin` role can be removed while a superuser exists;
+   - the last superuser who holds no admin role cannot be removed while no one else administers.
+   
+   Strike this item if superusers should not count.
+3. **Deactivating is guarded.** `UserService.deactivate`, `UserService.archive`, and `UserService.update` when it turns `is_active` off, take the same before and after reading as delete, under the same advisory lock. The refusal is the existing `400` "Operation would remove the last user with administrative permissions.".
+4. **Contracts:**
+   - DOM-RBAC-05 becomes "The last active user who can administer (a superuser, or a holder of an `identity.role.`/`.permission.`/`.group.`/`.user.` code other than `.view`) cannot be demoted, deleted, deactivated or archived";
+   - CR-61's SEC-LOGIN-07 wording points at the shared definition.
+
+**Tests (backend):**
+- with an active artist present (holding `identity.user.view`):
+  - removing the last `platform-admin` role is refused;
+  - deleting that account is refused;
+  - revoking the last `identity.*` write code from the role is refused;
+  - removing the account from the group that gives it the role is refused;
+- the last administrator cannot be deactivated, archived, or set `is_active: false` by an update; a second administrator can be;
+- a superuser with no role counts: the last org-admin role can be removed while one exists, and that superuser is the last administrator when no one else is;
+- a `.view`-only role never counts;
+- the existing guard tests still pass, unchanged;
+- the CR-61 tests still pass through the shared helper.
+
+**Frontend.** None needed. The refusal is a 400 the user and role screens already show (`notify.fromError`). The development database has 3 real administrators, so nothing there is refused today.
+
+**Why no frontend workaround.** It is a server-side safety check on administrative changes; hiding buttons would not stop the API.
+
+**Compatibility.**
+- Requests that were wrongly allowed become a 400: demoting, deleting, deactivating or archiving the last real administrator.
+- Nothing else changes.
+- A script that deactivates accounts in bulk gets the 400 only for the last administrator.
+
+**Approved** by the owner on 2026-12-01 ("Approve as written"), superusers counting.
+
+**Applied** on `fix/last-admin-guard`, as written, with these details settled during implementation:
+- **The helper** is `is_administrative_code` with `READ_PERMISSION_SUFFIX = ".view"` (`services/rbac.py`). `_admin_holder_ids` excludes `.view` codes in the query and adds active, live superusers; `DirectorySignIn._may_link_at_sign_in` calls the helper.
+- **Account closing.** The guard sits in `UserService._close_account`, which `deactivate` and `archive` share; `suspend` goes through `deactivate`. `UserService.update` is guarded when it turns `is_active` **or `is_superuser`** off. The API cannot write `is_superuser`, but since superusers now count, the service keeps the shell and admin-site paths consistent.
+- **The directory sync** (`POST …/directory/sync/`, `manage.py ldap_sync`) deactivates each leaver in its own transaction. A refusal there would have stopped the rest of the sync, so the last administrator is listed under `skipped` and stays active, and the other leavers still go. A dry run does not try the guard, so it still lists that account under `deactivated`.
+- **Existing tests.** `TestLastAdministratorGuardIsolated` (3 tests) and `TestLastAdministratorRace` used an active superuser **actor** only to get past the actor checks (PLAN WP 4.2 says so). That actor now counts as an administrator, so it is created inactive: the actor checks still let it through, and it is not counted. What those tests check is unchanged.
+- **No ADR.** The trust model is unchanged (superusers already pass every check); the change makes DOM-RBAC-05 hold as stated. The contract wording is updated in `docs/identity/CONTRACTS.md`.
+
+Verification: `docs/sync/backend-cr-62-verification.md`.

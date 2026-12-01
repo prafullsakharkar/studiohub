@@ -88,7 +88,9 @@ class TestConcurrentAssignment:
 )
 class TestLastAdministratorRace:
     def test_two_admins_cannot_remove_each_other_at_once(self):
-        root = UserFactory.create(is_superuser=True)
+        # A superuser actor passes the actor checks; an inactive one is not counted as an
+        # administrator (CR-62), so the two role holders are the only ones.
+        root = UserFactory.create(is_superuser=True, is_active=False)
         first = UserFactory.create()
         second = UserFactory.create()
         role = grant_permissions(first, "identity.role.update")
