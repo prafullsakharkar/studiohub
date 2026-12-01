@@ -158,10 +158,15 @@ class TestEveryMutationIsAudited:
 
 @pytest.mark.django_db
 class TestLastAdministratorGuardIsolated:
-    """The guard, not the self-modification rule, must stop the removal."""
+    """
+    The guard, not the self-modification rule, must stop the removal.
+
+    The actor is a superuser, so the actor checks pass, but an inactive one: an active superuser
+    counts as an administrator (CR-62) and would make every removal here allowed.
+    """
 
     def test_superuser_cannot_remove_sole_role_based_admin(self):
-        superuser = UserFactory.create(is_superuser=True)
+        superuser = UserFactory.create(is_superuser=True, is_active=False)
         admin = UserFactory.create()
         role = grant_permissions(admin, "identity.role.update")
 
@@ -171,7 +176,7 @@ class TestLastAdministratorGuardIsolated:
         assert UserRole.objects.filter(user=admin, role=role, is_deleted=False).exists()
 
     def test_removing_admin_group_membership_blocked_when_last(self):
-        superuser = UserFactory.create(is_superuser=True)
+        superuser = UserFactory.create(is_superuser=True, is_active=False)
         admin = UserFactory.create()
         role = Role.objects.create(name="Group Admin", code="group-admin")
         RoleService.grant_permission(
@@ -189,7 +194,7 @@ class TestLastAdministratorGuardIsolated:
         assert GroupMember.objects.get(group=group, user=admin).left_at is None
 
     def test_revoking_admin_permission_from_role_blocked_when_last(self):
-        superuser = UserFactory.create(is_superuser=True)
+        superuser = UserFactory.create(is_superuser=True, is_active=False)
         admin = UserFactory.create()
         role = grant_permissions(admin, "identity.role.update")
         permission = ensure_permission("identity.role.update")
