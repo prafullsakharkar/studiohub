@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from '@/modules/production/work/LogTimeDialog';
 import {
   Play,
@@ -44,10 +44,7 @@ export const ActiveTimerBanner: React.FC = () => {
   if (!activeTaskId) return null;
 
   const elapsed = timerElapsedSeconds({ isRunning, startTime, elapsedSeconds }, isRunning ? Math.max(now, startTime ?? now) : now);
-  const hours = Math.floor(elapsed / 3600);
-  const minutes = Math.floor((elapsed % 3600) / 60);
-  const seconds = elapsed % 60;
-  const timeFormatted = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const timeFormatted = formatTimer(elapsed);
 
   const durationHoursDecimal = Math.max(0.25, parseFloat((elapsed / 3600).toFixed(2)));
 
