@@ -1353,7 +1353,7 @@ Requested by the owner (2026-11-27): "Add provision to add client and vendor for
 Verification: `docs/sync/backend-cr-60-verification.md`.
 
 
-### CR-61: a successful directory sign-in links the local account that has the entry's e-mail (**feature**, **PROPOSED**, awaiting approval)
+### CR-61: a successful directory sign-in links the local account that has the entry's e-mail (**feature**, **APPLIED** on `feature/ldap-link-at-sign-in`)
 
 Requested by the owner (2026-12-01): "if successful login user should create and link". After the directory was turned on in the development database, people whose account had been imported (ATOM) were refused at their first directory sign-in.
 
@@ -1396,3 +1396,14 @@ Evidence (development database, 2026-12-01): `sandeep.yadav` and `omkar.more` si
 **Why no frontend workaround.** Sign-in happens on the server; nothing on the screen can link an account at the moment the directory accepts a password. The alternative is to keep linking by hand (the Link card, or a bulk script) whenever accounts are imported.
 
 **Compatibility.** Off by default, so nothing changes until a studio turns it on. Turned on, an imported account with the same e-mail as a directory entry starts signing in through the directory at that person's first sign-in, and its local password stops working.
+
+**Approved** by the owner on 2026-12-01 ("Approve as written"), with the switch, off by default.
+
+**Applied** on `feature/ldap-link-at-sign-in`, with one change from the text above, made during implementation:
+- **What counts as administrative.** Item 2 said "the same test as the last-administrator guard". Applied literally, that test refuses almost everyone: `identity.user.view` falls under its `identity.user.` prefix, and `artist`, `lead-artist`, `org-member`, `production-admin` and `vfx-supervisor` all hold it (to pick people). So an account counts as administrative when it holds a code under those prefixes **other than a `.view`**. Of the seeded roles, only `org-admin` and `platform-admin` are then administrative.
+- The last-administrator guard itself (`RbacGuardMixin._admin_holder_ids`) is unchanged. It also counts holders of `identity.user.view`, so it treats every artist as an administrator. That is a separate question, not part of this CR.
+- The record is a security event (`area: directory_link`, `how: sign_in`), like an administrator's link, rather than a separate audit row.
+
+Frontend: the Directory (LDAP) screen's "New accounts" card has the switch, "Link existing accounts by e-mail at sign-in", with a hint. No role smoke or live test reads the directory settings keys, so none needed a change.
+
+Verification: `docs/sync/backend-cr-61-verification.md`.
