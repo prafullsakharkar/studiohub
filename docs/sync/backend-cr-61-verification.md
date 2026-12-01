@@ -84,6 +84,6 @@ Frontend (`src/modules/identity/__tests__/directory.test.tsx`): the switch shows
 
 ## Not done
 
-- **The last-administrator guard** (`RbacGuardMixin._admin_holder_ids`) still counts every holder of `identity.user.view` as an administrator, so it would not stop the real last administrator from being removed while any artist exists. It is unchanged here; it needs its own change request.
+- **The last-administrator guard** (`RbacGuardMixin._admin_holder_ids`) still counts every holder of `identity.user.view` as an administrator, so it would not stop the real last administrator from being removed while any artist exists. It is unchanged here; it needs its own change request. (Done: CR-62, `backend-cr-62-verification.md`.)
 - **The development database** is not migrated by this branch. After merging, run `manage.py migrate` (identity `0006`), then turn the switch on from the screen if wanted. 480 imported accounts there were already linked by hand on 2026-12-01.
 - No browser run of the screen.

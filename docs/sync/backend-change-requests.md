@@ -1401,14 +1401,14 @@ Evidence (development database, 2026-12-01): `sandeep.yadav` and `omkar.more` si
 
 **Applied** on `feature/ldap-link-at-sign-in`, with one change from the text above, made during implementation:
 - **What counts as administrative.** Item 2 said "the same test as the last-administrator guard". Applied literally, that test refuses almost everyone: `identity.user.view` falls under its `identity.user.` prefix, and `artist`, `lead-artist`, `org-member`, `production-admin` and `vfx-supervisor` all hold it (to pick people). So an account counts as administrative when it holds a code under those prefixes **other than a `.view`**. Of the seeded roles, only `org-admin` and `platform-admin` are then administrative.
-- The last-administrator guard itself (`RbacGuardMixin._admin_holder_ids`) is unchanged. It also counts holders of `identity.user.view`, so it treats every artist as an administrator. That is a separate question, not part of this CR.
+- The last-administrator guard itself (`RbacGuardMixin._admin_holder_ids`) is unchanged. It also counts holders of `identity.user.view`, so it treats every artist as an administrator. That is a separate question, not part of this CR. (Fixed by CR-62, which also moves this CR's test into a shared `is_administrative_code`.)
 - The record is a security event (`area: directory_link`, `how: sign_in`), like an administrator's link, rather than a separate audit row.
 
 Frontend: the Directory (LDAP) screen's "New accounts" card has the switch, "Link existing accounts by e-mail at sign-in", with a hint. No role smoke or live test reads the directory settings keys, so none needed a change.
 
 Verification: `docs/sync/backend-cr-61-verification.md`.
 
-### CR-62: the last-administrator guard counts real administrators, and also covers deactivating one (**bug**, **PROPOSED**, awaiting approval)
+### CR-62: the last-administrator guard counts real administrators, and also covers deactivating one (**bug**, **APPLIED** on `fix/last-admin-guard`)
 
 Found while applying CR-61 (2026-12-01). DOM-RBAC-05: "The last user holding an administrative permission cannot be demoted/deleted".
 
@@ -1455,3 +1455,14 @@ The guard's own tests pass only because their administrators hold `identity.role
 - Requests that were wrongly allowed become a 400: demoting, deleting, deactivating or archiving the last real administrator.
 - Nothing else changes.
 - A script that deactivates accounts in bulk gets the 400 only for the last administrator.
+
+**Approved** by the owner on 2026-12-01 ("Approve as written"), superusers counting.
+
+**Applied** on `fix/last-admin-guard`, as written, with these details settled during implementation:
+- **The helper** is `is_administrative_code` with `READ_PERMISSION_SUFFIX = ".view"` (`services/rbac.py`). `_admin_holder_ids` excludes `.view` codes in the query and adds active, live superusers; `DirectorySignIn._may_link_at_sign_in` calls the helper.
+- **Account closing.** The guard sits in `UserService._close_account`, which `deactivate` and `archive` share; `suspend` goes through `deactivate`. `UserService.update` is guarded when it turns `is_active` **or `is_superuser`** off. The API cannot write `is_superuser`, but since superusers now count, the service keeps the shell and admin-site paths consistent.
+- **The directory sync** (`POST …/directory/sync/`, `manage.py ldap_sync`) deactivates each leaver in its own transaction. A refusal there would have stopped the rest of the sync, so the last administrator is listed under `skipped` and stays active, and the other leavers still go. A dry run does not try the guard, so it still lists that account under `deactivated`.
+- **Existing tests.** `TestLastAdministratorGuardIsolated` (3 tests) and `TestLastAdministratorRace` used an active superuser **actor** only to get past the actor checks (PLAN WP 4.2 says so). That actor now counts as an administrator, so it is created inactive: the actor checks still let it through, and it is not counted. What those tests check is unchanged.
+- **No ADR.** The trust model is unchanged (superusers already pass every check); the change makes DOM-RBAC-05 hold as stated. The contract wording is updated in `docs/identity/CONTRACTS.md`.
+
+Verification: `docs/sync/backend-cr-62-verification.md`.
