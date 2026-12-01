@@ -42,6 +42,7 @@ interface FormValues {
   timeout_seconds: number;
   default_role_code: string;
   require_mfa: boolean;
+  link_existing_by_email: boolean;
 }
 
 const toForm = (c: DirectoryConfiguration): FormValues => ({
@@ -64,6 +65,7 @@ const toForm = (c: DirectoryConfiguration): FormValues => ({
   timeout_seconds: c.timeout_seconds ?? 5,
   default_role_code: c.default_role_code ?? '',
   require_mfa: c.require_mfa ?? false,
+  link_existing_by_email: c.link_existing_by_email ?? false,
 });
 
 /** The PATCH body: the password only when typed (a new one) or when "remove" is ticked (`''`); absent keeps it. */
@@ -242,6 +244,17 @@ const SettingsForm: React.FC<{ config: DirectoryConfiguration; onChanged: (c: Di
           {...text('require_mfa')}
         />
         <p className="text-[11px] text-slate-500">Off by default. One account can still be required to use it from the person's Account section.</p>
+        <Checkbox
+          id="dir-link-existing"
+          label="Link existing accounts by e-mail at sign-in"
+          error={errors.link_existing_by_email?.message}
+          {...text('link_existing_by_email')}
+        />
+        <p className="text-[11px] text-slate-500">
+          Off by default. When on, a person whose account already exists (for example from an import) is linked to their directory entry at
+          their first directory sign-in, instead of being refused, and keeps their roles; their local password stops working. Superusers and
+          administrators are never linked this way (use Link an account below), nor are inactive or deleted accounts.
+        </p>
       </Card>
 
       <Button type="submit" size="sm" variant="primary" isLoading={isSubmitting}>

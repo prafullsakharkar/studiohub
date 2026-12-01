@@ -117,6 +117,18 @@ settings, including on/off, are managed **from the frontend**.
      logged (`ldap_email_conflict`); an administrator links the two on purpose (a management command in
      the plan). Linking by e-mail automatically would let anyone who controls a directory entry's
      `mail` sign in as that local account.
+   - **Amendment (2026-12-01, CR-61).** A studio may turn on `link_existing_by_email` (off by
+     default). Then the conflict above is linked instead of refused, but only for an account that
+     gives little to take over: active, not deleted, not a superuser, not yet linked, and holding no
+     administrative permission (no `identity.role.`, `identity.permission.`, `identity.group.` or
+     `identity.user.` code other than a read, `.view`, which most roles hold to pick people).
+     Superusers and administrators are still linked only by hand. Linking does what an
+     administrator's link does (an unusable local password, other sessions ended), keeps the
+     account's roles and grants the default role only to an account with none; a security event
+     records it with `metadata.how = "sign_in"`. The risk stated above remains for those accounts
+     when the switch is on: whoever controls an entry's `mail` can sign in as the matching ordinary
+     account. It was accepted by the owner so that accounts imported before the directory (ATOM)
+     can sign in without an administrator linking each one.
 
 7. **Later sign-ins refresh the account.** Name and e-mail are copied from the directory on each
    successful sign-in (an e-mail already used by another account is kept as it was and logged); the
@@ -143,6 +155,7 @@ settings, including on/off, are managed **from the frontend**.
 - `identity.ExternalIdentity`: `user` (FK), `provider` (`ldap`), `subject` (`entryUUID`, unique per
   provider), `username` (`uid`, unique case-insensitively per provider), `dn`, `last_synced_at`.
 - `User.mfa_required` (boolean, default off).
+- `DirectoryConfiguration.link_existing_by_email` (boolean, default off; CR-61, `identity.0006`).
 
 All platform-global, no organization column (ADR-0034). Additive migrations; no existing row changes.
 

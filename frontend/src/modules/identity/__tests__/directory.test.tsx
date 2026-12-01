@@ -124,6 +124,19 @@ describe('directory (LDAP) settings page', () => {
     expect((screen.getByLabelText('Allow older RSA ciphers (no forward secrecy)') as HTMLInputElement).checked).toBe(true);
   });
 
+  it('saves "Link existing accounts by e-mail at sign-in" (CR-61): off as captured, on once ticked', async () => {
+    const { calls } = mockFetch((call) => (call.method === 'PATCH' ? reply(flow.patch_link_existing) : reply(flow.get_initial)));
+    renderWith(admin, <DirectorySettingsPage />);
+    const box = (await screen.findByLabelText('Link existing accounts by e-mail at sign-in')) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.getByText(/Superusers and administrators are never linked this way/)).toBeTruthy();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(writes(calls)).toHaveLength(1));
+    expect(writes(calls)[0].body).toMatchObject({ link_existing_by_email: true });
+    await waitFor(() => expect((screen.getByLabelText('Link existing accounts by e-mail at sign-in') as HTMLInputElement).checked).toBe(true));
+  });
+
   it('shows the server’s refusal of a wildcard certificate name on the field', async () => {
     mockFetch((call) => (call.method === 'PATCH' ? reply(flow.patch_bad_server_name) : reply(flow.get_initial)));
     renderWith(admin, <DirectorySettingsPage />);

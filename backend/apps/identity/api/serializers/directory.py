@@ -54,6 +54,7 @@ class DirectoryConfigurationSerializer(serializers.ModelSerializer[DirectoryConf
             "timeout_seconds",
             "default_role_code",
             "require_mfa",
+            "link_existing_by_email",
             "last_tested_at",
             "forced_off",
             "encryption_key_set",

@@ -1352,3 +1352,58 @@ Requested by the owner (2026-11-27): "Add provision to add client and vendor for
 
 Verification: `docs/sync/backend-cr-60-verification.md`.
 
+
+### CR-61: a successful directory sign-in links the local account that has the entry's e-mail (**feature**, **APPLIED** on `feature/ldap-link-at-sign-in`)
+
+Requested by the owner (2026-12-01): "if successful login user should create and link". After the directory was turned on in the development database, people whose account had been imported (ATOM) were refused at their first directory sign-in.
+
+**Problem.** A directory sign-in whose password the directory accepts:
+- **creates and links** an account when no account has the entry's e-mail (`DirectorySignIn.provision`), as ADR-0039 decision 6 says;
+- **is refused** with `ldap_email_conflict` when an account already has that e-mail, whatever that account is (`provision`: "Never take over a local account by e-mail"). Only an administrator can link the two (`ldap_link`, or the Directory (LDAP) screen's Link card, CR-58), one account at a time.
+
+Evidence (development database, 2026-12-01): `sandeep.yadav` and `omkar.more` signed in with correct directory passwords and were refused `ldap_email_conflict`; their accounts came from the ATOM import, had never signed in and had no password in use. 479 such accounts had to be linked by a one-off script so that people could sign in at all.
+
+**The risk ADR-0039 guards against** still holds: anyone who controls a directory entry's `mail` attribute could sign in as the local account with that e-mail. So the link is automatic only where taking the account over gives little, and only when the studio turns it on.
+
+**Minimal diff.**
+1. **A switch** on `DirectoryConfiguration`: `link_existing_by_email` (boolean, **off by default**), editable on the Directory (LDAP) screen as "Link existing accounts by e-mail at sign-in". Migration `identity.00NN` (one column, reversible). Off, sign-in behaves exactly as today.
+2. **On, in `DirectorySignIn.provision`:** when an account has the entry's e-mail (exact, ignoring case), it is **linked instead of refused**, but only if all of these hold. Otherwise the refusal stays `ldap_email_conflict`, as today.
+   - the account is **active and not deleted**;
+   - it is **not a superuser** and holds **no administrative permission** (the same test as the last-administrator guard: `identity.role.`, `identity.permission.`, `identity.group.`, `identity.user.`, `RbacGuardMixin._admin_holder_ids`). Administrators are still linked only by hand;
+   - it is **not linked** to any directory entry yet.
+3. **What linking does**, as `DirectoryAccountService.link` does today:
+   - the `ExternalIdentity` is created (subject, username, DN);
+   - the local password is made unusable, and other sessions end;
+   - the profile and e-mail are refreshed from the entry (`refresh`);
+   - the account **keeps its roles**; it gets the default role only when it has no platform role.
+   The attempt is a successful login. A security event "Directory account linked at sign-in" and a `directory_link` audit row record it, with `metadata.how = "sign_in"`, so these links can be told apart from an administrator's.
+4. **Contracts and docs:**
+   - ADR-0039 decision 6 gains an amendment: the conflict is linked when the switch is on and the account is not administrative.
+   - The `DirectoryConfiguration` API shape gains `link_existing_by_email`; a tool that compares it key by key needs the new key.
+   - The login route, its errors and the Link card are unchanged.
+
+**Tests (backend):**
+- the switch off: `ldap_email_conflict` as today;
+- the switch on, for an ordinary account: linked, password unusable, roles kept, the default role only when the account had none, security event and audit row written;
+- the switch on, still refused (`ldap_email_conflict`) for: a superuser, a holder of an administrative permission, an inactive account, a deleted account, an account already linked to another entry;
+- two first sign-ins at once link once (the existing `IntegrityError` path);
+- the setting is saved, shown and audited like the other fields.
+
+**Frontend** (after approval, same branch):
+- the Directory (LDAP) screen gains the switch, with a hint that says what it does and that administrators are never linked this way;
+- the role smoke spec reads the new key.
+
+**Why no frontend workaround.** Sign-in happens on the server; nothing on the screen can link an account at the moment the directory accepts a password. The alternative is to keep linking by hand (the Link card, or a bulk script) whenever accounts are imported.
+
+**Compatibility.** Off by default, so nothing changes until a studio turns it on. Turned on, an imported account with the same e-mail as a directory entry starts signing in through the directory at that person's first sign-in, and its local password stops working.
+
+**Approved** by the owner on 2026-12-01 ("Approve as written"), with the switch, off by default.
+
+**Applied** on `feature/ldap-link-at-sign-in`, with one change from the text above, made during implementation:
+- **What counts as administrative.** Item 2 said "the same test as the last-administrator guard". Applied literally, that test refuses almost everyone: `identity.user.view` falls under its `identity.user.` prefix, and `artist`, `lead-artist`, `org-member`, `production-admin` and `vfx-supervisor` all hold it (to pick people). So an account counts as administrative when it holds a code under those prefixes **other than a `.view`**. Of the seeded roles, only `org-admin` and `platform-admin` are then administrative.
+- The last-administrator guard itself (`RbacGuardMixin._admin_holder_ids`) is unchanged. It also counts holders of `identity.user.view`, so it treats every artist as an administrator. That is a separate question, not part of this CR.
+- The record is a security event (`area: directory_link`, `how: sign_in`), like an administrator's link, rather than a separate audit row.
+
+Frontend: the Directory (LDAP) screen's "New accounts" card has the switch, "Link existing accounts by e-mail at sign-in", with a hint. No role smoke or live test reads the directory settings keys, so none needed a change.
+
+Verification: `docs/sync/backend-cr-61-verification.md`.

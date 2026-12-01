@@ -66,6 +66,10 @@ class DirectoryConfiguration(models.Model):
 
     require_mfa = models.BooleanField(default=False)
 
+    # CR-61: a successful sign-in links the account that already has the entry's e-mail, instead
+    # of refusing it, unless that account is administrative, inactive, deleted or linked.
+    link_existing_by_email = models.BooleanField(default=False)
+
     # When the saved settings last passed a connection test (enabling needs one).
     last_tested_at = models.DateTimeField(blank=True, null=True)
 
