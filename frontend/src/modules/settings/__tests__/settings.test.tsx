@@ -197,7 +197,14 @@ describe('useFeatureFlag', () => {
   };
   const withFlags = (list: any[]) => mockFetch(() => bare(list));
 
+  // The captured scheduled flag runs from 2026-12-01 to 2026-12-31, so the clock is pinned (Date only; timers stay
+  // real): on the real clock this test started failing on the first day of the window.
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('is on for an enabled flag, off for a disabled, a scheduled-outside-its-window and an unknown one; any signed-in user may ask', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T00:00:00Z') });
     const base = flow.flags_detail_enabled.body;
     withFlags([{ ...base, code: 'on_one', status: 'enabled' }, { ...base, code: 'off_one', status: 'disabled' }, { ...flow.flags_detail_scheduled.body, code: 'later_one' }]);
     for (const [code, expected] of [['on_one', 'on'], ['off_one', 'off'], ['later_one', 'off'], ['nobody_defined_this', 'off']] as const) {
@@ -205,6 +212,13 @@ describe('useFeatureFlag', () => {
       expect(await screen.findByText(expected)).toBeTruthy();
       cleanup();
     }
+  });
+
+  it('is on for a scheduled flag inside its window', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T00:00:00Z') });
+    withFlags([{ ...flow.flags_detail_scheduled.body, code: 'later_one' }]);
+    renderAt('/p', artist, <Route path="/p" element={<Probe code="later_one" />} />);
+    expect(await screen.findByText('on')).toBeTruthy();
   });
 
   it('asks nothing before there is a signed-in user, and the flag is off', () => {
