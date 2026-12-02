@@ -1467,7 +1467,7 @@ The guard's own tests pass only because their administrators hold `identity.role
 
 Verification: `docs/sync/backend-cr-62-verification.md`.
 
-### CR-63: the directory connection test says which step failed (**improvement**, **PROPOSED**, awaiting approval)
+### CR-63: the directory connection test says which step failed (**improvement**, **APPLIED** on `fix/directory-test-messages`)
 
 Found on 2026-12-01, while setting up the development directory.
 
@@ -1528,3 +1528,16 @@ Found on 2026-12-01, while setting up the development directory.
 **Compatibility.**
 - The `detail` text changes for the recognised causes. One key, `reason`, is added. Nothing else changes.
 - A script matching today's sentence still sees it for `unknown`.
+
+**Approved** by the owner on 2026-12-02 ("Approve as written").
+
+**Applied** on `fix/directory-test-messages`, as written, with these details settled during implementation:
+- **Names.** The codes are `DirectoryFault` in `services/directory/client.py`. The readers are `fault_from_text` and `fault_from_exception`, and they also read ldap3's per-address history. `DirectoryUnavailable` carries `.fault`. The sentences are `TEST_FAULT_DETAILS` in `services/directory/configuration.py`.
+- **No bare "TLS" marker.** A refused StartTLS reads "startTLS failed - …", so the TLS markers are ldap3's two wrapping-error prefixes and OpenSSL's `[SSL`. A refused StartTLS is `starttls_refused`; a certificate fault during StartTLS is read from ldap3's `last_error`.
+- **Name before trust.** The certificate-name check runs before the trust check: Python's own hostname check writes both `CERTIFICATE_VERIFY_FAILED` and "Hostname mismatch".
+- **`reason` in the frontend.** The two test routes' responses are untyped in the schema (`OpenApiTypes.OBJECT`), so `reason` was added to the hand-written `DirectoryConnectionResult` and `DirectoryUserResult` in `frontend/src/api/identity/directory.ts` (type `DirectoryFault`), not to `openapi.ts`.
+- **`test-user` fallback.** For `unknown`, it keeps its own old sentence, "The directory could not be reached.".
+- **A missing search base at `test-user`** still reads as "No entry matches this username.". `find()` is also what sign-in uses, and changing it would change sign-in, which this CR leaves alone. The connection test names the search base.
+- **Shared TLS fixtures.** The real local TLS server and certificate helper from the CR-41 tests moved to `apps/identity/tests/security/conftest.py`, so both test files share them. The CR-41 tests are otherwise unchanged.
+
+Verification: `docs/sync/backend-cr-63-verification.md`.
