@@ -31,7 +31,7 @@
     "clsx": "^2.1.1",
     "dotenv": "^18.0.9",
     "express": "^4.21.2",
-    "http-proxy-middleware": "^4.2.1",
+    "http-proxy-middleware": "^4.2.2",
     "ky": "^2.2.0",
     "lucide-react": "^1.70.0",
     "motion": "^14.10.1",
