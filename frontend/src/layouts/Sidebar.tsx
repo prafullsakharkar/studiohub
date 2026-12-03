@@ -43,6 +43,7 @@ import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { useProductionStore } from '@/core/production/useProductionStore';
 import { evaluateUserPermission, hasElevatedAccess } from '@/core/permissions/rbac';
 import { useActiveProjectIsEpisodic } from '@/modules/production';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import { cn } from '@/shared/utils/cn';
 
 export interface NavItemConfig {
@@ -484,11 +485,7 @@ export const Sidebar: React.FC = () => {
         {/* Studio Tenancy Footprint in Sidebar */}
         <div className={cn("p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/40", isCollapsed && "flex justify-center")}>
           <div className={cn("flex items-center rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-2xs", isCollapsed ? "p-1.5 justify-center" : "space-x-2 p-1.5")}>
-            <img
-              src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-              alt={user?.full_name || 'User'}
-              className="w-6 h-6 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
-            />
+            <UserAvatar url={user?.avatar_url} name={user?.full_name} className="w-6 h-6 rounded ring-1 ring-slate-200 dark:ring-slate-700" />
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-semibold text-slate-900 dark:text-white truncate leading-tight">
