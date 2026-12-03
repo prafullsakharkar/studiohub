@@ -10,7 +10,7 @@ The examples assume the project's recommended technology stack:
 - Django 6
 - React 19
 - Vite
-- PostgreSQL 18
+- PostgreSQL 19
 - Redis
 - Celery
 - Docker Compose

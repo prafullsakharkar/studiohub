@@ -296,7 +296,7 @@ StudioHub is based on:
 - Python 3.13
 - Django 6
 - Django REST Framework
-- PostgreSQL 18
+- PostgreSQL 19
 - Redis
 - Celery
 
