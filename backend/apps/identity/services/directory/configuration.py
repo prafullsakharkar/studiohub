@@ -10,6 +10,7 @@ recorded as a security event naming the fields, never a value of the password.
 from __future__ import annotations
 
 import ipaddress
+import logging
 import re
 from typing import Any
 
@@ -23,8 +24,42 @@ from apps.identity.services.directory import secret
 from apps.identity.services.directory.client import (
     DirectoryAmbiguous,
     DirectoryClient,
+    DirectoryFault,
     DirectoryUnavailable,
 )
+
+logger = logging.getLogger(__name__)
+
+#: One fixed sentence per ``DirectoryFault`` for the two test routes (CR-63), each naming what to
+#: change. Never the server's own text, its certificate or a password.
+TEST_FAULT_DETAILS = {
+    DirectoryFault.UNREACHABLE: (
+        "The server could not be reached (refused, timed out, or an unknown host). Check the "
+        "address and port, and that this server can reach it."
+    ),
+    DirectoryFault.CERTIFICATE_UNTRUSTED: (
+        "The server's certificate is not trusted. If it is self-signed or from a private CA, "
+        "paste the CA certificate."
+    ),
+    DirectoryFault.CERTIFICATE_NAME: (
+        "The server's certificate does not name this address. Use the name it carries in the "
+        "server URI, or set Certificate name."
+    ),
+    DirectoryFault.TLS_FAILED: (
+        "The secure connection could not be set up. For an older server, try Allow legacy ciphers."
+    ),
+    DirectoryFault.STARTTLS_REFUSED: (
+        "The server refused StartTLS. Use ldaps://, or turn StartTLS on at the server."
+    ),
+    DirectoryFault.BIND_REFUSED: (
+        "Connected, but the service account was refused. Check its DN and password."
+    ),
+    DirectoryFault.SEARCH_BASE: (
+        "Connected, but the search base cannot be read. Check that it exists and that the "
+        "service account may read it."
+    ),
+}
+
 
 #: One DNS name (RFC 1123 labels). No wildcard: ldap3 accepts any certificate for the name "*".
 _LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
@@ -235,11 +270,16 @@ class DirectoryConfigurationService:
             return {"ok": False, "detail": "A plain ldap:// server needs StartTLS."}
         try:
             cls.client(config).test_connection()
-        except DirectoryUnavailable:
+        except DirectoryUnavailable as exc:
             DirectoryConfiguration.objects.filter(pk=config.pk).update(last_tested_at=None)
+            logger.warning("directory: the connection test failed [%s]", exc.fault)
             return {
                 "ok": False,
-                "detail": "The directory could not be reached, or the service account was refused.",
+                "reason": exc.fault,
+                "detail": TEST_FAULT_DETAILS.get(
+                    exc.fault,
+                    "The directory could not be reached, or the service account was refused.",
+                ),
             }
         now = timezone.now()
         DirectoryConfiguration.objects.filter(pk=config.pk).update(last_tested_at=now)
@@ -258,8 +298,14 @@ class DirectoryConfigurationService:
             return {"ok": False, "found": False, "detail": "Save the connection settings first."}
         try:
             entry = cls.client(config).find(username)
-        except DirectoryUnavailable:
-            return {"ok": False, "found": False, "detail": "The directory could not be reached."}
+        except DirectoryUnavailable as exc:
+            logger.warning("directory: the user test could not ask the directory [%s]", exc.fault)
+            return {
+                "ok": False,
+                "found": False,
+                "reason": exc.fault,
+                "detail": TEST_FAULT_DETAILS.get(exc.fault, "The directory could not be reached."),
+            }
         except DirectoryAmbiguous:
             return {
                 "ok": False,

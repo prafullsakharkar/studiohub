@@ -4,7 +4,7 @@
    "detail": "This account signs in through the directory; change the password there.",
    "error": {
     "code": "password_managed_by_directory",
-    "request_id": "4f0f0de3-ae46-4561-8bef-cc3aeda38a42"
+    "request_id": "57961360-8881-4ce1-8598-afbe486e84bb"
    }
   },
   "request": {
@@ -23,7 +23,7 @@
    "detail": "You do not have permission to perform this action.",
    "error": {
     "code": "permission_denied",
-    "request_id": "216e82c3-6ef7-4196-af12-48e3fd830070"
+    "request_id": "eb9a131c-a92b-4f91-8078-20548d35d8d4"
    }
   },
   "request": {
@@ -56,7 +56,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.023962Z",
+   "updated_at": "2026-12-02T04:34:55.974603Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": ""
   },
@@ -72,7 +72,7 @@
    "detail": "You do not have permission to perform this action.",
    "error": {
     "code": "permission_denied",
-    "request_id": "a93b7c82-d472-40ab-bc2c-b230ef241457"
+    "request_id": "b24d4d17-f97b-40e8-b043-74929d3289fe"
    }
   },
   "request": {
@@ -97,7 +97,7 @@
    "enabled": true,
    "encryption_key_set": false,
    "forced_off": false,
-   "last_tested_at": "2026-12-01T10:59:38.184861Z",
+   "last_tested_at": "2026-12-02T04:34:56.138066Z",
    "link_existing_by_email": false,
    "require_mfa": false,
    "server_uri": "ldaps://ldap.example.test",
@@ -105,7 +105,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.194836Z",
+   "updated_at": "2026-12-02T04:34:56.148358Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -123,7 +123,7 @@
    ],
    "error": {
     "code": "validation_error",
-    "request_id": "2e3991c2-5314-4c83-b0b9-7d437a96f584"
+    "request_id": "7ec32f69-0bd3-4a2b-a6eb-094c2a894fdf"
    }
   },
   "request": {
@@ -143,7 +143,7 @@
    ],
    "error": {
     "code": "validation_error",
-    "request_id": "c69f5481-e7c4-49e7-b0b7-a728e835471d"
+    "request_id": "ea089422-fe55-4491-accd-4653d615c67a"
    }
   },
   "request": {
@@ -162,11 +162,11 @@
    "user": {
     "auth_source": "ldap",
     "avatar_url": null,
-    "created_at": "2026-12-01T10:59:38.241764+00:00",
+    "created_at": "2026-12-02T04:34:56.199160+00:00",
     "email": "jdoe@studio.test",
     "first_name": "Jane",
     "full_name": "Jane Doe",
-    "id": "37c56639-3533-4572-80ea-9fa36639906d",
+    "id": "79399a30-c2e5-46ad-b9a6-839421931223",
     "is_active": true,
     "is_staff": false,
     "is_superuser": false,
@@ -202,7 +202,7 @@
     ],
     "project_memberships": [],
     "role": "Artist",
-    "updated_at": "2026-12-01T10:59:38.241771+00:00"
+    "updated_at": "2026-12-02T04:34:56.199167+00:00"
    }
   },
   "status": 200
@@ -212,7 +212,7 @@
    "detail": "Invalid username or password.",
    "error": {
     "code": "authentication_failed",
-    "request_id": "6c1d1813-2271-4496-8ffa-e74e1d68200d"
+    "request_id": "c8632301-6815-4a37-9ac8-4188f56fa245"
    }
   },
   "request": {
@@ -231,7 +231,7 @@
    "detail": "Set up two-factor authentication before continuing.",
    "error": {
     "code": "permission_denied",
-    "request_id": "3b8db962-41c8-4a85-b35a-3dcea56d1107"
+    "request_id": "d497ee9d-56ad-4440-9fd9-e21cb071431a"
    }
   },
   "request": {
@@ -245,11 +245,11 @@
   "body": {
    "auth_source": "ldap",
    "avatar_url": null,
-   "created_at": "2026-12-01T10:59:38.241764+00:00",
+   "created_at": "2026-12-02T04:34:56.199160+00:00",
    "email": "jdoe@studio.test",
    "first_name": "Jane",
    "full_name": "Jane Doe",
-   "id": "37c56639-3533-4572-80ea-9fa36639906d",
+   "id": "79399a30-c2e5-46ad-b9a6-839421931223",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -285,7 +285,7 @@
    ],
    "project_memberships": [],
    "role": "Artist",
-   "updated_at": "2026-12-01T10:59:38.241771+00:00"
+   "updated_at": "2026-12-02T04:34:56.199167+00:00"
   },
   "request": {
    "body": null,
@@ -298,7 +298,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "7d86b11f-03d9-4f6f-a73a-f681f4ea87d7"
+    "request_id": "95f2ff18-44c8-4f16-898f-582ab7304782"
    },
    "user_filter": [
     "The filter must contain {username}."
@@ -320,7 +320,7 @@
    ],
    "error": {
     "code": "validation_error",
-    "request_id": "18292beb-cf64-40ab-bd9f-01c9827dd038"
+    "request_id": "95496b21-88af-46ee-b6a5-ba72eb3f1ace"
    }
   },
   "request": {
@@ -336,7 +336,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "b2c6c1e2-579c-478f-ac4d-532a9d29a487"
+    "request_id": "f390467e-d292-453a-86b0-79253d09d4ff"
    },
    "tls_server_name": [
     "A host name or IP address as the certificate names it, e.g. ldap or ldap.studio.com; no wildcard, scheme, port or spaces."
@@ -374,7 +374,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.080855Z",
+   "updated_at": "2026-12-02T04:34:56.031693Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -405,7 +405,7 @@
    "enabled": true,
    "encryption_key_set": true,
    "forced_off": false,
-   "last_tested_at": "2026-12-01T10:59:38.184861Z",
+   "last_tested_at": "2026-12-02T04:34:56.138066Z",
    "link_existing_by_email": false,
    "require_mfa": false,
    "server_uri": "ldaps://ldap.example.test",
@@ -413,7 +413,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.194836Z",
+   "updated_at": "2026-12-02T04:34:56.148358Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -433,7 +433,7 @@
    ],
    "error": {
     "code": "validation_error",
-    "request_id": "18ec4204-b8ab-4b69-8a5c-1718cd78ffbe"
+    "request_id": "55a4615c-02bb-47f5-82d4-f19e39244148"
    }
   },
   "request": {
@@ -468,7 +468,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.159614Z",
+   "updated_at": "2026-12-02T04:34:56.112287Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -504,7 +504,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.171721Z",
+   "updated_at": "2026-12-02T04:34:56.124139Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -522,7 +522,7 @@
    "detail": "The directory password cannot be stored or read: no encryption key is set.",
    "error": {
     "code": "directory_secret_unavailable",
-    "request_id": "3dbc65fc-312f-4bda-88b4-d3c5bea88e74"
+    "request_id": "ba984cc5-7b06-4069-b015-789473a91073"
    }
   },
   "request": {
@@ -538,7 +538,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "6d92bd9f-1461-4f5c-8dd7-89f35deeac9a"
+    "request_id": "d41d0599-0cc5-4e60-a1bb-a0600add3877"
    },
    "start_tls": [
     "A plain ldap:// server sends passwords in clear: turn on StartTLS or use ldaps://."
@@ -579,7 +579,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": true,
    "tls_server_name": "ldap",
-   "updated_at": "2026-12-01T10:59:38.133231Z",
+   "updated_at": "2026-12-02T04:34:56.086003Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -616,7 +616,7 @@
    "timeout_seconds": 5,
    "tls_allow_legacy_ciphers": false,
    "tls_server_name": "",
-   "updated_at": "2026-12-01T10:59:38.145614Z",
+   "updated_at": "2026-12-02T04:34:56.098320Z",
    "user_filter": "(&(objectClass=inetOrgPerson)(uid={username}))",
    "user_search_base": "ou=people,dc=studio,dc=test"
   },
@@ -635,7 +635,7 @@
    "detail": "You do not have permission to perform this action.",
    "error": {
     "code": "permission_denied",
-    "request_id": "dc9954a6-43cc-4c99-8fdb-78e23d8cbf08"
+    "request_id": "56ed0bd8-1e02-49d7-8845-9a2787dd0fef"
    }
   },
   "request": {
@@ -643,7 +643,7 @@
     "required": true
    },
    "method": "POST",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/require-mfa/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/require-mfa/"
   },
   "status": 403
  },
@@ -651,7 +651,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "b8f81b6a-ad63-46ae-9de0-917c9b6a8054"
+    "request_id": "3f4a2034-540a-4f6f-991e-7d613ca4259a"
    },
    "required": [
     "Send true or false."
@@ -662,7 +662,7 @@
     "required": "yes"
    },
    "method": "POST",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/require-mfa/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/require-mfa/"
   },
   "status": 400
  },
@@ -675,7 +675,7 @@
     "required": false
    },
    "method": "POST",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/require-mfa/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/require-mfa/"
   },
   "status": 200
  },
@@ -688,7 +688,7 @@
     "required": true
    },
    "method": "POST",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/require-mfa/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/require-mfa/"
   },
   "status": 200
  },
@@ -697,7 +697,7 @@
    "detail": "No User matches the given query.",
    "error": {
     "code": "not_found",
-    "request_id": "5993c517-1bc9-4361-9497-e8f7b95921be"
+    "request_id": "53d99923-d936-45f2-bfa9-88c919f838fc"
    }
   },
   "request": {
@@ -705,7 +705,7 @@
     "required": true
    },
    "method": "POST",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/require-mfa/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/require-mfa/"
   },
   "status": 404
  },
@@ -714,20 +714,21 @@
    "detail": "This account signs in through the directory; change the password there.",
    "error": {
     "code": "password_managed_by_directory",
-    "request_id": "e9adffcf-f40d-4d78-9ae5-f0f2f3fe9eea"
+    "request_id": "c39df7b1-cc81-4c6c-9d4d-36f4d26a641e"
    }
   },
   "request": {
    "body": {},
    "method": "POST",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/reset-password/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/reset-password/"
   },
   "status": 400
  },
  "test_connection_down": {
   "body": {
    "detail": "The directory could not be reached, or the service account was refused.",
-   "ok": false
+   "ok": false,
+   "reason": "unknown"
   },
   "request": {
    "body": {},
@@ -740,7 +741,7 @@
   "body": {
    "detail": "Connected and read the search base.",
    "ok": true,
-   "tested_at": "2026-12-01T10:59:38.184861+00:00"
+   "tested_at": "2026-12-02T04:34:56.138066+00:00"
   },
   "request": {
    "body": {},
@@ -753,7 +754,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "9ddde2bb-a2af-4ad9-89b7-3f45180c35d2"
+    "request_id": "b281b13e-65fb-4dcc-b61e-fd25d42abab3"
    },
    "username": [
     "This field may not be blank."
@@ -836,46 +837,46 @@
  "user_detail_directory_user": {
   "body": {
    "auth_source": "ldap",
-   "created_at": "2026-12-01T10:59:38.241764Z",
+   "created_at": "2026-12-02T04:34:56.199160Z",
    "display_name": "Jane Doe",
    "email": "jdoe@studio.test",
    "full_name": "Jane Doe",
-   "id": "37c56639-3533-4572-80ea-9fa36639906d",
+   "id": "79399a30-c2e5-46ad-b9a6-839421931223",
    "is_active": true,
    "is_email_verified": false,
    "is_staff": false,
    "last_seen": null,
    "mfa_required": false,
-   "updated_at": "2026-12-01T10:59:38.241771Z",
-   "uuid": "37c56639-3533-4572-80ea-9fa36639906d"
+   "updated_at": "2026-12-02T04:34:56.199167Z",
+   "uuid": "79399a30-c2e5-46ad-b9a6-839421931223"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/identity/users/37c56639-3533-4572-80ea-9fa36639906d/"
+   "path": "/api/v1/identity/users/79399a30-c2e5-46ad-b9a6-839421931223/"
   },
   "status": 200
  },
  "user_detail_local_user": {
   "body": {
    "auth_source": "local",
-   "created_at": "2026-12-01T10:59:37.723886Z",
+   "created_at": "2026-12-02T04:34:55.659466Z",
    "display_name": "artist@example.test",
    "email": "artist@example.test",
    "full_name": "artist@example.test",
-   "id": "00cecf6d-b8ae-4dd0-94dd-57cfdac193fd",
+   "id": "3ac158c9-8c74-4a3c-aa85-7ea259c3a5f0",
    "is_active": true,
    "is_email_verified": false,
    "is_staff": false,
    "last_seen": null,
    "mfa_required": false,
-   "updated_at": "2026-12-01T10:59:37.723893Z",
-   "uuid": "00cecf6d-b8ae-4dd0-94dd-57cfdac193fd"
+   "updated_at": "2026-12-02T04:34:55.659474Z",
+   "uuid": "3ac158c9-8c74-4a3c-aa85-7ea259c3a5f0"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/identity/users/00cecf6d-b8ae-4dd0-94dd-57cfdac193fd/"
+   "path": "/api/v1/identity/users/3ac158c9-8c74-4a3c-aa85-7ea259c3a5f0/"
   },
   "status": 200
  },
@@ -883,63 +884,63 @@
   "body": [
    {
     "auth_source": "local",
-    "created_at": "2026-12-01T10:59:37.713511Z",
+    "created_at": "2026-12-02T04:34:55.648362Z",
     "display_name": "platform.admin@example.test",
     "email": "platform.admin@example.test",
     "full_name": "platform.admin@example.test",
-    "id": "00fdce0f-62d4-4a7f-9a8a-e88999b19da2",
+    "id": "bf74b6b8-8da6-4450-9d5e-2147ea996da7",
     "is_active": true,
     "is_email_verified": false,
     "is_staff": true,
     "last_seen": null,
     "mfa_required": false,
-    "updated_at": "2026-12-01T10:59:37.713518Z",
-    "uuid": "00fdce0f-62d4-4a7f-9a8a-e88999b19da2"
+    "updated_at": "2026-12-02T04:34:55.648370Z",
+    "uuid": "bf74b6b8-8da6-4450-9d5e-2147ea996da7"
    },
    {
     "auth_source": "local",
-    "created_at": "2026-12-01T10:59:37.723886Z",
+    "created_at": "2026-12-02T04:34:55.659466Z",
     "display_name": "artist@example.test",
     "email": "artist@example.test",
     "full_name": "artist@example.test",
-    "id": "00cecf6d-b8ae-4dd0-94dd-57cfdac193fd",
+    "id": "3ac158c9-8c74-4a3c-aa85-7ea259c3a5f0",
     "is_active": true,
     "is_email_verified": false,
     "is_staff": false,
     "last_seen": null,
     "mfa_required": false,
-    "updated_at": "2026-12-01T10:59:37.723893Z",
-    "uuid": "00cecf6d-b8ae-4dd0-94dd-57cfdac193fd"
+    "updated_at": "2026-12-02T04:34:55.659474Z",
+    "uuid": "3ac158c9-8c74-4a3c-aa85-7ea259c3a5f0"
    },
    {
     "auth_source": "local",
-    "created_at": "2026-12-01T10:59:37.733410Z",
+    "created_at": "2026-12-02T04:34:55.669302Z",
     "display_name": "org.admin@example.test",
     "email": "org.admin@example.test",
     "full_name": "org.admin@example.test",
-    "id": "d37b2f26-7e3f-4c92-91ae-28154de80ebd",
+    "id": "55e794f1-383d-4df4-969c-4d3466737470",
     "is_active": true,
     "is_email_verified": false,
     "is_staff": false,
     "last_seen": null,
     "mfa_required": false,
-    "updated_at": "2026-12-01T10:59:37.733423Z",
-    "uuid": "d37b2f26-7e3f-4c92-91ae-28154de80ebd"
+    "updated_at": "2026-12-02T04:34:55.669311Z",
+    "uuid": "55e794f1-383d-4df4-969c-4d3466737470"
    },
    {
     "auth_source": "ldap",
-    "created_at": "2026-12-01T10:59:38.241764Z",
+    "created_at": "2026-12-02T04:34:56.199160Z",
     "display_name": "Jane Doe",
     "email": "jdoe@studio.test",
     "full_name": "Jane Doe",
-    "id": "37c56639-3533-4572-80ea-9fa36639906d",
+    "id": "79399a30-c2e5-46ad-b9a6-839421931223",
     "is_active": true,
     "is_email_verified": false,
     "is_staff": false,
     "last_seen": null,
     "mfa_required": false,
-    "updated_at": "2026-12-01T10:59:38.241771Z",
-    "uuid": "37c56639-3533-4572-80ea-9fa36639906d"
+    "updated_at": "2026-12-02T04:34:56.199167Z",
+    "uuid": "79399a30-c2e5-46ad-b9a6-839421931223"
    }
   ],
   "request": {

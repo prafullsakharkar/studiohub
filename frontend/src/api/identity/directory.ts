@@ -12,11 +12,27 @@ export type DirectoryConfiguration = Schemas['DirectoryConfiguration'];
 /** `PATCH` body: `bind_password` sets a new one, `''` clears it, absent keeps it. */
 export type DirectoryConfigurationPatch = Schemas['PatchedDirectoryConfiguration'];
 
+/**
+ * Why a directory test could not ask the directory (CR-63): `detail` is the sentence to show, this the
+ * code behind it. `unknown` keeps the old sentence.
+ */
+export type DirectoryFault =
+  | 'unreachable'
+  | 'certificate_untrusted'
+  | 'certificate_name'
+  | 'tls_failed'
+  | 'starttls_refused'
+  | 'bind_refused'
+  | 'search_base'
+  | 'unknown';
+
 /** `POST …/test-connection/` (200 either way; `ok` says whether it worked). Shape from `_directory_flow.json`. */
 export interface DirectoryConnectionResult {
   ok: boolean;
   detail: string;
   tested_at?: string;
+  /** Present when the directory could not be asked (CR-63). */
+  reason?: DirectoryFault;
 }
 
 /** One entry, as the "test a username" check shows it (the attributes a sign-in would copy). */
@@ -35,6 +51,8 @@ export interface DirectoryUserResult {
   ok: boolean;
   found: boolean;
   detail?: string;
+  /** Present when the directory could not be asked (CR-63). */
+  reason?: DirectoryFault;
   entry?: DirectoryEntryPreview;
   problems?: string[];
 }
