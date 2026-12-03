@@ -165,6 +165,24 @@ The compose template `infrastructure/compose/.env.example` carries every variabl
 - **From 4.4.4 to 4.5.0, frontend only:** frontend phases 29 to 33 (workflow chart board, card view, media player, annotations and the review Overview tab, the compare screen) and the dashboard for members limited to a show, a department or a partner side need no backend step beyond the two entries above.
 - `manage.py makemigrations --check` must report no changes.
 
+### PostgreSQL 18 to 19 (compose deployments)
+
+The `postgres` image is now 19 (`infrastructure/docker/postgres/Dockerfile`, Dependabot #61), and CI tests against 19. Only the compose `postgres` service changes: a deployment whose `DB_HOST` points at its own server (a managed database, or the shared development and test cluster, which run 18) is not touched by this image and needs nothing.
+
+PostgreSQL 19 images keep the cluster under `/var/lib/postgresql/19/docker`, beside the 18 cluster in `/var/lib/postgresql/18/docker` on the same `postgres_data` volume. **An existing volume does not fail on the new image: 19 initialises a new, empty cluster next to the old one, `init.sql` runs, and the application starts against an empty database.** Move the data first, by dump and restore:
+
+```bash
+# with the OLD (18) image still running
+docker compose exec -T postgres pg_dump -U "$DB_USER" -d "$DB_NAME" --no-owner > studiohub-pg18.sql
+docker compose down
+docker volume rm vfx-platform_postgres_data      # only after the dump is checked
+git pull && docker compose up -d --build postgres   # a fresh 19 cluster
+docker compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" < studiohub-pg18.sql
+docker compose up -d
+```
+
+Take the dump with the variables from `.env`; check it is not empty before removing the volume. A new environment needs nothing. Verified for this change: the image builds, a fresh volume initialises as 19.0 in `/var/lib/postgresql/19/docker` with `pg_trgm` 1.6 and `unaccent` 1.1 from `init.sql`, `btree_gist` 1.9 installs, and `healthcheck.sh` passes; the full backend suite runs in CI against 19. The dump and restore above were **not** run against a real deployment.
+
 ### PostgreSQL 17 to 18 (compose deployments)
 
 The `postgres` image is now 18 (`infrastructure/docker/postgres/Dockerfile`), and CI tests against 18. PostgreSQL 18 images keep the cluster under `/var/lib/postgresql/18/docker`, so `compose.yml` mounts `postgres_data` at `/var/lib/postgresql` (it was `/var/lib/postgresql/data`). A 17 cluster cannot be opened by 18, and files left in the old layout are not used. A new environment needs nothing. An existing one moves by dump and restore:
