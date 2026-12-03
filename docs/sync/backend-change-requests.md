@@ -1542,7 +1542,7 @@ Found on 2026-12-01, while setting up the development directory.
 
 Verification: `docs/sync/backend-cr-63-verification.md`.
 
-### CR-64: the production web server runs out of database connections (**bug**, **PROPOSED**, waiting for approval)
+### CR-64: the production web server runs out of database connections (**bug**, **APPLIED** on `fix/asgi-db-connections`)
 
 Found on 2026-12-03, while checking the frontend served by the production compose stack (branch `feature/docker-frontend`).
 
@@ -1569,3 +1569,5 @@ Tests: the setting's default and its effect on `DATABASES`; `start-prod.sh` expo
 **Frontend workaround.** None: the failing requests are the API's own, and a refused refresh signs the user out.
 
 **Related, not part of this CR (observed in the same check).** Refresh tokens are rotated and the old one is blacklisted (`ROTATE_REFRESH_TOKENS`, `BLACKLIST_AFTER_ROTATION`). A full page load that is cut off while its refresh is in flight (a second reload at once, a navigation, or two tabs opening together with the same stored token) leaves the browser holding a token the server has already replaced; the next refresh is refused with `revoked_token` and the user is signed out. Seen only with scripted, immediate navigations; worth its own CR (for example a short grace period for the token just rotated) if users report being signed out.
+
+**Applied** as proposed (approved 2026-12-03). Verification: `docs/sync/backend-cr-64-verification.md`.

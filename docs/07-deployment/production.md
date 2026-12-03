@@ -328,6 +328,13 @@ and avatars without a picture show initials instead of a picture from another si
 
 Django's own static files are collected by `start-prod.sh` (`collectstatic`) into the shared volume nginx serves.
 
+# Database Connections
+
+`start-prod.sh` starts uvicorn (ASGI) with `DB_CONN_MAX_AGE=0`: each request closes its PostgreSQL connection
+when it ends. Under ASGI Django does not reuse a request's connection, so a lifetime above 0 leaves one open per
+request until PostgreSQL refuses new clients and every request, sign-in refresh included, answers 500 (CR-64).
+Leave `DB_CONN_MAX_AGE` unset in the environment: the launcher sets 0, and the Celery services keep Django's 600.
+
 ---
 
 # Background Services
