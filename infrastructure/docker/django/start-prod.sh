@@ -24,6 +24,12 @@ else
     set --
 fi
 
+# Under ASGI Django does not reuse a request's database connection: with a persistent lifetime each
+# request would leave one open until PostgreSQL refuses new clients (CR-64; Django's documentation:
+# "When using ASGI, persistent connections should be disabled"). Close it at the end of each request
+# unless the environment says otherwise. Only this server: Celery and runserver keep theirs.
+export DB_CONN_MAX_AGE="${DB_CONN_MAX_AGE:-0}"
+
 exec uvicorn config.asgi:application \
     --host 0.0.0.0 \
     --port 8000 \
