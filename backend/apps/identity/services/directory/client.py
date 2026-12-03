@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ldap3 import NONE, SUBTREE, SYNC, Connection, Server, Tls
-from ldap3.core.exceptions import LDAPException
+from ldap3.core.exceptions import LDAPException, LDAPSocketOpenError, LDAPStartTLSError
 from ldap3.utils.conv import escape_filter_chars
 
 logger = logging.getLogger(__name__)
@@ -30,8 +30,68 @@ LEGACY_CIPHERS = (
 )
 
 
+class DirectoryFault:
+    """
+    Why the directory could not be asked (CR-63): fixed codes, so only a code and a fixed
+    sentence ever leave the server, never the server's own text or its certificate.
+    """
+
+    UNREACHABLE = "unreachable"
+    CERTIFICATE_UNTRUSTED = "certificate_untrusted"
+    CERTIFICATE_NAME = "certificate_name"
+    TLS_FAILED = "tls_failed"
+    STARTTLS_REFUSED = "starttls_refused"
+    BIND_REFUSED = "bind_refused"
+    SEARCH_BASE = "search_base"
+    UNKNOWN = "unknown"
+
+
+# Markers in ldap3 2.9.1's error text, provoked locally for CR-63; checked in this order. A text
+# with none of them stays ``default``.
+_NAME_MARKERS = ("doesn't match any name", "Hostname mismatch", "IP address mismatch")
+_UNTRUSTED_MARKERS = ("CERTIFICATE_VERIFY_FAILED",)
+# "socket ssl wrapping error" (ldaps://), "wrap socket error" (during StartTLS), "[SSL" (OpenSSL).
+# Not a bare "TLS": a refused StartTLS reads "startTLS failed - ...".
+_TLS_MARKERS = ("ssl wrapping error", "wrap socket error", "[SSL")
+_UNREACHABLE_MARKERS = (
+    "Connection refused",
+    "timed out",
+    "invalid server address",
+    "Name or service not known",
+    "No route to host",
+    "Network is unreachable",
+)
+
+
+def fault_from_text(text: str, default: str = DirectoryFault.UNKNOWN) -> str:
+    """The ``DirectoryFault`` an ldap3 error text describes."""
+    if any(marker in text for marker in _NAME_MARKERS):
+        return DirectoryFault.CERTIFICATE_NAME
+    if any(marker in text for marker in _UNTRUSTED_MARKERS):
+        return DirectoryFault.CERTIFICATE_UNTRUSTED
+    if any(marker in text for marker in _TLS_MARKERS):
+        return DirectoryFault.TLS_FAILED
+    if any(marker in text for marker in _UNREACHABLE_MARKERS):
+        return DirectoryFault.UNREACHABLE
+    return default
+
+
+def fault_from_exception(exc: LDAPException) -> str:
+    """The ``DirectoryFault`` an ldap3 exception describes (its text and any per-address history)."""
+    text = " ".join(str(arg) for arg in exc.args)
+    if isinstance(exc, LDAPStartTLSError):
+        return fault_from_text(text, DirectoryFault.STARTTLS_REFUSED)
+    if isinstance(exc, LDAPSocketOpenError):
+        return fault_from_text(text, DirectoryFault.UNREACHABLE)
+    return fault_from_text(text)
+
+
 class DirectoryUnavailable(Exception):
     """The directory could not be asked: no connection, a timeout, or the service bind failed."""
+
+    def __init__(self, message: str = "", *, fault: str = DirectoryFault.UNKNOWN) -> None:
+        super().__init__(message)
+        self.fault = fault
 
 
 class DirectoryAmbiguous(Exception):
@@ -124,10 +184,15 @@ class DirectoryClient:
         try:
             connection.open()
             if self.config.start_tls and not connection.start_tls():
-                raise DirectoryUnavailable("StartTLS was refused")
+                fault = fault_from_text(
+                    str(connection.last_error or ""), DirectoryFault.STARTTLS_REFUSED
+                )
+                raise DirectoryUnavailable("StartTLS was refused", fault=fault)
             return connection, bool(connection.bind())
         except LDAPException as exc:
-            raise DirectoryUnavailable(type(exc).__name__) from None
+            raise DirectoryUnavailable(
+                type(exc).__name__, fault=fault_from_exception(exc)
+            ) from None
 
     def _service_connection(self) -> Connection:
         connection, bound = self._bind(self.config.bind_dn, self.bind_password)
@@ -137,7 +202,7 @@ class DirectoryClient:
             logger.warning(
                 "directory: the service account bind failed [result %s]", result.get("result")
             )
-            raise DirectoryUnavailable("service bind failed")
+            raise DirectoryUnavailable("service bind failed", fault=DirectoryFault.BIND_REFUSED)
         return connection
 
     # ------------------------------------------------------------------
@@ -191,7 +256,9 @@ class DirectoryClient:
                     size_limit=2,
                 )
             except LDAPException as exc:
-                raise DirectoryUnavailable(type(exc).__name__) from None
+                raise DirectoryUnavailable(
+                    type(exc).__name__, fault=fault_from_exception(exc)
+                ) from None
             found = [r for r in (connection.response or []) if r.get("type") == "searchResEntry"]
         finally:
             connection.unbind()
@@ -237,8 +304,12 @@ class DirectoryClient:
                 attributes=[],
             )
         except LDAPException as exc:
-            raise DirectoryUnavailable(type(exc).__name__) from None
+            raise DirectoryUnavailable(
+                type(exc).__name__, fault=fault_from_exception(exc)
+            ) from None
         finally:
             connection.unbind()
         if not ok:
-            raise DirectoryUnavailable("the search base cannot be read")
+            raise DirectoryUnavailable(
+                "the search base cannot be read", fault=DirectoryFault.SEARCH_BASE
+            )
