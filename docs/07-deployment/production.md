@@ -306,14 +306,27 @@ Large migrations should be carefully planned to minimize downtime.
 
 # Static Assets
 
-Deployment should:
+The web application is built into the nginx image (`infrastructure/docker/nginx/Dockerfile`): a Node 24 stage runs
+`pnpm install --frozen-lockfile` and `vite build` with pnpm 10.12.1 (the versions CI's frontend job uses), and nginx serves
+the result. One origin carries the application and the API, so the browser needs no CORS and the app calls the API with
+relative URLs (`VITE_API_URL` is left empty in the image). Rebuild the nginx image whenever `frontend/` changes.
 
-- Build frontend assets
-- Collect Django static files
-- Compress assets
-- Configure cache headers
+What nginx sends where (`infrastructure/docker/nginx/default.conf`):
 
-Static assets should be served by Nginx or a CDN.
+| Path | Served by | Cache | Content-Security-Policy |
+|---|---|---|---|
+| `/api/`, `/health/` | Django (HTTPS, verified against the internal CA) | none | `default-src 'none'` |
+| `/admin/`, `/api/schema` | refused (404) | | |
+| `/static/`, `/media/avatars/`, `/media/branding/` | the shared volumes | 30 days | `default-src 'none'` (media: also `sandbox`) |
+| `/assets/` | the built bundles (content-hashed names) | one year, `immutable` | `default-src 'none'` |
+| anything else | `index.html` (client routes) | `no-cache` | the application's policy, below |
+
+The application's policy allows scripts, styles, images, media, fonts and connections from the same origin only, plus
+`data:`/`blob:` images and media and inline styles (MUI and the animation library write them at run time). No inline
+script and no `eval`: the app sets Zod to `jitless` before any schema is built (`frontend/src/core/validation/zodConfig.ts`),
+and avatars without a picture show initials instead of a picture from another site (`UserAvatar`).
+
+Django's own static files are collected by `start-prod.sh` (`collectstatic`) into the shared volume nginx serves.
 
 ---
 
