@@ -31,7 +31,7 @@ The current recommended technology stack for StudioHub is:
 |--------|------------|
 | Backend | Python 3.13+, Django 6, Django REST Framework |
 | Frontend | React 19, TypeScript, Vite, Material UI |
-| Database | PostgreSQL 18 |
+| Database | PostgreSQL 19 |
 | Cache | Redis |
 | Background Jobs | Celery |
 | Containerization | Docker & Docker Compose |
