@@ -328,6 +328,21 @@ and avatars without a picture show initials instead of a picture from another si
 
 Django's own static files are collected by `start-prod.sh` (`collectstatic`) into the shared volume nginx serves.
 
+# Release Version
+
+The sign-in page shows the release the deployment runs (for example `V4.32.0 PRODUCTION`), from
+`GET /api/v1/info/version/` (public; version and environment only). The version is baked into the images
+built from `infrastructure/docker/django/Dockerfile` by the `APP_VERSION` build argument; the
+environment is `DJANGO_ENV`. Build from the checkout you deploy, with the version from git:
+
+```bash
+APP_VERSION="$(git describe --tags)" docker compose -f infrastructure/compose/compose.yml \
+  -f infrastructure/compose/compose.prod.yml --env-file infrastructure/compose/.env build
+```
+
+`git describe --tags` names a tagged release (`v4.32.0`) or a build between releases
+(`v4.32.0-2-gabc1234`). Without `APP_VERSION` the page shows the environment alone (CR-66).
+
 # Database Connections
 
 `start-prod.sh` starts uvicorn (ASGI) with `DB_CONN_MAX_AGE=0`: each request closes its PostgreSQL connection
