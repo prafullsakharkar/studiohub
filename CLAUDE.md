@@ -40,7 +40,7 @@ uv run basedpyright                              # type check (apps/, config/; m
 - Pytest settings (`pyproject.toml`): `DJANGO_SETTINGS_MODULE=config.settings.testing`, `--reuse-db --strict-markers --import-mode=importlib --cov=apps`, tests discovered under `apps/**/tests`.
 - CI (`.github/workflows/ci.yml`) runs `ruff check`, `manage.py check`, then pytest against Postgres 19 with `DJANGO_ENV=testing`. Run those same three before finishing.
 - CI also runs a `frontend` job (Node 24, pnpm 10.12.1, from `frontend/`): `pnpm typecheck`, `pnpm exec biome check src --diagnostic-level=error`, `pnpm test`, `pnpm build`. The tests need no backend (every mock is a captured response); the browser role smoke and the live vitest files need a seeded backend and stay manual (`docs/sync/tools/run_role_smoke.sh`).
-- Docker workflow from repo root via `Makefile` (`make up|down|migrate|test|lint|check|shell`); compose files in `infrastructure/compose/` (`compose.yml` + `compose.dev|prod|test.yml`). `PROJECT_NAME` there is `vfx-platform`.
+- Docker workflow from repo root via `Makefile` (`make up|down|migrate|test|lint|check|shell`); compose files in `infrastructure/compose/` (`compose.yml` + `compose.dev|prod|test.yml`). `PROJECT_NAME` there is `vfx-platform`. `make up` runs Django (runserver, port 8000) and the Celery workers against the **live development database** of `backend/.env.local` (no postgres; nginx serves the built frontend on port 80 with `infrastructure/docker/nginx/dev.conf`; `docs/07-deployment/local-development.md`): never test against it.
 
 ## Architecture
 

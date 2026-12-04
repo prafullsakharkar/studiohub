@@ -1,5 +1,35 @@
 # Local Development
 
+## `make up`: the dev stack against the live development database
+
+What `make up` starts today (`infrastructure/compose/compose.yml` + `compose.dev.yml`; the sections
+further down describe an older layout and older file names):
+
+- `django` (runserver, reloads on every change to the mounted `backend/`) on
+  `http://127.0.0.1:8000`; set `DJANGO_DEV_PORT` for another port. 8001 is left to a runserver
+  on the host, which `frontend/.env`'s `VITE_API_URL` names: point it at the one you use, then run
+  `pnpm dev` in `frontend/`.
+- `celery`, `celery-media` (ffmpeg), `celery-beat`, this stack's `redis` (Celery's broker), `mailpit`.
+  Flower: `--profile monitoring`.
+- `nginx` on `http://localhost` (`NGINX_DEV_PORT`, default 80; also your LAN address): the web
+  application built into its image, with `/api/`, `/admin/` and `/static/` passed to runserver over
+  plain HTTP (`infrastructure/docker/nginx/dev.conf`, mounted over the image's production site, which
+  needs the internal TLS only `compose.prod.yml` sets up). Frontend changes need `make build`; use
+  `pnpm dev` for live reload.
+- No `postgres`. Every service reads `backend/.env.local`: the **live development
+  database** it names, its Redis cache, and the encryption keys for the secrets stored in that
+  database. `django` runs `migrate` on that database each time it starts: check
+  `docker compose -f infrastructure/compose/compose.yml -f infrastructure/compose/compose.dev.yml run --rm --no-deps django python manage.py migrate --plan`
+  first when a branch adds migrations.
+- The containers run as you (`HOST_UID`/`HOST_GID`, exported by the `Makefile`), so uploads land in
+  `backend/media` (the files the live database refers to) owned by you. Celery warns that your group
+  has no entry in the container: harmless.
+- The image has no dev dependencies, so `config.settings.local` loads the debug toolbar only where it
+  is installed (on the host, not in the container).
+
+Never run tests or checks against this stack: it is the live development database. Use the pytest
+test database, or the production compose stack under its own project name.
+
 ## Overview
 
 StudioHub provides a fully containerized local development environment using Docker and Docker Compose. The goal is to ensure every developer works with an identical environment, eliminating "works on my machine" issues.
