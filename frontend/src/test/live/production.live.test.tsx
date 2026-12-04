@@ -149,9 +149,13 @@ describe('members, structure and notes, end to end', () => {
     const project = await projectsApi.create({ code: `N${uid()}`, name: 'Notes' });
     await projectsApi.update(project.id, { description: 'edited' });
 
+    // The panel is the notes board: "Add note" opens the note form in a dialog.
     render(tree(<NotesPanel projectId={project.id} />));
-    fireEvent.change(await screen.findByLabelText('Subject', {}, { timeout: 15000 }), { target: { value: 'Plates arrived' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add note' }, { timeout: 15000 }));
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 15000 });
+    fireEvent.change(within(dialog).getByLabelText(/^Subject/), { target: { value: 'Plates arrived' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 15000 });
     expect(await screen.findByText('Plates arrived', {}, { timeout: 15000 })).toBeTruthy();
     cleanup();
 
