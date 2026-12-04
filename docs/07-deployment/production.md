@@ -343,6 +343,10 @@ APP_VERSION="$(git describe --tags)" docker compose -f infrastructure/compose/co
 `git describe --tags` names a tagged release (`v4.32.0`) or a build between releases
 (`v4.32.0-2-gabc1234`). Without `APP_VERSION` the page shows the environment alone (CR-66).
 
+Build from `main` or a release tag. The release tags sit on `main`'s merge commits, which `develop`
+does not contain, so on `develop` `git describe --tags` finds an older tag (`v4.30.1-38-g20f4000b`
+while 4.32.0 is out).
+
 # Database Connections
 
 `start-prod.sh` starts uvicorn (ASGI) with `DB_CONN_MAX_AGE=0`: each request closes its PostgreSQL connection

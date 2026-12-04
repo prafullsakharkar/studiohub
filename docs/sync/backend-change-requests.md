@@ -1600,7 +1600,7 @@ Requested by the owner on 2026-12-04: the sign-in page's status pill said "V4.8 
 - `config/env.py`: `APP_VERSION` (`app_version`, default ""). `config/settings/components/release.py`: `APP_VERSION` (stripped) and `APP_ENVIRONMENT` (`DJANGO_ENV`), imported in `base.py`.
 - `VersionInfoView` answers `APP_VERSION` ("" when the build was given none, never a made-up "1.0.0") and `APP_ENVIRONMENT`.
 - `infrastructure/docker/django/Dockerfile`: `ARG APP_VERSION` / `ENV APP_VERSION` at the end of the `worker` and `app` stages (a new version reuses every cached layer). `compose.prod.yml` passes `APP_VERSION: ${APP_VERSION:-}` to all five builds from that Dockerfile.
-- Build with `APP_VERSION="$(git describe --tags)"`: `v4.32.0` for a tag, `v4.32.0-2-gabc1234` between releases.
+- Build with `APP_VERSION="$(git describe --tags)"`: `v4.32.0` for a tag, `v4.32.0-2-gabc1234` between releases. Build from `main` or a tag: the tags are on `main`'s merge commits, so on `develop` it names an older tag.
 
 **Frontend.** The status pill shows `releaseLabel(...)` of the route's answer (`modules/platform/health/releaseLabel.ts`): "V4.32.0 PRODUCTION", the environment alone without a version, and nothing (no bullet) until the route answers or when it fails. `local` reads as DEVELOPMENT.
 
