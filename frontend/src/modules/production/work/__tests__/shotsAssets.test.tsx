@@ -15,6 +15,7 @@ import { useAssetsListConfig } from '../assets';
 import { EntityTasksPanel, ShotAssetsPanel } from '../panels';
 import { useShotsListConfig } from '../shots';
 import { pickEntity } from '@/test/picker';
+import { chooseValue, openWithOptions, optionValues } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_work_flow.json');
@@ -69,8 +70,8 @@ describe('shots list', () => {
     mockFetch(() => reply(flow.shots_list));
     renderAt('/shots', lead, route());
     await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
-    const menu = screen.getByLabelText(`Status of ${shot.code}`) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake', 'On Hold']);
+    const menu = screen.getByLabelText(`Status of ${shot.code}`);
+    expect(optionValues(menu)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake', 'On Hold']);
   });
 
   it('Approved is its own action: POST …/approve/, and only for a holder of shot.approve', async () => {
@@ -78,7 +79,7 @@ describe('shots list', () => {
     const { calls } = mockFetch((c) => (c.method === 'POST' ? reply(flow.lead_shot_approve) : page([inReview])));
     renderAt('/shots', lead, route());
     await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
-    fireEvent.change(screen.getByLabelText(`Status of ${shot.code}`), { target: { value: 'Approved' } });
+    chooseValue(screen.getByLabelText(`Status of ${shot.code}`), 'Approved');
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(path(calls.find((c) => c.method === 'POST')!)).toBe(`/api/v1/shots/${shot.id}/approve/`);
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
@@ -87,15 +88,15 @@ describe('shots list', () => {
     mockFetch(() => page([inReview]));
     renderAt('/shots', { ...lead, permissions: lead.permissions.filter((p) => p !== 'shot.approve') } as User, route());
     await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
-    const menu = screen.getByLabelText(`Status of ${shot.code}`) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).not.toContain('Approved'); // a lead without shot.approve is not offered it
+    const menu = screen.getByLabelText(`Status of ${shot.code}`);
+    expect(optionValues(menu)).not.toContain('Approved'); // a lead without shot.approve is not offered it
   });
 
   it('any other move is a PATCH of the status; an artist (no shot.update) sees the status but cannot change it', async () => {
     const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(flow.shots_patch_status_in_progress) : reply(flow.shots_list)));
     renderAt('/shots', lead, route());
     await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
-    fireEvent.change(screen.getByLabelText(`Status of ${shot.code}`), { target: { value: 'In Progress' } });
+    chooseValue(screen.getByLabelText(`Status of ${shot.code}`), 'In Progress');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ status: 'In Progress' });
 
@@ -140,8 +141,8 @@ describe('assets list', () => {
     mockFetch(() => reply(flow.assets_list));
     renderAt('/assets', lead, route);
     await screen.findByRole('link', { name: `${asset.code} · ${asset.name}` });
-    const menu = screen.getByLabelText(`Status of ${asset.code}`) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Approved', 'Retake']);
+    const menu = screen.getByLabelText(`Status of ${asset.code}`);
+    expect(optionValues(menu)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Approved', 'Retake']);
   });
 
   it('archiving needs asset.delete: a lead (create/update only) is not offered it', async () => {
@@ -182,8 +183,8 @@ describe('workspace panels', () => {
     // a lead holds tasktemplate.view (the artist sample does too) and task.create
     fireEvent.click(await screen.findByRole('button', { name: 'Apply template' }));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('option', { name: new RegExp(template.name) });
-    fireEvent.change(within(dialog).getByLabelText('Template'), { target: { value: template.id } });
+    await openWithOptions(within(dialog).getByLabelText('Template'), 2);
+    chooseValue(within(dialog).getByLabelText('Template'), template.id);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST')!;

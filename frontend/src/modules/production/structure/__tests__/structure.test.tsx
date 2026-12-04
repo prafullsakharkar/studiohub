@@ -16,6 +16,7 @@ import type { User } from '@/types/identity';
 import { projectsFormConfig, projectsListConfig, sequencesConfig } from '../configs';
 import { MembersPanel, NotesPanel, OverviewPanel } from '../panels';
 import { openPicker, pickEntity } from '@/test/picker';
+import { chooseValue, openSelect, optionLabels, optionValues, selectedValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_structure_flow.json');
@@ -65,7 +66,7 @@ describe('projects list', () => {
     expect(await screen.findByRole('link', { name: project.name })).toBeTruthy();
     expect(path(calls[0])).toBe('/api/v1/projects/');
 
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'In Progress' } });
+    chooseValue(screen.getByLabelText('Filter by status'), 'In Progress');
     await waitFor(() => expect(calls.some((c) => q(c).status === 'In Progress')).toBe(true));
   });
 
@@ -84,7 +85,7 @@ describe('projects list', () => {
     expect(path(calls.find((c) => c.method === 'DELETE')!)).toBe(`/api/v1/projects/${PID}/`);
     expect(calls.some((c) => path(c).endsWith('/archive/'))).toBe(false);
 
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'archived' } });
+    chooseValue(screen.getByLabelText('Show'), 'archived');
     fireEvent.click(await screen.findByRole('button', { name: `Restore ${project.name}` }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && path(c) === `/api/v1/projects/${PID}/restore/`)).toBe(true));
@@ -106,8 +107,8 @@ describe('project form', () => {
 
     fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Alpha 2' } });
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'ALPHA' } });
-    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Episodic Series' } });
-    fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'episodic' } });
+    chooseValue(screen.getByLabelText('Type'), 'Episodic Series');
+    chooseValue(screen.getByLabelText('Workflow'), 'episodic');
     fireEvent.click(screen.getByRole('button', { name: /create project/i }));
 
     expect(await screen.findByText('project with this code already exists.')).toBeTruthy();
@@ -161,7 +162,7 @@ describe('project form', () => {
     mockFetch(() => ({ body: flow.projects_detail.body }));
     renderAt(`/projects/${PID}/edit`, superuser, <Route path="/projects/:id/edit" element={<DirectoryFormPage config={projectsFormConfig} />} />);
     await waitFor(() => expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe(project.name));
-    expect((screen.getByLabelText('Workflow') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Workflow') as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -241,19 +242,20 @@ describe('project form: review colour (RP-15, C-RP-39)', () => {
         <Route path="/projects/:id" element={<Opened />} />
       </>
     );
-  const select = (label: string) => screen.getByLabelText(label) as HTMLSelectElement;
+  const select = (label: string) => screen.getByLabelText(label) as HTMLButtonElement;
 
   it('offers the config’s names, shows what blank means, and sends only the change', async () => {
     const { calls } = mockFetch(serve(colour.project_view_200));
     editAt();
     await waitFor(() => expect(select('Review view').disabled).toBe(false));
-    expect(select('Color space').value).toBe('ACEScg');
-    const views = Array.from(select('Review view').options).map((o) => o.textContent);
+    expect(selectedValue(select('Color space'))).toBe('ACEScg');
+    const views = optionLabels(select('Review view'));
     expect(views[0]).toBe('Default: ACES 2.0 - SDR 100 nits (Rec.709)');
     expect(views).toContain('Un-tone-mapped');
-    expect(within(select('Color space')).getByRole('group', { name: 'ACES' })).toBeTruthy();
-    expect(Array.from(select('Review look').options).map((o) => o.value)).toEqual(['', 'ACES 1.3 Reference Gamut Compression']);
-    fireEvent.change(select('Review view'), { target: { value: 'Un-tone-mapped' } });
+    expect(within(openSelect(select('Color space'))).getByRole('group', { name: 'ACES' })).toBeTruthy();
+    fireEvent.click(select('Color space')); // close it
+    expect(optionValues(select('Review look'))).toEqual(['', 'ACES 1.3 Reference Gamut Compression']);
+    chooseValue(select('Review view'), 'Un-tone-mapped');
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(await screen.findByText(`opened ${stored.id}`)).toBeTruthy();
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ review_view: 'Un-tone-mapped' });
@@ -263,7 +265,7 @@ describe('project form: review colour (RP-15, C-RP-39)', () => {
     const { calls } = mockFetch(serve(colour.project_alias_200));
     editAt();
     await waitFor(() => expect(select('Color space').disabled).toBe(false));
-    fireEvent.change(select('Color space'), { target: { value: '' } });
+    chooseValue(select('Color space'), '');
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ color_space: '' });
@@ -273,7 +275,7 @@ describe('project form: review colour (RP-15, C-RP-39)', () => {
     mockFetch(serve(colour.project_bad_400));
     editAt();
     await waitFor(() => expect(select('Review look').disabled).toBe(false));
-    fireEvent.change(select('Review look'), { target: { value: 'ACES 1.3 Reference Gamut Compression' } });
+    chooseValue(select('Review look'), 'ACES 1.3 Reference Gamut Compression');
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(await screen.findByText("The studio's colour config has no look named 'Warm'.")).toBeTruthy();
   });
@@ -282,7 +284,7 @@ describe('project form: review colour (RP-15, C-RP-39)', () => {
     const legacy = { ...stored, color_space: 'ACEScg 1.3' };
     mockFetch((c) => (path(c).endsWith('/review-media/colour/') ? reply(colour.colour_options) : { body: legacy }));
     editAt();
-    await waitFor(() => expect(select('Color space').value).toBe('ACEScg 1.3'));
+    await waitFor(() => expect(selectedValue(select('Color space'))).toBe('ACEScg 1.3'));
     expect(screen.getByText(/"ACEScg 1.3" is not in the studio's colour config/)).toBeTruthy();
   });
 
@@ -291,14 +293,14 @@ describe('project form: review colour (RP-15, C-RP-39)', () => {
     editAt();
     await waitFor(() => expect(screen.getAllByText("The studio's colour config cannot be read, so this cannot be changed now.")).toHaveLength(3));
     expect(select('Color space').disabled).toBe(true);
-    expect(select('Color space').value).toBe('ACEScg');
+    expect(selectedValue(select('Color space'))).toBe('ACEScg');
   });
 
   it('a new project starts with ACEScg', async () => {
     const { calls } = mockFetch((c) => (path(c).endsWith('/review-media/colour/') ? reply(colour.colour_options) : { status: 201, body: stored }));
     renderAt('/projects/new', superuser, <Route path="/projects/new" element={<DirectoryFormPage config={projectsFormConfig} />} />);
     await waitFor(() => expect(select('Color space').disabled).toBe(false));
-    expect(select('Color space').value).toBe('ACEScg');
+    expect(selectedValue(select('Color space'))).toBe('ACEScg');
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Colour' } });
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'RPC' } });
     fireEvent.click(screen.getByRole('button', { name: /create project/i }));

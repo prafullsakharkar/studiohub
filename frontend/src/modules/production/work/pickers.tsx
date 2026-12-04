@@ -9,6 +9,7 @@ import type { Asset, Shot, Task } from '@/api/production/work';
 import { EntityPicker } from '@/components/forms/EntityPicker';
 import { listFetcher } from '@/shared/data/listing';
 import type { PickerProps } from '@/modules/directory/pickers';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** Task and asset types come from the catalog (bare arrays, no trailing slash). */
 const taskTypes = listFetcher<{ id: string; code: string; name: string }>('/api/v1/platform/master-data/task-types');
@@ -67,14 +68,17 @@ export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, on
         {label}
         {required ? ' *' : ''}
       </label>
-      <select id={id} value={value} disabled={!projectId} onChange={(e) => onChange(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 disabled:opacity-50">
-        <option value="">{projectId ? '— Unassigned —' : 'Choose a project first'}</option>
-        {(members.data?.results ?? []).map((m) => (
-          <option key={m.id} value={m.user_id}>
-            {m.name || m.email} ({m.role})
-          </option>
-        ))}
-      </select>
+      <SearchableSelect
+        id={id}
+        value={value}
+        disabled={!projectId}
+        onChange={onChange}
+        className="flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 disabled:opacity-50"
+        options={[
+          { value: '', label: projectId ? '— Unassigned —' : 'Choose a project first' },
+          ...(members.data?.results ?? []).map((m) => ({ value: m.user_id, label: `${m.name || m.email} (${m.role})` })),
+        ]}
+      />
       {error && <p className="text-[11px] text-rose-400">{error}</p>}
     </div>
   );
@@ -141,10 +145,17 @@ export const ProjectClientSelect: React.FC<PartnerSelectProps> = ({ projectId, v
       <label htmlFor="project-client" className="block text-xs font-mono text-slate-400">
         Client
       </label>
-      <select id="project-client" value={value} disabled={!projectId || !client} onChange={(e) => onChange(e.target.value)} className={selectClass}>
-        <option value="">{!projectId ? 'Choose a project first' : client ? '— No client —' : 'The project has no client'}</option>
-        {client && <option value={client.id}>{client.name}</option>}
-      </select>
+      <SearchableSelect
+        id="project-client"
+        value={value}
+        disabled={!projectId || !client}
+        onChange={onChange}
+        className={selectClass}
+        options={[
+          { value: '', label: !projectId ? 'Choose a project first' : client ? '— No client —' : 'The project has no client' },
+          ...(client ? [{ value: client.id, label: client.name }] : []),
+        ]}
+      />
       {projectId && loaded && !client && <SetOnProject projectId={projectId} what="Set the project’s client first." />}
       {error && <p className="text-[11px] text-rose-400">{error}</p>}
     </div>
@@ -160,15 +171,18 @@ export const ProjectVendorSelect: React.FC<PartnerSelectProps> = ({ projectId, v
       <label htmlFor="project-vendor" className="block text-xs font-mono text-slate-400">
         Vendor
       </label>
-      <select id="project-vendor" value={value} disabled={!projectId} onChange={(e) => onChange(e.target.value)} className={selectClass}>
-        <option value="">{projectId ? '— In house —' : 'Choose a project first'}</option>
-        {vendors.map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.name}
-          </option>
-        ))}
-        {stale && <option value={value}>A vendor no longer on the project</option>}
-      </select>
+      <SearchableSelect
+        id="project-vendor"
+        value={value}
+        disabled={!projectId}
+        onChange={onChange}
+        className={selectClass}
+        options={[
+          { value: '', label: projectId ? '— In house —' : 'Choose a project first' },
+          ...vendors.map((v) => ({ value: v.id, label: v.name })),
+          ...(stale ? [{ value, label: 'A vendor no longer on the project' }] : []),
+        ]}
+      />
       {projectId && loaded && vendors.length === 0 && <SetOnProject projectId={projectId} what="This project has no vendors." />}
       {error && <p className="text-[11px] text-rose-400">{error}</p>}
     </div>

@@ -3,6 +3,7 @@ import type React from 'react';
 import { reviewMediaApi } from '@/api/production/review';
 import type { ReviewColourOptions } from '@/api/production/review';
 import { Field, inputClass } from '@/shared/forms/FormParts';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** The project fields chosen from the studio's OpenColorIO config (RP-15, C-RP-39). */
 export type ReviewColourField = 'color_space' | 'review_view' | 'review_look';
@@ -63,30 +64,20 @@ export const ReviewColourSelect: React.FC<{ field: ReviewColourField; value: str
       : HINTS[field];
   return (
     <Field id={id} label={LABELS[field]} error={error} hint={hint}>
-      <select id={id} value={value} disabled={!options || unavailable} className={inputClass(Boolean(error))} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{blankLabel(field, options)}</option>
-        {stray && <option value={value}>{value} (not in the studio's colour config)</option>}
-        {/* the stored value while the options load, so the form never shows a blank it would not send */}
-        {!options?.available && value !== '' && <option value={value}>{value}</option>}
-        {options?.available &&
-          choicesOf(field, options).map(({ group, names }) =>
-            group ? (
-              <optgroup key={group} label={group}>
-                {names.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            ) : (
-              names.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))
-            )
-          )}
-      </select>
+      <SearchableSelect
+        id={id}
+        value={value}
+        disabled={!options || unavailable}
+        className={inputClass(Boolean(error))}
+        onChange={onChange}
+        options={[
+          { value: '', label: blankLabel(field, options) },
+          ...(stray ? [{ value, label: `${value} (not in the studio's colour config)` }] : []),
+          // the stored value while the options load, so the form never shows a blank it would not send
+          ...(!options?.available && value !== '' ? [{ value, label: value }] : []),
+          ...(options?.available ? choicesOf(field, options).flatMap(({ group, names }) => names.map((name) => ({ value: name, label: name, group: group || undefined }))) : []),
+        ]}
+      />
     </Field>
   );
 };

@@ -29,9 +29,9 @@ const api = async (token: string | null, method: string, path: string, body?: un
 };
 
 async function chooseProject(page: Page) {
-  const select = page.getByLabel('Filter by project');
-  await expect(select.locator('option', { hasText: PROJECT })).toHaveCount(1);
-  await select.selectOption({ label: PROJECT });
+  // A searchable select: open it, then pick the option from its menu.
+  await page.getByLabel('Filter by project', { exact: true }).click();
+  await page.getByRole('option', { name: PROJECT, exact: true }).click();
 }
 
 test.use({ actionTimeout: 30_000 });

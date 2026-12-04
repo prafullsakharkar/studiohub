@@ -8,6 +8,7 @@ import { describeNotification, notificationPath } from './describe';
 import { newestSeen, useNotificationActions, useUnreadCount } from './hooks';
 import { NotificationRow } from './NotificationBell';
 import { NotificationPreferencesPanel } from './NotificationPreferencesPanel';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 const KIND_LABELS: Record<NotificationKind, string> = {
   note_created: 'Notes on my work',
@@ -67,32 +68,25 @@ export const NotificationsPage: React.FC = () => {
           <label htmlFor="notifications-unread" className="sr-only">
             Show
           </label>
-          <select
+          <SearchableSelect
             id="notifications-unread"
             value={String(list.filters.unread ?? '')}
-            onChange={(e) => list.setFilter('unread', e.target.value || undefined)}
-            className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200"
-          >
-            <option value="">All</option>
-            <option value="true">Unread</option>
-            <option value="false">Read</option>
-          </select>
+            onChange={(value) => list.setFilter('unread', value || undefined)}
+            options={[
+              { value: '', label: 'All' },
+              { value: 'true', label: 'Unread' },
+              { value: 'false', label: 'Read' },
+            ]}
+          />
           <label htmlFor="notifications-kind" className="sr-only">
             Kind
           </label>
-          <select
+          <SearchableSelect
             id="notifications-kind"
             value={String(list.filters.kind ?? '')}
-            onChange={(e) => list.setFilter('kind', e.target.value || undefined)}
-            className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200"
-          >
-            <option value="">Every kind</option>
-            {NOTIFICATION_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABELS[k]}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => list.setFilter('kind', value || undefined)}
+            options={[{ value: '', label: 'Every kind' }, ...NOTIFICATION_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] }))]}
+          />
           <button
             type="button"
             disabled={count === 0 || readAll.isPending}

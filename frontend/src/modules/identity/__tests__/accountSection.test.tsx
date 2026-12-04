@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { AccountSection } from '../components/AccountSection';
+import { chooseOption, optionLabels } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('identity/_identity_admin_flow.json');
@@ -176,9 +177,9 @@ describe('person account: no login yet', () => {
     const { calls } = mockFetch(server);
     renderSection(superuser, { userId: null });
 
-    const select = (await screen.findByLabelText('User')) as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Choose a user…', `${logins[0].email} (now ${ownerName})`, `${logins[1].email} (now ${ownerName})`, free.email]);
-    fireEvent.change(select, { target: { value: free.id } });
+    const select = await screen.findByLabelText('User');
+    expect(optionLabels(select)).toEqual(['Choose a user…', `${logins[0].email} (now ${ownerName})`, `${logins[1].email} (now ${ownerName})`, free.email]);
+    chooseOption(select, free.email);
     fireEvent.click(screen.getByRole('button', { name: 'Link login' }));
     await waitFor(() => expect(calls.some((c) => path(c) === `/api/v1/people/${PERSON}/link-user/`)).toBe(true));
     expect(calls.find((c) => path(c).endsWith('/link-user/'))!.body).toEqual({ user: free.id }); // no move
@@ -190,7 +191,7 @@ describe('person account: no login yet', () => {
     const { calls } = mockFetch(server);
     renderSection(superuser, { userId: null });
 
-    fireEvent.change(await screen.findByLabelText('User'), { target: { value: logins[0].id } });
+    chooseOption(await screen.findByLabelText('User'), (name) => name.startsWith(logins[0].email));
     fireEvent.click(screen.getByRole('button', { name: 'Link login' }));
     const ask = await screen.findByRole('dialog', { name: 'Move this login?' });
     expect(ask.textContent).toContain(logins[0].email);
@@ -212,7 +213,7 @@ describe('person account: no login yet', () => {
     mockFetch((c) => (path(c).endsWith('/link-user/') ? reply(flow.people_link_user_already_linked) : server(c)));
     renderSection(superuser, { userId: null });
 
-    fireEvent.change(await screen.findByLabelText('User'), { target: { value: logins[0].id } });
+    chooseOption(await screen.findByLabelText('User'), (name) => name.startsWith(logins[0].email));
     fireEvent.click(screen.getByRole('button', { name: 'Link login' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Move this login?' })).getByRole('button', { name: 'Move login' }));
     expect(await within(screen.getByRole('dialog', { name: 'Move this login?' })).findByText(/already linked to another person/i)).toBeTruthy();
@@ -224,8 +225,7 @@ describe('person account: no login yet', () => {
     mockFetch(server);
     renderSection(superuser, { userId: null });
 
-    const select = (await screen.findByLabelText('User')) as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Choose a user…', `${logins[0].email} (now ${ownerName})`, logins[2].email]);
+    expect(optionLabels(await screen.findByLabelText('User'))).toEqual(['Choose a user…', `${logins[0].email} (now ${ownerName})`, logins[2].email]);
   });
 
   it('says so, and offers no form, when no login can be linked', async () => {
@@ -288,7 +288,7 @@ describe('person account: linked login', () => {
     expect(await screen.findByRole('button', { name: `Remove role ${heldRole.name}` })).toBeTruthy();
 
     const other = (flow.roles_list.body.results as Array<{ id: string; name: string }>).find((r) => r.id !== heldRole.id)!;
-    fireEvent.change(screen.getByLabelText('Assign role'), { target: { value: other.id } });
+    chooseOption(screen.getByLabelText('Assign role'), other.name);
     fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && path(c) === `/api/v1/roles/${other.id}/users/`)).toBe(true));

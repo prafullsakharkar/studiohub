@@ -18,6 +18,7 @@ import type { User } from '@/types/identity';
 import { downloadHref } from '../ReviewCopyDownload';
 import { ReviewMoviePanel } from '../ReviewMoviePanel';
 import { ReviewViewer } from '../ReviewViewer';
+import { chooseValue, optionValues, selectedValue } from '@/test/select';
 
 /** RP-23 (C-RP-56, Q-RP-105 to Q-RP-108): the Download link and the project's switch, against _review_download_flow.json. */
 type Captured<T> = { status: number; body: T };
@@ -127,12 +128,12 @@ describe('the project’s switch (C-RP-56, Q-RP-105)', () => {
       </Routes>,
       '/projects/new',
     );
-    const select = (await screen.findByLabelText('Who may download review copies')) as HTMLSelectElement;
-    expect(select.value).toBe('internal');
-    expect([...select.options].map((o) => o.value).filter(Boolean)).toEqual(['internal', 'everyone', 'nobody']);
+    const select = await screen.findByLabelText('Who may download review copies');
+    expect(selectedValue(select)).toBe('internal');
+    expect(optionValues(select).filter(Boolean)).toEqual(['internal', 'everyone', 'nobody']);
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Downloads' } });
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'RDL2' } });
-    fireEvent.change(select, { target: { value: 'everyone' } });
+    chooseValue(select, 'everyone');
     fireEvent.click(screen.getByRole('button', { name: /create project/i }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ review_downloads: 'everyone' });

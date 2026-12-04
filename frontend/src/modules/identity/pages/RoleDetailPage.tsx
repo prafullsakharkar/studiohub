@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { roleKeys, rolesApi } from '@/api/identity/rbac';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { Badge } from '@/shared/components/Badge';
@@ -53,14 +54,13 @@ const PermissionsTab: React.FC<{ roleId: string; canEdit: boolean }> = ({ roleId
         >
           <div className="flex-1">
             <Field id="grant-permission" label="Grant permission">
-              <select id="grant-permission" className={inputClass()} value={permissionId} onChange={(e) => setPermissionId(e.target.value)}>
-                <option value="">Choose a permission…</option>
-                {available.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="grant-permission"
+                className={inputClass()}
+                value={permissionId}
+                onChange={setPermissionId}
+                options={[{ value: '', label: 'Choose a permission…' }, ...available.map((p) => ({ value: p.id, label: p.code }))]}
+              />
             </Field>
           </div>
           <div>
@@ -149,14 +149,13 @@ const UsersTab: React.FC<{ roleId: string; canEdit: boolean }> = ({ roleId, canE
         >
           <div className="flex-1">
             <Field id="assign-user" label="Assign to user">
-              <select id="assign-user" className={inputClass()} value={userId} onChange={(e) => setUserId(e.target.value)}>
-                <option value="">Choose a user…</option>
-                {candidates.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.email}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="assign-user"
+                className={inputClass()}
+                value={userId}
+                onChange={setUserId}
+                options={[{ value: '', label: 'Choose a user…' }, ...candidates.map((u) => ({ value: u.id, label: u.email }))]}
+              />
             </Field>
           </div>
           <Button type="submit" variant="primary" size="sm" disabled={!userId} isLoading={assign.isPending}>

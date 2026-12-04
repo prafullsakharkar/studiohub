@@ -52,15 +52,10 @@ test('human-like create Team "Modeling Beta" with a directory parent department'
   await page.getByPlaceholder(/CR-POD/i).fill(squadCode);
 
   // Parent Department: the seeded platform directory (init_platform) feeds
-  // the first combobox — pick the Editorial option by its rendered label.
-  // Note: native <option> elements are never "visible" to Playwright until the
-  // select is open, so assert presence + select by value instead.
-  const deptSelect = page.getByRole('combobox').first();
-  const editorialOption = deptSelect.locator('option', { hasText: 'Editorial' }).first();
-  await expect(editorialOption).toHaveCount(1, { timeout: 15_000 });
-  const editorialValue = await editorialOption.getAttribute('value');
-  expect(editorialValue, 'Editorial option has a value').toBeTruthy();
-  await deptSelect.selectOption(editorialValue as string);
+  // the first combobox (a searchable select) — open it and pick the Editorial
+  // option from its menu by its rendered label.
+  await page.getByRole('combobox').first().click();
+  await page.getByRole('option', { name: /Editorial/ }).first().click({ timeout: 15_000 });
 
   // Submit — lands on the new team's workspace with the name in the header.
   // The first-run "Getting Started" banner sits fixed bottom-right and

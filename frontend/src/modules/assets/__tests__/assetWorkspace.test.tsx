@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { AssetWorkspacePage } from '../pages/AssetWorkspacePage';
+import { chooseValue, openWithOptions } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const work = loadSample<Record<string, Captured>>('production/_work_flow.json');
@@ -134,9 +135,9 @@ describe('asset workspace', () => {
     const { calls } = mockFetch(server);
     mount(`/assets/${parent.id}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1));
-    fireEvent.change(select, { target: { value: members[0].user_id } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2);
+    chooseValue(select, members[0].user_id);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(path(calls.find((c) => c.method === 'PATCH') as MockCall)).toBe(`/api/v1/assets/${parent.id}/`);

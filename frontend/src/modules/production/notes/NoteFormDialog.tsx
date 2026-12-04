@@ -14,6 +14,7 @@ import { TaskPicker } from '@/modules/production/work/pickers';
 import { Badge } from '@/shared/components/Badge';
 import { FormDialog } from '@/shared/forms/FormDialog';
 import { useServerForm } from '@/shared/forms/useServerForm';
+import { FormSelect } from '@/shared/forms/FormSelect';
 import { MentionPicker } from './MentionPicker';
 
 /** The record a Notes tab is on. It is always the note's first link and cannot be taken off here. */
@@ -84,6 +85,7 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({ projectId, targe
   const [mentionsTouched, setMentionsTouched] = useState(false);
   const {
     register,
+    control,
     submit,
     serverError,
     clearServerError,
@@ -120,13 +122,7 @@ export const NoteFormDialog: React.FC<NoteFormDialogProps> = ({ projectId, targe
       submitLabel={note ? 'Save' : 'Add note'}
     >
       <Field id="note-category" label="Category">
-        <select id="note-category" className={inputClass()} {...register('category')}>
-          {NOTE_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <FormSelect id="note-category" control={control} name="category" className={inputClass()} options={NOTE_CATEGORIES.map((c) => ({ value: c, label: c }))} />
       </Field>
       <Field id="note-subject" label="Subject *" error={errors.subject?.message}>
         <input id="note-subject" className={inputClass(Boolean(errors.subject))} {...register('subject', { onChange: clearServerError })} />

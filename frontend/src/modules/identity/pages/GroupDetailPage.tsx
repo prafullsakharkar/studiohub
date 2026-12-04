@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { groupKeys, groupsApi, roleKeys, rolesApi } from '@/api/identity/rbac';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
@@ -55,14 +56,13 @@ const MembersTab: React.FC<{ groupId: string; canEdit: boolean }> = ({ groupId, 
       >
         <div className="flex-1">
           <Field id="member-user" label="Add member">
-            <select id="member-user" className={inputClass()} value={userId} onChange={(e) => setUserId(e.target.value)}>
-              <option value="">Choose a user…</option>
-              {candidates.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.email}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              id="member-user"
+              className={inputClass()}
+              value={userId}
+              onChange={setUserId}
+              options={[{ value: '', label: 'Choose a user…' }, ...candidates.map((u) => ({ value: u.id, label: u.email }))]}
+            />
           </Field>
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-300">
@@ -159,14 +159,13 @@ const RolesTab: React.FC<{ groupId: string; canEdit: boolean }> = ({ groupId, ca
       >
         <div className="flex-1">
           <Field id="attach-role" label="Attach role">
-            <select id="attach-role" className={inputClass()} value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-              <option value="">Choose a role…</option>
-              {candidates.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              id="attach-role"
+              className={inputClass()}
+              value={roleId}
+              onChange={setRoleId}
+              options={[{ value: '', label: 'Choose a role…' }, ...candidates.map((r) => ({ value: r.id, label: r.name }))]}
+            />
           </Field>
         </div>
         <Button type="submit" variant="primary" size="sm" disabled={!roleId} isLoading={attach.isPending}>

@@ -14,6 +14,7 @@ import type { User } from '@/types/identity';
 import { useSequencesListConfig } from '../../structure/lists';
 import { useAssetsListConfig } from '../../work/assets';
 import { useTasksListConfig } from '../../work/tasks';
+import { chooseValue } from '@/test/select';
 
 /**
  * "Bulk add sequences" in the steps of the shot manager: grid → Validate (batch duplicates, check-existence, a dry run
@@ -153,7 +154,7 @@ describe('Bulk add sequences', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
       expect(await within(dialog).findByText('Batch Validation Breakdown')).toBeTruthy();
       expect(posts(calls, 'check-existence')).toHaveLength(1);
-      fireEvent.change(within(dialog).getByDisplayValue('Skip (Already Active)'), { target: { value: 'update_existing' } });
+      chooseValue(within(dialog).getByRole('combobox', { name: /^What to do with/ }), 'update_existing');
       return dialog;
     };
 

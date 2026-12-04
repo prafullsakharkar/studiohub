@@ -20,6 +20,7 @@ import { publishFormConfig, usePublishListConfig } from '../jobs';
 import { PublishWorkspace } from '../PublishWorkspace';
 import { rootsFormConfig } from '../registry';
 import { pickEntity } from '@/test/picker';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('publishing/_flow.json');
@@ -204,9 +205,9 @@ describe('export job list and form', () => {
   it('choosing a status or a tool asks the server (CR-22); a project’s list has no project filter, column or link of its own', async () => {
     const { calls } = mockFetch(() => emptyPage);
     renderAt('/publishing', producer, <Route path="/publishing" element={<List />} />);
-    fireEvent.change(await screen.findByLabelText('Filter by status'), { target: { value: 'Failed' } });
+    chooseValue(await screen.findByLabelText('Filter by status'), 'Failed');
     await waitFor(() => expect(calls.some((c) => path(c) === '/api/v1/publishing/' && new URL(c.url).searchParams.get('job_status') === 'Failed')).toBe(true));
-    fireEvent.change(screen.getByLabelText('Filter by tool'), { target: { value: 'Nuke' } });
+    chooseValue(screen.getByLabelText('Filter by tool'), 'Nuke');
     await waitFor(() => expect(calls.some((c) => new URL(c.url).searchParams.get('dcc_tool') === 'Nuke')).toBe(true));
     expect(screen.getByLabelText('Filter by project')).toBeTruthy();
     cleanup();
@@ -226,7 +227,7 @@ describe('export job list and form', () => {
     await pickEntity(/^Project/, /PUB/);
     expect(screen.getByLabelText('Shot or asset code')).toBeTruthy(); // no version chosen
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Comp export' } });
-    fireEvent.change(screen.getByLabelText(/^DCC tool/), { target: { value: 'Nuke' } });
+    chooseValue(screen.getByLabelText(/^DCC tool/), 'Nuke');
     fireEvent.change(screen.getByLabelText('Shot or asset code'), { target: { value: 'SH0010' } });
     fireEvent.click(screen.getByRole('button', { name: /create export job/i }));
     await waitFor(() => expect(writes(calls)).toHaveLength(1));

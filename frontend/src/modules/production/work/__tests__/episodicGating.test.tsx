@@ -14,6 +14,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { shotsFormConfig, useShotsListConfig } from '../shots';
+import { chooseValue, menuValues } from '@/test/select';
 
 /**
  * CR-47: episode UI only for episodic projects. The episodic project is the captured ALPHA (workflow_type "episodic"), the
@@ -74,9 +75,9 @@ afterEach(() => {
 
 const headers = () => within(screen.getByRole('table', { name: 'Shots' })).getAllByRole('columnheader').map((h) => h.textContent);
 const chooseProject = async (id: string) => {
-  const select = screen.getByLabelText('Filter by project') as HTMLSelectElement;
-  await waitFor(() => expect([...select.options].map((o) => o.value)).toContain(id));
-  fireEvent.change(select, { target: { value: id } });
+  const select = screen.getByLabelText('Filter by project');
+  await waitFor(() => expect(menuValues(select)).toContain(id));
+  chooseValue(select, id);
 };
 
 describe('shots list: the Episode column and filter', () => {
@@ -96,8 +97,8 @@ describe('shots list: the Episode column and filter', () => {
 
     await waitFor(() => expect(headers()).toContain('Episode'));
     expect(await screen.findByText(episodes[0].code, { selector: 'span' })).toBeTruthy();
-    const filter = (await screen.findByLabelText('Filter by episode')) as HTMLSelectElement;
-    await waitFor(() => expect([...filter.options].map((o) => o.value)).toEqual(['', ...episodes.map((e) => e.id)]));
+    const filter = await screen.findByLabelText('Filter by episode');
+    await waitFor(() => expect(menuValues(filter)).toEqual(['', ...episodes.map((e) => e.id)]));
     expect(calls.some((c) => path(c) === '/api/v1/episodes/' && q(c).project === episodic.id)).toBe(true);
   });
 
@@ -106,9 +107,9 @@ describe('shots list: the Episode column and filter', () => {
     renderAt('/shots', <Route path="/shots" element={<ShotsList />} />);
     await screen.findByRole('table', { name: 'Shots' });
     await chooseProject(episodic.id);
-    const filter = (await screen.findByLabelText('Filter by episode')) as HTMLSelectElement;
-    await waitFor(() => expect(filter.options.length).toBe(episodes.length + 1));
-    fireEvent.change(filter, { target: { value: episodes[0].id } });
+    const filter = await screen.findByLabelText('Filter by episode');
+    await waitFor(() => expect(menuValues(filter).length).toBe(episodes.length + 1));
+    chooseValue(filter, episodes[0].id);
     await waitFor(() => expect(calls.some((c) => path(c) === '/api/v1/shots/' && q(c).episode_id === episodes[0].id)).toBe(true));
 
     await chooseProject(standard.id);

@@ -12,6 +12,7 @@ import { AssetWorkspacePage } from '@/modules/assets/pages/AssetWorkspacePage';
 import { authService } from '@/modules/auth/services/AuthService';
 import { ShotWorkspacePage } from '@/modules/shots/pages/ShotWorkspacePage';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue, openWithOptions } from '@/test/select';
 
 /**
  * The rebuilt shot and asset workspaces against a REAL backend. Run on a fresh live_backend.py seed.
@@ -64,15 +65,15 @@ describe('shot workspace on the wire', () => {
     expect(await screen.findByRole('heading', { name: 'Hero walk' }, T)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1), T);
-    fireEvent.change(select, { target: { value: fixture.artistUser } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2, T);
+    chooseValue(select, fixture.artistUser);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(async () => expect((await shotsApi.get(fixture.shot)).assigned_artist_id).toBe(fixture.artistUser), T);
     fireEvent.click(await screen.findByRole('button', { name: 'Reassign' }, T));
-    const again = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(again.querySelectorAll('option').length).toBeGreaterThan(1), T);
-    fireEvent.change(again, { target: { value: '' } });
+    const again = await screen.findByLabelText('Artist');
+    await openWithOptions(again, 2, T);
+    chooseValue(again, '');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(async () => expect((await shotsApi.get(fixture.shot)).assigned_artist_id).toBeNull(), T);
 
@@ -114,9 +115,9 @@ describe('asset workspace on the wire', () => {
     expect(await within(await screen.findByRole('region', { name: 'Hierarchy' }, T)).findByRole('link', { name: new RegExp(fixture.childCode) }, T)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1), T);
-    fireEvent.change(select, { target: { value: fixture.artistUser } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2, T);
+    chooseValue(select, fixture.artistUser);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(async () => expect((await assetsApi.get(fixture.asset)).assigned_artist_id).toBe(fixture.artistUser), T);
 

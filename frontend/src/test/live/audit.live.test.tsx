@@ -17,6 +17,7 @@ import { LogListPage } from '@/modules/audit/viewer/LogListPage';
 import { DirectoryFormPage } from '@/modules/directory/DirectoryFormPage';
 import { teamsFormConfig } from '@/modules/directory/entities/teams';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue } from '@/test/select';
 
 /**
  * Phase 4 against a REAL backend. Exit criterion: editing a department shows a ChangeLog row with the
@@ -107,7 +108,7 @@ describe('log pages, end to end', () => {
     const type = screen.getByLabelText('Filter by record type');
     fireEvent.change(type, { target: { value: 'Department' } });
     fireEvent.keyDown(type, { key: 'Enter' });
-    fireEvent.change(screen.getByLabelText('Filter by change'), { target: { value: 'create' } });
+    chooseValue(screen.getByLabelText('Filter by change'), 'create');
     await waitFor(
       () => {
         const rows = screen.getAllByRole('row').slice(1);

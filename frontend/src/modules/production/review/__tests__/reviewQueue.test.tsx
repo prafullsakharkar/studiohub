@@ -17,6 +17,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { useVersionsListConfig } from '../versions';
+import { chooseValue, optionLabels, optionValues, selectedValue } from '@/test/select';
 
 /** RP-24 (C-RP-58, Q-RP-109 to Q-RP-112): waiting for my review, against _review_queue_flow.json. */
 type Captured<T = unknown> = { status: number; body: T };
@@ -78,12 +79,12 @@ describe('the Versions list: To review (C-RP-58, Q-RP-111)', () => {
     const { calls } = mockFetch(server);
     mount('/versions', <Route path="/versions" element={<VersionsList />} />);
     await screen.findByText(new RegExp(everything.results[0].code));
-    const select = screen.getByLabelText('Filter by to review') as HTMLSelectElement;
-    expect([...select.options].map((o) => [o.value, o.text])).toEqual([
-      ['', 'All to review'],
-      ['mine', 'Mine'],
+    const select = screen.getByLabelText('Filter by to review');
+    expect([optionValues(select), optionLabels(select)]).toEqual([
+      ['', 'mine'],
+      ['All to review', 'Mine'],
     ]);
-    fireEvent.change(select, { target: { value: 'mine' } });
+    chooseValue(select, 'mine');
     await waitFor(() => expect(lists(calls, '/api/v1/versions/').some((c) => params(c).get('to_review') === 'mine')).toBe(true));
     for (const row of queue.results) await screen.findByText(new RegExp(row.code));
     const left = everything.results.filter((row) => !queue.results.some((q) => q.id === row.id));
@@ -106,7 +107,7 @@ describe('a list starts with the filters its address names (RP-24)', () => {
     const { calls } = mockFetch(server);
     mount('/versions?to_review=mine', <Route path="/versions" element={<VersionsList />} />);
     await screen.findByText(new RegExp(queue.results[0].code));
-    expect((screen.getByLabelText('Filter by to review') as HTMLSelectElement).value).toBe('mine');
+    expect(selectedValue(screen.getByLabelText('Filter by to review'))).toBe('mine');
     expect(lists(calls, '/api/v1/versions/').every((c) => params(c).get('to_review') === 'mine')).toBe(true);
   });
 
@@ -125,7 +126,7 @@ describe('a list starts with the filters its address names (RP-24)', () => {
     const { calls } = mockFetch(server);
     mount('/versions?to_review=mine', <Route path="/versions" element={<VersionsList />} />);
     await screen.findByText(new RegExp(queue.results[0].code));
-    fireEvent.change(screen.getByLabelText('Filter by to review'), { target: { value: '' } });
+    chooseValue(screen.getByLabelText('Filter by to review'), '');
     await waitFor(() => expect(params(lists(calls, '/api/v1/versions/').at(-1) as MockCall).get('to_review')).toBeNull());
   });
 });
@@ -134,12 +135,12 @@ describe('the Tasks list: Reviewer: Me (C-RP-58)', () => {
   it('sends the signed-in person’s id as reviewer_id and lists the tasks they review', async () => {
     const { calls } = mockFetch(server);
     mount('/tasks', <Route path="/tasks" element={<TasksList />} />);
-    const select = (await screen.findByLabelText('Filter by reviewer')) as HTMLSelectElement;
-    expect([...select.options].map((o) => [o.value, o.text])).toEqual([
-      ['', 'All reviewer'],
-      [supervisor.id, 'Me'],
+    const select = await screen.findByLabelText('Filter by reviewer');
+    expect([optionValues(select), optionLabels(select)]).toEqual([
+      ['', supervisor.id],
+      ['All reviewer', 'Me'],
     ]);
-    fireEvent.change(select, { target: { value: supervisor.id } });
+    chooseValue(select, supervisor.id);
     await waitFor(() => expect(lists(calls, '/api/v1/tasks/').some((c) => params(c).get('reviewer_id') === supervisor.id)).toBe(true));
     for (const row of reviewed.results) await screen.findByText(new RegExp(row.code));
     expect(reviewed.results.every((row) => row.reviewer_id === supervisor.id)).toBe(true);

@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { CatalogAdminPage } from '../CatalogAdminPage';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const statuses = loadSample<Record<string, Captured>>('masterdata/platform__master-data__statuses.json');
@@ -66,7 +67,7 @@ describe('catalog', () => {
 
     fireEvent.change(screen.getByLabelText('Search task types'), { target: { value: 'comp' } });
     await waitFor(() => expect(calls.some((c) => q(c).search === 'comp')).toBe(true));
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'archived' } });
+    chooseValue(screen.getByLabelText('Status'), 'archived');
     await waitFor(() => expect(calls.some((c) => q(c).status === 'archived')).toBe(true));
   });
 

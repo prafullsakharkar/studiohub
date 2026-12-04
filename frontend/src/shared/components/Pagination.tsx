@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
 import { SELECTED } from '@/shared/utils/kitStyles';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface PaginationProps {
   id?: string;
@@ -88,18 +89,13 @@ export const Pagination: React.FC<PaginationProps> = ({
         {onPageSizeChange && pageSizeOptions && pageSizeOptions.length > 0 && (
           <div className="flex items-center gap-1.5 border-l border-slate-800 pl-4">
             <span>Per page:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            <SearchableSelect
+              value={String(pageSize)}
+              onChange={(value) => onPageSizeChange(Number(value))}
               aria-label="Items per page"
               className="bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+              options={pageSizeOptions.map((opt) => ({ value: String(opt), label: String(opt) }))}
+            />
           </div>
         )}
       </div>

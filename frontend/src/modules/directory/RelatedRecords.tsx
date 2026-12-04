@@ -24,6 +24,7 @@ import { withCodePrefix } from '@/shared/utils/codePrefix';
 import { FieldInputs } from './FieldInputs';
 import { type Values, blank, buildSchema, fromRow, wireValue } from './formModel';
 import type { RelatedRecordsConfig, RowAction } from './types';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 function RecordDialog<T extends { id: string }>({ config, parentId, row, onClose }: { config: RelatedRecordsConfig<T>; parentId: string; row: T | null; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -86,10 +87,15 @@ export function RelatedRecords<T extends { id: string }>({ config, parentId }: {
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-white">{config.title}</h3>
         {config.archived && (
-          <select aria-label="Show" value={view} onChange={(e) => setView(e.target.value as 'active' | 'archived')} className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
-          </select>
+          <SearchableSelect
+            aria-label="Show"
+            value={view}
+            onChange={(value) => setView(value as 'active' | 'archived')}
+            options={[
+              { value: 'active', label: 'Active' },
+              { value: 'archived', label: 'Archived' },
+            ]}
+          />
         )}
         {canManage && !inArchive && (
           <Button size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />} onClick={() => setDialog({ row: null })}>

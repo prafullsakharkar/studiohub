@@ -14,6 +14,7 @@ import { SecurityPage } from '@/modules/identity/account/SecurityPage';
 import { RoleDetailPage } from '@/modules/identity/pages/RoleDetailPage';
 import { authService } from '@/modules/auth/services/AuthService';
 import { freshTotp, live, rawPost, totp } from './liveBackend';
+import { chooseValue, optionValues } from '@/test/select';
 
 /**
  * Phase 2 exit criteria against a REAL backend (docs/sync/tools/live_backend.py):
@@ -61,7 +62,7 @@ describe('administrator creates a login, assigns a role, and the user sees the p
     cleanup();
     render(tree(<AccountSection personId={person.id} personName="Live Person" personEmail={email} userId={linked.user} />));
     expect(await screen.findByText(email, {}, { timeout: 15000 })).toBeTruthy();
-    fireEvent.change(await screen.findByLabelText('Assign role', {}, { timeout: 15000 }), { target: { value: (await rolesApi.list({ search: 'live-viewer' })).results[0].id } });
+    chooseValue(await screen.findByLabelText('Assign role', {}, { timeout: 15000 }), (await rolesApi.list({ search: 'live-viewer' })).results[0].id);
     fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
     expect(await screen.findByRole('button', { name: 'Remove role Live Viewer' }, { timeout: 15000 })).toBeTruthy();
 
@@ -75,7 +76,10 @@ describe('administrator creates a login, assigns a role, and the user sees the p
 });
 
 describe('administrator links an existing login to a person', () => {
-  const offered = () => Array.from((screen.queryByLabelText('User') as HTMLSelectElement | null)?.options ?? []).map((o) => o.value);
+  const offered = () => {
+    const field = screen.queryByLabelText('User');
+    return field ? optionValues(field) : [];
+  };
   /** The form is there (or says nothing can be linked): the permissions and the people list have both loaded. */
   const loaded = () => waitFor(() => expect(screen.queryByLabelText('User') ?? screen.queryByText(/No existing login can be linked/)).toBeTruthy(), { timeout: 15000 });
   const personOf = async (email: string, userId: string | null) =>
@@ -100,7 +104,7 @@ describe('administrator links an existing login to a person', () => {
     await loaded();
     expect(offered()).toContain(moved.id);
     expect(offered()).not.toContain(freed.id);
-    fireEvent.change(screen.getByLabelText('User'), { target: { value: moved.id } });
+    chooseValue(screen.getByLabelText('User'), moved.id);
     fireEvent.click(screen.getByRole('button', { name: 'Link login' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Move this login?' }, { timeout: 15000 })).getByRole('button', { name: 'Move login' }));
     await waitFor(async () => expect((await apiClient.get<{ user: string | null }>(`/api/v1/people/${wanting.id}/`)).user).toBe(moved.id), { timeout: 15000 });
@@ -113,7 +117,7 @@ describe('administrator links an existing login to a person', () => {
     render(tree(<AccountSection personId={former?.id as string} personName="Live Former Person" userId={null} />));
     await loaded();
     expect(offered()).toContain(freed.id);
-    fireEvent.change(screen.getByLabelText('User'), { target: { value: freed.id } });
+    chooseValue(screen.getByLabelText('User'), freed.id);
     fireEvent.click(screen.getByRole('button', { name: 'Link login' }));
     await waitFor(async () => expect((await apiClient.get<{ user: string | null }>(`/api/v1/people/${former?.id}/`)).user).toBe(freed.id), { timeout: 15000 });
   }, 90000);

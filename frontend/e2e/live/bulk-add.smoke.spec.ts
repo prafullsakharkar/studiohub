@@ -35,9 +35,9 @@ const hasValue = (page: Page, value: string) =>
   expect.poll(() => page.getByRole('dialog').locator('input').evaluateAll((inputs, wanted) => inputs.some((input) => (input as HTMLInputElement).value === wanted), value)).toBe(true);
 
 async function chooseProjectByCode(page: Page, code: string) {
-  const select = page.getByLabel('Filter by project');
-  await expect(select.locator('option', { hasText: code })).toHaveCount(1);
-  await select.selectOption({ label: code });
+  // A searchable select: open it, then pick the option from its menu.
+  await page.getByLabel('Filter by project', { exact: true }).click();
+  await page.getByRole('option', { name: code, exact: true }).click();
 }
 const chooseProject = (page: Page) => chooseProjectByCode(page, CODE);
 
@@ -102,7 +102,8 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await expect(pill(page, /Validation Errors\s*0/)).toBeVisible();
   await expect(page.getByRole('dialog').getByText(`${CODE}_SQ0020`).first()).toBeVisible();
   await snap(page, '05-bulk-sequences-breakdown');
-  await page.getByRole('dialog').getByRole('combobox').filter({ hasText: 'Skip (Already Active)' }).selectOption('update_existing');
+  await page.getByRole('dialog').getByRole('combobox').filter({ hasText: 'Skip (Already Active)' }).click();
+  await page.getByRole('option', { name: 'Update Existing Entity' }).click();
   await page.getByRole('button', { name: /Review Execution Preview/ }).click();
   await expect(page.getByText('Existing to Update')).toBeVisible();
   await snap(page, '06-bulk-sequences-preview');
@@ -212,7 +213,8 @@ test('shots without a sequence: filter, tick, Edit fields > Sequence', async ({ 
   await page.getByRole('button', { name: 'Maybe later' }).click({ timeout: 10_000 }).catch(() => undefined);
   await open(page, '/shots', 'cleanup');
   await chooseProjectByCode(page, 'LIVEDLV');
-  await page.getByLabel('Filter by sequences').selectOption('false');
+  await page.getByLabel('Filter by sequences', { exact: true }).click();
+  await page.getByRole('option', { name: 'Without a sequence' }).click();
   await expect(page.getByText(`${loose} Matching`)).toBeVisible();
   await snap(page, '14-shots-without-a-sequence');
 

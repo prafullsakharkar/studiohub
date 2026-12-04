@@ -21,6 +21,7 @@ import { SearchInput } from '@/shared/components/SearchInput';
 import { useListViewMode } from './listViewMode';
 import type { BulkAction, DirectoryListConfig, ListFilter, RowAction } from './types';
 import { formatNumber } from '@/core/locale/studioLocale';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 function FilterSelect({ filter, value, onChange, filters }: { filter: ListFilter; value: string; onChange: (value: string) => void; filters: Record<string, unknown> }) {
   const params = filter.optionsFrom?.params?.(filters);
@@ -33,14 +34,12 @@ function FilterSelect({ filter, value, onChange, filters }: { filter: ListFilter
   const from = filter.optionsFrom;
   const options = filter.options ?? (loaded.data ?? []).map((row) => ({ value: row.id, label: (from as NonNullable<ListFilter['optionsFrom']>).getLabel(row as never) }));
   return (
-    <select aria-label={`Filter by ${filter.label.toLowerCase()}`} value={value} onChange={(e) => onChange(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-      <option value="">All {filter.label.toLowerCase()}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <SearchableSelect
+      aria-label={`Filter by ${filter.label.toLowerCase()}`}
+      value={value}
+      onChange={onChange}
+      options={[{ value: '', label: `All ${filter.label.toLowerCase()}` }, ...options.map((o) => ({ value: o.value, label: o.label }))]}
+    />
   );
 }
 
@@ -186,10 +185,15 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
             <FilterSelect key={filter.key} filter={filter} filters={list.filters} value={String(list.filters[filter.key] ?? '')} onChange={(value) => list.setFilter(filter.key, value)} />
           ))}
           {config.archived && (
-            <select aria-label="Show" value={view} onChange={(e) => setView(e.target.value as 'active' | 'archived')} className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-              <option value="active">Active</option>
-              <option value="archived">Archived</option>
-            </select>
+            <SearchableSelect
+              aria-label="Show"
+              value={view}
+              onChange={(value) => setView(value as 'active' | 'archived')}
+              options={[
+              { value: 'active', label: 'Active' },
+              { value: 'archived', label: 'Archived' },
+            ]}
+            />
           )}
           <div role="group" aria-label="View" className="inline-flex rounded-lg border border-slate-800 overflow-hidden">
             <button type="button" aria-label="Table view" aria-pressed={mode === 'table'} onClick={() => setViewMode('table')} className={`px-2 py-1.5 ${mode === 'table' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'}`}>
@@ -315,19 +319,12 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
                 )}
                 {sortable.length > 0 && (
                   <span className="inline-flex items-center gap-1">
-                    <select
+                    <SearchableSelect
                       aria-label="Sort by"
                       value={list.sortState?.field ?? ''}
-                      onChange={(e) => (e.target.value ? list.setOrdering(e.target.value) : list.setOrdering(undefined))}
-                      className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200"
-                    >
-                      <option value="">Default order</option>
-                      {sortable.map((column) => (
-                        <option key={column.sortField} value={column.sortField}>
-                          {column.header}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(value) => (value ? list.setOrdering(value) : list.setOrdering(undefined))}
+                      options={[{ value: '', label: 'Default order' }, ...sortable.map((column) => ({ value: column.sortField as string, label: String(column.header) }))]}
+                    />
                     {list.sortState && (
                       <button type="button" aria-label={list.sortState.direction === 'asc' ? 'Ascending, switch to descending' : 'Descending, switch to ascending'} className="rounded-lg border border-slate-800 p-1.5 hover:text-slate-200" onClick={() => list.setOrdering(list.sortState?.direction === 'asc' ? `-${list.sortState.field}` : (list.sortState?.field as string))}>
                         {list.sortState.direction === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}

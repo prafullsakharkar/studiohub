@@ -12,6 +12,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import { CreateDepartmentPage } from '../pages/CreateDepartmentPage';
 import { DepartmentsListPage } from '../pages/DepartmentsListPage';
+import { chooseValue, openWithOptions } from '@/test/select';
 
 const flow = loadSample('masterdata/_departments_flow.json');
 const conflicts = loadSample('_misc/conflicts_and_pagination.json');
@@ -101,7 +102,7 @@ describe('departments list', () => {
     const { calls } = mockFetch(listServer);
     renderPage(<DepartmentsListPage />, superuser);
     await screen.findByText('Compositing');
-    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'technical' } });
+    chooseValue(screen.getByLabelText('Filter by type'), 'technical');
     await waitFor(() => expect(calls.some((c) => q(c).department_type === 'technical')).toBe(true));
     expect(await screen.findByText('Pipeline TD')).toBeTruthy();
   });
@@ -332,6 +333,7 @@ describe('create department', () => {
     renderPage(<CreateDepartmentPage />, superuser, '/departments/new', '/departments/new');
     await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(2));
     expect(calls.filter((c) => q(c).page_size === '500').map(path).sort()).toEqual(['/api/v1/departments/', '/api/v1/people/']);
-    expect(await screen.findByRole('option', { name: /Compositing/ })).toBeTruthy();
+    const menu = await openWithOptions(screen.getByLabelText('Parent department'), 2);
+    expect(within(menu).getByRole('option', { name: /Compositing/ })).toBeTruthy();
   });
 });

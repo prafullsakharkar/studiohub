@@ -17,6 +17,7 @@ import { CalendarPage } from '../CalendarPage';
 import { CapacityPage } from '../CapacityPage';
 import { bookingFormConfig, eventFormConfig, useBookingsListConfig, useCalendarsListConfig, useEventsListConfig, useLeavesListConfig, useMilestonesListConfig, useResourcesListConfig } from '../records';
 import { ResourceWorkspace } from '../ResourceWorkspace';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('scheduling/_flow.json');
@@ -79,9 +80,9 @@ describe('resources', () => {
     const { calls } = mockFetch(() => bare(list()));
     renderAt('/r', manager, route);
     await screen.findByText(/RN1 · Render node 1/);
-    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'Equipment' } });
+    chooseValue(screen.getByLabelText('Filter by type'), 'Equipment');
     await waitFor(() => expect(calls.some((c) => params(c).get('resource_type') === 'Equipment')).toBe(true));
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'On Leave' } });
+    chooseValue(screen.getByLabelText('Filter by status'), 'On Leave');
     await waitFor(() => expect(calls.some((c) => params(c).get('status') === 'On Leave')).toBe(true));
   });
 

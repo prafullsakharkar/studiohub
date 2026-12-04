@@ -20,6 +20,7 @@ import {
   updateNode,
   writeGraph,
 } from './workflowGraph';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 interface TypeStyle {
   label: string;
@@ -143,24 +144,19 @@ export const WorkflowBoard: React.FC<WorkflowBoardProps> = ({ nodes, transitions
         )}
         {onSave && editing && (
           <>
-            <select
+            <SearchableSelect
               aria-label="Add node"
               className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
               value=""
-              onChange={(event) => {
-                const type = event.target.value as NodeType;
+              placeholder="Add node…"
+              onChange={(value) => {
+                const type = value as NodeType;
                 if (!type) return;
                 const lowest = Math.max(0, ...graph.nodes.map((node) => node.y));
                 change(addNode(graph, type, { x: 60, y: lowest + 200 }));
               }}
-            >
-              <option value="">Add node…</option>
-              {NODE_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {styleOf(type).label}
-                </option>
-              ))}
-            </select>
+              options={NODE_TYPES.map((type) => ({ value: type, label: styleOf(type).label }))}
+            />
             <Button
               size="sm"
               disabled={!dirty || saving}
@@ -327,13 +323,13 @@ export const WorkflowBoard: React.FC<WorkflowBoardProps> = ({ nodes, transitions
                     </label>
                     <label className="block space-y-1">
                       <span>Type</span>
-                      <select className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1" value={selectedNode.type} onChange={(event) => change(updateNode(graph, selectedNode.id, { type: event.target.value }))}>
-                        {NODE_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {styleOf(type).label}
-                          </option>
-                        ))}
-                      </select>
+                      <SearchableSelect
+                        aria-label="Node type"
+                        className="flex w-full rounded border border-slate-700 bg-slate-900 px-2 py-1"
+                        value={selectedNode.type}
+                        onChange={(value) => change(updateNode(graph, selectedNode.id, { type: value }))}
+                        options={NODE_TYPES.map((type) => ({ value: type, label: styleOf(type).label }))}
+                      />
                     </label>
                     <Button
                       size="sm"

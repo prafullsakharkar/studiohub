@@ -13,6 +13,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { MENTION_CAP, MentionPicker, mentionable } from '../MentionPicker';
 import { NoteBoard } from '../NoteBoard';
+import { chooseValue, openWithOptions, optionValues, shownOption } from '@/test/select';
 
 /**
  * Mentions on notes (review pipeline RP-6, C-RP-25), served from docs/sync/samples/notifications/_notifications_flow.json:
@@ -62,11 +63,11 @@ async function openThread() {
   return card;
 }
 
-const offered = (select: HTMLElement) =>
-  within(select)
-    .getAllByRole('option')
-    .map((o) => (o as HTMLOptionElement).value)
-    .filter(Boolean);
+/** The people the picker offers, once they have loaded (the menu is left open). */
+const offered = async (select: HTMLElement) => {
+  await openWithOptions(select);
+  return optionValues(select);
+};
 
 beforeEach(() => tokenStorage.setTokens({ access: 'a', refresh: 'r' }));
 afterEach(() => {
@@ -81,9 +82,9 @@ describe('the mention picker', () => {
     const onChange = vi.fn();
     wrap(<MentionPicker projectId={PID} value={[supervisorId]} onChange={onChange} />);
     const select = screen.getByLabelText('Mention');
-    await waitFor(() => expect(offered(select)).toEqual([artistId, leadId]));
+    expect(await offered(select)).toEqual([artistId, leadId]);
     expect([mentionable(narrowed), mentionable(former)]).toEqual([false, false]);
-    fireEvent.change(select, { target: { value: artistId } });
+    chooseValue(select, artistId);
     expect(onChange).toHaveBeenCalledWith([supervisorId, artistId]);
   });
 
@@ -100,8 +101,8 @@ describe('the mention picker', () => {
   it(`stops at ${MENTION_CAP} people`, async () => {
     mockFetch(server);
     wrap(<MentionPicker projectId={PID} value={Array.from({ length: MENTION_CAP }, (_, i) => `picked-${i}`)} onChange={vi.fn()} />);
-    const select = screen.getByLabelText('Mention') as HTMLSelectElement;
-    await waitFor(() => expect(within(select).getByRole('option', { name: `At most ${MENTION_CAP} people` })).toBeTruthy());
+    const select = screen.getByLabelText('Mention') as HTMLButtonElement;
+    expect(shownOption(select)).toBe(`At most ${MENTION_CAP} people`);
     expect(select.disabled).toBe(true);
   });
 });
@@ -122,8 +123,8 @@ describe('mentions on the notes board', () => {
     wrap(<NoteBoard projectId={PID} emptyDescription="none" />, member(supervisorId, 'note.create'));
     const card = await openThread();
     const select = within(card).getByLabelText('Mention');
-    await waitFor(() => expect(offered(select)).toContain(artistId));
-    fireEvent.change(select, { target: { value: artistId } });
+    expect(await offered(select)).toContain(artistId);
+    chooseValue(select, artistId);
     fireEvent.change(within(card).getByLabelText(`Reply to ${thread.subject}`), { target: { value: 'Agreed, please fix.' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Reply' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && path(c).endsWith('/replies/'))).toBe(true));
@@ -138,8 +139,8 @@ describe('mentions on the notes board', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/^Subject/), { target: { value: 'Edge is soft' } });
     const select = within(dialog).getByLabelText('Mention');
-    await waitFor(() => expect(offered(select)).toContain(supervisorId));
-    fireEvent.change(select, { target: { value: supervisorId } });
+    expect(await offered(select)).toContain(supervisorId);
+    chooseValue(select, supervisorId);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add note' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && path(c) === base)).toBe(true));
     expect(calls.find((c) => c.method === 'POST' && path(c) === base)?.body).toMatchObject({ subject: 'Edge is soft', mention_ids: [supervisorId] });

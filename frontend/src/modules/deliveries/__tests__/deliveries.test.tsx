@@ -16,6 +16,7 @@ import type { User } from '@/types/identity';
 import { DeliveryWorkspace } from '../DeliveryWorkspace';
 import { deliveriesFormConfig, useDeliveriesListConfig } from '../deliveries';
 import { pickEntity } from '@/test/picker';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('deliveries/_flow.json');
@@ -349,7 +350,7 @@ describe('deliveries list', () => {
   it('choosing a status, client or method asks the server; a project’s list has no project filter and uses its own route (CR-17)', async () => {
     const { calls } = mockFetch(() => ({ status: 200, body: { count: 0, next: null, previous: null, results: [] } }));
     renderAt('/deliveries', supervisor, listRoute);
-    fireEvent.change(await screen.findByLabelText('Filter by status'), { target: { value: 'Ready' } });
+    chooseValue(await screen.findByLabelText('Filter by status'), 'Ready');
     await waitFor(() => expect(calls.some((c) => path(c) === '/api/v1/deliveries/' && new URL(c.url).searchParams.get('status') === 'Ready')).toBe(true));
     expect(screen.getByLabelText('Filter by project')).toBeTruthy();
     expect(screen.getByLabelText('Filter by client')).toBeTruthy();
@@ -360,7 +361,7 @@ describe('deliveries list', () => {
     const scoped = mockFetch(() => ({ status: 200, body: { count: 0, next: null, previous: null, results: [] } }));
     renderAt('/x', supervisor, <Route path="/x" element={<Scoped />} />);
     expect(screen.queryByLabelText('Filter by project')).toBeNull();
-    fireEvent.change(await screen.findByLabelText('Filter by status'), { target: { value: 'Cancelled' } });
+    chooseValue(await screen.findByLabelText('Filter by status'), 'Cancelled');
     await waitFor(() => expect(scoped.calls.some((c) => path(c) === '/api/organizations/projects/p-9/deliveries/' && new URL(c.url).searchParams.get('status') === 'Cancelled')).toBe(true));
   });
 

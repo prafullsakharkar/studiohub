@@ -16,6 +16,7 @@ import type { User } from '@/types/identity';
 import { tasksFormConfig, useTasksListConfig } from '../tasks';
 import { timelogsFormConfig, useTimelogsListConfig } from '../timelogs';
 import { pickEntity } from '@/test/picker';
+import { chooseValue, optionValues } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_work_flow.json');
@@ -70,8 +71,8 @@ describe('tasks list', () => {
     mockFetch(() => reply(flow.tasks_list));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
-    const menu = screen.getByLabelText(`Status of ${first.code}`) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake']); // no Approved, no On Hold (shots only), no Archived
+    const menu = screen.getByLabelText(`Status of ${first.code}`);
+    expect(optionValues(menu)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake']); // no Approved, no On Hold (shots only), no Archived
   });
 
   it('changing the status PATCHes only the status; a refused move shows the server’s message', async () => {
@@ -79,7 +80,7 @@ describe('tasks list', () => {
     const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(flow.tasks_status_approved_direct) : reply(flow.tasks_list)));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
-    fireEvent.change(screen.getByLabelText(`Status of ${first.code}`), { target: { value: 'Retake' } });
+    chooseValue(screen.getByLabelText(`Status of ${first.code}`), 'Retake');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(path(patch)).toBe(`/api/v1/tasks/${first.id}/`);
@@ -91,10 +92,10 @@ describe('tasks list', () => {
     const { calls } = mockFetch(() => reply(flow.tasks_list));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'Pending Review' } });
-    fireEvent.change(screen.getByLabelText('Filter by priority'), { target: { value: 'High' } });
-    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'Shot' } });
-    fireEvent.change(screen.getByLabelText('Filter by assignee'), { target: { value: artist.id } });
+    chooseValue(screen.getByLabelText('Filter by status'), 'Pending Review');
+    chooseValue(screen.getByLabelText('Filter by priority'), 'High');
+    chooseValue(screen.getByLabelText('Filter by type'), 'Shot');
+    chooseValue(screen.getByLabelText('Filter by assignee'), artist.id);
     await waitFor(() => expect(calls.some((c) => q(c).assignee_id === artist.id && q(c).entity_type === 'Shot' && q(c).priority === 'High' && q(c).status === 'Pending Review')).toBe(true));
   });
 
@@ -106,7 +107,7 @@ describe('tasks list', () => {
     fireEvent.click(screen.getByLabelText(`Select ${first.code}`));
     fireEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Set status' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Status'), { target: { value: 'Retake' } });
+    chooseValue(within(dialog).getByLabelText('Status'), 'Retake');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Set status' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST')!;
@@ -224,7 +225,7 @@ describe('forms', () => {
     expect(screen.queryByLabelText(/^Shot/)).toBeNull(); // General by default: nothing to link
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'T900' } });
     fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Comp the walk' } });
-    fireEvent.change(screen.getByLabelText('About'), { target: { value: 'Shot' } });
+    chooseValue(screen.getByLabelText('About'), 'Shot');
     await pickEntity(/^Project/, new RegExp(projectRow.code));
     await pickEntity(/^Shot/, new RegExp(shot.code)); // the picker lists the project's shots once a project is chosen
     fireEvent.click(screen.getByRole('button', { name: /create task/i }));

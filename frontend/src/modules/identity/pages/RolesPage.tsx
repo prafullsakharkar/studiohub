@@ -2,12 +2,14 @@ import type React from 'react';
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Controller } from 'react-hook-form';
 import { Plus, Shield } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { rolesApi, roleKeys } from '@/api/identity/rbac';
 import type { Role } from '@/api/identity/rbac';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { useCan } from '@/core/permissions/useCan';
 import { notify } from '@/core/notifications/notify';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
@@ -47,6 +49,7 @@ const CreateRoleForm: React.FC<{ onClose: () => void; onCreated: (role: Role) =>
   const queryClient = useQueryClient();
   const {
     register,
+    control,
     submit,
     serverError,
     clearServerError,
@@ -78,13 +81,20 @@ const CreateRoleForm: React.FC<{ onClose: () => void; onCreated: (role: Role) =>
         <input id="role-code" className={inputClass(Boolean(errors.code))} {...register('code', { onChange: clearServerError })} />
       </Field>
       <Field id="role-priority" label="Level" error={errors.priority?.message}>
-        <select id="role-priority" className={inputClass(Boolean(errors.priority))} {...register('priority', { valueAsNumber: true })}>
-          {PRIORITIES.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <Controller
+          control={control}
+          name="priority"
+          render={({ field }) => (
+            <SearchableSelect
+              id="role-priority"
+              className={inputClass(Boolean(errors.priority))}
+              value={String(field.value)}
+              onChange={(v) => field.onChange(Number(v))}
+              onBlur={field.onBlur}
+              options={PRIORITIES.map((p) => ({ value: String(p.value), label: p.label }))}
+            />
+          )}
+        />
       </Field>
       <Field id="role-description" label="Description" error={errors.description?.message}>
         <textarea id="role-description" rows={3} className={inputClass(Boolean(errors.description))} {...register('description')} />

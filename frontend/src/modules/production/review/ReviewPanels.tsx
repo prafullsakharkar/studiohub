@@ -17,6 +17,7 @@ import { VersionPicker } from './pickers';
 import { isClientMemberOf } from './clientMember';
 import { RowActionButton, RowActions } from '@/shared/components/RowActionButton';
 import { formatDateTime } from '@/core/locale/studioLocale';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** Runs a write on a review, refreshes the review and its history afterwards, and shows the server's own refusal. */
 export function useReviewWrite() {
@@ -47,16 +48,13 @@ const OnVersion: React.FC<{ review: Review; value: string; onChange: (value: str
   review.versions.length === 0 ? null : (
     <label className="text-xs text-slate-400">
       On
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${field} mt-1 block`}>
-        <option value="">Whole review</option>
-        {[...review.versions]
-          .sort((a, b) => a.order - b.order)
-          .map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.code}
-            </option>
-          ))}
-      </select>
+      <SearchableSelect
+        aria-label={label}
+        value={value}
+        onChange={onChange}
+        className={`${field} mt-1 flex w-full`}
+        options={[{ value: '', label: 'Whole review' }, ...[...review.versions].sort((a, b) => a.order - b.order).map((v) => ({ value: v.id, label: v.code }))]}
+      />
     </label>
   );
 
@@ -178,11 +176,7 @@ export const ReviewParticipantsPanel: React.FC<{ review: Review }> = ({ review }
         <section aria-label="Your verdict" className="rounded-lg border border-slate-800 p-3 space-y-2">
           <h3 className="text-xs font-semibold text-slate-200">Your verdict</h3>
           <div className="flex flex-wrap items-end gap-2">
-            <select aria-label="Verdict" value={verdict} onChange={(e) => setVerdict(e.target.value)} className={field}>
-              {PARTICIPANT_VERDICTS.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            <SearchableSelect aria-label="Verdict" value={verdict} onChange={setVerdict} className={field} options={PARTICIPANT_VERDICTS.map((v) => ({ value: v, label: v }))} />
             <input aria-label="Verdict notes" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} className={`${field} w-64`} />
             <Button size="sm" variant="primary" onClick={() => void write(() => reviewsApi.participantVerdict(review.id, { participant_id: mine.id, verdict, notes }))}>
               Give verdict

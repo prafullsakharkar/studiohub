@@ -12,6 +12,7 @@ import { authService } from '@/modules/auth/services/AuthService';
 import { ReviewWorkspacePage } from '@/modules/reviews';
 import { VersionWorkspacePage } from '@/modules/versions';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue, optionValues } from '@/test/select';
 
 /**
  * Phase 7 against a REAL backend: the version → review → approve round trip with the roles that exist in the
@@ -75,11 +76,11 @@ describe('version → review → approve', () => {
     // the lead: Not Started → In Progress → Pending Review from the version's own status menu
     await signIn('lead');
     render(tree(pages, `/versions/${version.id}`));
-    const menu = (await screen.findByLabelText(`Status of ${version.code}`, {}, { timeout: 20000 })) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).not.toContain('Approved'); // not from Not Started
-    fireEvent.change(menu, { target: { value: 'In Progress' } });
+    const menu = await screen.findByLabelText(`Status of ${version.code}`, {}, { timeout: 20000 });
+    expect(optionValues(menu)).not.toContain('Approved'); // not from Not Started
+    chooseValue(menu, 'In Progress');
     await waitFor(async () => expect((await versionsApi.get(version.id)).status).toBe('In Progress'), { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText(`Status of ${version.code}`), { target: { value: 'Pending Review' } });
+    chooseValue(screen.getByLabelText(`Status of ${version.code}`), 'Pending Review');
     await waitFor(async () => expect((await versionsApi.get(version.id)).status).toBe('Pending Review'), { timeout: 15000 });
 
     // the lead starts a review of it, from the version's Reviews tab, and lands on the review
@@ -114,7 +115,7 @@ describe('version → review → approve', () => {
     // the lead (not a producer of this version) approves, publishes and promotes it
     await signIn('lead');
     render(tree(pages, `/versions/${version.id}`));
-    fireEvent.change(await screen.findByLabelText(`Status of ${version.code}`, {}, { timeout: 20000 }), { target: { value: 'Approved' } });
+    chooseValue(await screen.findByLabelText(`Status of ${version.code}`, {}, { timeout: 20000 }), 'Approved');
     await waitFor(async () => expect((await versionsApi.get(version.id)).status).toBe('Approved'), { timeout: 15000 });
     fireEvent.click(await screen.findByRole('button', { name: 'Publish' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish' }));
@@ -135,7 +136,7 @@ describe('version → review → approve', () => {
     await expect(versionsApi.update(own.id, { status: 'Approved' })).rejects.toMatchObject({ status: 403, code: 'separation_of_duties' });
 
     render(tree(pages, `/versions/${own.id}`));
-    fireEvent.change(await screen.findByLabelText(`Status of ${own.code}`, {}, { timeout: 20000 }), { target: { value: 'Approved' } });
+    chooseValue(await screen.findByLabelText(`Status of ${own.code}`, {}, { timeout: 20000 }), 'Approved');
     await waitFor(async () => expect((await versionsApi.get(own.id)).status).toBe('Pending Review'), { timeout: 15000 });
     expect((await versionsApi.get(own.id)).status).toBe('Pending Review'); // refused, so unchanged
   }, 90000);
@@ -171,7 +172,7 @@ describe('review parts', () => {
     render(tree(pages, `/reviews/${created.id}`));
     fireEvent.click(await screen.findByRole('tab', { name: 'Participants' }, { timeout: 20000 }));
     await screen.findByRole('region', { name: 'Your verdict' }, { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText('Verdict'), { target: { value: 'Changes Requested' } });
+    chooseValue(screen.getByLabelText('Verdict'), 'Changes Requested');
     fireEvent.change(screen.getByLabelText('Verdict notes'), { target: { value: 'tighten the edge' } });
     fireEvent.click(screen.getByRole('button', { name: 'Give verdict' }));
     await waitFor(async () => expect((await reviewsApi.get(created.id)).reviewers[0]).toMatchObject({ verdict: 'Changes Requested', verdict_notes: 'tighten the edge' }), { timeout: 15000 });
@@ -201,14 +202,14 @@ describe('RP-1: a review of two versions (docs/review-pipeline/CONTRACTS.md)', (
     render(tree(pages, `/reviews/${review.id}`));
     fireEvent.click(await screen.findByRole('tab', { name: 'Comments' }, { timeout: 20000 }));
     fireEvent.change(await screen.findByLabelText('Comment'), { target: { value: 'Softer than the first' } });
-    fireEvent.change(screen.getByLabelText('Comment on version'), { target: { value: second.id } });
+    chooseValue(screen.getByLabelText('Comment on version'), second.id);
     fireEvent.click(screen.getByRole('button', { name: 'Add comment' }));
     await waitFor(async () => expect((await reviewsApi.get(review.id)).comments.map((c) => [c.text, c.version_id])).toEqual([['Softer than the first', second.id]]), { timeout: 15000 });
     const thread = (await screen.findByText('Softer than the first', {}, { timeout: 15000 })).closest('li') as HTMLElement;
     expect(within(thread).getByText(second.code)).toBeTruthy(); // the thread says which version (C-RP-06)
     fireEvent.click(screen.getByRole('tab', { name: 'Annotations' }));
     fireEvent.change(await screen.findByLabelText('Annotation'), { target: { value: 'circle the prop' } });
-    fireEvent.change(screen.getByLabelText('Annotation on version'), { target: { value: first.id } });
+    chooseValue(screen.getByLabelText('Annotation on version'), first.id);
     fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
     await waitFor(async () => expect((await reviewsApi.get(review.id)).annotations.map((a) => [a.comment, a.version_id])).toEqual([['circle the prop', first.id]]), { timeout: 15000 });
     // the server refuses a version that is not on the review

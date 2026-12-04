@@ -13,6 +13,7 @@ import { DepartmentsListPage } from '@/modules/departments/pages/DepartmentsList
 import type { Department } from '@/api/masterdata/departments';
 import type { User } from '@/types/identity';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue } from '@/test/select';
 
 type Page<T> = { count: number; next: string | null; results: T[] };
 const BULK = 27; // 5 seeded + 27 = 32 rows: more than one page of 25
@@ -111,7 +112,7 @@ describe('departments list against the real backend', () => {
   it('filters by type on the server and orders by name', async () => {
     renderPage(<DepartmentsListPage />, admin);
     await screen.findByText(/Registered/);
-    fireEvent.change(screen.getByLabelText('Filter by type'), { target: { value: 'technical' } });
+    chooseValue(screen.getByLabelText('Filter by type'), 'technical');
     const expected = (await apiClient.get<Page<Department>>('/api/v1/departments/?department_type=technical&page_size=1')).count;
     await waitFor(() => expect(screen.getByText(new RegExp(`${expected} Matching`))).toBeTruthy());
   });
