@@ -16,8 +16,10 @@
 #
 # The API answers on http://127.0.0.1:8000 (DJANGO_DEV_PORT to change it; 8001 is left to the host's
 # runserver, which frontend/.env's VITE_API_URL names): point VITE_API_URL at the one you use and start
-# the web application with `pnpm dev` in frontend/. There is no nginx here: its image reaches Django
-# over the internal TLS that only compose.prod.yml sets up. Flower starts with `--profile monitoring`.
+# the web application with `pnpm dev` in frontend/ for live reload. nginx serves the built web
+# application on http://localhost (NGINX_DEV_PORT, default 80) and passes /api/ to Django over plain
+# HTTP with infrastructure/docker/nginx/dev.conf (the image's own site needs the internal TLS that
+# only compose.prod.yml sets up). Flower starts with `--profile monitoring`.
 
 x-dev-backend: &dev-backend
   build:
@@ -53,6 +55,21 @@ services:
     command: ["sh", "-c", "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]
     ports:
       - "127.0.0.1:${DJANGO_DEV_PORT:-8000}:8000"
+
+  # The web application built into the image, on port 80; rebuild it (make build) to see frontend changes.
+  nginx:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/nginx/Dockerfile
+    ports:
+      - "${NGINX_DEV_PORT:-80}:80"
+    volumes:
+      - ../docker/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../backend/media:/media:ro
+    depends_on:
+      - django
+    networks:
+      - backend
 
   celery:
     <<: *dev-backend

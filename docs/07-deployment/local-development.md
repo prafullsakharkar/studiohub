@@ -11,12 +11,16 @@ further down describe an older layout and older file names):
   `pnpm dev` in `frontend/`.
 - `celery`, `celery-media` (ffmpeg), `celery-beat`, this stack's `redis` (Celery's broker), `mailpit`.
   Flower: `--profile monitoring`.
-- No `postgres` and no `nginx`. Every service reads `backend/.env.local`: the **live development
+- `nginx` on `http://localhost` (`NGINX_DEV_PORT`, default 80; also your LAN address): the web
+  application built into its image, with `/api/`, `/admin/` and `/static/` passed to runserver over
+  plain HTTP (`infrastructure/docker/nginx/dev.conf`, mounted over the image's production site, which
+  needs the internal TLS only `compose.prod.yml` sets up). Frontend changes need `make build`; use
+  `pnpm dev` for live reload.
+- No `postgres`. Every service reads `backend/.env.local`: the **live development
   database** it names, its Redis cache, and the encryption keys for the secrets stored in that
   database. `django` runs `migrate` on that database each time it starts: check
   `docker compose -f infrastructure/compose/compose.yml -f infrastructure/compose/compose.dev.yml run --rm --no-deps django python manage.py migrate --plan`
-  first when a branch adds migrations. nginx is production-only: its image reaches Django over the
-  internal TLS that `compose.prod.yml` sets up.
+  first when a branch adds migrations.
 - The containers run as you (`HOST_UID`/`HOST_GID`, exported by the `Makefile`), so uploads land in
   `backend/media` (the files the live database refers to) owned by you. Celery warns that your group
   has no entry in the container: harmless.
