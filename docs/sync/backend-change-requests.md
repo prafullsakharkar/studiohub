@@ -1571,3 +1571,20 @@ Tests: the setting's default and its effect on `DATABASES`; `start-prod.sh` expo
 **Related, not part of this CR (observed in the same check).** Refresh tokens are rotated and the old one is blacklisted (`ROTATE_REFRESH_TOKENS`, `BLACKLIST_AFTER_ROTATION`). A full page load that is cut off while its refresh is in flight (a second reload at once, a navigation, or two tabs opening together with the same stored token) leaves the browser holding a token the server has already replaced; the next refresh is refused with `revoked_token` and the user is signed out. Seen only with scripted, immediate navigations; worth its own CR (for example a short grace period for the token just rotated) if users report being signed out.
 
 **Applied** as proposed (approved 2026-12-03). Verification: `docs/sync/backend-cr-64-verification.md`.
+
+### CR-65: a new setup gets the starter catalog, as it gets departments (**improvement**, **APPLIED** on `feature/bootstrap-catalog`)
+
+Requested by the owner on 2026-12-04, after a fresh production compose stack came up with every catalog tab empty while departments, teams, offices and positions were there.
+
+**Problem.** `bootstrap` runs `init_platform` (permissions, roles, some statuses, departments, teams, offices, positions) but not `seed_catalog`, so a new setup has no software, task, asset, shot, review or file types until someone runs a second command that `docs/setup/BOOTSTRAP.md` mentions only for development and demo databases.
+
+**Change** (backend; no migration, no new setting, no API change):
+- `bootstrap` calls `seed_catalog` after `init_platform`, on a **new setup only**: when none of software, task, asset, shot, review and file types has a row, live or deleted (statuses are left out of the test because `init_platform` seeds some).
+- A database whose catalog is in use is left alone, with a line saying so. A re-run of `bootstrap` (for example `--reset-password` on a production database) therefore never mixes the starter set into a studio's own catalog; `seed_catalog` still adds it on request.
+- `--no-catalog` keeps a new setup's catalog empty.
+- `seed_catalog` itself is unchanged (idempotent, never overwrites, never brings a deleted row back).
+
+**Tests** (`apps/core/tests/test_bootstrap.py`, `TestBootstrapCatalog`, 5): a new setup gets every tab's starter set; a second run adds nothing and does not bring back a row deleted in between; a catalog with one studio entry is not added to; a deleted entry still counts as a catalog in use; `--no-catalog` leaves it empty. Mutation-checked: the call removed, the in-use test always false, live rows only, the flag ignored: each fails at least one test.
+
+**Checked live:** the new `bootstrap` (mounted into a one-off container of the production compose stack, against its bootstrapped database with an empty catalog) seeded 9 software, 8 versions, 25 statuses, 14 task, 8 asset, 6 shot, 5 review and 17 file types; a second run said "already has entries" and changed nothing.
+

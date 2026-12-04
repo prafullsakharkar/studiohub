@@ -4,6 +4,11 @@ Set up a new database: migrate, seed the platform reference data and create the 
 Safe to run again: migrations that are applied are skipped, the reference data is upserted by
 ``init_platform``, and an existing superuser is kept as it is (``--reset-password`` changes it).
 
+On a new setup the catalog tabs (software, statuses, task, asset, shot, review and file types) get
+``seed_catalog``'s starter set, as departments get theirs from ``init_platform``. A new setup is one
+whose catalog has no row yet, live or deleted: a catalog a studio already keeps is never added to
+(``seed_catalog`` does that on request). ``--no-catalog`` leaves it empty.
+
 The superuser's email and password come from ``INITIAL_ADMIN_EMAIL`` and ``INITIAL_ADMIN_PASSWORD``.
 Only with ``DJANGO_ENV`` ``local`` or ``testing`` may they be left out: the development defaults below
 are used then. Anywhere else the password is required, must pass the password validators, and the
@@ -43,6 +48,31 @@ def _environment() -> str:
     return os.getenv("DJANGO_ENV", "local")
 
 
+def _catalog_in_use() -> bool:
+    """
+    Whether any catalog tab ``seed_catalog`` fills already has a row, live or deleted. Statuses are
+    left out: ``init_platform`` seeds some of them on every setup.
+    """
+    from apps.masterdata.models import (
+        MasterAssetType,
+        MasterFileType,
+        MasterReviewType,
+        MasterShotType,
+        MasterTaskType,
+        Software,
+    )
+
+    tabs = (
+        Software,
+        MasterTaskType,
+        MasterAssetType,
+        MasterShotType,
+        MasterReviewType,
+        MasterFileType,
+    )
+    return any(model.all_objects.exists() for model in tabs)
+
+
 class Command(BaseCommand):
     help = "Migrate, seed the platform reference data and create the first superuser."
 
@@ -57,6 +87,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Set the existing superuser's password again from INITIAL_ADMIN_PASSWORD.",
         )
+        _ = parser.add_argument(
+            "--no-catalog",
+            action="store_true",
+            help="Leave the catalog tabs empty on a new setup (no seed_catalog starter set).",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         email, password, from_dev_default = self._credentials()
@@ -66,6 +101,7 @@ class Command(BaseCommand):
             call_command("migrate", interactive=False, verbosity=0)
         with self._cache_fallback():
             call_command("init_platform", stdout=self.stdout)
+            self._catalog(skip=bool(options["no_catalog"]))  # pyright: ignore[reportAny]
             self._default_calendar()
             created = self._superuser(email, password, reset=options["reset_password"])
 
@@ -80,6 +116,19 @@ class Command(BaseCommand):
             self.stdout.write(f"Password: {source}. It must be changed at the first login.")
 
     # ------------------------------------------------------------------
+
+    def _catalog(self, *, skip: bool) -> None:
+        """The starter catalog on a new setup only; see the module notes."""
+        if skip:
+            self.stdout.write("Catalog: left empty (--no-catalog).")
+            return
+        if _catalog_in_use():
+            self.stdout.write(
+                "Catalog: already has entries, left as it is (seed_catalog adds the starter set)."
+            )
+            return
+        self.stdout.write("Catalog: new setup, seeding the starter set ...")
+        _ = call_command("seed_catalog", stdout=self.stdout)
 
     def _cache_fallback(self):
         """
