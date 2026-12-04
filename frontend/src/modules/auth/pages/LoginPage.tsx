@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useServerForm } from '@/shared/forms/useServerForm';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginFormData } from '../schemas/authSchemas';
@@ -31,6 +31,14 @@ interface CapabilityTab {
   title: string;
   readiness: string;
   description: string;
+}
+
+/** How long each capability tab shows before the next one comes up on its own. */
+const CAPABILITY_ROTATE_MS = 6000;
+
+/** Whether the user's system asks for less motion: then the tabs only change on a click. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
 const CAPABILITY_TABS: CapabilityTab[] = [
@@ -87,6 +95,19 @@ export const LoginPage: React.FC = () => {
 
   const selectedCapability =
     CAPABILITY_TABS.find((c) => c.id === activeCapability) || CAPABILITY_TABS[0];
+  // Hovering the card or focusing inside it holds the current tab, so nobody is interrupted while reading.
+  const [rotationHeld, setRotationHeld] = useState(false);
+  const [reducedMotion] = useState(prefersReducedMotion);
+
+  // Every change of tab (automatic or a click) starts the countdown again.
+  useEffect(() => {
+    if (rotationHeld || reducedMotion) return;
+    const timer = window.setTimeout(() => {
+      const index = CAPABILITY_TABS.findIndex((c) => c.id === activeCapability);
+      setActiveCapability(CAPABILITY_TABS[(index + 1) % CAPABILITY_TABS.length].id);
+    }, CAPABILITY_ROTATE_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeCapability, rotationHeld, reducedMotion]);
 
   const {
     register,
@@ -163,8 +184,17 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Dynamic Intelligence Capabilities Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-sm space-y-3.5">
+          {/* 2. Dynamic Intelligence Capabilities Card: the tabs switch on their own every CAPABILITY_ROTATE_MS */}
+          <div
+            data-testid="capability-card"
+            onMouseEnter={() => setRotationHeld(true)}
+            onMouseLeave={() => setRotationHeld(false)}
+            onFocus={() => setRotationHeld(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRotationHeld(false);
+            }}
+            className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-sm space-y-3.5"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
@@ -204,6 +234,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setActiveCapability(tab.id)}
                     className={`flex flex-col items-start p-2 rounded-xl text-left transition-all duration-150 border ${
                       isActive
