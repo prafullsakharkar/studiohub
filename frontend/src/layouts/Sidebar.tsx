@@ -37,6 +37,7 @@ import {
   ListTree,
   Tags,
   KeyRound,
+  ArchiveRestore,
 } from 'lucide-react';
 import { useSidebarStore } from '@/shared/stores/useSidebarStore';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
@@ -307,7 +308,8 @@ export const Sidebar: React.FC = () => {
     },
     {
       // Every system settings screen, under the same codes as its route (routePermissionsRegistry):
-      // settings.view for the settings app, identity.directory.manage for the directory (LDAP).
+      // settings.view for the settings app, identity.directory.manage for the directory (LDAP),
+      // production.purge for the archived items of every project (CR-68).
       title: 'SETTINGS',
       items: [
         { id: 'settings-values', to: '/settings/system/values', label: 'System settings', icon: Sliders, permissions: ['settings.view'] },
@@ -318,6 +320,7 @@ export const Sidebar: React.FC = () => {
         { id: 'settings-definitions', to: '/settings/system/definitions', label: 'Setting definitions', icon: ListTree, permissions: ['settings.view'] },
         { id: 'settings-tags', to: '/settings/system/tags', label: 'Tags', icon: Tags, permissions: ['settings.view'] },
         { id: 'settings-directory', to: '/settings/system/directory', label: 'Directory (LDAP)', icon: KeyRound, permissions: ['identity.directory.manage'] },
+        { id: 'settings-archive', to: '/settings/system/archive', label: 'Archived items', icon: ArchiveRestore, permissions: ['production.purge'] },
       ],
     },
     {

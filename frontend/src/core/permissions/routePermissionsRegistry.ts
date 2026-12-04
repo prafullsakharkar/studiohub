@@ -555,6 +555,8 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
   '/settings/system/tags/:id/edit': { path: '/settings/system/tags/:id/edit', name: 'Edit Tags', permissions: ['settings.manage'] },
   // CR-40: the directory (LDAP) sign-in settings; identity's own permission, not settings.*.
   '/settings/system/directory': { path: '/settings/system/directory', name: 'Directory (LDAP)', permissions: ['identity.directory.manage'] },
+  // CR-68: every project's archived records, restore and permanent delete; platform-admin only.
+  '/settings/system/archive': { path: '/settings/system/archive', name: 'Archived items', permissions: ['production.purge'] },
   '/settings': {
     path: '/settings',
     name: 'Settings',

@@ -37,7 +37,7 @@ const bulkShotActions: ReadonlyArray<BulkAction> = [
   {
     label: 'Archive',
     destructive: true,
-    confirm: (n) => `Archive ${n} shot${n === 1 ? '' : 's'}? They move to the Archived view and can be restored.`,
+    confirm: (n) => `Archive ${n} shot${n === 1 ? '' : 's'}? They move to the Archived view and can be restored. Their tasks, versions and time logs are archived with them and come back when they are restored.`,
     run: async (ids) => {
       const result = await shotsApi.bulkArchive(ids);
       return `${result.successful ?? result.processed - result.failed} archived${result.failed ? `, ${result.failed} failed` : ''}.`;
@@ -57,6 +57,7 @@ export function useShotsListConfig(scope?: { projectId: string }): DirectoryList
     fetchPage: shotsApi.list,
     remove: shotsApi.archive,
     deleteLabel: 'Archive',
+    deleteNote: 'Its tasks, versions and time logs are archived with it and come back when it is restored.',
     deletePermission: 'shot.delete',
     createPermission: 'shot.create',
     managePermission: 'shot.update',

@@ -16,13 +16,17 @@ export const SYSTEM_SECTIONS = [
 /** Identity's directory (LDAP) settings sit beside them, for whoever holds identity.directory.manage (CR-40). */
 const DIRECTORY_SECTION = { to: '/settings/system/directory', label: 'Directory (LDAP)' } as const;
 
+/** Every project's archived records, restore and permanent delete: platform admins (production.purge, CR-68). */
+const ARCHIVE_SECTION = { to: '/settings/system/archive', label: 'Archived items' } as const;
+
 /** The system-settings sections, above every system screen. Reading needs settings.view; changing needs settings.manage. */
 export const SystemNav: React.FC = () => {
   const canView = useCan('settings.view');
   const canManage = useCan('settings.manage');
   const canDirectory = useCan('identity.directory.manage');
-  if (!canView && !canDirectory) return null;
-  const sections = [...(canView ? SYSTEM_SECTIONS : []), ...(canDirectory ? [DIRECTORY_SECTION] : [])];
+  const canArchive = useCan('production.purge');
+  if (!canView && !canDirectory && !canArchive) return null;
+  const sections = [...(canView ? SYSTEM_SECTIONS : []), ...(canDirectory ? [DIRECTORY_SECTION] : []), ...(canArchive ? [ARCHIVE_SECTION] : [])];
   return (
     <nav aria-label="System settings sections" className="border-b border-slate-800 px-4 sm:px-6 pt-4">
       <div className="flex flex-wrap gap-1">
