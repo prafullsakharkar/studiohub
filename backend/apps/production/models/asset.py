@@ -116,6 +116,10 @@ class Asset(EntityModel):
     versions = models.JSONField(default=list, blank=True)
     hierarchy = models.JSONField(default=list, blank=True)
 
+    # CR-68: the archive that soft-deleted this row (its own, or a parent's cascade); a restore of
+    # the root brings back exactly the rows that carry its id.
+    archive_batch_id = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
+
     class Meta:
         db_table = "production_asset"
         ordering = ("code",)

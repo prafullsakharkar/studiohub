@@ -9,6 +9,11 @@ Production API URLs — mounted at /api/v1/ (top-level) to match frontend contra
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from apps.production.api.views.archive_admin import (
+    ArchiveListView,
+    ArchivePurgeView,
+    ArchiveRestoreView,
+)
 from apps.production.api.views.review_media_stream import ReviewMediaStreamView
 from apps.production.api.viewsets.analytics import AnalyticsDepartmentsView, AnalyticsKpisView
 from apps.production.api.viewsets.asset import AssetViewSet
@@ -68,4 +73,8 @@ urlpatterns = router.urls + [
     # Analytics
     path("analytics/kpis/", AnalyticsKpisView.as_view(), name="analytics-kpis"),
     path("analytics/departments/", AnalyticsDepartmentsView.as_view(), name="analytics-departments"),
+    # Archived items page (CR-68): platform admins restore or permanently delete.
+    path("production/archive/", ArchiveListView.as_view(), name="archive-list"),
+    path("production/archive/restore/", ArchiveRestoreView.as_view(), name="archive-restore"),
+    path("production/archive/purge/", ArchivePurgeView.as_view(), name="archive-purge"),
 ]

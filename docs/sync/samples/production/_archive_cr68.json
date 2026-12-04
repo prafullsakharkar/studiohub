@@ -1,0 +1,300 @@
+{
+  "view": "ArchiveListView/ArchiveRestoreView/ArchivePurgeView",
+  "cr": "CR-68",
+  "archive_sequence": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/sequences/34a8a37b-56ab-4bd8-aad2-64668d0fd6b0/archive/",
+      "params": null,
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "7373570f-425c-43fd-9375-da1b51b5d400"
+    },
+    "body": {
+      "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+      "uuid": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+      "project_id": "0826a3b8-cc02-4816-92d1-1c4d25ea54e0",
+      "show_id": null,
+      "project_code": "ARC68",
+      "project_name": "Archive Show",
+      "episode_id": "d0ed618d-459b-4dd1-b67b-813f81faa2c4",
+      "code": "ARC68_SQ010",
+      "name": "Opening",
+      "status": "Archived",
+      "description": "",
+      "frame_in": 1001,
+      "frame_out": 1100,
+      "department": "",
+      "lead_artist": null,
+      "lead_artist_id": null,
+      "lead_artist_name": "",
+      "tags": [],
+      "metadata": {},
+      "shots_count": 0,
+      "is_deleted": true,
+      "deleted_at": "2026-12-04T13:07:30.939201Z",
+      "created_at": "2026-12-04T13:07:30.403983Z",
+      "updated_at": "2026-12-04T13:07:30.403992Z"
+    }
+  },
+  "restore_shot_refused": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/shots/5a5db709-1ef2-4db8-b924-90f0ac84c16c/restore/",
+      "params": null,
+      "body": null
+    },
+    "status": 400,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "efa8496f-b42e-4d8b-afb3-414b1ab9aeb0"
+    },
+    "body": {
+      "detail": [
+        "Restore ARC68_SQ010 first."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "efa8496f-b42e-4d8b-afb3-414b1ab9aeb0"
+      }
+    }
+  },
+  "list_roots": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/production/archive/",
+      "params": null,
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "99fca643-15da-44d3-b805-56472530ca74"
+    },
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "type": "sequence",
+          "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+          "code": "ARC68_SQ010",
+          "name": "Opening",
+          "project_id": "0826a3b8-cc02-4816-92d1-1c4d25ea54e0",
+          "project_code": "ARC68",
+          "project_name": "Archive Show",
+          "deleted_at": "2026-12-04T13:07:30.939201Z",
+          "deleted_by_name": "producer@example.com",
+          "archived_with": null
+        }
+      ]
+    }
+  },
+  "list_any": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/production/archive/",
+      "params": {
+        "archived_with": "any"
+      },
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "24cf91d6-ce1b-4576-bebb-acd6f1b375c4"
+    },
+    "body": {
+      "count": 4,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "type": "shot",
+          "id": "5a5db709-1ef2-4db8-b924-90f0ac84c16c",
+          "code": "ARC68_SH010",
+          "name": "Wide",
+          "project_id": "0826a3b8-cc02-4816-92d1-1c4d25ea54e0",
+          "project_code": "ARC68",
+          "project_name": "Archive Show",
+          "deleted_at": "2026-12-04T13:07:30.942495Z",
+          "deleted_by_name": "producer@example.com",
+          "archived_with": {
+            "type": "sequence",
+            "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+            "code": "ARC68_SQ010"
+          }
+        },
+        {
+          "type": "task",
+          "id": "8d88ee82-912d-4779-af58-2766f5645cc5",
+          "code": "ARC68_T02",
+          "name": "Layout",
+          "project_id": "0826a3b8-cc02-4816-92d1-1c4d25ea54e0",
+          "project_code": "ARC68",
+          "project_name": "Archive Show",
+          "deleted_at": "2026-12-04T13:07:30.942495Z",
+          "deleted_by_name": "producer@example.com",
+          "archived_with": {
+            "type": "sequence",
+            "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+            "code": "ARC68_SQ010"
+          }
+        },
+        {
+          "type": "task",
+          "id": "f7e8e42b-f549-40aa-bff3-6b925d20af42",
+          "code": "ARC68_T01",
+          "name": "Comp",
+          "project_id": "0826a3b8-cc02-4816-92d1-1c4d25ea54e0",
+          "project_code": "ARC68",
+          "project_name": "Archive Show",
+          "deleted_at": "2026-12-04T13:07:30.942495Z",
+          "deleted_by_name": "producer@example.com",
+          "archived_with": {
+            "type": "sequence",
+            "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+            "code": "ARC68_SQ010"
+          }
+        },
+        {
+          "type": "sequence",
+          "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+          "code": "ARC68_SQ010",
+          "name": "Opening",
+          "project_id": "0826a3b8-cc02-4816-92d1-1c4d25ea54e0",
+          "project_code": "ARC68",
+          "project_name": "Archive Show",
+          "deleted_at": "2026-12-04T13:07:30.939201Z",
+          "deleted_by_name": "producer@example.com",
+          "archived_with": null
+        }
+      ]
+    }
+  },
+  "list_forbidden": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/production/archive/",
+      "params": null,
+      "body": null
+    },
+    "status": 403,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "6ec3b355-f2eb-4d40-8b87-5092fb11e389"
+    },
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "6ec3b355-f2eb-4d40-8b87-5092fb11e389"
+      }
+    }
+  },
+  "restore_child_refused": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/production/archive/restore/",
+      "params": null,
+      "body": {
+        "type": "shot",
+        "id": "5a5db709-1ef2-4db8-b924-90f0ac84c16c"
+      }
+    },
+    "status": 400,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "4846833e-5f07-42a4-8b59-74c1152404ba"
+    },
+    "body": {
+      "detail": [
+        "Restore ARC68_SQ010 first."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "4846833e-5f07-42a4-8b59-74c1152404ba"
+      }
+    }
+  },
+  "purge_dry_run": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/production/archive/purge/",
+      "params": null,
+      "body": {
+        "type": "sequence",
+        "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0",
+        "dry_run": true
+      }
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "22058314-d6a1-4e6d-be07-d6f5ba5819b2"
+    },
+    "body": {
+      "dry_run": true,
+      "total": 7,
+      "counts": {
+        "production.Sequence": 1,
+        "production.Shot": 1,
+        "production.Task": 2,
+        "production.Version": 1,
+        "publishing.PublishedFile": 1,
+        "publishing.PublishedFileEvent": 1
+      }
+    }
+  },
+  "purge": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/production/archive/purge/",
+      "params": null,
+      "body": {
+        "type": "sequence",
+        "id": "34a8a37b-56ab-4bd8-aad2-64668d0fd6b0"
+      }
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "9ca105a8-07a6-4aa6-93e9-1ca3c6160369"
+    },
+    "body": {
+      "dry_run": false,
+      "total": 7,
+      "counts": {
+        "production.Sequence": 1,
+        "production.Shot": 1,
+        "production.Task": 2,
+        "production.Version": 1,
+        "publishing.PublishedFile": 1,
+        "publishing.PublishedFileEvent": 1
+      }
+    }
+  },
+  "list_after_purge": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/production/archive/",
+      "params": null,
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "63768062-5fa4-4dc4-aa44-e87b896c8c40"
+    },
+    "body": {
+      "count": 0,
+      "next": null,
+      "previous": null,
+      "results": []
+    }
+  }
+}

@@ -4,10 +4,11 @@ from rest_framework.exceptions import ValidationError
 
 from apps.core.services.business import BusinessService
 from apps.production.models import Timelog
+from apps.production.services.archive_cascade import ArchiveCascadeMixin
 from apps.production.services.status import StatusService
 
 
-class TimelogService(BusinessService):
+class TimelogService(ArchiveCascadeMixin, BusinessService):
     model = Timelog
 
     @classmethod

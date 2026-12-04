@@ -194,7 +194,8 @@ describe('Sidebar settings section', () => {
 
   it('links every system settings screen for a superuser', () => {
     expect(screens).toContain('/settings/system/directory');
-    expect(screens.length).toBe(8);
+    expect(screens).toContain('/settings/system/archive');
+    expect(screens.length).toBe(9);
     expect(settingsLinks([], true)).toEqual(screens);
   });
 
@@ -204,10 +205,14 @@ describe('Sidebar settings section', () => {
     }
   });
 
-  it('gives settings.view the settings screens, not the directory', () => {
+  it('gives settings.view the settings screens, not the directory or the archived items', () => {
     const links = settingsLinks(['settings.view']);
-    expect(links).toEqual(screens.filter((path) => path !== '/settings/system/directory'));
+    expect(links).toEqual(screens.filter((path) => path !== '/settings/system/directory' && path !== '/settings/system/archive'));
     expect(screen.queryByRole('link', { name: 'Directory (LDAP)' })).toBeNull();
+  });
+
+  it('gives production.purge the archived items screen only (CR-68)', () => {
+    expect(settingsLinks(['production.purge'])).toEqual(['/settings/system/archive']);
   });
 
   it('gives identity.directory.manage the directory screen only', () => {

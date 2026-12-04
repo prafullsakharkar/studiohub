@@ -84,7 +84,7 @@ export const AssetWorkspacePage: React.FC = () => {
         dividerBefore: true,
         danger: true,
         permission: 'asset.archive',
-        confirm: { title: `Archive ${asset.code}?`, message: `${asset.code} is hidden from the asset lists and can be restored from the archived view.`, confirmText: 'Archive Asset', variant: 'warning' },
+        confirm: { title: `Archive ${asset.code}?`, message: `${asset.code} is hidden from the asset lists and can be restored from the archived view. Its tasks and versions are archived with it and come back when it is restored.`, confirmText: 'Archive Asset', variant: 'warning' },
         onClick: () => attempt(async () => { await assetsApi.archive(asset.id); await refresh(); notify.success(`${asset.code} archived.`); navigate(listPath); }),
       },
     ];

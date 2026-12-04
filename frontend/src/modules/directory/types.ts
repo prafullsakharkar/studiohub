@@ -137,6 +137,8 @@ export interface DirectoryListConfig<T extends { id: string }> {
   archived?: { fetchPage: PageFetcher<T>; restore: (id: string) => Promise<unknown> };
   /** What the delete control is called when "delete" really archives (default "Delete"). */
   deleteLabel?: string;
+  /** A sentence added to the archive confirmation, e.g. what is archived along with the row (CR-68). */
+  deleteNote?: string;
   /** Filters fixed by where the list sits (a project's shots tab): sent with every request and not offered as controls. */
   scope?: Record<string, string>;
   /** Query string for the New link, e.g. `project=<id>`, so the form opens pre-filled. */

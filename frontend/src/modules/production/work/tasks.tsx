@@ -34,6 +34,7 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
     // Archiving is task.update, deleting is task.delete: the list archives, so artists can too.
     remove: tasksApi.archive,
     deleteLabel: 'Archive',
+    deleteNote: 'Its versions, time logs and notes are archived with it and come back when it is restored.',
     deletePermission: 'task.update',
     createPermission: 'task.create',
     managePermission: 'task.update',
@@ -123,7 +124,7 @@ function bulkTaskActions(): ReadonlyArray<BulkAction> {
     {
       label: 'Archive',
       destructive: true,
-      confirm: (n) => `Archive ${n} task${n === 1 ? '' : 's'}? They move to the Archived view and can be restored.`,
+      confirm: (n) => `Archive ${n} task${n === 1 ? '' : 's'}? They move to the Archived view and can be restored. Their versions, time logs and notes are archived with them and come back when they are restored.`,
       run: async (ids) => {
         const result = await tasksApi.bulkArchive(ids);
         return `${result.successful ?? result.processed - result.failed} archived${result.failed ? `, ${result.failed} failed` : ''}.`;

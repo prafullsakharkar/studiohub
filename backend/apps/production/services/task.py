@@ -3,6 +3,7 @@ from django.db import transaction
 from apps.core.events import default_event_bus
 from apps.production.events.tasks import TaskAssigned
 from apps.production.models import Task
+from apps.production.services.archive_cascade import ArchiveCascadeMixin
 from apps.production.services.bulk import BulkOperationService
 
 
@@ -27,7 +28,7 @@ def _publish_assigned(task, before_id, actor) -> None:
     )
 
 
-class TaskService(BulkOperationService):
+class TaskService(ArchiveCascadeMixin, BulkOperationService):
     model = Task
 
     @classmethod

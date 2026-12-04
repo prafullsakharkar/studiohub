@@ -1,11 +1,12 @@
 from django.db import transaction
 
 from apps.production.models import Shot
+from apps.production.services.archive_cascade import ArchiveCascadeMixin
 from apps.production.services.bulk import BulkOperationService
 from apps.production.services.status import StatusService
 
 
-class ShotService(BulkOperationService):
+class ShotService(ArchiveCascadeMixin, BulkOperationService):
     model = Shot
 
     @classmethod

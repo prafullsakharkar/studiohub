@@ -15,7 +15,7 @@ const bulkAssetActions: ReadonlyArray<BulkAction> = [
   {
     label: 'Archive',
     destructive: true,
-    confirm: (n) => `Archive ${n} asset${n === 1 ? '' : 's'}? They move to the Archived view and can be restored. An asset still linked to a shot is refused.`,
+    confirm: (n) => `Archive ${n} asset${n === 1 ? '' : 's'}? They move to the Archived view and can be restored. An asset still linked to a shot is refused. Their tasks and versions are archived with them and come back when they are restored.`,
     run: async (ids) => {
       const result = await assetsApi.bulkArchive(ids);
       return `${result.successful ?? result.processed - result.failed} archived${result.failed ? `, ${result.failed} failed` : ''}.`;
@@ -34,6 +34,7 @@ export function useAssetsListConfig(scope?: { projectId: string }): DirectoryLis
     fetchPage: assetsApi.list,
     remove: assetsApi.archive,
     deleteLabel: 'Archive',
+    deleteNote: 'Its tasks and versions are archived with it and come back when it is restored.',
     deletePermission: 'asset.delete',
     createPermission: 'asset.create',
     managePermission: 'asset.update',

@@ -8,17 +8,18 @@ Bulk operations are project scoped and fail closed so the client can
 reconcile (e.g. prompt to restore a soft-deleted row).
 
 Soft-delete is the recoverable "archive" mechanism (see AGENTS soft-delete
-rule): ``bulk_archive`` soft-deletes, ``bulk_restore`` un-deletes.
+rule): ``bulk_archive`` soft-deletes, ``bulk_restore`` un-deletes. Archiving a sequence archives
+its shots and everything under them; restoring it brings them back (CR-68).
 """
 
 from __future__ import annotations
 
 from apps.production.models import Sequence
+from apps.production.services.archive_cascade import ArchiveCascadeMixin
 from apps.production.services.bulk import BulkOperationService
-from apps.production.validators.hierarchy import ensure_no_live_children
 
 
-class SequenceService(BulkOperationService):
+class SequenceService(ArchiveCascadeMixin, BulkOperationService):
     model = Sequence
 
     # Result statuses (inherited from BulkOperationService; repeated here so
@@ -33,11 +34,6 @@ class SequenceService(BulkOperationService):
     ARCHIVED = BulkOperationService.ARCHIVED
     RESTORED = BulkOperationService.RESTORED
     NOT_FOUND = BulkOperationService.NOT_FOUND
-
-    @classmethod
-    def before_delete(cls, instance, **kwargs):
-        ensure_no_live_children(instance)
-        return instance
 
     @classmethod
     def after_update(cls, instance, **kwargs):

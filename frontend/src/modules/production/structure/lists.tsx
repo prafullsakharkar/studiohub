@@ -22,10 +22,14 @@ const projectFilter = () => ({
   optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: Project) => p.code) as never },
 });
 
-const archiveAction = (noun: string, bulkArchive: (ids: string[]) => Promise<{ successful?: number; processed: number; failed: number }>): BulkAction => ({
+/** What archiving takes along (CR-68): shown in the single and the bulk confirmation. */
+const EPISODE_NOTE = 'Everything inside (sequences, shots, tasks, versions, time logs) is archived too and comes back on restore.';
+const SEQUENCE_NOTE = 'Everything inside (shots, tasks, versions, time logs) is archived too and comes back on restore.';
+
+const archiveAction = (noun: string, note: string, bulkArchive: (ids: string[]) => Promise<{ successful?: number; processed: number; failed: number }>): BulkAction => ({
   label: 'Archive',
   destructive: true,
-  confirm: (n) => `Archive ${n} ${noun}${n === 1 ? '' : 's'}? They move to the Archived view and can be restored. One that still has live children is refused.`,
+  confirm: (n) => `Archive ${n} ${noun}${n === 1 ? '' : 's'}? They move to the Archived view and can be restored. ${note}`,
   run: async (ids) => {
     const result = await bulkArchive(ids);
     return `${result.successful ?? result.processed - result.failed} archived${result.failed ? `, ${result.failed} failed` : ''}.`;
@@ -43,6 +47,7 @@ export function useEpisodesListConfig(scope?: { projectId: string }): DirectoryL
     fetchPage: episodesApi.list,
     remove: episodesApi.archive,
     deleteLabel: 'Archive',
+    deleteNote: EPISODE_NOTE,
     deletePermission: 'episode.delete',
     createPermission: 'episode.create',
     managePermission: 'episode.update',
@@ -70,7 +75,7 @@ export function useEpisodesListConfig(scope?: { projectId: string }): DirectoryL
       { header: 'Episode', value: (r) => r.episode_number },
       { header: 'Status', value: (r) => r.status },
     ],
-    bulk: { actions: [archiveAction('episode', episodesApi.bulkArchive)] },
+    bulk: { actions: [archiveAction('episode', EPISODE_NOTE, episodesApi.bulkArchive)] },
   };
 }
 
@@ -110,6 +115,7 @@ export function useSequencesListConfig(scope?: { projectId: string }): Directory
     fetchPage: sequencesApi.list,
     remove: sequencesApi.archive,
     deleteLabel: 'Archive',
+    deleteNote: SEQUENCE_NOTE,
     deletePermission: 'sequence.delete',
     createPermission: 'sequence.create',
     managePermission: 'sequence.update',
@@ -139,7 +145,7 @@ export function useSequencesListConfig(scope?: { projectId: string }): Directory
       { header: 'Status', value: (r) => r.status },
     ],
     headerExtra: (filters) => <StagedBulkAdd spec={sequenceBulkSpec} projectId={filters.project_id ? String(filters.project_id) : undefined} />,
-    bulk: { actions: [archiveAction('sequence', sequencesApi.bulkArchive), editFieldsAction(sequenceBulkSpec, episodic)] },
+    bulk: { actions: [archiveAction('sequence', SEQUENCE_NOTE, sequencesApi.bulkArchive), editFieldsAction(sequenceBulkSpec, episodic)] },
   };
 }
 
