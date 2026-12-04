@@ -119,6 +119,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 USER app
 
+# The release this image is (CR-66): `git describe --tags`, passed as a build argument. Last, so a new
+# version reuses every cached layer above. "" when not given: the version route then names no version.
+ARG APP_VERSION=""
+ENV APP_VERSION=${APP_VERSION}
+
 CMD ["/start-celery-media.sh"]
 
 # ---------------------------------------------------------------------------
@@ -126,3 +131,7 @@ CMD ["/start-celery-media.sh"]
 # The default image (no --target) stays the application image above.
 
 FROM runtime AS app
+
+# The release this image is (CR-66), as in the worker stage above.
+ARG APP_VERSION=""
+ENV APP_VERSION=${APP_VERSION}

@@ -76,6 +76,10 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/django/Dockerfile
+      # The release the image is (CR-66): build with APP_VERSION="$(git describe --tags)" in the
+      # shell; without it the version route names no version.
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     command: /start-prod.sh
     env_file:
       - .env
@@ -115,6 +119,8 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/django/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     command: /start-celery.sh
     env_file:
       - .env
@@ -132,6 +138,8 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/django/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     command: /start-beat.sh
     env_file:
       - .env
@@ -153,6 +161,8 @@ services:
       context: ../..
       dockerfile: infrastructure/docker/django/Dockerfile
       target: worker
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     command: /start-celery-media.sh
     env_file:
       - .env
@@ -175,6 +185,8 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/django/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-}
     command: /start-flower.sh
     env_file:
       - .env
