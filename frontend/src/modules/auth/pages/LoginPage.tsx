@@ -22,7 +22,7 @@ import {
   Film,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { releaseLabel, useVersionInfo } from '@/modules/platform';
+import { networkStatus, releaseLabel, useSystemStatus, useVersionInfo, type NetworkTone } from '@/modules/platform';
 
 interface CapabilityTab {
   id: string;
@@ -41,6 +41,14 @@ const CAPABILITY_ROTATE_MS = 6000;
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
+
+/** The status dot and text per state of the live system status (CR-67). */
+const NETWORK_TONES: Record<NetworkTone, { dot: string; ping: string; text: string }> = {
+  live: { dot: 'bg-emerald-500', ping: 'bg-emerald-400', text: 'text-emerald-400' },
+  degraded: { dot: 'bg-amber-500', ping: 'bg-amber-400', text: 'text-amber-400' },
+  down: { dot: 'bg-rose-500', ping: '', text: 'text-rose-400' },
+  pending: { dot: 'bg-slate-500', ping: '', text: 'text-slate-400' },
+};
 
 const CAPABILITY_TABS: CapabilityTab[] = [
   {
@@ -101,6 +109,9 @@ export const LoginPage: React.FC = () => {
   const [reducedMotion] = useState(prefersReducedMotion);
   // The deployed release, as the backend reports it (CR-66); nothing is shown until it answers.
   const release = releaseLabel(useVersionInfo().data);
+  // Which systems answer right now, asked again every 30 s (CR-67).
+  const network = networkStatus(useSystemStatus());
+  const tone = NETWORK_TONES[network.tone];
 
   // Every change of tab (automatic or a click) starts the countdown again.
   useEffect(() => {
@@ -176,14 +187,20 @@ export const LoginPage: React.FC = () => {
             </div>
 
             {/* Network Status Banner */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            <div
+              role="status"
+              data-tone={network.tone}
+              className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300"
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                {tone.ping && (
+                  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${tone.ping} opacity-75`} />
+                )}
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${tone.dot}`} />
               </span>
-              <span className="font-semibold text-slate-200">STUDIO NETWORK STATUS:</span>
-              <span className="text-emerald-400 font-bold">ALL SYSTEMS LIVE</span>
-              {release && <span className="text-slate-500">• {release}</span>}
+              <span className="font-semibold text-slate-200 whitespace-nowrap">STUDIO NETWORK STATUS:</span>
+              <span className={`${tone.text} font-bold whitespace-nowrap`}>{network.text}</span>
+              {release && <span className="text-slate-500 whitespace-nowrap">• {release}</span>}
             </div>
           </div>
 
