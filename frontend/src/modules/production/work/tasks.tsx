@@ -16,6 +16,7 @@ import { TaskTimeCell } from './TaskTimeCell';
 import { StatusMenu } from './StatusMenu';
 import { formatHours } from './format';
 import { AssetPicker, MemberSelect, ProjectPicker, ProjectVendorSelect, SequencePicker, ShotPicker, TaskTypePicker } from './pickers';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 const options = (values: ReadonlyArray<string>) => values.map((value) => ({ value, label: value }));
 
@@ -94,14 +95,13 @@ function bulkTaskActions(): ReadonlyArray<BulkAction> {
         label: 'Status',
         required: true,
         render: ({ value, onChange }) => (
-          <select aria-label="Status" value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200">
-            <option value="">Choose…</option>
-            {TASK_STATUSES.filter((s) => s !== 'Archived').map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            aria-label="Status"
+            value={value}
+            onChange={onChange}
+            className="flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            options={[{ value: '', label: 'Choose…' }, ...TASK_STATUSES.filter((s) => s !== 'Archived').map((s) => ({ value: s, label: s }))]}
+          />
         ),
       },
       run: async (ids, status) => {

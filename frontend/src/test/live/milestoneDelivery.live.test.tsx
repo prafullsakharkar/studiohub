@@ -11,6 +11,7 @@ import { authService } from '@/modules/auth/services/AuthService';
 import { milestoneFormConfig } from '@/modules/scheduling/records';
 import { live } from './liveBackend';
 import { openPicker } from '@/test/picker';
+import { chooseValue } from '@/test/select';
 
 /**
  * A delivery milestone names its delivery through a picker (Phase 27), against a REAL backend: the picker lists the project's
@@ -61,7 +62,7 @@ describe('the milestone form’s delivery picker', () => {
     render(tree(`/m/new?project_id=${live.dlv.project}`, '/m/new'));
     fireEvent.change(await screen.findByLabelText(/^Name/, undefined, T), { target: { value: `Reel due ${uid}` } });
     fireEvent.change(screen.getByLabelText(/^Due/), { target: { value: '2027-04-01' } });
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'delivery' } });
+    chooseValue(screen.getByLabelText('Kind'), 'delivery');
     const { menu } = await openPicker(/^Delivery/, T);
     expect(await within(menu).findByRole('option', { name: fixture.secondLabel }, T)).toBeTruthy();
     expect(within(menu).getByRole('option', { name: fixture.firstLabel })).toBeTruthy();
@@ -78,7 +79,7 @@ describe('the milestone form’s delivery picker', () => {
     render(tree(`/m/${fixture.milestone}/edit`, '/m/:id/edit'));
     const field = await screen.findByLabelText(/^Delivery/, { selector: 'button' }, T);
     await waitFor(() => expect(field.textContent).toContain(fixture.secondLabel), T);
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'general' } });
+    chooseValue(screen.getByLabelText('Kind'), 'general');
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
     await screen.findByText('Milestones list', undefined, T);
     expect(await milestonesApi.get(fixture.milestone)).toMatchObject({ kind: 'general', delivery_package_id: null });

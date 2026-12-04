@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import type React from 'react';
 import { projectScopedApi } from '@/api/production/structure';
 import type { ProjectMember } from '@/api/production/structure';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** At most this many people per note (C-RP-25: more is a 400). */
 export const MENTION_CAP = 20;
@@ -56,20 +57,15 @@ export const MentionPicker: React.FC<MentionPickerProps> = ({ projectId, value, 
           ))}
         </ul>
       )}
-      <select
+      <SearchableSelect
         id={id}
         value=""
         disabled={full || left.length === 0}
-        onChange={(e) => e.target.value && onChange([...value, e.target.value])}
-        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 disabled:opacity-50"
-      >
-        <option value="">{full ? `At most ${MENTION_CAP} people` : left.length === 0 ? 'No one else to mention' : 'Mention someone…'}</option>
-        {left.map((m) => (
-          <option key={m.user_id} value={m.user_id}>
-            {m.name || m.email} ({m.role})
-          </option>
-        ))}
-      </select>
+        placeholder={full ? `At most ${MENTION_CAP} people` : left.length === 0 ? 'No one else to mention' : 'Mention someone…'}
+        onChange={(picked) => picked && onChange([...value, picked])}
+        className="flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 disabled:opacity-50"
+        options={left.map((m) => ({ value: m.user_id, label: `${m.name || m.email} (${m.role})` }))}
+      />
     </div>
   );
 };

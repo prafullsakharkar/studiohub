@@ -19,6 +19,7 @@ import { StatusMenu } from './StatusMenu';
 import { formatHours } from './format';
 import { AssetPicker } from './pickers';
 import { RowActionButton } from '@/shared/components/RowActionButton';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** The record a panel belongs to: a shot or an asset, with the project the new tasks go into. */
 export interface WorkTarget {
@@ -49,14 +50,16 @@ const ApplyTemplate: React.FC<{ target: WorkTarget; onDone: () => void }> = ({ t
         message={
           <label className="block text-xs text-slate-400">
             Template
-            <select aria-label="Template" value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="mt-1 block w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200">
-              <option value="">{templates.isLoading ? 'Loading…' : 'Choose…'}</option>
-              {(templates.data?.results ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.scope}, {t.items.length} task{t.items.length === 1 ? '' : 's'})
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              aria-label="Template"
+              value={templateId}
+              onChange={setTemplateId}
+              className="mt-1 flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              options={[
+                { value: '', label: templates.isLoading ? 'Loading…' : 'Choose…' },
+                ...(templates.data?.results ?? []).map((t) => ({ value: t.id, label: `${t.name} (${t.scope}, ${t.items.length} task${t.items.length === 1 ? '' : 's'})` })),
+              ]}
+            />
           </label>
         }
         onConfirm={async () => {

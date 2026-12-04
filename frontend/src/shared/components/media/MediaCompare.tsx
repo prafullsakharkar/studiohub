@@ -5,6 +5,7 @@ import { cn } from '@/shared/utils/cn';
 import { PRIMARY_FILL, SELECTED } from '@/shared/utils/kitStyles';
 import { safeWebUrl } from '@/shared/utils/safeUrl';
 import { clampFrame, DEFAULT_FPS, frameCount, frameToTime, timeToFrame, timecode } from './frameTime';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface CompareSource {
   /** The version's id, when the sides can be changed from the toolbar. */
@@ -310,13 +311,13 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
       <div className={cn('flex items-center gap-1.5 rounded-lg border bg-slate-950 px-2.5 py-1 shadow-inner', tone)}>
         <span className="font-mono text-[10px] font-bold">{side === 'a' ? 'A:' : 'B:'}</span>
         {choices && choices.length > 0 && onPick ? (
-          <select aria-label={`Version ${side === 'a' ? 'A' : 'B'}`} value={source.id ?? ''} onChange={(e) => onPick(swapped ? (side === 'a' ? 'b' : 'a') : side, e.target.value)} className="cursor-pointer bg-transparent pr-1 font-mono text-xs text-slate-200 focus:outline-none">
-            {choices.map((c) => (
-              <option key={c.id} value={c.id} className="bg-slate-900 text-slate-200">
-                {c.label}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            aria-label={`Version ${side === 'a' ? 'A' : 'B'}`}
+            value={source.id ?? ''}
+            onChange={(value) => onPick(swapped ? (side === 'a' ? 'b' : 'a') : side, value)}
+            className="cursor-pointer bg-transparent border-0 px-0 py-0 pr-1 font-mono text-xs text-slate-200 focus:outline-none"
+            options={choices.map((c) => ({ value: c.id, label: c.label }))}
+          />
         ) : (
           <span className="font-mono text-xs font-bold">{source.label}</span>
         )}
@@ -333,7 +334,7 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
       tabIndex={0}
       onKeyDown={(e) => {
         const t = e.target as HTMLElement;
-        if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t.getAttribute('role') === 'slider') return;
+        if (t instanceof HTMLInputElement || t.closest('select, [role="combobox"]') || t.getAttribute('role') === 'slider') return;
         if (e.key === ' ' && !(t instanceof HTMLButtonElement)) {
           e.preventDefault();
           toggle();

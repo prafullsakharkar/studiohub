@@ -13,6 +13,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { MilestoneDeliveryField, milestoneFormConfig } from '../records';
 import { openPicker, pickEntity } from '@/test/picker';
+import { chooseValue } from '@/test/select';
 
 /** The parts of the captured bodies these tests read: a milestone, a page of deliveries, or a validation error. */
 interface Body {
@@ -102,7 +103,7 @@ describe('the milestone form’s delivery', () => {
     fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Reel 1 due' } });
     fireEvent.change(screen.getByLabelText(/^Due/), { target: { value: '2027-03-01' } });
     expect(screen.queryByLabelText(/^Delivery/)).toBeNull(); // the general kind names none
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'delivery' } });
+    chooseValue(screen.getByLabelText('Kind'), 'delivery');
     const { menu } = await openPicker(/^Delivery/);
     expect(await within(menu).findByRole('option', { name: `${reel(1).code} · ${reel(1).name}` })).toBeTruthy();
     expect(within(menu).getByRole('option', { name: `${reel(2).code} · ${reel(2).name}` })).toBeTruthy();
@@ -118,7 +119,7 @@ describe('the milestone form’s delivery', () => {
     mount(`/m/new?project_id=${ids.project}`, planner, <DirectoryFormPage config={milestoneFormConfig} />);
     fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Reel 1 due' } });
     fireEvent.change(screen.getByLabelText(/^Due/), { target: { value: '2027-03-01' } });
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'delivery' } });
+    chooseValue(screen.getByLabelText('Kind'), 'delivery');
     await screen.findByLabelText(/^Delivery/);
     fireEvent.click(screen.getByRole('button', { name: /create milestone/i }));
     await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
@@ -128,7 +129,7 @@ describe('the milestone form’s delivery', () => {
   it('offers no picker, and says why, to someone who may not view deliveries', async () => {
     const { calls } = mockFetch(server(flow.create_with_delivery));
     mount(`/m/new?project_id=${ids.project}`, noDeliveries, <DirectoryFormPage config={milestoneFormConfig} />);
-    fireEvent.change(await screen.findByLabelText('Kind'), { target: { value: 'delivery' } });
+    chooseValue(await screen.findByLabelText('Kind'), 'delivery');
     expect(await screen.findByText(/needs permission to view deliveries/i)).toBeTruthy();
     expect(screen.queryByLabelText(/^Delivery/)).toBeNull();
     expect(calls.some((c) => path(c) === projectRoute)).toBe(false);
@@ -150,7 +151,7 @@ describe('the milestone form’s delivery', () => {
     const { calls } = mockFetch(server(flow.patch_kind_general_and_null));
     mount(`/m/${flow.detail.body.id}/edit`, planner, <DirectoryFormPage config={milestoneFormConfig} />, '/m/:id/edit');
     await screen.findByLabelText(/^Delivery/);
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'general' } });
+    chooseValue(screen.getByLabelText('Kind'), 'general');
     expect(screen.queryByLabelText(/^Delivery/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
     await waitFor(() => expect(writes(calls)).toHaveLength(1));

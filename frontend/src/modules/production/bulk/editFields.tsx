@@ -4,6 +4,7 @@ import { formatNumber } from '@/core/locale/studioLocale';
 import type { BulkAction } from '@/modules/directory/types';
 import { columnsFor } from './specs';
 import type { BulkColumn, BulkSpec } from './specs';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /**
  * "Edit fields" on the selected rows (CR-48): the fields ticked here get the same value on every row, through
@@ -67,14 +68,14 @@ const FieldsEditor: React.FC<{ columns: BulkColumn[]; value: string; onChange: (
             <input type="checkbox" aria-label={`Change ${column.label}`} checked={on} onChange={(e) => toggle(column.key, e.target.checked)} />
             <span className="text-xs text-slate-300">{column.label}</span>
             {column.options ? (
-              <select aria-label={column.label} disabled={!on} value={current} onChange={(e) => edit(column, e.target.value)} className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs">
-                <option value="">—</option>
-                {column.options.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                aria-label={column.label}
+                disabled={!on}
+                value={current}
+                onChange={(value) => edit(column, value)}
+                className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs"
+                options={[{ value: '', label: '—' }, ...column.options.map((option) => ({ value: option, label: option }))]}
+              />
             ) : (
               <input
                 aria-label={column.label}

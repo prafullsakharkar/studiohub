@@ -2,6 +2,7 @@ import { KeyRound } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { Badge } from '@/shared/components/Badge';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { PageShell, Table, inputClass } from '../components/ui';
@@ -28,14 +29,13 @@ export const PermissionsPage: React.FC = () => {
     <PageShell title="Permissions" subtitle={`${catalog.data?.length ?? 0} permission codes. Roles grant them; the API checks them on every request.`} tabs={ACCESS_TABS}>
       <div className="flex flex-col sm:flex-row gap-3">
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search permission codes" aria-label="Search permissions" className="max-w-sm" />
-        <select aria-label="Filter by module" className={`${inputClass()} sm:max-w-48`} value={module} onChange={(e) => setModule(e.target.value)}>
-          <option value="">All modules</option>
-          {modules.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
+        <SearchableSelect
+          aria-label="Filter by module"
+          className={`${inputClass()} sm:max-w-48`}
+          value={module}
+          onChange={setModule}
+          options={[{ value: '', label: 'All modules' }, ...modules.map((m) => ({ value: m, label: m }))]}
+        />
       </div>
 
       <QueryBoundary

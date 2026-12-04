@@ -16,6 +16,7 @@ import { ReviewFromPublishedFile } from './ReviewFromPublishedFile';
 import { ReviewFromStorage } from './ReviewFromStorage';
 import { ReviewCopyDownload } from './ReviewCopyDownload';
 import { partsOf, planSequence, SEQUENCE_EXTENSIONS } from './sequenceFrames';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** What the file picker offers; the server decides (by the first bytes and the extension) and answers 400 on `file`. */
 const ACCEPT = '.mov,.mp4,.m4v,.mkv,.webm,.mxf,.avi,.jpg,.jpeg,.png,.tif,.tiff';
@@ -239,25 +240,18 @@ export const ReviewMoviePanel: React.FC<{ version: Version }> = ({ version }) =>
             <input ref={folderInput} type="file" multiple {...FOLDER_PICKER} aria-label="Folder of frames to upload" className="hidden" onChange={(e) => { uploadSequence(e.target.files); e.target.value = ''; }} />
             <input ref={framesInput} type="file" multiple accept={FRAMES_ACCEPT} aria-label="Frames to upload" className="hidden" onChange={(e) => { uploadSequence(e.target.files); e.target.value = ''; }} />
             {colourOptions?.available && (
-              <select
+              <SearchableSelect
                 aria-label="Colour space of the upload"
                 title="The colour space of what you upload next. Leave it at the project's rule for display-ready movies; EXR frames take the project's colour space."
                 value={colorSpace}
                 disabled={busy !== null}
                 className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
-                onChange={(e) => setColorSpace(e.target.value)}
-              >
-                <option value="">Colour: the project's rule</option>
-                {choicesOf('color_space', colourOptions).map(({ group, names }) => (
-                  <optgroup key={group} label={group}>
-                    {names.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                onChange={setColorSpace}
+                options={[
+                  { value: '', label: "Colour: the project's rule" },
+                  ...choicesOf('color_space', colourOptions).flatMap(({ group, names }) => names.map((name) => ({ value: name, label: name, group }))),
+                ]}
+              />
             )}
             <Button size="sm" variant={current ? 'outline' : 'primary'} disabled={busy !== null || running || unfinished !== null} onClick={() => input.current?.click()}>
               {busy === 'Uploading…' ? 'Uploading…' : current ? 'Replace' : 'Upload'}

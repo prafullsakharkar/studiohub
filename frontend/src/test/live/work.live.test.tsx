@@ -11,6 +11,7 @@ import { authService } from '@/modules/auth/services/AuthService';
 import { ShotsPage } from '@/modules/shots';
 import { TasksPage, TimelogsPage } from '@/modules/tasks';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue, optionValues } from '@/test/select';
 
 /**
  * Phase 6 against a REAL backend: the artist → lead flow with role-correct screens.
@@ -69,9 +70,9 @@ describe('artist logs time, lead approves', () => {
   it('the artist moves a task along (no Approved on offer), logs time on it, sees it submitted and cannot approve it', async () => {
     await signIn('artist');
     render(tree(pages, '/tasks'));
-    const menu = (await screen.findByLabelText(`Status of W${uid}_T1`, {}, { timeout: 20000 })) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake']); // the real server accepts exactly these moves
-    fireEvent.change(menu, { target: { value: 'In Progress' } });
+    const menu = await screen.findByLabelText(`Status of W${uid}_T1`, {}, { timeout: 20000 });
+    expect(optionValues(menu)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake']); // the real server accepts exactly these moves
+    chooseValue(menu, 'In Progress');
     await waitFor(async () => expect((await tasksApi.get(fixture.task1)).status).toBe('In Progress'), { timeout: 15000 });
 
     fireEvent.click(screen.getByRole('button', { name: `Log time on W${uid}_T1` }));
@@ -186,11 +187,11 @@ describe('shots: the lead approves from review, the artist cannot', () => {
 
     await signIn('lead');
     render(tree(pages, '/shots'));
-    const menu = (await screen.findByLabelText(`Status of W${uid}_SA`, {}, { timeout: 20000 })) as HTMLSelectElement;
-    expect([...menu.options].map((o) => o.value)).toContain('Approved');
-    const other = screen.getByLabelText(`Status of W${uid}_SB`) as HTMLSelectElement;
-    expect([...other.options].map((o) => o.value)).not.toContain('Approved'); // a shot that is not in review cannot be approved
-    fireEvent.change(menu, { target: { value: 'Approved' } });
+    const menu = await screen.findByLabelText(`Status of W${uid}_SA`, {}, { timeout: 20000 });
+    expect(optionValues(menu)).toContain('Approved');
+    const other = screen.getByLabelText(`Status of W${uid}_SB`);
+    expect(optionValues(other)).not.toContain('Approved'); // a shot that is not in review cannot be approved
+    chooseValue(menu, 'Approved');
     await waitFor(async () => expect((await shotsApi.get(fixture.shotReview)).status).toBe('Approved'), { timeout: 15000 });
     const history = await shotsApi.statusHistory(fixture.shotReview);
     expect(history[0]).toMatchObject({ from_status: 'Pending Review', to_status: 'Approved' });

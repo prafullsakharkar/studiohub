@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { VersionCompareTab, VersionPlaylistsTab, VersionPublishingTab } from '../VersionExtras';
+import { chooseValue, optionValues, selectedValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_review_flow.json');
@@ -106,18 +107,18 @@ describe('version compare tab', () => {
   it('puts this version (A) against the newest other of the same shot or asset (B), and either side can be switched', async () => {
     const { calls } = mockFetch(() => bare([mine, older, newer, otherShot]));
     mount(<VersionCompareTab version={mine} />);
-    const a = (await screen.findByLabelText('Version A')) as HTMLSelectElement;
-    const b = screen.getByLabelText('Version B') as HTMLSelectElement;
-    expect(Array.from(b.options).map((o) => o.value)).toEqual([mine.id, 'newer', 'older']); // this one first, the newest next; not another shot's
-    expect(a.value).toBe(mine.id);
-    expect(b.value).toBe('newer');
+    const a = await screen.findByLabelText('Version A');
+    const b = screen.getByLabelText('Version B');
+    expect(optionValues(b)).toEqual([mine.id, 'newer', 'older']); // this one first, the newest next; not another shot's
+    expect(selectedValue(a)).toBe(mine.id);
+    expect(selectedValue(b)).toBe('newer');
     expect(screen.getByRole('group', { name: `${mine.code} against SH_V003` })).toBeTruthy();
     expect(screen.getByLabelText(`${mine.code} video`)).toBeTruthy();
     expect(screen.getByLabelText('SH_V003 video')).toBeTruthy();
     expect(param(calls[0], 'project_id')).toBe(version.project_id);
-    fireEvent.change(b, { target: { value: 'older' } });
+    chooseValue(b, 'older');
     await waitFor(() => expect(screen.getByRole('group', { name: `${mine.code} against SH_V001` })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Version A'), { target: { value: 'newer' } });
+    chooseValue(screen.getByLabelText('Version A'), 'newer');
     await waitFor(() => expect(screen.getByRole('group', { name: 'SH_V003 against SH_V001' })).toBeTruthy());
   });
 

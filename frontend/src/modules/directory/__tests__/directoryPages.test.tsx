@@ -18,6 +18,7 @@ import { peopleFormConfig, peopleListConfig } from '../entities/people';
 import { teamsFormConfig, teamsListConfig } from '../entities/teams';
 import { vendorsFormConfig } from '../entities/vendors';
 import { pickEntity } from '@/test/picker';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const teams = loadSample<Record<string, Captured>>('masterdata/teams.json');
@@ -116,7 +117,7 @@ describe('DirectoryListPage (teams)', () => {
     renderAt('/offices', superuser, <Route path="/offices" element={<DirectoryListPage config={officesListConfig} />} />);
     await screen.findByRole('table', { name: 'Offices' });
 
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'true' } });
+    chooseValue(screen.getByLabelText('Filter by status'), 'true');
     await waitFor(() => expect(calls.some((c) => q(c).is_active === 'true')).toBe(true));
   });
 });

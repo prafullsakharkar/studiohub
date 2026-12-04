@@ -12,6 +12,7 @@ import { useNotificationStore } from '@/shared/stores/useNotificationStore';
 import type { User } from '@/types/identity';
 import { pickEntity } from '@/test/picker';
 import { MembersPanel, visibleMembers } from '../panels';
+import { chooseValue, menuValues, selectedValue, shownOption } from '@/test/select';
 
 type Member = { id: string; user_id: string; name: string; email: string; show_id: string | null; show_code: string; role: string; roles: string[]; status: string; scope: string; department: string };
 type Captured = { status: number; body: unknown };
@@ -80,7 +81,7 @@ const called = (calls: MockCall[], method: string) => {
 };
 const choose = (name: string) => pickEntity('Add a member', name);
 const posts = (calls: MockCall[]) => calls.filter((c) => c.method === 'POST');
-const showSelect = async (n: number) => ((await screen.findAllByRole('combobox', { name: /^Show for/ })) as HTMLSelectElement[])[n];
+const showSelect = async (n: number) => ((await screen.findAllByRole('combobox', { name: /^Show for/ })) as HTMLButtonElement[])[n];
 
 beforeEach(() => {
   shows = bodyOf(showFlow, 'shows_list');
@@ -102,10 +103,10 @@ describe('members and their show (CR-36)', () => {
     mount(superuser);
     const first = await showSelect(0);
     const second = await showSelect(1);
-    expect(first.value).toBe(show.id);
-    expect(second.value).toBe('');
+    expect(selectedValue(first)).toBe(show.id);
+    expect(selectedValue(second)).toBe('');
     expect(first.textContent).toContain(`${show.code} — ${show.name}`);
-    expect(second.selectedOptions[0].textContent).toBe('Whole project');
+    expect(shownOption(second)).toBe('Whole project');
   });
 
   it('is plain text for someone who may not change members', async () => {
@@ -123,15 +124,15 @@ describe('members and their show (CR-36)', () => {
     mount(superuser);
     await showSelect(0);
     await choose('Priya Person');
-    await waitFor(() => expect((screen.getByLabelText('Role') as HTMLSelectElement).value).toBe('Lead Artist'));
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: show.id } });
+    await waitFor(() => expect(selectedValue(screen.getByLabelText('Role'))).toBe('Lead Artist'));
+    chooseValue(screen.getByLabelText('Show'), show.id);
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
     await waitFor(() => expect(posts(calls)).toHaveLength(1));
     // The person's login is sent, and their position is the role.
     expect(called(calls, 'POST').body).toEqual({ user_id: newcomer.user, role: 'Lead Artist', show: show.id });
 
     await choose('Priya Person');
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: '' } });
+    chooseValue(screen.getByLabelText('Show'), '');
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
     await waitFor(() => expect(posts(calls)).toHaveLength(2));
     expect(posts(calls)[1].body).toEqual({ user_id: newcomer.user, role: 'Lead Artist' });
@@ -143,19 +144,20 @@ describe('members and their show (CR-36)', () => {
     const { calls } = mockFetch(server);
     mount(superuser);
     await showSelect(0);
-    const role = screen.getByLabelText('Role') as HTMLSelectElement;
-    await waitFor(() => expect([...role.options].map((o) => o.value)).toEqual(positions.results.map((x) => x.name)));
-    expect(role.value).toBe('Artist');
+    const role = screen.getByLabelText('Role');
+    await waitFor(() => expect(menuValues(role)).toEqual(positions.results.map((x) => x.name)));
+    fireEvent.click(role); // close the menu again
+    expect(selectedValue(role)).toBe('Artist');
     await choose('Priya Person'); // no position: the role stays
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
     await waitFor(() => expect(posts(calls)).toHaveLength(1));
     expect(called(calls, 'POST').body).toEqual({ user_id: newcomer.user, role: 'Artist' });
 
-    fireEvent.change(role, { target: { value: 'Lead Artist' } });
+    chooseValue(role, 'Lead Artist');
     await choose('Paula Positioned'); // a position (Artist), but the role was chosen by hand
     await new Promise((resolve) => setTimeout(resolve, 50)); // time for a fetched position to land, were it fetched
     expect(calls.some((c) => path(c) === '/api/v1/people/with-position/')).toBe(false);
-    expect(role.value).toBe('Lead Artist');
+    expect(selectedValue(role)).toBe('Lead Artist');
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
     await waitFor(() => expect(posts(calls)).toHaveLength(2));
     expect(posts(calls)[1].body).toEqual({ user_id: newcomer.user, role: 'Lead Artist' });
@@ -216,7 +218,7 @@ describe('editing a member by id (CR-37)', () => {
     reply = (c) => (c.method === 'PATCH' ? { body: bodyOf(detail, 'cr37_patch_show') } : undefined);
     const { calls } = mockFetch(server);
     mount(superuser);
-    fireEvent.change(await showSelect(1), { target: { value: show.id } });
+    chooseValue(await showSelect(1), show.id);
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(path(called(calls, 'PATCH'))).toBe(memberUrl(loose));
     // No status, roles or scope are sent back any more: a PATCH changes only what it carries.
@@ -228,7 +230,7 @@ describe('editing a member by id (CR-37)', () => {
     reply = (c) => (c.method === 'PATCH' ? { body: bodyOf(detail, 'cr37_patch_release_show') } : undefined);
     const { calls } = mockFetch(server);
     mount(superuser);
-    fireEvent.change(await showSelect(0), { target: { value: '' } });
+    chooseValue(await showSelect(0), '');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(path(called(calls, 'PATCH'))).toBe(memberUrl(bound));
     expect(called(calls, 'PATCH').body).toEqual({ show: null });
@@ -238,10 +240,10 @@ describe('editing a member by id (CR-37)', () => {
     reply = (c) => (c.method === 'PATCH' ? { body: bodyOf(detail, 'cr37_patch_back') } : undefined);
     const { calls } = mockFetch(server);
     mount(superuser);
-    const select = (await screen.findAllByRole('combobox', { name: /^Status for/ })) as HTMLSelectElement[];
-    expect([...select[1].options].map((o) => o.value)).toEqual(['active', 'on_leave', 'suspended', 'terminated']);
-    expect(select[1].value).toBe('suspended');
-    fireEvent.change(select[1], { target: { value: 'active' } });
+    const select = (await screen.findAllByRole('combobox', { name: /^Status for/ })) as HTMLButtonElement[];
+    expect(selectedValue(select[1])).toBe('suspended');
+    expect(menuValues(select[1])).toEqual(['active', 'on_leave', 'suspended', 'terminated']);
+    chooseValue(select[1], 'active');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(path(called(calls, 'PATCH'))).toBe(memberUrl(loose));
     expect(called(calls, 'PATCH').body).toEqual({ status: 'active' });
@@ -250,7 +252,7 @@ describe('editing a member by id (CR-37)', () => {
   it('will not let the signed-in person take their own membership off the project, and says why', async () => {
     mockFetch(server);
     mount(superuser);
-    const select = (await screen.findAllByRole('combobox', { name: /^Status for/ })) as HTMLSelectElement[];
+    const select = (await screen.findAllByRole('combobox', { name: /^Status for/ })) as HTMLButtonElement[];
     expect(select[2].disabled).toBe(true);
     expect(select[2].title).toBe('You cannot take your own membership off the project.');
     expect(select[0].disabled).toBe(false);
@@ -265,8 +267,8 @@ describe('editing a member by id (CR-37)', () => {
     reply = (c) => (c.method === 'PATCH' ? { status: refusal.status, body: refusal.body } : undefined);
     mockFetch(server);
     mount(superuser);
-    const select = (await screen.findAllByRole('combobox', { name: /^Status for/ })) as HTMLSelectElement[];
-    fireEvent.change(select[0], { target: { value: 'suspended' } });
+    const select = (await screen.findAllByRole('combobox', { name: /^Status for/ })) as HTMLButtonElement[];
+    chooseValue(select[0], 'suspended');
     const messages = () => useNotificationStore.getState().notifications.map((n) => n.message);
     await waitFor(() => expect(messages()).toContain('You cannot take your own membership off the project.'));
     // Said once: the API client already reports a failed request, so the panel must not say it again.

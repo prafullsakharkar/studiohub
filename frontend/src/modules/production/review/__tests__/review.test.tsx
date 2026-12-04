@@ -16,6 +16,7 @@ import type { User } from '@/types/identity';
 import { ReviewWorkspace } from '../ReviewWorkspace';
 import { VersionWorkspace } from '../VersionWorkspace';
 import { useVersionsListConfig } from '../versions';
+import { chooseValue, selectedValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_review_flow.json');
@@ -187,7 +188,7 @@ describe('review workspace', () => {
     const { calls } = await open(lead, withMe, (c) => (c.method === 'POST' ? reply(flow.reviews_three_participant_verdict) : c.url.includes('/members/') ? { status: 200, body: { count: 1, results: [{ id: 'm1', user_id: 'u9', name: 'Pat', email: 'pat@example.test', role: 'Artist' }] } } : undefined));
     fireEvent.click(await screen.findByRole('tab', { name: 'Participants' }));
     await screen.findByRole('region', { name: 'Your verdict' });
-    fireEvent.change(screen.getByLabelText('Verdict'), { target: { value: 'Changes Requested' } });
+    chooseValue(screen.getByLabelText('Verdict'), 'Changes Requested');
     fireEvent.change(screen.getByLabelText('Verdict notes'), { target: { value: 'tighten it' } });
     fireEvent.click(screen.getByRole('button', { name: 'Give verdict' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
@@ -195,7 +196,7 @@ describe('review workspace', () => {
     expect(path(post)).toBe(`/api/v1/reviews/${rid}/participant-verdict/`);
     expect(post.body).toEqual({ participant_id: withMe.reviewers[0].id, verdict: 'Changes Requested', notes: 'tighten it' });
 
-    fireEvent.change(await screen.findByLabelText('Add a participant'), { target: { value: 'u9' } });
+    chooseValue(await screen.findByLabelText('Add a participant'), 'u9');
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Observer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add participant' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
@@ -232,9 +233,9 @@ describe('review workspace', () => {
     const wholeThread = list.getByText((rp1.comments.find((c) => c.version_id === null) as ReviewComment).text).closest('li') as HTMLElement;
     expect(within(wholeThread).queryByText(first.code)).toBeNull();
     expect(within(wholeThread).queryByText(second.code)).toBeNull();
-    expect((screen.getByLabelText('Comment on version') as HTMLSelectElement).value).toBe(''); // the whole review unless chosen
+    expect(selectedValue(screen.getByLabelText('Comment on version'))).toBe(''); // the whole review unless chosen
     fireEvent.change(screen.getByLabelText('Comment'), { target: { value: 'Softer than v1' } });
-    fireEvent.change(screen.getByLabelText('Comment on version'), { target: { value: second.id } });
+    chooseValue(screen.getByLabelText('Comment on version'), second.id);
     fireEvent.click(screen.getByRole('button', { name: 'Add comment' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ text: 'Softer than v1', frame_number: null, version_id: second.id, is_client_visible: true });
@@ -243,7 +244,7 @@ describe('review workspace', () => {
     const annotations = within(await screen.findByRole('list', { name: 'Annotations' }));
     expect(annotations.getByText(first.code)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Annotation'), { target: { value: 'circle the prop' } });
-    fireEvent.change(screen.getByLabelText('Annotation on version'), { target: { value: first.id } });
+    chooseValue(screen.getByLabelText('Annotation on version'), first.id);
     fireEvent.click(screen.getByRole('button', { name: 'Add annotation' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
     expect(calls.filter((c) => c.method === 'POST')[1].body).toEqual({ comment: 'circle the prop', frame_number: null, version_id: first.id });
@@ -381,7 +382,7 @@ describe('version workspace', () => {
       return page([]);
     });
     renderAt(`/versions/${pending.id}`, supervisor, route);
-    fireEvent.change(await screen.findByLabelText(`Status of ${pending.code}`), { target: { value: 'Approved' } });
+    chooseValue(await screen.findByLabelText(`Status of ${pending.code}`), 'Approved');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     await waitFor(() => expect(spy.mock.calls.some(([filters]) => JSON.stringify(filters?.queryKey) === JSON.stringify(tasksApi.keys.all))).toBe(true));
     spy.mockRestore();

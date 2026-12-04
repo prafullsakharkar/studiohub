@@ -5,6 +5,7 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
+import { FormSelect } from '@/shared/forms/FormSelect';
 import { z } from 'zod';
 import { auditKeys } from '@/api/audit/audit';
 import { serverMessage } from '@/api/errors/serverMessage';
@@ -165,13 +166,7 @@ export const TaskTemplateForm: React.FC = () => {
           <input id="tpl-name" className={inputClass(Boolean(errors.name))} {...register('name', { onChange: clearServerError })} />
         </Field>
         <Field id="tpl-for" label="For *" error={errors.entity_type?.message}>
-          <select id="tpl-for" className={inputClass(Boolean(errors.entity_type))} {...register('entity_type')}>
-            {TEMPLATE_ENTITY_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+          <FormSelect id="tpl-for" control={control} name="entity_type" className={inputClass(Boolean(errors.entity_type))} options={TEMPLATE_ENTITY_TYPES.map((t) => ({ value: t, label: t }))} />
         </Field>
         {!editing && (
           <div className="sm:col-span-2">
@@ -202,14 +197,14 @@ export const TaskTemplateForm: React.FC = () => {
         {items.fields.map((field, index) => (
           <div key={field.id} className="space-y-1">
           <div className="grid grid-cols-[1fr_1fr_6rem_auto] gap-2 items-start">
-            <select aria-label={`Task type ${index + 1}`} className={inputClass(Boolean(errors.items?.[index]?.task_type_id))} {...register(`items.${index}.task_type_id`, { onChange: clearServerError })}>
-              <option value="">Task type…</option>
-              {(types.data?.results ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              aria-label={`Task type ${index + 1}`}
+              control={control}
+              name={`items.${index}.task_type_id`}
+              onValueChange={clearServerError}
+              className={inputClass(Boolean(errors.items?.[index]?.task_type_id))}
+              options={[{ value: '', label: 'Task type…' }, ...(types.data?.results ?? []).map((t) => ({ value: t.id, label: t.name }))]}
+            />
             <input aria-label={`Task name ${index + 1}`} placeholder="Task name" className={inputClass(Boolean(errors.items?.[index]?.name))} {...register(`items.${index}.name`, { onChange: clearServerError })} />
             <input aria-label={`Bid hours ${index + 1}`} type="number" min={0} step="0.5" placeholder="Hours" className={inputClass(false)} {...register(`items.${index}.default_bid_hours`)} />
             <button type="button" aria-label={`Remove task ${index + 1}`} className="p-2 text-rose-400 hover:text-rose-300" onClick={() => items.remove(index)}>

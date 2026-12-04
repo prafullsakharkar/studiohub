@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { ShotWorkspacePage } from '../pages/ShotWorkspacePage';
+import { chooseValue, openWithOptions } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, any>>('production/_workspaces_flow.json');
@@ -120,9 +121,9 @@ describe('shot workspace', () => {
     const { calls } = mockFetch(server);
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1));
-    fireEvent.change(select, { target: { value: members[0].user_id } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2);
+    chooseValue(select, members[0].user_id);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ assigned_artist: members[0].user_id });
@@ -132,9 +133,9 @@ describe('shot workspace', () => {
     mockFetch((c) => (c.method === 'PATCH' ? { status: 400, body: flow.shot_assign_non_member_400.body } : server(c)));
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1));
-    fireEvent.change(select, { target: { value: members[0].user_id } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2);
+    chooseValue(select, members[0].user_id);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText(/Unknown user/)).toBeTruthy();
     expect(screen.getByLabelText('Artist')).toBeTruthy();
@@ -145,9 +146,9 @@ describe('shot workspace', () => {
     const { calls } = mockFetch(server);
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Reassign' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1));
-    fireEvent.change(select, { target: { value: '' } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2);
+    chooseValue(select, '');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ assigned_artist: null });

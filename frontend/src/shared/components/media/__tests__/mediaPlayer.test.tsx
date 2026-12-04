@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeClock } from '@/test/mediaElement';
 import { MediaPlayer } from '../MediaPlayer';
 import type { MediaPlayerHandle } from '../MediaPlayer';
+import { chooseValue } from '@/test/select';
 
 afterEach(cleanup);
 
@@ -163,7 +164,7 @@ describe('media player', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Loop' }));
     expect(video.loop).toBe(true);
     expect(screen.getByRole('button', { name: 'Loop' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '0.5' } });
+    chooseValue(screen.getByLabelText('Speed'), '0.5');
     expect(video.playbackRate).toBe(0.5);
     fireEvent.click(screen.getByRole('button', { name: 'Mute' }));
     expect(video.muted).toBe(true);

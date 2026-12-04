@@ -4,7 +4,7 @@ import type React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { fetchAllRows } from '@/shared/data/listing';
-import { projectScopedApi, projectsApi } from '@/api/production/structure';
+import { projectScopedApi, projectsApi, sequencesApi } from '@/api/production/structure';
 import { assetsApi, shotsApi } from '@/api/production/work';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { tokenStorage } from '@/core/auth/tokenStorage';
@@ -12,6 +12,7 @@ import { AssetWorkspacePage } from '@/modules/assets/pages/AssetWorkspacePage';
 import { authService } from '@/modules/auth/services/AuthService';
 import { ShotWorkspacePage } from '@/modules/shots/pages/ShotWorkspacePage';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue, openWithOptions } from '@/test/select';
 
 /**
  * The rebuilt shot and asset workspaces against a REAL backend. Run on a fresh live_backend.py seed.
@@ -49,9 +50,11 @@ beforeAll(async () => {
   // A user who belongs to another project only: the server must refuse them as this project's artist (CR-34).
   const elsewhere = await projectsApi.create({ code: `X${uid}`, name: 'Another project', workflow_type: 'standard' });
   const outsider = await projectScopedApi.addMember(elsewhere.id, { email: live.users.lead.email, role: 'Lead' });
-  const shot = await shotsApi.create({ project: project.id, code: `SH${uid}`, name: 'Hero walk' });
-  const asset = await assetsApi.create({ project: project.id, code: `CH${uid}`, name: 'Hero', category: 'Character' });
-  const child = await assetsApi.create({ project: project.id, code: `HT${uid}`, name: 'Hat', category: 'Prop', parent_asset: asset.id });
+  // A shot needs a sequence, and a new code starts with the project's (CR-49).
+  const sequence = await sequencesApi.create({ project: project.id, code: `${project.code}_SQ`, name: 'Sequence' });
+  const shot = await shotsApi.create({ project: project.id, code: `${project.code}_SH`, sequence_id: sequence.id, name: 'Hero walk' });
+  const asset = await assetsApi.create({ project: project.id, code: `${project.code}_CH`, name: 'Hero', category: 'Character' });
+  const child = await assetsApi.create({ project: project.id, code: `${project.code}_HT`, name: 'Hat', category: 'Prop', parent_asset: asset.id });
   Object.assign(fixture, { project: project.id, outsider: outsider.user_id, artistUser: artist.user_id, shot: shot.id, shotCode: shot.code, asset: asset.id, assetCode: asset.code, child: child.id, childCode: child.code });
 }, 60000);
 
@@ -64,15 +67,15 @@ describe('shot workspace on the wire', () => {
     expect(await screen.findByRole('heading', { name: 'Hero walk' }, T)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1), T);
-    fireEvent.change(select, { target: { value: fixture.artistUser } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2, T);
+    chooseValue(select, fixture.artistUser);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(async () => expect((await shotsApi.get(fixture.shot)).assigned_artist_id).toBe(fixture.artistUser), T);
     fireEvent.click(await screen.findByRole('button', { name: 'Reassign' }, T));
-    const again = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(again.querySelectorAll('option').length).toBeGreaterThan(1), T);
-    fireEvent.change(again, { target: { value: '' } });
+    const again = await screen.findByLabelText('Artist');
+    await openWithOptions(again, 2, T);
+    chooseValue(again, '');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(async () => expect((await shotsApi.get(fixture.shot)).assigned_artist_id).toBeNull(), T);
 
@@ -114,9 +117,9 @@ describe('asset workspace on the wire', () => {
     expect(await within(await screen.findByRole('region', { name: 'Hierarchy' }, T)).findByRole('link', { name: new RegExp(fixture.childCode) }, T)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Assign Artist' }));
-    const select = (await screen.findByLabelText('Artist')) as HTMLSelectElement;
-    await waitFor(() => expect(select.querySelectorAll('option').length).toBeGreaterThan(1), T);
-    fireEvent.change(select, { target: { value: fixture.artistUser } });
+    const select = await screen.findByLabelText('Artist');
+    await openWithOptions(select, 2, T);
+    chooseValue(select, fixture.artistUser);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(async () => expect((await assetsApi.get(fixture.asset)).assigned_artist_id).toBe(fixture.artistUser), T);
 

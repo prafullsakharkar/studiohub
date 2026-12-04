@@ -12,6 +12,7 @@ import { describeNotification, notificationPath } from '../describe';
 import { newestSeen } from '../hooks';
 import { NotificationBell } from '../NotificationBell';
 import { NotificationsPage } from '../NotificationsPage';
+import { chooseValue } from '@/test/select';
 
 /**
  * The bell and the notifications page (review pipeline RP-6, C-RP-23, Q-RP-36 and Q-RP-39), served from
@@ -230,10 +231,10 @@ describe('the notifications page', () => {
     const { calls } = mockFetch(server);
     mount(<NotificationsPage />, '/notifications');
     for (const n of list) await screen.findAllByText(describeNotification(n));
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'version_status' } });
+    chooseValue(screen.getByLabelText('Kind'), 'version_status');
     await waitFor(() => expect(calls.some((c) => new URL(c.url).searchParams.get('kind') === 'version_status')).toBe(true));
     await waitFor(() => expect(screen.queryByText(describeNotification(of('task_assigned')))).toBeNull());
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'false' } });
+    chooseValue(screen.getByLabelText('Show'), 'false');
     await waitFor(() => expect(calls.some((c) => new URL(c.url).searchParams.get('unread') === 'false')).toBe(true));
   });
 

@@ -11,6 +11,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { apiRequestsConfig, backgroundJobsConfig, changeLogsConfig, errorLogsConfig } from '../viewer/configs';
 import { LogListPage } from '../viewer/LogListPage';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('audit/_audit_flow.json');
@@ -61,7 +62,7 @@ describe('change log page', () => {
     renderPage(<LogListPage config={changeLogsConfig} />, superuser);
     await screen.findByRole('table', { name: 'Change log' });
 
-    fireEvent.change(screen.getByLabelText('Filter by change'), { target: { value: 'update' } });
+    chooseValue(screen.getByLabelText('Filter by change'), 'update');
     await waitFor(() => expect(calls.some((c) => q(c).change_type === 'update')).toBe(true));
 
     const typeFilter = screen.getByLabelText('Filter by record type');
@@ -86,7 +87,7 @@ describe('api requests', () => {
     const { calls } = mockFetch(() => reply(flow.api_requests));
     renderPage(<LogListPage config={apiRequestsConfig} />, superuser);
     await screen.findByRole('table', { name: 'API requests' });
-    fireEvent.change(screen.getByLabelText('Filter by method'), { target: { value: 'PATCH' } });
+    chooseValue(screen.getByLabelText('Filter by method'), 'PATCH');
     await waitFor(() => expect(calls.some((c) => q(c).method === 'PATCH')).toBe(true));
   });
 });

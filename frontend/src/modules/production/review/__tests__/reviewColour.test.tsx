@@ -15,6 +15,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { outOfDateText, ReviewCopiesNotice } from '../ReviewCopiesNotice';
 import { colourText, ReviewMoviePanel } from '../ReviewMoviePanel';
+import { chooseValue, openWithOptions, optionLabels } from '@/test/select';
 
 /** RP-15 (C-RP-39, C-RP-40): colour management in the review movie panel and the copies notice, against _review_colour_flow.json. */
 type Captured = { status: number; body: any };
@@ -45,7 +46,9 @@ function mount(ui: React.ReactElement, user: User = admin) {
   );
 }
 const panel = () => screen.getByRole('region', { name: 'Review movie' });
-const choice = () => screen.getByLabelText('Colour space of the upload') as HTMLSelectElement;
+const choice = () => screen.getByLabelText('Colour space of the upload');
+/** Waits for the colour config to load (its menu is left open). */
+const loaded = async () => openWithOptions(await screen.findByLabelText('Colour space of the upload'), 11);
 
 beforeEach(() => tokenStorage.setTokens({ access: 'a', refresh: 'r' }));
 afterEach(() => {
@@ -99,10 +102,10 @@ describe('naming the colour space of an upload (C-RP-40)', () => {
     mockFetch((c) => (isOptions(c) ? captured('colour_options') : c.method === 'POST' ? captured('movie_named_202') : { status: 200, body: named }));
     const sent = vi.spyOn(apiClient, 'upload');
     mount(<ReviewMoviePanel version={before} />);
-    await waitFor(() => expect(choice().options.length).toBeGreaterThan(10));
-    expect(choice().options[0].textContent).toBe("Colour: the project's rule");
-    expect(within(choice()).getByRole('group', { name: 'ACES' })).toBeTruthy();
-    fireEvent.change(choice(), { target: { value: 'ACEScct' } });
+    const menu = await loaded();
+    expect(optionLabels(choice())[0]).toBe("Colour: the project's rule");
+    expect(within(within(menu).getByRole('group', { name: 'ACES' })).getByRole('option', { name: 'ACEScct' })).toBeTruthy();
+    chooseValue(choice(), 'ACEScct');
     fireEvent.change(screen.getByLabelText('Movie or still to upload'), { target: { files: [new File(['x'], 'log.mp4')] } });
     await waitFor(() => expect(sent).toHaveBeenCalled());
     const form = sent.mock.calls[0][1] as FormData;
@@ -114,7 +117,7 @@ describe('naming the colour space of an upload (C-RP-40)', () => {
     mockFetch((c) => (isOptions(c) ? captured('colour_options') : c.method === 'POST' ? captured('movie_named_202') : { status: 200, body: plain }));
     const sent = vi.spyOn(apiClient, 'upload');
     mount(<ReviewMoviePanel version={before} />);
-    await waitFor(() => expect(choice().options.length).toBeGreaterThan(10));
+    await loaded();
     fireEvent.change(screen.getByLabelText('Movie or still to upload'), { target: { files: [new File(['x'], 'plain.mp4')] } });
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect([...(sent.mock.calls[0][1] as FormData).keys()]).toEqual(['file']);
@@ -129,8 +132,8 @@ describe('naming the colour space of an upload (C-RP-40)', () => {
       return { status: 200, body: sequences.version_queued.body };
     });
     mount(<ReviewMoviePanel version={before} />);
-    await waitFor(() => expect(choice().options.length).toBeGreaterThan(10));
-    fireEvent.change(choice(), { target: { value: 'ADX10' } });
+    await loaded();
+    chooseValue(choice(), 'ADX10');
     const frames = [1001, 1002].map((n) => new File([new Uint8Array([0x53, 0x44, 0x50, 0x58])], `plate.${n}.dpx`));
     fireEvent.change(screen.getByLabelText('Folder of frames to upload'), { target: { files: frames } });
     await waitFor(() => expect(calls.some((c) => path(c).endsWith('/complete/'))).toBe(true));

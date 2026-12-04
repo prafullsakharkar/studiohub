@@ -14,6 +14,7 @@ import type { User } from '@/types/identity';
 import { ReviewVersionsPanel } from '../ReviewPanels';
 import { ReviewViewer } from '../ReviewViewer';
 import { VersionMediaTab } from '../VersionMedia';
+import { chooseValue, selectedValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_review_flow.json');
@@ -216,9 +217,9 @@ describe('review compare', () => {
     mockFetch(() => reply(withVideo));
     mount(<ReviewViewer review={twoVersions} compareWith={second.id} />);
     expect(await screen.findByRole('group', { name: `${first.code} against ${second.code}` })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Version A'), { target: { value: second.id } });
+    chooseValue(screen.getByLabelText('Version A'), second.id);
     expect(await screen.findByRole('group', { name: `${second.code} against ${first.code}` })).toBeTruthy();
-    expect((screen.getByLabelText('Version B') as HTMLSelectElement).value).toBe(first.id);
+    expect(selectedValue(screen.getByLabelText('Version B'))).toBe(first.id);
   });
 
   it('a comment while comparing names the frame being shown in the compare', async () => {

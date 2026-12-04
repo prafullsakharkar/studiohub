@@ -16,6 +16,7 @@ import { categoryFormConfig, definitionFormConfig, flagFormConfig, localizationF
 import { SystemNav } from '../SystemNav';
 import { useFeatureFlag } from '../useFeatureFlag';
 import { pickEntity } from '@/test/picker';
+import { chooseValue, optionValues } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('settings/_flow.json');
@@ -93,10 +94,10 @@ describe('system settings (values)', () => {
     const { calls } = mockFetch(() => bare([locked(), open()]));
     renderAt('/v', admin, route);
     await screen.findByText(/open_one · Open one/);
-    fireEvent.change(screen.getByLabelText('Filter by lock'), { target: { value: 'true' } });
+    chooseValue(screen.getByLabelText('Filter by lock'), 'true');
     await waitFor(() => expect(screen.queryByText(/open_one · Open one/)).toBeNull());
     expect(screen.getByText(/locked_one · Locked one/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Filter by lock'), { target: { value: '' } });
+    chooseValue(screen.getByLabelText('Filter by lock'), '');
     fireEvent.change(screen.getByLabelText('Search system settings'), { target: { value: 'open_one' } });
     await waitFor(() => expect(screen.queryByText(/locked_one · Locked one/)).toBeNull());
     expect(calls.some((c) => params(c).has('is_locked') || params(c).has('search'))).toBe(false);
@@ -150,7 +151,7 @@ describe('feature flags', () => {
     renderAt('/settings/system/flags/new', admin, <Route path="/settings/system/flags/new" element={<DirectoryFormPage config={flagFormConfig} />} />);
     fireEvent.change(await screen.findByLabelText(/^Code/), { target: { value: 'fast_search' } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Fast search' } });
-    fireEvent.change(screen.getByLabelText(/^Type/), { target: { value: 'percentage' } });
+    chooseValue(screen.getByLabelText(/^Type/), 'percentage');
     fireEvent.change(await screen.findByLabelText(/^Percentage/), { target: { value: '150' } });
     fireEvent.click(screen.getByRole('button', { name: /create feature flag/i }));
     expect(await screen.findByText('A percentage is between 0 and 100.')).toBeTruthy();
@@ -247,7 +248,7 @@ describe('definitions', () => {
   const fill = async (type: string, choices?: string) => {
     fireEvent.change(await screen.findByLabelText(/^Code/), { target: { value: 'farm_engine' } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Farm engine' } });
-    fireEvent.change(screen.getByLabelText(/^Type/), { target: { value: type } });
+    chooseValue(screen.getByLabelText(/^Type/), type);
     if (choices !== undefined) fireEvent.change(await screen.findByLabelText(/^Choices/), { target: { value: choices } });
   };
 
@@ -273,7 +274,7 @@ describe('definitions', () => {
     await waitFor(() => expect((name as HTMLInputElement).value).toBe(def.name));
     expect(screen.queryByLabelText(/^Code/)).toBeNull(); // other tools read a setting by its code
     expect(screen.queryByLabelText(/^Choices/)).toBeNull(); // an integer
-    fireEvent.change(screen.getByLabelText(/^Type/), { target: { value: 'select' } });
+    chooseValue(screen.getByLabelText(/^Type/), 'select');
     expect(await screen.findByLabelText(/^Choices/)).toBeTruthy();
   });
 });
@@ -282,8 +283,8 @@ describe('categories, themes, localizations, tags', () => {
   it('a category code is one of the 14 fixed words', async () => {
     mockFetch(() => empty);
     renderAt('/c', admin, <Route path="/c" element={<DirectoryFormPage config={categoryFormConfig} />} />);
-    const select = (await screen.findByLabelText(/^Code/)) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value).filter(Boolean)).toHaveLength(14);
+    const select = await screen.findByLabelText(/^Code/);
+    expect(optionValues(select).filter(Boolean)).toHaveLength(14);
   });
 
   it('a category is archived or restored by its state', async () => {
@@ -366,7 +367,7 @@ describe('categories, themes, localizations, tags', () => {
     renderAt('/settings/system/localizations/new', admin, <Route path="/settings/system/localizations/new" element={<DirectoryFormPage config={localizationFormConfig} />} />);
     fireEvent.change(await screen.findByLabelText(/^Code/), { target: { value: 'en-us' } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'English (US)' } });
-    fireEvent.change(screen.getByLabelText(/^Week starts on/), { target: { value: '0' } });
+    chooseValue(screen.getByLabelText(/^Week starts on/), '0');
     fireEvent.click(screen.getByRole('button', { name: /create localization/i }));
     await waitFor(() => expect(writes(calls)).toHaveLength(1));
     expect((writes(calls)[0].body as { week_start: unknown }).week_start).toBe(0);
