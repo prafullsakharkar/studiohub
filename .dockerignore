@@ -33,6 +33,10 @@
 **/node_modules
 **/dist
 **/build
+# Local frontend output that is not part of the source (the nginx image builds frontend/).
+frontend/test-results
+frontend/playwright-report
+frontend/public/seed-media
 
 # Local databases and generated media (collectstatic runs inside the image). The media and static
 # folders are named by path, not `**/`: a `**/media` pattern also dropped the Python package

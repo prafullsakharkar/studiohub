@@ -46,7 +46,7 @@ uv run python manage.py bootstrap
 
 Every user, the bootstrap administrator included, gets a People record when the user is created (DOM-MD-PER-10), so the administrator shows in People straight away. Users that already existed before that rule are linked once with `uv run python manage.py link_users_to_people` (`--dry-run` only counts).
 
-The catalog tabs (software and versions, statuses, task, asset, shot, review and file types) start with a working set from `uv run python manage.py seed_catalog` (`--dry-run` only counts). It is idempotent: a row whose code or name already exists, live or deleted, is left as it is. `bootstrap` does not run it; run it once on a new development or demo database.
+The catalog tabs (software and versions, statuses, task, asset, shot, review and file types) start with a working set from `seed_catalog`. `bootstrap` runs it on a new setup, the way `init_platform` seeds departments: when none of those tabs (statuses aside, which `init_platform` seeds) has a row yet, live or deleted. On a database whose catalog is already in use, `bootstrap` leaves it alone and says so, so a re-run (`--reset-password`, say) never mixes the starter set into a studio's own catalog. `--no-catalog` keeps a new setup's catalog empty. To add the starter set to a catalog in use, run `uv run python manage.py seed_catalog` (`--dry-run` only counts); it is idempotent: a row whose code or name already exists, live or deleted, is left as it is.
 
 Departments and positions start with a typical VFX studio set from `uv run python manage.py seed_directory` (`--dry-run` only counts); it adds to what `bootstrap` already seeded, leaves existing or deleted rows alone, and does not touch teams, offices or people.
 

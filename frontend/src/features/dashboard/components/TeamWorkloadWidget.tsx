@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users, AlertTriangle, CheckCircle } from 'lucide-react';
 import { DashboardWorkloadData } from '../types';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 
 export interface TeamWorkloadWidgetProps {
   workload: DashboardWorkloadData;
@@ -39,18 +40,7 @@ export const TeamWorkloadWidget: React.FC<TeamWorkloadWidgetProps> = ({ workload
               className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 hover:border-slate-700 flex items-center justify-between gap-3 transition-colors text-xs font-mono"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                {artist.avatar_url ? (
-                  <img
-                    src={artist.avatar_url}
-                    alt={artist.name}
-                    className="w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-300 shrink-0">
-                    {artist.name.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
+                <UserAvatar url={artist.avatar_url} name={artist.name} className="w-7 h-7 rounded-full border border-slate-700 bg-slate-800 text-slate-300" />
                 <div className="min-w-0">
                   <div className="text-slate-200 font-medium truncate font-sans text-xs">{artist.name}</div>
                   <div className="text-[10px] text-slate-400 flex items-center gap-1.5">

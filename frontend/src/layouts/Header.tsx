@@ -27,6 +27,7 @@ import { evaluateRouteAccess } from '@/core/permissions/routePermissionsRegistry
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { ProjectSwitcher } from './ProjectSwitcher';
 import { Button } from '@/shared/components/Button';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import { Link } from 'react-router-dom';
 import { LayoutDensityControl } from '@/shared/layouts/LayoutDensityControl';
 import { CommandPalette } from '@/shared/components/CommandPalette';
@@ -185,11 +186,7 @@ export const Header: React.FC = () => {
               className="flex items-center gap-2 p-1 pl-1.5 pr-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors cursor-pointer shrink-0"
               aria-label="User account menu"
             >
-              <img
-                src={user?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                alt={user?.full_name || 'User'}
-                className="w-7 h-7 rounded-lg object-cover ring-1 ring-slate-300 dark:ring-slate-700 shrink-0"
-              />
+              <UserAvatar url={user?.avatar_url} name={user?.full_name} className="w-7 h-7 rounded-lg ring-1 ring-slate-300 dark:ring-slate-700" />
               <div className="hidden 2xl:flex flex-col text-left leading-none justify-center">
                 <span className="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate max-w-[85px] lg:max-w-[110px] leading-tight">
                   {user?.first_name || user?.full_name?.split(' ')[0] || 'User'}

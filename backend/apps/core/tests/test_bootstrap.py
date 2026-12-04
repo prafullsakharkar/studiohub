@@ -137,6 +137,93 @@ class TestBootstrap:
         assert "development default" in output and bootstrap.DEV_ADMIN_PASSWORD not in output
 
 
+def catalog_counts() -> dict[str, int]:
+    from apps.masterdata.models import (
+        MasterAssetType,
+        MasterFileType,
+        MasterReviewType,
+        MasterShotType,
+        MasterTaskType,
+        Software,
+        SoftwareVersion,
+    )
+
+    models = (
+        Software,
+        SoftwareVersion,
+        MasterTaskType,
+        MasterAssetType,
+        MasterShotType,
+        MasterReviewType,
+        MasterFileType,
+    )
+    return {model.__name__: model.all_objects.count() for model in models}
+
+
+@pytest.mark.usefixtures("seeded_platform_class", "env")
+class TestBootstrapCatalog:
+    """A new setup gets seed_catalog's starter set, as it gets departments; a catalog in use is left alone."""
+
+    def test_a_new_setup_gets_the_starter_catalog(self) -> None:
+        from apps.masterdata.management.commands import seed_catalog as data
+
+        assert not any(catalog_counts().values())
+
+        output = run()
+
+        after = catalog_counts()
+        assert after["Software"] == len(data.SOFTWARE)
+        assert after["SoftwareVersion"] == len(data.SOFTWARE_VERSIONS)
+        assert after["MasterTaskType"] == len(data.TASK_TYPES)
+        assert after["MasterAssetType"] == len(data.ASSET_TYPES)
+        assert after["MasterShotType"] == len(data.SHOT_TYPES)
+        assert after["MasterReviewType"] == len(data.REVIEW_TYPES)
+        assert after["MasterFileType"] == len(data.FILE_TYPES)
+        assert "seeding the starter set" in output
+
+    def test_running_again_adds_nothing_and_brings_no_deleted_row_back(self) -> None:
+        from apps.masterdata.models import MasterAssetType
+
+        _ = run()
+        _ = MasterAssetType.objects.get(code="hdri").delete()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        seeded = catalog_counts()
+
+        output = run()
+
+        assert catalog_counts() == seeded
+        assert not MasterAssetType.objects.filter(code="hdri").exists()
+        assert "already has entries" in output
+
+    def test_a_catalog_the_studio_keeps_is_not_added_to(self) -> None:
+        from apps.masterdata.services.catalog import MasterAssetTypeService
+
+        _ = MasterAssetTypeService.create(  # pyright: ignore[reportUnknownMemberType]
+            actor=None, system=True, data={"code": "creature", "name": "Creature"}
+        )
+
+        _ = run()
+
+        assert catalog_counts() == {**dict.fromkeys(catalog_counts(), 0), "MasterAssetType": 1}
+
+    def test_a_deleted_entry_still_counts_as_a_catalog_in_use(self) -> None:
+        from apps.masterdata.services.catalog import MasterAssetTypeService
+
+        row = MasterAssetTypeService.create(  # pyright: ignore[reportUnknownMemberType]
+            actor=None, system=True, data={"code": "creature", "name": "Creature"}
+        )
+        _ = row.delete()  # pyright: ignore[reportUnknownMemberType]
+
+        _ = run()
+
+        assert catalog_counts()["Software"] == 0
+
+    def test_no_catalog_leaves_a_new_setup_empty(self) -> None:
+        output = run("--no-catalog")
+
+        assert not any(catalog_counts().values())
+        assert "--no-catalog" in output
+
+
 class TestBootstrapRefusals:
     @pytest.mark.parametrize("environment", ["production", "docker", "ci", "staging"])
     def test_no_password_outside_development_is_an_error_and_changes_nothing(

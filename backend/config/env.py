@@ -124,6 +124,11 @@ class Settings(BaseSettings):
 
     db_sslrootcert: str = Field(default="", alias="DB_SSLROOTCERT")
 
+    # Seconds a PostgreSQL connection is kept for the next request (Django ``CONN_MAX_AGE``; 0 closes it
+    # at the end of each request). Under ASGI Django does not reuse a request's connection, so each one
+    # is left open this long: the production launcher (start-prod.sh, uvicorn) sets 0 (CR-64).
+    db_conn_max_age: int = Field(default=600, ge=0, alias="DB_CONN_MAX_AGE")
+
     ####################################################################
     # Redis
     ####################################################################
