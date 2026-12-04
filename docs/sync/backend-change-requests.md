@@ -1541,3 +1541,33 @@ Found on 2026-12-01, while setting up the development directory.
 - **Shared TLS fixtures.** The real local TLS server and certificate helper from the CR-41 tests moved to `apps/identity/tests/security/conftest.py`, so both test files share them. The CR-41 tests are otherwise unchanged.
 
 Verification: `docs/sync/backend-cr-63-verification.md`.
+
+### CR-64: the production web server runs out of database connections (**bug**, **APPLIED** on `fix/asgi-db-connections`)
+
+Found on 2026-12-03, while checking the frontend served by the production compose stack (branch `feature/docker-frontend`).
+
+**Problem.** `config/settings/components/database.py` sets `CONN_MAX_AGE: 600` for every PostgreSQL deployment. The production image serves Django with uvicorn (ASGI, `start-prod.sh`). Under ASGI Django opens a connection per worker thread and does not reuse or close it at the end of the request, so every request can leave one more connection open for ten minutes. Once PostgreSQL's limit is reached, every request that needs the database fails with a 500, the token refresh included, so every user is signed out.
+
+Django 6.1 says so in its own documentation (`docs/ref/databases.txt`, "Persistent connections"): "When using ASGI, persistent connections should be disabled. Instead, use your database backend's built-in connection pooling if available".
+
+**Evidence** (the production compose stack: `compose.yml` + `compose.prod.yml`, `WEB_CONCURRENCY=2`, PostgreSQL 19 with `max_connections` 100 and 3 reserved; one signed-in user):
+- After a restart of the `django` service: 1 client connection.
+- After 36 full page loads (each a token refresh plus the page's API calls): **50 idle connections**, still 50 a minute later.
+- Two such passes in a row: `POST /api/v1/auth/refresh/` answered **500**, and the log shows `OperationalError: connection failed: … FATAL: sorry, too many clients already` on the refresh and on every request after it. `psql` inside the `postgres` container was refused the same way.
+- The development server (`runserver`, WSGI) and the Celery workers are not affected: they reuse their thread's connection.
+
+**Minimal diff** (backend; no migration, no new dependency):
+1. `config/env.py`: a new setting `DB_CONN_MAX_AGE` (integer seconds, default `600`, so nothing changes where it is not set).
+2. `config/settings/components/database.py`: `CONN_MAX_AGE` reads it instead of the fixed `600`.
+3. `infrastructure/docker/django/start-prod.sh`: before starting uvicorn, `export DB_CONN_MAX_AGE="${DB_CONN_MAX_AGE:-0}"`. Every deployment that serves Django through ASGI with this image then closes its connection at the end of each request (Django's default), whatever compose file starts it; workers, beat and the development server keep persistent connections.
+4. `.env.example` files and `docs/07-deployment/production.md` name the setting and why the ASGI launcher sets it to 0.
+
+Tests: the setting's default and its effect on `DATABASES`; `start-prod.sh` exports 0 unless the environment sets it. Then the compose check again: connections stay at the number in flight after the same 36 page loads, and no 500.
+
+**Cost.** A new connection per request, over TLS to the `postgres` service (`compose.prod.yml` requires it): a few milliseconds per request on the same host. If that ever matters, the next step is psycopg's pool (`OPTIONS: {"pool": {...}}`, which Django 6.1 supports with `CONN_MAX_AGE` 0). It needs the `psycopg[pool]` extra (a new dependency, not in `uv.lock` today) and must stay out of the Celery prefork workers (a pool opened before the fork is not usable in the children), so it is not proposed here.
+
+**Frontend workaround.** None: the failing requests are the API's own, and a refused refresh signs the user out.
+
+**Related, not part of this CR (observed in the same check).** Refresh tokens are rotated and the old one is blacklisted (`ROTATE_REFRESH_TOKENS`, `BLACKLIST_AFTER_ROTATION`). A full page load that is cut off while its refresh is in flight (a second reload at once, a navigation, or two tabs opening together with the same stored token) leaves the browser holding a token the server has already replaced; the next refresh is refused with `revoked_token` and the user is signed out. Seen only with scripted, immediate navigations; worth its own CR (for example a short grace period for the token just rotated) if users report being signed out.
+
+**Applied** as proposed (approved 2026-12-03). Verification: `docs/sync/backend-cr-64-verification.md`.

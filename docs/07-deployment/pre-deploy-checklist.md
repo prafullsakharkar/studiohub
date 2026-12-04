@@ -203,9 +203,10 @@ Take the dump with the variables from `.env`; check it is not empty before remov
 ## 3. After it is up
 
 - `GET /health/` answers.
+- `https://<host>/` shows the sign-in page (nginx serves the web application; a deep link such as `/projects` loads it too).
 - Sign in as the administrator and complete the password change and MFA enrolment; sign in again.
 - With two other roles (for example an artist and a production admin), open a project: the artist sees only what the role allows.
-- The Themes and Localizations screens show one default each; the app looks and formats as that default says.
+- The Themes and Localizations screens show one default each; the app looks and formats as that default says. A new database has none: create one of each under Settings and make it the default (until then `GET /api/v1/settings/themes/default/` and `…/localizations/default/` answer 404 and the app uses its built-in look and formatting).
 - `manage.py check --deploy` is still clean inside the running container.
 
 ## 4. What was checked while writing this

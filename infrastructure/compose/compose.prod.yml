@@ -5,7 +5,8 @@
 #                  -f infrastructure/compose/compose.prod.yml \
 #                  --env-file infrastructure/compose/.env up -d --build
 #
-# Only Nginx is exposed publicly. All other services live on the internal
+# Only Nginx is exposed publicly: it serves the web application (frontend/, built into its image) and
+# proxies /api/ and /health/ to Django. All other services live on the internal
 # `backend` network. PostgreSQL and Redis data persist on named volumes.
 #
 # Internal traffic is encrypted (TPN review TM-009): the one-shot `tls-init` job creates a private CA and

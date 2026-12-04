@@ -25,6 +25,7 @@ Domain behaviour stays in `src/modules/<module>/`.
 |---|---|---|
 | `Button` | `shared/components/Button` | primary / secondary / outline / ghost / danger |
 | `Badge`, `StatusBadge` | `shared/components/Badge`, `shared/components/StatusBadge` | every status goes through `StatusBadge` (colour by meaning, `DESIGN_SYSTEM.md` §5); `Badge` is for tags; `PriorityBadge` for priority |
+| `UserAvatar` | `shared/components/UserAvatar` | a person's picture, else their initials (`avatarInitials`); never a placeholder from another site (the page's CSP allows images from this origin only) |
 | `Card` | `shared/components/Card` | |
 | `SearchInput` | `shared/components/SearchInput` | debounced |
 | `Pagination` | `shared/components/Pagination` | DRF-style controls |
