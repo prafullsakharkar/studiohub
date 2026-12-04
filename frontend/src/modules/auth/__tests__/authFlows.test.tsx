@@ -215,3 +215,18 @@ describe('reset password', () => {
     expect(await screen.findByText(/reset link is incomplete/i)).toBeTruthy();
   });
 });
+
+describe('login page typeface', () => {
+  it('is set in serif, the MFA step included, with the password input kept monospace', async () => {
+    mockFetch((call) => (call.url.endsWith('/auth/login/') ? reply(mfa.login_mfa_required) : reply(mfa.challenge_ok)));
+    renderAt('/login', <LoginPage />, '/login');
+
+    const email = await screen.findByLabelText(/username or email/i);
+    expect(email.closest('.font-serif')).not.toBeNull();
+    for (const title of screen.getAllByText('HUB')) expect(title.closest('.font-serif')).not.toBeNull();
+    expect((await screen.findByLabelText(/password/i)).className).toContain('font-mono');
+
+    await passwordStep();
+    expect((await screen.findByText(/two-step verification/i)).closest('.font-serif')).not.toBeNull();
+  });
+});

@@ -117,7 +117,8 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen max-h-screen overflow-hidden w-full bg-slate-950 text-slate-100 flex items-center justify-center p-3 sm:p-5 lg:p-6 antialiased selection:bg-cyan-500 selection:text-slate-950">
+    // The sign-in page is set in serif; the small technical labels and the password input keep font-mono.
+    <div className="h-screen max-h-screen overflow-hidden w-full bg-slate-950 text-slate-100 font-serif flex items-center justify-center p-3 sm:p-5 lg:p-6 antialiased selection:bg-cyan-500 selection:text-slate-950">
       {/* Background ambient lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-1/4 -left-32 w-[550px] h-[550px] bg-cyan-600/10 rounded-full blur-3xl" />
@@ -137,8 +138,8 @@ export const LoginPage: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white font-serif">
-                    STUDIO<span className="text-cyan-400 font-serif">HUB</span>
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                    STUDIO<span className="text-cyan-400">HUB</span>
                   </h1>
                   <span className="text-[9px] font-bold tracking-widest px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 uppercase">
                     ENTERPRISE
