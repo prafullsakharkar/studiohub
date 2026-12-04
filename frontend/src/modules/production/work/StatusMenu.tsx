@@ -9,6 +9,7 @@ import { AuthContext } from '@/core/auth/AuthContext';
 import { evaluateAccess } from '@/core/permissions/access';
 import { notify } from '@/core/notifications/notify';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface StatusMenuProps {
   entity: WorkflowEntity;
@@ -47,13 +48,13 @@ export const StatusMenu: React.FC<StatusMenuProps> = ({ entity, status, name, ca
   };
 
   return (
-    <select aria-label={`Status of ${name}`} value={status} disabled={busy} onChange={(e) => void onChange(e.target.value)} className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
-      <option value={status}>{status}</option>
-      {moves.map((to) => (
-        <option key={to} value={to}>
-          {to}
-        </option>
-      ))}
-    </select>
+    <SearchableSelect
+      aria-label={`Status of ${name}`}
+      value={status}
+      disabled={busy}
+      onChange={(value) => void onChange(value)}
+      className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200"
+      options={[{ value: status, label: status }, ...moves.map((to) => ({ value: to, label: to }))]}
+    />
   );
 };

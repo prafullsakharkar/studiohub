@@ -19,6 +19,7 @@ import { SchedulingAssignmentsPage, SchedulingUtilizationPage } from '@/modules/
 import { VersionsListPage, VersionWorkspacePage } from '@/modules/versions';
 import { WorkflowWorkspacePage } from '@/modules/workflows';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue, optionValues, selectedValue } from '@/test/select';
 
 /**
  * The screens added in phases 29 to 33 against a REAL backend: the version cards, a version's Media and Compare tabs, the
@@ -141,13 +142,13 @@ describe('a version’s Media and Compare tabs', () => {
     expect(screen.getByLabelText(`${fixture.v2.code} video`).getAttribute('src')).toBe(fixture.v2.video_url);
     expect(screen.getByLabelText(`${fixture.v1.code} video`).getAttribute('src')).toBe(fixture.v1.video_url);
     expect(screen.getByRole('slider', { name: 'Wipe position' })).toBeTruthy(); // the wipe is the first mode
-    const a = screen.getByLabelText('Version A') as HTMLSelectElement;
-    expect([...a.options].map((o) => o.value).sort()).toEqual([fixture.v1.id, fixture.v2.id].sort());
-    expect(a.value).toBe(fixture.v2.id);
+    const a = screen.getByLabelText('Version A');
+    expect(optionValues(a).sort()).toEqual([fixture.v1.id, fixture.v2.id].sort());
+    expect(selectedValue(a)).toBe(fixture.v2.id);
     fireEvent.click(screen.getByRole('button', { name: 'Swap A and B' }));
     expect(screen.getByText(`A: ${fixture.v1.code}`)).toBeTruthy();
-    expect((screen.getByLabelText('Version A') as HTMLSelectElement).value).toBe(fixture.v1.id);
-    expect((screen.getByLabelText('Version B') as HTMLSelectElement).value).toBe(fixture.v2.id);
+    expect(selectedValue(screen.getByLabelText('Version A'))).toBe(fixture.v1.id);
+    expect(selectedValue(screen.getByLabelText('Version B'))).toBe(fixture.v2.id);
   });
 });
 
@@ -242,7 +243,7 @@ describe('the workflow board', () => {
     expect(screen.getByRole('img', { name: 'Transitions' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit board' }));
-    fireEvent.change(screen.getByLabelText('Add node'), { target: { value: 'review' } });
+    chooseValue(screen.getByLabelText('Add node'), 'review');
     fireEvent.click(screen.getByRole('button', { name: 'Save board' }));
     await waitFor(async () => expect((await workflowsApi.get(fixture.workflow)).nodes).toHaveLength(5), wait);
 

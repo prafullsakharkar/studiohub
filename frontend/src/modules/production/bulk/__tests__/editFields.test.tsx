@@ -12,6 +12,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { useSequencesListConfig } from '../../structure/lists';
+import { chooseValue } from '@/test/select';
 
 /**
  * "Edit fields" on the selected rows of the Sequences list (CR-48): the ticked fields for every selected id in one
@@ -85,7 +86,7 @@ describe('Edit fields on the selected rows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit fields' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByLabelText('Change Status'));
-    fireEvent.change(within(dialog).getByLabelText('Status'), { target: { value: status } });
+    chooseValue(within(dialog).getByLabelText('Status'), status);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Edit fields' }));
     return { ...result, dialog };
   }

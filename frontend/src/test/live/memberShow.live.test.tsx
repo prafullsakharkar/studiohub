@@ -10,6 +10,7 @@ import { MembersPanel } from '@/modules/production/structure/panels';
 import { freshTotp, live, rawPost } from './liveBackend';
 import { personFor } from './livePeople';
 import { pickEntity } from '@/test/picker';
+import { chooseValue, openWithOptions, selectedValue } from '@/test/select';
 
 /**
  * CR-36 and CR-37 against a REAL backend: a member bound to a show through the members panel sees only that show's records;
@@ -81,8 +82,8 @@ describe('member bound to a show, on the wire', () => {
     mount();
     await pickEntity('Add a member', fixture.person, { search: fixture.person, timeout: 15000 });
     const picker = await screen.findByLabelText('Show', {}, T);
-    await waitFor(() => expect(picker.querySelectorAll('option').length).toBe(3), T);
-    fireEvent.change(picker, { target: { value: fixture.showA } });
+    expect(await openWithOptions(picker, 3, T)).toBeTruthy();
+    chooseValue(picker, fixture.showA);
     fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
 
     await waitFor(async () => {
@@ -94,8 +95,8 @@ describe('member bound to a show, on the wire', () => {
     expect(await shotsSeenByArtist()).toEqual(new Set([fixture.shotA]));
 
     // Released from the row's own picker: the whole project again, status and roles untouched.
-    const select = (await screen.findAllByRole('combobox', { name: /^Show for/ }, T)).find((s) => (s as HTMLSelectElement).value === fixture.showA) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: '' } });
+    const select = (await screen.findAllByRole('combobox', { name: /^Show for/ }, T)).find((s) => selectedValue(s) === fixture.showA) as HTMLElement;
+    chooseValue(select, '');
     await waitFor(async () => {
       expect((await artistRow()).show_id).toBeNull();
     }, T);
@@ -110,17 +111,17 @@ describe('member bound to a show, on the wire', () => {
     mount();
     const rowOf = async () => artistRow();
     const select = async (name: RegExp) => {
-      const all = (await screen.findAllByRole('combobox', { name }, T)) as HTMLSelectElement[];
+      const all = await screen.findAllByRole('combobox', { name }, T);
       const index = (await projectScopedApi.members(fixture.project)).results.findIndex((m) => m.email === live.users.artist.email);
       return all[index];
     };
     expect(await artistProjectStatus()).toBe(200);
 
     // A status other than active: the artist loses the project at once; active again: they get it back.
-    fireEvent.change(await select(/^Status for/), { target: { value: 'suspended' } });
+    chooseValue(await select(/^Status for/), 'suspended');
     await waitFor(async () => expect((await rowOf()).status).toBe('suspended'), T);
     expect(await artistProjectStatus()).toBe(404);
-    fireEvent.change(await select(/^Status for/), { target: { value: 'active' } });
+    chooseValue(await select(/^Status for/), 'active');
     await waitFor(async () => expect((await rowOf()).status).toBe('active'), T);
     expect(await artistProjectStatus()).toBe(200);
 

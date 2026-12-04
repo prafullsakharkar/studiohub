@@ -10,6 +10,7 @@ import type { MockCall } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { TaskTemplateForm } from '../templates';
+import { chooseValue, openWithOptions } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_work_flow.json');
@@ -52,11 +53,11 @@ describe('task template form', () => {
     fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Shot starter' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add a task' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a task' }));
-    await screen.findAllByRole('option', { name: rows[0].name });
-    fireEvent.change(screen.getByLabelText('Task type 1'), { target: { value: rows[0].id } });
+    await openWithOptions(screen.getByLabelText('Task type 1'), 2);
+    chooseValue(screen.getByLabelText('Task type 1'), rows[0].id);
     fireEvent.change(screen.getByLabelText('Task name 1'), { target: { value: 'Comp' } });
     fireEvent.change(screen.getByLabelText('Bid hours 1'), { target: { value: '8' } });
-    fireEvent.change(screen.getByLabelText('Task type 2'), { target: { value: rows[0].id } });
+    chooseValue(screen.getByLabelText('Task type 2'), rows[0].id);
     fireEvent.change(screen.getByLabelText('Task name 2'), { target: { value: 'Roto' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));

@@ -12,6 +12,7 @@ import type { User } from '@/types/identity';
 import { DirectoryListPage } from '@/modules/directory/DirectoryListPage';
 import { BOARD_COLUMNS } from '../TaskBoard';
 import { useTasksListConfig } from '../tasks';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_work_flow.json');
@@ -84,7 +85,7 @@ describe('task board', () => {
     const boardCall = () => calls.filter((c) => forTasks(c) && q(c).page_size === '500').at(-1);
     expect(q(boardCall()!)).toMatchObject({ project_id: 'proj-1', ordering: 'code', page: '1', page_size: '500' });
     expect(q(boardCall()!).assignee_id).toBeUndefined();
-    fireEvent.change(screen.getByLabelText('Filter by assignee'), { target: { value: artist.id } });
+    chooseValue(screen.getByLabelText('Filter by assignee'), artist.id);
     await waitFor(() => expect(calls.some((c) => forTasks(c) && q(c).page_size === '500' && q(c).assignee_id === artist.id)).toBe(true));
     fireEvent.change(screen.getByLabelText('Search tasks'), { target: { value: 'comp' } });
     await waitFor(() => expect(calls.some((c) => forTasks(c) && q(c).page_size === '500' && q(c).search === 'comp')).toBe(true));
@@ -241,10 +242,10 @@ describe('the Board view beside Table and Card', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Board view' }));
     await screen.findByRole('article', { name: tasks[0].code });
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'archived' } });
+    chooseValue(screen.getByLabelText('Show'), 'archived');
     expect(await screen.findByRole('table', { name: 'Tasks' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Board view' })).toBeNull();
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'active' } });
+    chooseValue(screen.getByLabelText('Show'), 'active');
     expect(await screen.findByRole('article', { name: tasks[0].code })).toBeTruthy(); // back to the saved board
   });
 });

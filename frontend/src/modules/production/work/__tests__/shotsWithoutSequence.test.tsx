@@ -11,6 +11,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { useShotsListConfig } from '../shots';
+import { chooseValue, optionLabels } from '@/test/select';
 
 /** CR-50: the Shots list can show only the shots that belong to no sequence (`has_sequence=false`). */
 type Captured = { status: number; body: any };
@@ -49,18 +50,18 @@ describe('the Shots list: Without a sequence', () => {
         </AuthContext.Provider>
       </QueryClientProvider>
     );
-    const select = (await screen.findByLabelText('Filter by sequences')) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent)).toEqual(['All sequences', 'Without a sequence', 'In a sequence']);
+    const select = await screen.findByLabelText('Filter by sequences');
+    expect(optionLabels(select)).toEqual(['All sequences', 'Without a sequence', 'In a sequence']);
     await waitFor(() => expect(shotCalls(calls).length).toBeGreaterThan(0));
     expect(lastQuery(calls).has('has_sequence')).toBe(false);
 
-    fireEvent.change(select, { target: { value: 'false' } });
+    chooseValue(select, 'false');
     await waitFor(() => expect(lastQuery(calls).get('has_sequence')).toBe('false'));
 
-    fireEvent.change(select, { target: { value: 'true' } });
+    chooseValue(select, 'true');
     await waitFor(() => expect(lastQuery(calls).get('has_sequence')).toBe('true'));
 
-    fireEvent.change(select, { target: { value: '' } });
+    chooseValue(select, '');
     await waitFor(() => expect(lastQuery(calls).has('has_sequence')).toBe(false));
   });
 });

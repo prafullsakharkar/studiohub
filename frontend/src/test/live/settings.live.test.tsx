@@ -9,6 +9,7 @@ import { tokenStorage } from '@/core/auth/tokenStorage';
 import { authService } from '@/modules/auth/services/AuthService';
 import { FlagFormPage, FlagsPage, ThemesPage, useFeatureFlag, ValuesPage } from '@/modules/settings';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue } from '@/test/select';
 
 /**
  * Phase 11 against a REAL backend, with the roles the studio seeds. A platform administrator (the MFA superuser) locks and unlocks a
@@ -127,7 +128,7 @@ describe('feature flags', () => {
     render(tree(pages, '/settings/system/flags/new'));
     fireEvent.change(await screen.findByLabelText(/^Code/, {}, { timeout: 20000 }), { target: { value: `bad_pct_${lc}` } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Bad percentage' } });
-    fireEvent.change(screen.getByLabelText(/^Type/), { target: { value: 'percentage' } });
+    chooseValue(screen.getByLabelText(/^Type/), 'percentage');
     fireEvent.change(await screen.findByLabelText(/^Percentage/), { target: { value: '150' } });
     fireEvent.click(screen.getByRole('button', { name: /create feature flag/i }));
     expect(await screen.findByText('A percentage is between 0 and 100.')).toBeTruthy();

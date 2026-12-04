@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadSample } from '@/test/samples';
 import { WorkflowBoard } from '../workflowBoard/WorkflowBoard';
 import { addNode, connect, moveNode, nextNodeId, readGraph, removeNode, writeGraph } from '../workflowBoard/workflowGraph';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_review_flow.json');
@@ -89,7 +90,7 @@ describe('workflow board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit board' }));
     expect(save().disabled).toBe(true); // nothing changed yet
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Add node' }), { target: { value: 'review' } });
+    chooseValue(screen.getByRole('combobox', { name: 'Add node' }), 'review');
     expect(screen.getByRole('group', { name: 'Node Review session' })).toBeTruthy();
     expect(save().disabled).toBe(false);
 

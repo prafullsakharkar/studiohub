@@ -20,6 +20,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/Button';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { RowActionButton, RowActions } from '@/shared/components/RowActionButton';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 const MANAGE = 'masterdata.catalog.manage';
 
@@ -116,10 +117,15 @@ export function CatalogTable<Row extends CatalogRowBase>(props: CatalogTableProp
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={`Search ${props.noun}s…`} aria-label={`Search ${props.noun}s`} className="w-56" />
-        <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'archived')} className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-          <option value="active">Active</option>
-          <option value="archived">Archived</option>
-        </select>
+        <SearchableSelect
+          aria-label="Status"
+          value={status}
+          onChange={(value) => setStatus(value as 'active' | 'archived')}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'archived', label: 'Archived' },
+          ]}
+        />
         {canManage && (
           <Button size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />} onClick={() => setDialog({ row: null })}>
             New {props.noun}

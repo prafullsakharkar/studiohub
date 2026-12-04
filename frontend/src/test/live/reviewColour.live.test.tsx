@@ -17,6 +17,7 @@ import { projectsFormConfig } from '@/modules/production/structure/configs';
 import { VersionWorkspacePage } from '@/modules/versions';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { freshTotp, live } from './liveBackend';
+import { chooseValue, openWithOptions, optionLabels, optionValues } from '@/test/select';
 
 /**
  * Review-pipeline RP-15 (WP 15.6) against a REAL backend started with SYNC_LIVE_MEDIA=1 (the harness processes queued
@@ -90,8 +91,9 @@ describe.skipIf(!live.media)('colour-managed review copies against a live backen
     const panel = await screen.findByRole('region', { name: 'Review movie' }, { timeout: 20000 });
     await within(panel).findByText(`ACEScg → sRGB - Display, ${SDR}`, {}, { timeout: 20000 });
     // the upload's colour choice lists the real config's colour spaces
-    const choice = (await within(panel).findByLabelText('Colour space of the upload', {}, { timeout: 20000 })) as HTMLSelectElement;
-    expect(Array.from(choice.options).some((o) => o.value === 'ACEScct')).toBe(true);
+    const choice = await within(panel).findByLabelText('Colour space of the upload', {}, { timeout: 20000 });
+    await openWithOptions(choice, 11, { timeout: 20000 });
+    expect(optionValues(choice)).toContain('ACEScct');
   }, 180000);
 
   it('the project form picks another view; the notice counts the old copy; frames sent again use the new view', async () => {
@@ -107,12 +109,12 @@ describe.skipIf(!live.media)('colour-managed review copies against a live backen
         `/projects/${fixture.project.id}/edit`,
       ),
     );
-    const view = (await screen.findByLabelText('Review view', {}, { timeout: 20000 })) as HTMLSelectElement;
+    const view = (await screen.findByLabelText('Review view', {}, { timeout: 20000 })) as HTMLButtonElement;
     await waitFor(() => expect(view.disabled).toBe(false), { timeout: 20000 });
     // the record is in the form before anything is changed (the options can arrive first)
     await waitFor(() => expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Live colour'), { timeout: 20000 });
-    expect(view.options[0].textContent).toBe(`Default: ${SDR}`);
-    fireEvent.change(view, { target: { value: 'Un-tone-mapped' } });
+    expect(optionLabels(view)[0]).toBe(`Default: ${SDR}`);
+    chooseValue(view, 'Un-tone-mapped');
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await screen.findByText('saved', {}, { timeout: 20000 });
     const project = await projectsApi.get(fixture.project.id);

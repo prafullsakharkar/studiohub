@@ -12,6 +12,7 @@ import type { User } from '@/types/identity';
 import { GroupDetailPage } from '../pages/GroupDetailPage';
 import { GroupsPage } from '../pages/GroupsPage';
 import { PermissionsPage } from '../pages/PermissionsPage';
+import { chooseOption } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('identity/_identity_admin_flow.json');
@@ -101,7 +102,7 @@ describe('group detail', () => {
     await membersTable();
 
     const candidate = (flow.users_list.body.items as Array<{ id: string; email: string }>).find((u) => u.id !== firstMember.user.id)!;
-    fireEvent.change(await screen.findByLabelText('Add member'), { target: { value: candidate.id } });
+    chooseOption(await screen.findByLabelText('Add member'), candidate.email);
     fireEvent.click(screen.getByLabelText('Manager'));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
@@ -156,7 +157,7 @@ describe('permission catalog', () => {
 
     const other = rows.find((r) => r.module !== rows[0].module);
     if (other) {
-      fireEvent.change(screen.getByLabelText('Filter by module'), { target: { value: rows[0].module } });
+      chooseOption(screen.getByLabelText('Filter by module'), rows[0].module);
       expect(screen.queryByText(other.code)).toBeNull();
     }
     fireEvent.change(screen.getByLabelText('Search permissions'), { target: { value: 'no-such-code' } });

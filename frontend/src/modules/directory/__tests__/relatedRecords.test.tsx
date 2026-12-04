@@ -11,6 +11,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { RelatedRecords } from '../RelatedRecords';
 import { clientContactsConfig, clientContractsConfig } from '../entities/partners';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const contracts = loadSample<Record<string, Captured>>('masterdata/client-contracts.json');
@@ -94,7 +95,7 @@ describe('client contracts', () => {
     fireEvent.click(screen.getByRole('button', { name: `Edit ${row.contract_number}` }));
     const dialog = await screen.findByRole('dialog');
     // The contract's status is shown but locked: the API refuses it on update ("Read-only. Use POST …/activate").
-    expect((within(dialog).getByLabelText(/^Starts as/) as HTMLSelectElement).disabled).toBe(true);
+    expect((within(dialog).getByLabelText(/^Starts as/) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(dialog).getByLabelText(/^Title/), { target: { value: 'Renamed SOW' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
@@ -112,7 +113,7 @@ describe('client contracts', () => {
     await screen.findByText(row.contract_number);
     fireEvent.click(screen.getByRole('button', { name: 'Add contract' }));
     const dialog = await screen.findByRole('dialog', { name: 'New contract' });
-    fireEvent.change(within(dialog).getByLabelText(/^Starts as/), { target: { value: 'Draft' } });
+    chooseValue(within(dialog).getByLabelText(/^Starts as/), 'Draft');
     fireEvent.change(within(dialog).getByLabelText(/^Contract number/), { target: { value: 'C-100' } });
     fireEvent.change(within(dialog).getByLabelText(/^Title/), { target: { value: 'New SOW' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create contract' }));

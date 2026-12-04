@@ -23,6 +23,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { pickEntity } from '@/test/picker';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
+import { chooseValue, menuLabels, selectedValue, shownOption } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_project_partners_cr60_flow.json');
@@ -82,7 +83,6 @@ const FieldHarness: React.FC<{ field: FieldDef; values: Record<string, string>; 
   );
 };
 const fieldNamed = (fields: ReadonlyArray<FieldDef>, name: string) => fields.find((f) => f.name === name) as FieldDef;
-const optionLabels = (select: HTMLElement) => Array.from((select as HTMLSelectElement).options).map((o) => o.textContent);
 
 beforeEach(() => {
   custom = () => undefined;
@@ -101,8 +101,8 @@ describe('a task’s vendor', () => {
     mockFetch(server);
     mount(<FieldHarness field={fieldNamed(tasksFormFields, 'vendor_id')} values={{ project: PID }} />);
     const select = await screen.findByLabelText('Vendor');
-    await waitFor(() => expect(optionLabels(select)).toEqual(['— In house —', 'Northlight', 'Ember FX']));
-    fireEvent.change(select, { target: { value: ids.ember } });
+    await waitFor(() => expect(menuLabels(select)).toEqual(['— In house —', 'Northlight', 'Ember FX']));
+    chooseValue(select, ids.ember);
     expect(screen.getByTestId('value').textContent).toBe(ids.ember);
   });
 
@@ -111,22 +111,22 @@ describe('a task’s vendor', () => {
     mount(<ProjectVendorSelect projectId={BARE} value="" onChange={vi.fn()} />);
     expect(await screen.findByText('This project has no vendors.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Edit the project' }).getAttribute('href')).toBe(`/projects/${BARE}/edit`);
-    expect(optionLabels(screen.getByLabelText('Vendor'))).toEqual(['— In house —']);
+    expect(menuLabels(screen.getByLabelText('Vendor'))).toEqual(['— In house —']);
   });
 
   it('keeps showing a vendor that has left the project instead of changing it silently', async () => {
     mockFetch(server);
     mount(<ProjectVendorSelect projectId={PID} value="0f0f0f0f-0000-4000-8000-000000000000" onChange={vi.fn()} />);
-    await waitFor(() => expect(optionLabels(screen.getByLabelText('Vendor'))).toContain('A vendor no longer on the project'));
-    expect((screen.getByLabelText('Vendor') as HTMLSelectElement).value).toBe('0f0f0f0f-0000-4000-8000-000000000000');
+    await waitFor(() => expect(menuLabels(screen.getByLabelText('Vendor'))).toContain('A vendor no longer on the project'));
+    expect(selectedValue(screen.getByLabelText('Vendor'))).toBe('0f0f0f0f-0000-4000-8000-000000000000');
   });
 
   it('waits for a project', () => {
     mockFetch(server);
     mount(<ProjectVendorSelect projectId={undefined} value="" onChange={vi.fn()} />);
-    const select = screen.getByLabelText('Vendor') as HTMLSelectElement;
+    const select = screen.getByLabelText('Vendor') as HTMLButtonElement;
     expect(select.disabled).toBe(true);
-    expect(optionLabels(select)).toEqual(['Choose a project first']);
+    expect(shownOption(select)).toBe('Choose a project first');
   });
 });
 
@@ -135,8 +135,8 @@ describe('a delivery’s client', () => {
     mockFetch(server);
     mount(<FieldHarness field={fieldNamed(deliveriesFormFields, 'client_id')} values={{ project_id: PID }} />);
     await waitFor(() => expect(screen.getByTestId('value').textContent).toBe(ids.acme));
-    expect(optionLabels(screen.getByLabelText('Client'))).toEqual(['— No client —', 'Acme Pictures']);
-    fireEvent.change(screen.getByLabelText('Client'), { target: { value: '' } });
+    expect(menuLabels(screen.getByLabelText('Client'))).toEqual(['— No client —', 'Acme Pictures']);
+    chooseValue(screen.getByLabelText('Client'), '');
     expect(screen.getByTestId('value').textContent).toBe('');
   });
 
@@ -144,22 +144,22 @@ describe('a delivery’s client', () => {
     mockFetch(server);
     mount(<ProjectClientSelect projectId={BARE} value="" onChange={vi.fn()} />);
     expect(await screen.findByText('Set the project’s client first.')).toBeTruthy();
-    expect((screen.getByLabelText('Client') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Client') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole('link', { name: 'Edit the project' }).getAttribute('href')).toBe(`/projects/${BARE}/edit`);
   });
 });
 
 describe('who a project member works for', () => {
-  const worksFor = async (name: string) => (await screen.findByRole('combobox', { name: `Works for, ${name}` })) as HTMLSelectElement;
+  const worksFor = async (name: string) => (await screen.findByRole('combobox', { name: `Works for, ${name}` })) as HTMLButtonElement;
 
   it('shows the studio, the project’s client and its vendors for each member', async () => {
     mockFetch(server);
     mount(<MembersPanel projectId={PID} />);
     const client = await worksFor('Cleo Client');
-    await waitFor(() => expect(client.selectedOptions[0].textContent).toBe('Client: Acme Pictures'));
-    expect((await worksFor('Vic Vendor')).selectedOptions[0].textContent).toBe('Vendor: Ember FX');
-    expect((await worksFor('Sam Studio')).selectedOptions[0].textContent).toBe('Studio');
-    expect(optionLabels(client)).toEqual(['Studio', 'Client: Acme Pictures', 'Vendor: Northlight', 'Vendor: Ember FX']);
+    await waitFor(() => expect(shownOption(client)).toBe('Client: Acme Pictures'));
+    expect(shownOption(await worksFor('Vic Vendor'))).toBe('Vendor: Ember FX');
+    expect(shownOption(await worksFor('Sam Studio'))).toBe('Studio');
+    expect(menuLabels(client)).toEqual(['Studio', 'Client: Acme Pictures', 'Vendor: Northlight', 'Vendor: Ember FX']);
   });
 
   it('is plain text for someone who may not change members', async () => {
@@ -175,15 +175,15 @@ describe('who a project member works for', () => {
     const { calls } = mockFetch(server);
     mount(<MembersPanel projectId={PID} />);
     const select = await worksFor('Sam Studio');
-    await waitFor(() => expect(optionLabels(select)).toContain('Vendor: Northlight'));
+    await waitFor(() => expect(menuLabels(select)).toContain('Vendor: Northlight'));
 
-    fireEvent.change(select, { target: { value: `vendor:${ids.north}` } });
+    chooseValue(select, `vendor:${ids.north}`);
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     const patch = calls.find((c) => c.method === 'PATCH') as MockCall;
     expect(path(patch)).toBe(`/api/organizations/projects/${PID}/members/${studioMember.id}/`);
     expect(patch.body).toEqual({ client_id: '', vendor_id: ids.north });
 
-    fireEvent.change(await worksFor('Vic Vendor'), { target: { value: '' } });
+    chooseValue(await worksFor('Vic Vendor'), '');
     await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
     expect(calls.filter((c) => c.method === 'PATCH')[1].body).toEqual({ client_id: '', vendor_id: '' });
   });
@@ -193,8 +193,8 @@ describe('who a project member works for', () => {
     mockFetch(server);
     mount(<MembersPanel projectId={PID} />);
     const select = await worksFor('Sam Studio');
-    await waitFor(() => expect(optionLabels(select)).toContain('Vendor: Northlight'));
-    fireEvent.change(select, { target: { value: `vendor:${ids.north}` } });
+    await waitFor(() => expect(menuLabels(select)).toContain('Vendor: Northlight'));
+    chooseValue(select, `vendor:${ids.north}`);
     await waitFor(() =>
       expect(useNotificationStore.getState().notifications.some((n) => String(n.message).includes('This vendor is not on the project.'))).toBe(true),
     );
@@ -205,9 +205,9 @@ describe('who a project member works for', () => {
     mount(<MembersPanel projectId={PID} />);
     const add = async (worksFor: string) => {
       await pickEntity('Add a member', 'Priya Person');
-      const select = (await screen.findByLabelText('Works for')) as HTMLSelectElement;
-      await waitFor(() => expect(optionLabels(select)).toEqual(['Studio', 'Client: Acme Pictures', 'Vendor: Northlight', 'Vendor: Ember FX']));
-      fireEvent.change(select, { target: { value: worksFor } });
+      const select = (await screen.findByLabelText('Works for')) as HTMLButtonElement;
+      await waitFor(() => expect(menuLabels(select)).toEqual(['Studio', 'Client: Acme Pictures', 'Vendor: Northlight', 'Vendor: Ember FX']));
+      chooseValue(select, worksFor);
       fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
     };
     const posts = () => calls.filter((c) => c.method === 'POST');

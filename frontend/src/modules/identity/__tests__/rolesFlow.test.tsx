@@ -12,6 +12,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { RoleDetailPage } from '../pages/RoleDetailPage';
 import { RolesPage } from '../pages/RolesPage';
+import { chooseOption } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('identity/_identity_admin_flow.json');
@@ -157,7 +158,7 @@ describe('role detail', () => {
     await screen.findByText('shot.update');
 
     const candidate = flow.permissions_list.body.results[0] as { id: string; code: string };
-    fireEvent.change(await screen.findByLabelText('Grant permission'), { target: { value: candidate.id } });
+    chooseOption(await screen.findByLabelText('Grant permission'), candidate.code);
     fireEvent.change(screen.getByLabelText(/expires/i), { target: { value: '2030-01-01T00:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
 

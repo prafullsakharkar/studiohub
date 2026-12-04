@@ -16,6 +16,7 @@ import { Pagination } from '@/shared/components/Pagination';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { RowActionButton, RowActions } from '@/shared/components/RowActionButton';
 import { formatNumber } from '@/core/locale/studioLocale';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface LogFilter {
   /** Backend filter parameter. */
@@ -107,14 +108,13 @@ export function LogListPage<T extends { id: string }>({ config }: { config: LogL
           <SearchInput placeholder={config.searchPlaceholder ?? 'Search…'} value={list.search} onChange={(e) => list.setSearch(e.target.value)} onClear={() => list.setSearch('')} aria-label={`Search ${config.title.toLowerCase()}`} className="w-52" />
           {config.filters?.map((filter) =>
             filter.options ? (
-              <select key={filter.key} aria-label={`Filter by ${filter.label.toLowerCase()}`} value={String(list.filters[filter.key] ?? '')} onChange={(e) => list.setFilter(filter.key, e.target.value)} className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200">
-                <option value="">All {filter.label.toLowerCase()}</option>
-                {filter.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                key={filter.key}
+                aria-label={`Filter by ${filter.label.toLowerCase()}`}
+                value={String(list.filters[filter.key] ?? '')}
+                onChange={(value) => list.setFilter(filter.key, value)}
+                options={[{ value: '', label: `All ${filter.label.toLowerCase()}` }, ...filter.options.map((o) => ({ value: o.value, label: o.label }))]}
+              />
             ) : (
               <TextFilter key={filter.key} filter={filter} onApply={(value) => list.setFilter(filter.key, value)} />
             )

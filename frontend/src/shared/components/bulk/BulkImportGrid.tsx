@@ -13,6 +13,7 @@ import {
 import { Button } from '@/shared/components/Button';
 import { Modal } from '@/shared/components/Modal';
 import { BulkOperationEngine } from './BulkOperationEngine';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface GridColumn {
   key: string;
@@ -219,18 +220,13 @@ export const BulkImportGrid: React.FC<BulkImportGridProps> = ({
                         return (
                           <td key={col.key} className="py-1 px-2">
                             {col.type === 'select' && col.options ? (
-                              <select
+                              <SearchableSelect
+                                aria-label={`${col.label}, row ${rIdx + 1}`}
                                 value={val}
-                                onChange={(e) => updateCell(rIdx, col.key, e.target.value)}
-                                className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
-                              >
-                                <option value="">Select...</option>
-                                {col.options.map((opt) => (
-                                  <option key={opt} value={opt}>
-                                    {opt}
-                                  </option>
-                                ))}
-                              </select>
+                                onChange={(value) => updateCell(rIdx, col.key, value)}
+                                className="flex w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                                options={[{ value: '', label: 'Select...' }, ...col.options.map((opt) => ({ value: opt, label: opt }))]}
+                              />
                             ) : (
                               <input
                                 type={col.type === 'number' ? 'number' : 'text'}

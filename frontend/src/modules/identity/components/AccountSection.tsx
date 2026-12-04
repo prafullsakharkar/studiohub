@@ -12,6 +12,7 @@ import { peopleApi } from '@/api/masterdata/directory';
 import { USER_ACTIONS, personLinkApi, userKeys, usersApi } from '@/api/identity/users';
 import type { UserAction } from '@/api/identity/users';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
@@ -181,14 +182,16 @@ const NoLogin: React.FC<{ personId: string; personEmail?: string; onLinked: () =
           ) : (
             <>
               <Field id="link-existing" label="User" hint="A login that belongs to another person is moved here: that person is left without a login.">
-                <select id="link-existing" className={inputClass()} value={existingId} onChange={(e) => setExistingId(e.target.value)}>
-                  <option value="">Choose a user…</option>
-                  {linkable.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {ownerOf(u.id) ? `${u.email} (now ${ownerOf(u.id)?.name || 'another person'})` : u.email}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  id="link-existing"
+                  className={inputClass()}
+                  value={existingId}
+                  onChange={setExistingId}
+                  options={[
+                    { value: '', label: 'Choose a user…' },
+                    ...linkable.map((u) => ({ value: u.id, label: ownerOf(u.id) ? `${u.email} (now ${ownerOf(u.id)?.name || 'another person'})` : u.email })),
+                  ]}
+                />
               </Field>
               {linkError && !orphan && (
                 <p role="alert" className="text-[11px] text-rose-400">
@@ -279,14 +282,13 @@ const RolesCard: React.FC<{ userId: string }> = ({ userId }) => {
         >
           <div className="flex-1">
             <Field id="account-role" label="Assign role">
-              <select id="account-role" className={inputClass()} value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-                <option value="">Choose a role…</option>
-                {candidates.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="account-role"
+                className={inputClass()}
+                value={roleId}
+                onChange={setRoleId}
+                options={[{ value: '', label: 'Choose a role…' }, ...candidates.map((r) => ({ value: r.id, label: r.name }))]}
+              />
             </Field>
           </div>
           <Button type="submit" size="sm" variant="primary" disabled={!roleId} isLoading={assign.isPending}>

@@ -19,6 +19,7 @@ import { openPicker, pickEntity } from '@/test/picker';
 import { peopleApi } from '@/api/masterdata/directory';
 import { freshTotp, live } from './liveBackend';
 import { personFor } from './livePeople';
+import { chooseValue } from '@/test/select';
 
 /** Phase 5 against a REAL backend. Run on a fresh live_backend.py seed. */
 beforeEach(() => localStorage.clear());
@@ -57,8 +58,8 @@ describe('projects, end to end', () => {
     );
     fireEvent.change(await screen.findByLabelText(/^Name/, {}, { timeout: 15000 }), { target: { value: `Live ${code}` } });
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: code } });
-    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Episodic Series' } });
-    fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'episodic' } });
+    chooseValue(screen.getByLabelText('Type'), 'Episodic Series');
+    chooseValue(screen.getByLabelText('Workflow'), 'episodic');
     fireEvent.click(screen.getByRole('button', { name: /create project/i }));
     await screen.findByText('project saved', {}, { timeout: 15000 });
 
@@ -74,7 +75,7 @@ describe('projects, end to end', () => {
     await waitFor(async () => expect((await projectsApi.archived({ search: code })).results.length).toBe(1), { timeout: 15000 });
     await expect(projectsApi.get(created.id)).rejects.toMatchObject({ status: 404 }); // archived: gone from detail
 
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'archived' } });
+    chooseValue(screen.getByLabelText('Show'), 'archived');
     fireEvent.click(await screen.findByRole('button', { name: `Restore Live ${code}` }, { timeout: 15000 }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restore' }));
     await waitFor(async () => expect((await projectsApi.get(created.id)).code).toBe(code), { timeout: 15000 });
@@ -137,7 +138,7 @@ describe('members, structure and notes, end to end', () => {
     dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Archive' }));
     await waitFor(async () => expect((await sequencesApi.list({ project: project.id })).results).toHaveLength(0), { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'archived' } });
+    chooseValue(screen.getByLabelText('Show'), 'archived');
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^Restore ${project.code}_SQ010`) }, { timeout: 15000 }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restore' }));
     await waitFor(async () => expect((await sequencesApi.list({ project: project.id })).results).toHaveLength(1), { timeout: 15000 });
@@ -148,9 +149,13 @@ describe('members, structure and notes, end to end', () => {
     const project = await projectsApi.create({ code: `N${uid()}`, name: 'Notes' });
     await projectsApi.update(project.id, { description: 'edited' });
 
+    // The panel is the notes board: "Add note" opens the note form in a dialog.
     render(tree(<NotesPanel projectId={project.id} />));
-    fireEvent.change(await screen.findByLabelText('Subject', {}, { timeout: 15000 }), { target: { value: 'Plates arrived' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add note' }, { timeout: 15000 }));
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 15000 });
+    fireEvent.change(within(dialog).getByLabelText(/^Subject/), { target: { value: 'Plates arrived' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 15000 });
     expect(await screen.findByText('Plates arrived', {}, { timeout: 15000 })).toBeTruthy();
     cleanup();
 

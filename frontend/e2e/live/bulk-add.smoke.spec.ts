@@ -34,10 +34,17 @@ const pill = (page: Page, label: RegExp) => page.getByRole('dialog').getByRole('
 const hasValue = (page: Page, value: string) =>
   expect.poll(() => page.getByRole('dialog').locator('input').evaluateAll((inputs, wanted) => inputs.some((input) => (input as HTMLInputElement).value === wanted), value)).toBe(true);
 
+/**
+ * The project lists follow the project switcher in the header (25f9512c), which has no Project filter of their own:
+ * choose the project there, as a user does, and wait for the switcher to show it.
+ */
 async function chooseProjectByCode(page: Page, code: string) {
-  const select = page.getByLabel('Filter by project');
-  await expect(select.locator('option', { hasText: code })).toHaveCount(1);
-  await select.selectOption({ label: code });
+  const trigger = page.locator('#project-switcher-btn');
+  const switcher = trigger.locator('xpath=..');
+  await trigger.click();
+  await switcher.getByPlaceholder('Search show title, code, client...').fill(code);
+  await switcher.locator('div.cursor-pointer').filter({ has: page.getByText(code, { exact: true }) }).click();
+  await expect(trigger).toContainText(code);
 }
 const chooseProject = (page: Page) => chooseProjectByCode(page, CODE);
 
@@ -102,7 +109,8 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await expect(pill(page, /Validation Errors\s*0/)).toBeVisible();
   await expect(page.getByRole('dialog').getByText(`${CODE}_SQ0020`).first()).toBeVisible();
   await snap(page, '05-bulk-sequences-breakdown');
-  await page.getByRole('dialog').getByRole('combobox').filter({ hasText: 'Skip (Already Active)' }).selectOption('update_existing');
+  await page.getByRole('dialog').getByRole('combobox').filter({ hasText: 'Skip (Already Active)' }).click();
+  await page.getByRole('option', { name: 'Update Existing Entity' }).click();
   await page.getByRole('button', { name: /Review Execution Preview/ }).click();
   await expect(page.getByText('Existing to Update')).toBeVisible();
   await snap(page, '06-bulk-sequences-preview');
@@ -168,7 +176,7 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await page.getByRole('button', { name: /Clear/i }).first().click();
   await page.getByRole('button', { name: /Paste TSV/ }).click();
   await page.getByLabel('Rows to paste').fill(['Shot Code\tSequence\tName', 'SH0100\tSQ0010\tLinked by the short code', 'SH0200\tNOPE\tNo such sequence'].join('\n'));
-  await page.getByRole('button', { name: /Apply|Import|Parse/ }).last().click();
+  await page.getByRole('dialog', { name: 'Paste TSV / CSV Data' }).getByRole('button', { name: 'Import Rows' }).click();
   await snap(page, '11-bulk-shots-grid');
   await page.getByRole('button', { name: /Validate/ }).click();
   await expect(page.getByText('Batch Validation Breakdown')).toBeVisible();
@@ -212,7 +220,8 @@ test('shots without a sequence: filter, tick, Edit fields > Sequence', async ({ 
   await page.getByRole('button', { name: 'Maybe later' }).click({ timeout: 10_000 }).catch(() => undefined);
   await open(page, '/shots', 'cleanup');
   await chooseProjectByCode(page, 'LIVEDLV');
-  await page.getByLabel('Filter by sequences').selectOption('false');
+  await page.getByLabel('Filter by sequences', { exact: true }).click();
+  await page.getByRole('option', { name: 'Without a sequence' }).click();
   await expect(page.getByText(`${loose} Matching`)).toBeVisible();
   await snap(page, '14-shots-without-a-sequence');
 

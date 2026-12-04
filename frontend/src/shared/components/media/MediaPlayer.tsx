@@ -5,6 +5,7 @@ import { SmartImg } from '@/components/ui/SmartImg';
 import { cn } from '@/shared/utils/cn';
 import { safeWebUrl } from '@/shared/utils/safeUrl';
 import { clampFrame, DEFAULT_FPS, frameCount, frameToTime, IMAGE_EXTENSION, timeToFrame, timecode } from './frameTime';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface PlayerMarker {
   frame: number;
@@ -158,7 +159,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(funct
   const fullscreen = () => void box.current?.requestFullscreen?.();
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (still || (event.target as HTMLElement).closest('input, select, textarea')) return;
+    if (still || (event.target as HTMLElement).closest('input, select, textarea, [role="combobox"]')) return;
     const key = event.key.toLowerCase();
     const jump = event.shiftKey ? 10 : 1;
     const handled = ({
@@ -303,22 +304,19 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(funct
               <label className="sr-only" htmlFor={`speed-${label}`}>
                 Speed
               </label>
-              <select
+              <SearchableSelect
                 id={`speed-${label}`}
                 aria-label="Speed"
-                value={rate}
+                value={String(rate)}
                 disabled={!ready}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
+                onChange={(value) => {
+                  const next = Number(value);
                   setRate(next);
                   if (video.current) video.current.playbackRate = next;
                 }}
                 className="rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-xs text-slate-200"
-              >
-                {SPEEDS.map((s) => (
-                  <option key={s} value={s}>{`${s}×`}</option>
-                ))}
-              </select>
+                options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
+              />
               <Control label="Loop" pressed={loop} disabled={!ready} onClick={() => setLoop((on) => !on)}>
                 <Repeat className="h-3.5 w-3.5" aria-hidden />
               </Control>

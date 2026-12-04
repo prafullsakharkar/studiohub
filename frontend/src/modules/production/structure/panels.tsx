@@ -9,6 +9,7 @@ import { MEMBER_STATUSES, projectScopedApi, showsApi } from '@/api/production/st
 import type { MemberStatus, ProjectMember, ProjectMemberPatch } from '@/api/production/structure';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
@@ -18,6 +19,8 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/Button';
 import { fetchAllRows } from '@/shared/data/listing';
 import { useServerForm } from '@/shared/forms/useServerForm';
+import { FormSelect } from '@/shared/forms/FormSelect';
+import type { SelectOption } from '@/components/forms/SearchableSelect';
 import { RowActionButton } from '@/shared/components/RowActionButton';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { mapHttpError } from '@/api/errors/errorMapper';
@@ -95,21 +98,15 @@ function worksForLabel(m: Pick<ProjectMember, 'client_id' | 'vendor_id'>, partne
 }
 
 /** The choices; a member's value that is no longer one of them stays shown so the select does not silently change it. */
-const WorksForOptions: React.FC<{ partners: Partners; current?: Pick<ProjectMember, 'client_id' | 'vendor_id'> }> = ({ partners, current }) => {
+const worksForOptions = (partners: Partners, current?: Pick<ProjectMember, 'client_id' | 'vendor_id'>): SelectOption[] => {
   const known = [STUDIO, ...(partners.client ? [`client:${partners.client.id}`] : []), ...partners.vendors.map((v) => `vendor:${v.id}`)];
   const value = current ? worksForValue(current) : STUDIO;
-  return (
-    <>
-      <option value={STUDIO}>Studio</option>
-      {partners.client && <option value={`client:${partners.client.id}`}>Client: {partners.client.name}</option>}
-      {partners.vendors.map((v) => (
-        <option key={v.id} value={`vendor:${v.id}`}>
-          Vendor: {v.name}
-        </option>
-      ))}
-      {current && !known.some((k) => sameId(k, value)) && <option value={value}>{worksForLabel(current, partners)}</option>}
-    </>
-  );
+  return [
+    { value: STUDIO, label: 'Studio' },
+    ...(partners.client ? [{ value: `client:${partners.client.id}`, label: `Client: ${partners.client.name}` }] : []),
+    ...partners.vendors.map((v) => ({ value: `vendor:${v.id}`, label: `Vendor: ${v.name}` })),
+    ...(current && !known.some((k) => sameId(k, value)) ? [{ value, label: worksForLabel(current, partners) }] : []),
+  ];
 };
 const WHOLE_PROJECT = '';
 /** The role a new member gets when the studio has no positions yet (the server's own default). */
@@ -260,35 +257,26 @@ export const MembersPanel: React.FC<{ projectId: string }> = ({ projectId }) => 
             </div>
             <div className="sm:w-56">
               <Field id="member-role" label="Role" error={errors.role?.message}>
-                <select id="member-role" className={inputClass(Boolean(errors.role))} {...register('role')}>
-                  {roleNames.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+                <FormSelect id="member-role" control={control} name="role" className={inputClass(Boolean(errors.role))} options={roleNames.map((name) => ({ value: name, label: name }))} />
               </Field>
             </div>
             {showList.length > 0 && (
               <div className="sm:w-56">
                 <Field id="member-show" label="Show" error={errors.show?.message}>
-                  <select id="member-show" className={inputClass(Boolean(errors.show))} {...register('show')}>
-                    <option value={WHOLE_PROJECT}>Whole project</option>
-                    {showList.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code} — {s.name}
-                      </option>
-                    ))}
-                  </select>
+                  <FormSelect
+                    id="member-show"
+                    control={control}
+                    name="show"
+                    className={inputClass(Boolean(errors.show))}
+                    options={[{ value: WHOLE_PROJECT, label: 'Whole project' }, ...showList.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))]}
+                  />
                 </Field>
               </div>
             )}
             {(partners.client || partners.vendors.length > 0) && (
               <div className="sm:w-56">
                 <Field id="member-works-for" label="Works for" error={errors.worksFor?.message}>
-                  <select id="member-works-for" className={inputClass(Boolean(errors.worksFor))} {...register('worksFor')}>
-                    <WorksForOptions partners={partners} />
-                  </select>
+                  <FormSelect id="member-works-for" control={control} name="worksFor" className={inputClass(Boolean(errors.worksFor))} options={worksForOptions(partners)} />
                 </Field>
               </div>
             )}
@@ -327,20 +315,14 @@ export const MembersPanel: React.FC<{ projectId: string }> = ({ projectId }) => 
               <td className="px-4 py-2 text-slate-300">{roleOf(m)}</td>
               <td className="px-4 py-2 text-slate-300">
                 {canAdd && showList.length > 0 ? (
-                  <select
+                  <SearchableSelect
                     aria-label={`Show for ${m.name}`}
                     className={inputClass(false)}
                     disabled={changing === m.id}
                     value={m.show_id ?? WHOLE_PROJECT}
-                    onChange={(event) => void changeShow(m, event.target.value)}
-                  >
-                    <option value={WHOLE_PROJECT}>Whole project</option>
-                    {showList.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code} — {s.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => void changeShow(m, value)}
+                    options={[{ value: WHOLE_PROJECT, label: 'Whole project' }, ...showList.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))]}
+                  />
                 ) : (
                   (m.show_code || 'Whole project')
                 )}
@@ -365,36 +347,30 @@ export const MembersPanel: React.FC<{ projectId: string }> = ({ projectId }) => 
               </td>
               <td className="px-4 py-2 text-slate-300">
                 {canAdd ? (
-                  <select
+                  <SearchableSelect
                     aria-label={`Works for, ${m.name}`}
                     className={inputClass(false)}
                     disabled={changing === m.id || isMe(m)}
                     title={isMe(m) ? 'You cannot change who you work for on this project.' : undefined}
                     value={worksForValue(m)}
-                    onChange={(event) => void changeWorksFor(m, event.target.value)}
-                  >
-                    <WorksForOptions partners={partners} current={m} />
-                  </select>
+                    onChange={(value) => void changeWorksFor(m, value)}
+                    options={worksForOptions(partners, m)}
+                  />
                 ) : (
                   worksForLabel(m, partners)
                 )}
               </td>
               <td className="px-4 py-2">
                 {canAdd ? (
-                  <select
+                  <SearchableSelect
                     aria-label={`Status for ${m.name}`}
                     className={inputClass(false)}
                     disabled={changing === m.id || isMe(m)}
                     title={isMe(m) ? 'You cannot take your own membership off the project.' : undefined}
                     value={m.status}
-                    onChange={(event) => void changeStatus(m, event.target.value as MemberStatus)}
-                  >
-                    {MEMBER_STATUSES.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => void changeStatus(m, value as MemberStatus)}
+                    options={MEMBER_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
+                  />
                 ) : (
                   <StatusBadge status={m.status} />
                 )}

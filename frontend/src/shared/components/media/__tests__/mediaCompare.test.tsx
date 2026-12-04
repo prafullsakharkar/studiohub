@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeClock } from '@/test/mediaElement';
 import { MediaCompare } from '../MediaCompare';
+import { chooseValue, selectedValue } from '@/test/select';
 
 const A = { id: 'a', label: 'SH0010_V001', src: 'https://cdn.example.com/p/a.mp4' };
 const B = { id: 'b', label: 'SH0010_V002', src: 'https://cdn.example.com/p/b.mp4' };
@@ -257,16 +258,27 @@ describe('media compare: the ways to compare', () => {
 describe('media compare: the two sides', () => {
   const choices = [A, B, { id: 'c', label: 'SH0010_V003' }].map((v) => ({ id: v.id, label: v.label }));
 
+  it('leaves the keys alone on a version field and in its search box', () => {
+    open({ choices, onPick: vi.fn() });
+    clock();
+    const field = screen.getByLabelText('Version A');
+    fireEvent.keyDown(field, { key: 'ArrowRight' });
+    expect(frame()).toBe('1001');
+    fireEvent.click(field);
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search version a' }), { key: 'ArrowRight' });
+    expect(frame()).toBe('1001');
+  });
+
   it('offers the versions on each side and says which side was changed', () => {
     const onPick = vi.fn();
     open({ choices, onPick });
-    const one = screen.getByLabelText('Version A') as HTMLSelectElement;
-    const two = screen.getByLabelText('Version B') as HTMLSelectElement;
-    expect(one.value).toBe('a');
-    expect(two.value).toBe('b');
-    fireEvent.change(two, { target: { value: 'c' } });
+    const one = screen.getByLabelText('Version A');
+    const two = screen.getByLabelText('Version B');
+    expect(selectedValue(one)).toBe('a');
+    expect(selectedValue(two)).toBe('b');
+    chooseValue(two, 'c');
     expect(onPick).toHaveBeenLastCalledWith('b', 'c');
-    fireEvent.change(one, { target: { value: 'c' } });
+    chooseValue(one, 'c');
     expect(onPick).toHaveBeenLastCalledWith('a', 'c');
   });
 
@@ -278,9 +290,9 @@ describe('media compare: the two sides', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Swap A and B' }));
     expect(screen.getByText(`A: ${B.label}`)).toBeTruthy();
     expect(screen.getByText(`B: ${A.label}`)).toBeTruthy();
-    expect((screen.getByLabelText('Version A') as HTMLSelectElement).value).toBe('b');
+    expect(selectedValue(screen.getByLabelText('Version A'))).toBe('b');
     expect(frame()).toBe('1011');
-    fireEvent.change(screen.getByLabelText('Version A'), { target: { value: 'c' } });
+    chooseValue(screen.getByLabelText('Version A'), 'c');
     expect(onPick).toHaveBeenLastCalledWith('b', 'c'); // the screen's A is the caller's B now
     fireEvent.click(screen.getByRole('button', { name: 'Swap A and B' }));
     expect(screen.getByText(`A: ${A.label}`)).toBeTruthy();

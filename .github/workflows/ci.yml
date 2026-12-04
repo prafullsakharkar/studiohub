@@ -61,7 +61,18 @@ jobs:
 
       - name: Install ffmpeg
         # The review media tests that run the real ffmpeg (review-pipeline RP-5) skip without it.
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        # A stalled package mirror once held this step for 13 minutes (2026-12-04): each connection now
+        # gives up after 30 s and apt retries it, and the whole install is tried up to three times.
+        run: |
+          apt_opts="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          for attempt in 1 2 3; do
+            if timeout 300 sudo apt-get $apt_opts update \
+              && timeout 300 sudo apt-get $apt_opts install -y -qq --no-install-recommends ffmpeg; then
+              exit 0
+            fi
+            echo "::warning::ffmpeg install attempt $attempt failed; retrying"
+          done
+          exit 1
 
       - name: Ruff lint
         run: uv run ruff check .
@@ -74,7 +85,9 @@ jobs:
 
       - name: Run tests
         # Coverage (gate fail_under=72) is off in the default `pytest` (pyproject.toml addopts).
-        run: uv run pytest -q --cov=apps
+        # -n auto: one pytest-xdist worker per CPU (4 on a runner), each with its own test database.
+        # One at a time the suite took 8 to 11.5 minutes here; in parallel about a quarter of that.
+        run: uv run pytest -q --cov=apps -n auto
 
   frontend:
     name: Frontend (tsc + biome + vitest + build)

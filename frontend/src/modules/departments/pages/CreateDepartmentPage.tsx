@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { DEPARTMENT_TYPES, departmentKeys, departmentsApi } from '@/api/masterdata/departments';
 import type { DepartmentInput } from '@/api/masterdata/departments';
 import { useServerForm } from '@/shared/forms/useServerForm';
+import { FormSelect } from '@/shared/forms/FormSelect';
 import { fetchAllRows, listFetcher } from '@/shared/data/listing';
 import { Field, inputClass } from '@/shared/forms/FormParts';
 import { FormPage } from '@/shared/forms/FormPage';
@@ -57,6 +58,7 @@ export const DepartmentForm: React.FC<{ department?: Department }> = ({ departme
 
   const {
     register,
+    control,
     submit,
     serverError,
     clearServerError,
@@ -118,33 +120,34 @@ export const DepartmentForm: React.FC<{ department?: Department }> = ({ departme
           </Field>
         )}
         <Field id="dept-type" label="Type *" error={errors.department_type?.message}>
-          <select id="dept-type" className={inputClass(Boolean(errors.department_type))} {...text('department_type')}>
-            {DEPARTMENT_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          <FormSelect
+            id="dept-type"
+            control={control}
+            name="department_type"
+            onValueChange={clearServerError}
+            className={inputClass(Boolean(errors.department_type))}
+            options={DEPARTMENT_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+          />
         </Field>
         <Field id="dept-parent" label="Parent department" error={errors.parent?.message}>
-          <select id="dept-parent" className={inputClass(Boolean(errors.parent))} {...text('parent')}>
-            <option value="">None (top level)</option>
-            {(departments.data ?? []).map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} [{d.code}]
-              </option>
-            ))}
-          </select>
+          <FormSelect
+            id="dept-parent"
+            control={control}
+            name="parent"
+            onValueChange={clearServerError}
+            className={inputClass(Boolean(errors.parent))}
+            options={[{ value: '', label: 'None (top level)' }, ...(departments.data ?? []).map((d) => ({ value: d.id, label: `${d.name} [${d.code}]` }))]}
+          />
         </Field>
         <Field id="dept-manager" label="Manager" error={errors.manager?.message}>
-          <select id="dept-manager" className={inputClass(Boolean(errors.manager))} {...text('manager')}>
-            <option value="">No manager assigned</option>
-            {(people.data ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.full_name}
-              </option>
-            ))}
-          </select>
+          <FormSelect
+            id="dept-manager"
+            control={control}
+            name="manager"
+            onValueChange={clearServerError}
+            className={inputClass(Boolean(errors.manager))}
+            options={[{ value: '', label: 'No manager assigned' }, ...(people.data ?? []).map((p) => ({ value: p.id, label: p.full_name }))]}
+          />
         </Field>
         <Field id="dept-color" label="Accent color" error={errors.color?.message}>
           <input id="dept-color" type="text" className={`${inputClass(Boolean(errors.color))} font-mono`} {...text('color')} />

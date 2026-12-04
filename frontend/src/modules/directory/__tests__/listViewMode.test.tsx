@@ -11,6 +11,7 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { DirectoryListPage } from '../DirectoryListPage';
 import { teamsListConfig } from '../entities/teams';
+import { chooseValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
 const teams = loadSample<Record<string, Captured>>('masterdata/teams.json');
@@ -128,7 +129,7 @@ describe('list card view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Card view' }));
     await screen.findByRole('list', { name: 'Teams' });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'code' } });
+    chooseValue(screen.getByRole('combobox', { name: 'Sort by' }), 'code');
     await waitFor(() => expect(calls.some((c) => q(c).ordering === 'code')).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: /Ascending, switch to descending/ }));
     await waitFor(() => expect(calls.some((c) => q(c).ordering === '-code')).toBe(true));

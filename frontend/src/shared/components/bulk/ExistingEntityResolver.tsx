@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { EntityResolutionItem, EntityResolutionState, ResolutionUserAction } from '@/shared/components/bulk/types';
 import { Badge } from '@/shared/components/Badge';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 interface ExistingEntityResolverProps<T = any> {
   items: EntityResolutionItem<T>[];
@@ -116,27 +117,27 @@ export const ExistingEntityResolver: React.FC<ExistingEntityResolverProps> = ({
                   {/* Proposed Action Selector */}
                   <div className="col-span-4 flex items-center gap-1.5">
                     {item.state === 'SOFT_DELETED' ? (
-                      <select
+                      <SearchableSelect
+                        aria-label={`What to do with ${item.code}`}
                         value={item.userAction}
-                        onChange={(e) =>
-                          onActionChange(item.code, e.target.value as ResolutionUserAction)
-                        }
+                        onChange={(value) => onActionChange(item.code, value as ResolutionUserAction)}
                         className="bg-slate-900 border border-purple-500/40 rounded px-2 py-1 text-xs text-purple-300 focus:ring-1 focus:ring-purple-500"
-                      >
-                        <option value="recover">Recover Existing Entity</option>
-                        <option value="skip">Skip This Item</option>
-                      </select>
+                        options={[
+                          { value: 'recover', label: 'Recover Existing Entity' },
+                          { value: 'skip', label: 'Skip This Item' },
+                        ]}
+                      />
                     ) : item.state === 'EXISTS' ? (
-                      <select
+                      <SearchableSelect
+                        aria-label={`What to do with ${item.code}`}
                         value={item.userAction}
-                        onChange={(e) =>
-                          onActionChange(item.code, e.target.value as ResolutionUserAction)
-                        }
+                        onChange={(value) => onActionChange(item.code, value as ResolutionUserAction)}
                         className="bg-slate-900 border border-amber-500/40 rounded px-2 py-1 text-xs text-amber-300 focus:ring-1 focus:ring-amber-500"
-                      >
-                        <option value="skip">Skip (Already Active)</option>
-                        <option value="update_existing">Update Existing Entity</option>
-                      </select>
+                        options={[
+                          { value: 'skip', label: 'Skip (Already Active)' },
+                          { value: 'update_existing', label: 'Update Existing Entity' },
+                        ]}
+                      />
                     ) : item.state === 'NEW' ? (
                       <span className="text-emerald-400 text-xs font-semibold flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Will Create New

@@ -3,6 +3,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Field, inputClass } from '@/modules/identity/components/ui';
 import { projectCodePrefix } from '@/modules/production/codePrefix';
+import { FormSelect } from '@/shared/forms/FormSelect';
 import { type Values, isVisible, joinIds, splitIds } from './formModel';
 import type { FieldDef } from './types';
 
@@ -66,14 +67,15 @@ export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, edit
         ) : field.kind === 'textarea' ? (
           <textarea id={id} rows={3} disabled={readOnly} className={inputClass(Boolean(err(field.name)))} {...register(field.name, { onChange: clearServerError })} />
         ) : field.kind === 'select' ? (
-          <select id={id} disabled={readOnly} className={inputClass(Boolean(err(field.name)))} {...register(field.name, { onChange: clearServerError })}>
-            <option value="">{field.required ? 'Choose…' : '—'}</option>
-            {field.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <FormSelect
+            id={id}
+            control={control}
+            name={field.name}
+            disabled={readOnly}
+            onValueChange={clearServerError}
+            className={inputClass(Boolean(err(field.name)))}
+            options={[{ value: '', label: field.required ? 'Choose…' : '—' }, ...field.options.map((o) => ({ value: o.value, label: o.label }))]}
+          />
         ) : prefix ? (
           <div className="flex items-stretch gap-2">
             <span aria-label="Code prefix" className="flex items-center px-3 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-mono text-sm">
