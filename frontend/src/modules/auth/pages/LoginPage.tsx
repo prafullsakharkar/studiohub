@@ -383,7 +383,7 @@ export const LoginPage: React.FC = () => {
                     {...register('email', {
                       onChange: clearBanner,
                     })}
-                    placeholder="jdoe or name@studiohub.vfx"
+                    placeholder="username or name@studiohub.vfx"
                     aria-invalid={Boolean(errors.email)}
                     className={`w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950/80 border text-xs text-slate-100 placeholder-slate-500 focus:outline-hidden transition-all ${
                       errors.email
