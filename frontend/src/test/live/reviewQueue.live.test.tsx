@@ -11,7 +11,7 @@ import { tokenStorage } from '@/core/auth/tokenStorage';
 import { authService } from '@/modules/auth/services/AuthService';
 import { VersionsListPage } from '@/modules/versions';
 import { freshTotp, live } from './liveBackend';
-import { selectedValue } from '@/test/select';
+import { chooseValue, selectedValue } from '@/test/select';
 
 /**
  * Review-pipeline RP-24 against a REAL backend (C-RP-58): the supervisor opens `/versions?to_review=mine`, the link the
@@ -85,7 +85,7 @@ describe('waiting for my review against a live backend (RP-24)', () => {
     expect(selectedValue(screen.getByLabelText('Filter by to review'))).toBe('mine');
     expect(screen.queryByText(row(fixture.theirs))).toBeNull();
     expect(screen.queryByText(row(fixture.retake))).toBeNull();
-    fireEvent.change(screen.getByLabelText('Filter by to review'), { target: { value: '' } });
+    chooseValue(screen.getByLabelText('Filter by to review'), '');
     await screen.findByText(row(fixture.theirs), {}, T);
     await waitFor(() => expect(screen.getByText(row(fixture.retake))).toBeTruthy(), T);
   }, 60000);

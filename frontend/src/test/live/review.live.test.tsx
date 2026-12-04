@@ -12,7 +12,7 @@ import { authService } from '@/modules/auth/services/AuthService';
 import { ReviewWorkspacePage } from '@/modules/reviews';
 import { VersionWorkspacePage } from '@/modules/versions';
 import { freshTotp, live } from './liveBackend';
-import { chooseValue, optionValues } from '@/test/select';
+import { chooseValue, chooseWhenOffered, optionValues } from '@/test/select';
 
 /**
  * Phase 7 against a REAL backend: the version → review → approve round trip with the roles that exist in the
@@ -80,7 +80,7 @@ describe('version → review → approve', () => {
     expect(optionValues(menu)).not.toContain('Approved'); // not from Not Started
     chooseValue(menu, 'In Progress');
     await waitFor(async () => expect((await versionsApi.get(version.id)).status).toBe('In Progress'), { timeout: 15000 });
-    chooseValue(screen.getByLabelText(`Status of ${version.code}`), 'Pending Review');
+    await chooseWhenOffered(() => screen.getByLabelText(`Status of ${version.code}`), 'Pending Review', { timeout: 15000 });
     await waitFor(async () => expect((await versionsApi.get(version.id)).status).toBe('Pending Review'), { timeout: 15000 });
 
     // the lead starts a review of it, from the version's Reviews tab, and lands on the review
@@ -115,7 +115,7 @@ describe('version → review → approve', () => {
     // the lead (not a producer of this version) approves, publishes and promotes it
     await signIn('lead');
     render(tree(pages, `/versions/${version.id}`));
-    chooseValue(await screen.findByLabelText(`Status of ${version.code}`, {}, { timeout: 20000 }), 'Approved');
+    await chooseWhenOffered(() => screen.getByLabelText(`Status of ${version.code}`), 'Approved', { timeout: 20000 });
     await waitFor(async () => expect((await versionsApi.get(version.id)).status).toBe('Approved'), { timeout: 15000 });
     fireEvent.click(await screen.findByRole('button', { name: 'Publish' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publish' }));
@@ -136,7 +136,7 @@ describe('version → review → approve', () => {
     await expect(versionsApi.update(own.id, { status: 'Approved' })).rejects.toMatchObject({ status: 403, code: 'separation_of_duties' });
 
     render(tree(pages, `/versions/${own.id}`));
-    chooseValue(await screen.findByLabelText(`Status of ${own.code}`, {}, { timeout: 20000 }), 'Approved');
+    await chooseWhenOffered(() => screen.getByLabelText(`Status of ${own.code}`), 'Approved', { timeout: 20000 });
     await waitFor(async () => expect((await versionsApi.get(own.id)).status).toBe('Pending Review'), { timeout: 15000 });
     expect((await versionsApi.get(own.id)).status).toBe('Pending Review'); // refused, so unchanged
   }, 90000);

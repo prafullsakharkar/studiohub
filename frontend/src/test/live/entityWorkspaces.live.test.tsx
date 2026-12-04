@@ -4,7 +4,7 @@ import type React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { fetchAllRows } from '@/shared/data/listing';
-import { projectScopedApi, projectsApi } from '@/api/production/structure';
+import { projectScopedApi, projectsApi, sequencesApi } from '@/api/production/structure';
 import { assetsApi, shotsApi } from '@/api/production/work';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { tokenStorage } from '@/core/auth/tokenStorage';
@@ -50,9 +50,11 @@ beforeAll(async () => {
   // A user who belongs to another project only: the server must refuse them as this project's artist (CR-34).
   const elsewhere = await projectsApi.create({ code: `X${uid}`, name: 'Another project', workflow_type: 'standard' });
   const outsider = await projectScopedApi.addMember(elsewhere.id, { email: live.users.lead.email, role: 'Lead' });
-  const shot = await shotsApi.create({ project: project.id, code: `SH${uid}`, name: 'Hero walk' });
-  const asset = await assetsApi.create({ project: project.id, code: `CH${uid}`, name: 'Hero', category: 'Character' });
-  const child = await assetsApi.create({ project: project.id, code: `HT${uid}`, name: 'Hat', category: 'Prop', parent_asset: asset.id });
+  // A shot needs a sequence, and a new code starts with the project's (CR-49).
+  const sequence = await sequencesApi.create({ project: project.id, code: `${project.code}_SQ`, name: 'Sequence' });
+  const shot = await shotsApi.create({ project: project.id, code: `${project.code}_SH`, sequence_id: sequence.id, name: 'Hero walk' });
+  const asset = await assetsApi.create({ project: project.id, code: `${project.code}_CH`, name: 'Hero', category: 'Character' });
+  const child = await assetsApi.create({ project: project.id, code: `${project.code}_HT`, name: 'Hat', category: 'Prop', parent_asset: asset.id });
   Object.assign(fixture, { project: project.id, outsider: outsider.user_id, artistUser: artist.user_id, shot: shot.id, shotCode: shot.code, asset: asset.id, assetCode: asset.code, child: child.id, childCode: child.code });
 }, 60000);
 

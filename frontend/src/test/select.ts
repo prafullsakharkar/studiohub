@@ -42,6 +42,22 @@ export function chooseValue(field: HTMLElement, value: string): void {
   fireEvent.click(option);
 }
 
+/**
+ * Waits until the field `field()` finds can be opened and offers `value`, then chooses it: a field that saves on change
+ * is disabled until the server answers, and its options follow the new state (a native select took a change even
+ * while disabled; this one, like a user, cannot).
+ */
+export async function chooseWhenOffered(field: () => HTMLElement, value: string, options?: waitForOptions): Promise<void> {
+  const option = await waitFor(() => {
+    const found = within(openSelect(field()))
+      .queryAllByRole('option')
+      .find((o) => o.getAttribute('data-value') === value);
+    if (!found) throw new Error(`No option with the value "${value}" yet.`);
+    return found;
+  }, options);
+  fireEvent.click(option);
+}
+
 /** The value of the SearchableSelect `field` (what a native select's `.value` was). */
 export const selectedValue = (field: HTMLElement): string => field.getAttribute('data-value') ?? '';
 
