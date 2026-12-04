@@ -459,7 +459,7 @@ class BulkOperationService(BusinessService):
     def bulk_restore(cls, ids, *, scope=None, user=None, organization=None):
         """
         Restore soft-deleted entities by id.
-        Per-item statuses: ``restored`` | ``not_found``.
+        Per-item statuses: ``restored`` | ``not_found`` | ``blocked`` (CR-68: parent still archived).
         """
         allowed = cls._allowed_project_ids(user)
         results = []
@@ -470,7 +470,14 @@ class BulkOperationService(BusinessService):
                     {"index": index, "id": item_id, "status": cls.NOT_FOUND}
                 )
                 continue
-            cls.restore(instance)
+            try:
+                cls.restore(instance)
+            except ValidationError as exc:
+                # Its parent is still archived, or a row archived with it clashes (CR-68).
+                results.append(
+                    {"index": index, "id": item_id, "status": cls.BLOCKED, "error": exc.detail}
+                )
+                continue
             results.append(
                 {"index": index, "id": item_id, "status": cls.RESTORED}
             )

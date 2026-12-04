@@ -198,12 +198,11 @@ class TestRevokeAfterSend:
 
 class TestArchivingPublishedWork:
     """
-    What Production does when work that was published and delivered is archived (D-13, D-29).
+    What Production does when work that was published and delivered is archived (D-29, CR-68).
 
-    A published version cannot be archived or deleted. A shot can be archived (a soft delete) and
-    its versions stay live and published; nothing the three apps recorded becomes unreadable. The
-    contract's first reading, that archiving the shot would be refused, is not what Production does
-    (decision Q41 asks whether it should).
+    A published version cannot be archived or deleted on its own. A shot can be archived (a soft
+    delete) and, since CR-68, takes its versions along, published ones included; they stay published,
+    their files stay registered, and nothing the three apps recorded becomes unreadable.
     """
 
     def test_the_published_version_itself_cannot_be_archived_or_deleted(self, project):
@@ -230,7 +229,7 @@ class TestArchivingPublishedWork:
         shot.refresh_from_db()
         version.refresh_from_db()
         assert shot.is_deleted is True
-        assert version.is_deleted is False and version.is_published is True
+        assert version.is_deleted is True and version.is_published is True  # CR-68
         assert PublishedFile.objects.filter(version=version).exists()
         detail = api.get(f"{DELIVERIES}{uid}/")
         assert detail.status_code == 200 and detail.json()["status"] == "Submitted"

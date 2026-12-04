@@ -169,3 +169,13 @@ class CodePermissions:
     """Renaming the code of a shot or asset that already has versions (codes freeze then)."""
 
     RENAME = "production.code.rename"
+
+
+class ArchiveAdminPermissions:
+    """
+    The Archived items page: every project's archived records, restore and permanent delete (CR-68).
+
+    Held by platform-admin only (the full catalog); superusers pass every code.
+    """
+
+    PURGE = "production.purge"

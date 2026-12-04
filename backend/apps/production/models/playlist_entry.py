@@ -31,6 +31,10 @@ class PlaylistEntry(EntityModel):
     #: any other keys the client put on the entry (notes_count, label ...), passed through
     extra = models.JSONField(default=dict, blank=True)
 
+    # CR-68: the archive that soft-deleted this row (its own, or a parent's cascade); a restore of
+    # the root brings back exactly the rows that carry its id.
+    archive_batch_id = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
+
     class Meta:
         db_table = "production_playlist_entry"
         ordering = ("position", "created_at")
