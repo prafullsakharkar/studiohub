@@ -22,6 +22,7 @@ import {
   Film,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { releaseLabel, useVersionInfo } from '@/modules/platform';
 
 interface CapabilityTab {
   id: string;
@@ -98,6 +99,8 @@ export const LoginPage: React.FC = () => {
   // Hovering the card or focusing inside it holds the current tab, so nobody is interrupted while reading.
   const [rotationHeld, setRotationHeld] = useState(false);
   const [reducedMotion] = useState(prefersReducedMotion);
+  // The deployed release, as the backend reports it (CR-66); nothing is shown until it answers.
+  const release = releaseLabel(useVersionInfo().data);
 
   // Every change of tab (automatic or a click) starts the countdown again.
   useEffect(() => {
@@ -180,7 +183,7 @@ export const LoginPage: React.FC = () => {
               </span>
               <span className="font-semibold text-slate-200">STUDIO NETWORK STATUS:</span>
               <span className="text-emerald-400 font-bold">ALL SYSTEMS LIVE</span>
-              <span className="text-slate-500">• V4.8 PRODUCTION</span>
+              {release && <span className="text-slate-500">• {release}</span>}
             </div>
           </div>
 

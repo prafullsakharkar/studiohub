@@ -1,0 +1,52 @@
+{
+  "view": "VersionInfoView",
+  "cr": "CR-66",
+  "release": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/info/version/",
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "81be92c0-4eb5-4c64-8cfe-30563244c292"
+    },
+    "body": {
+      "version": "v4.32.0",
+      "environment": "production"
+    }
+  },
+  "between": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/info/version/",
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "81057316-7173-4a83-8441-e9fe0e3247e1"
+    },
+    "body": {
+      "version": "v4.32.0-2-gabc1234",
+      "environment": "docker"
+    }
+  },
+  "none": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/info/version/",
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "3bb2af53-465e-4a0a-ae37-763e9eef2ff8"
+    },
+    "body": {
+      "version": "",
+      "environment": "local"
+    }
+  }
+}

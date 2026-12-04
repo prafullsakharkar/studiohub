@@ -1588,3 +1588,25 @@ Requested by the owner on 2026-12-04, after a fresh production compose stack cam
 
 **Checked live:** the new `bootstrap` (mounted into a one-off container of the production compose stack, against its bootstrapped database with an empty catalog) seeded 9 software, 8 versions, 25 statuses, 14 task, 8 asset, 6 shot, 5 review and 17 file types; a second run said "already has entries" and changed nothing.
 
+### CR-66: the sign-in page names the live release (**improvement**, **APPLIED** on `feature/release-version`)
+
+Requested by the owner on 2026-12-04: the sign-in page's status pill said "V4.8 PRODUCTION", a fixed text, whatever was deployed.
+
+**Problem.** The public `GET /api/v1/info/version/` exists for this ("live application version + environment"), but nothing set `APP_VERSION` or `APP_ENVIRONMENT`, so it always answered `{"version": "1.0.0", "environment": "development"}`, in production too. The Docker build cannot read git (`.git` is not in the build context), so the images could not know their release either.
+
+**Decision** (the owner chose it among a build argument, a `VERSION` file bumped at each release, and a deploy-time variable): a build argument from git.
+
+**Change** (backend and images; no migration, no permission code, no new dependency; the route's shape is unchanged):
+- `config/env.py`: `APP_VERSION` (`app_version`, default ""). `config/settings/components/release.py`: `APP_VERSION` (stripped) and `APP_ENVIRONMENT` (`DJANGO_ENV`), imported in `base.py`.
+- `VersionInfoView` answers `APP_VERSION` ("" when the build was given none, never a made-up "1.0.0") and `APP_ENVIRONMENT`.
+- `infrastructure/docker/django/Dockerfile`: `ARG APP_VERSION` / `ENV APP_VERSION` at the end of the `worker` and `app` stages (a new version reuses every cached layer). `compose.prod.yml` passes `APP_VERSION: ${APP_VERSION:-}` to all five builds from that Dockerfile.
+- Build with `APP_VERSION="$(git describe --tags)"`: `v4.32.0` for a tag, `v4.32.0-2-gabc1234` between releases. Build from `main` or a tag: the tags are on `main`'s merge commits, so on `develop` it names an older tag.
+
+**Frontend.** The status pill shows `releaseLabel(...)` of the route's answer (`modules/platform/health/releaseLabel.ts`): "V4.32.0 PRODUCTION", the environment alone without a version, and nothing (no bullet) until the route answers or when it fails. `local` reads as DEVELOPMENT.
+
+**Tests:**
+- backend `apps/core/api/views/tests/test_version_info.py` (8): a release, a build between releases, a build without a version (""), anonymous access with nothing else in the body, the setting, both final Dockerfile stages taking the argument after their last layer, every compose build passing it;
+- frontend `releaseLabel.test.ts` (6) on the captured responses and an older backend's, and `loginRelease.test.tsx` (3): the page shows the release, the environment alone, and nothing (never the old fixed text) on a failure.
+- Mutation-checked: 6 breakages (a made-up fallback, a fixed environment, the `app` stage without the argument, the fixed label back, a bullet with no release, `local` not named), all caught.
+- Samples: `docs/sync/samples/core/_version_cr66.json` (`docs/sync/tools/test_capture_version_cr66.py`).
+

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '@/core/auth/AuthProvider';
@@ -17,15 +18,19 @@ const reply = (c: { status: number; body: unknown }) => ({ status: c.status, bod
 const Where = () => <div data-testid="where">{useLocation().pathname + useLocation().search}</div>;
 
 function renderAt(path: string, element: React.ReactElement, routePath: string) {
+  // The login page asks for the release label through React Query (CR-66), as the app's QueryProvider gives it.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <Routes>
-          <Route path={routePath} element={element} />
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </AuthProvider>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <Routes>
+            <Route path={routePath} element={element} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
