@@ -130,6 +130,15 @@ class Settings(BaseSettings):
     db_conn_max_age: int = Field(default=600, ge=0, alias="DB_CONN_MAX_AGE")
 
     ####################################################################
+    # Release
+    ####################################################################
+
+    # The release this build is (``git describe --tags``: ``v4.32.0``, or ``v4.32.0-2-gabc1234`` between
+    # releases), baked into the images by the ``APP_VERSION`` build argument. "" when unknown (a build
+    # without it, a development server). Served by ``GET /api/v1/info/version/`` (CR-66).
+    app_version: str = Field(default="", alias="APP_VERSION")
+
+    ####################################################################
     # Redis
     ####################################################################
 

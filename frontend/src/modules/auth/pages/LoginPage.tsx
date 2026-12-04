@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useServerForm } from '@/shared/forms/useServerForm';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginFormData } from '../schemas/authSchemas';
@@ -22,6 +22,7 @@ import {
   Film,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { networkStatus, releaseLabel, useSystemStatus, useVersionInfo, type NetworkTone } from '@/modules/platform';
 
 interface CapabilityTab {
   id: string;
@@ -32,6 +33,22 @@ interface CapabilityTab {
   readiness: string;
   description: string;
 }
+
+/** How long each capability tab shows before the next one comes up on its own. */
+const CAPABILITY_ROTATE_MS = 6000;
+
+/** Whether the user's system asks for less motion: then the tabs only change on a click. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** The status dot and text per state of the live system status (CR-67). */
+const NETWORK_TONES: Record<NetworkTone, { dot: string; ping: string; text: string }> = {
+  live: { dot: 'bg-emerald-500', ping: 'bg-emerald-400', text: 'text-emerald-400' },
+  degraded: { dot: 'bg-amber-500', ping: 'bg-amber-400', text: 'text-amber-400' },
+  down: { dot: 'bg-rose-500', ping: '', text: 'text-rose-400' },
+  pending: { dot: 'bg-slate-500', ping: '', text: 'text-slate-400' },
+};
 
 const CAPABILITY_TABS: CapabilityTab[] = [
   {
@@ -87,6 +104,24 @@ export const LoginPage: React.FC = () => {
 
   const selectedCapability =
     CAPABILITY_TABS.find((c) => c.id === activeCapability) || CAPABILITY_TABS[0];
+  // Hovering the card or focusing inside it holds the current tab, so nobody is interrupted while reading.
+  const [rotationHeld, setRotationHeld] = useState(false);
+  const [reducedMotion] = useState(prefersReducedMotion);
+  // The deployed release, as the backend reports it (CR-66); nothing is shown until it answers.
+  const release = releaseLabel(useVersionInfo().data);
+  // Which systems answer right now, asked again every 30 s (CR-67).
+  const network = networkStatus(useSystemStatus());
+  const tone = NETWORK_TONES[network.tone];
+
+  // Every change of tab (automatic or a click) starts the countdown again.
+  useEffect(() => {
+    if (rotationHeld || reducedMotion) return;
+    const timer = window.setTimeout(() => {
+      const index = CAPABILITY_TABS.findIndex((c) => c.id === activeCapability);
+      setActiveCapability(CAPABILITY_TABS[(index + 1) % CAPABILITY_TABS.length].id);
+    }, CAPABILITY_ROTATE_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeCapability, rotationHeld, reducedMotion]);
 
   const {
     register,
@@ -117,7 +152,8 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen max-h-screen overflow-hidden w-full bg-slate-950 text-slate-100 flex items-center justify-center p-3 sm:p-5 lg:p-6 antialiased selection:bg-cyan-500 selection:text-slate-950">
+    // The sign-in page is set in serif; the small technical labels and the password input keep font-mono.
+    <div className="h-screen max-h-screen overflow-hidden w-full bg-slate-950 text-slate-100 font-serif flex items-center justify-center p-3 sm:p-5 lg:p-6 antialiased selection:bg-cyan-500 selection:text-slate-950">
       {/* Background ambient lighting */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-1/4 -left-32 w-[550px] h-[550px] bg-cyan-600/10 rounded-full blur-3xl" />
@@ -137,8 +173,8 @@ export const LoginPage: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white font-serif">
-                    STUDIO<span className="text-cyan-400 font-serif">HUB</span>
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                    STUDIO<span className="text-cyan-400">HUB</span>
                   </h1>
                   <span className="text-[9px] font-bold tracking-widest px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 uppercase">
                     ENTERPRISE
@@ -151,19 +187,34 @@ export const LoginPage: React.FC = () => {
             </div>
 
             {/* Network Status Banner */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            <div
+              role="status"
+              data-tone={network.tone}
+              className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300"
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                {tone.ping && (
+                  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${tone.ping} opacity-75`} />
+                )}
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${tone.dot}`} />
               </span>
-              <span className="font-semibold text-slate-200">STUDIO NETWORK STATUS:</span>
-              <span className="text-emerald-400 font-bold">ALL SYSTEMS LIVE</span>
-              <span className="text-slate-500">• V4.8 PRODUCTION</span>
+              <span className="font-semibold text-slate-200 whitespace-nowrap">STUDIO NETWORK STATUS:</span>
+              <span className={`${tone.text} font-bold whitespace-nowrap`}>{network.text}</span>
+              {release && <span className="text-slate-500 whitespace-nowrap">• {release}</span>}
             </div>
           </div>
 
-          {/* 2. Dynamic Intelligence Capabilities Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-sm space-y-3.5">
+          {/* 2. Dynamic Intelligence Capabilities Card: the tabs switch on their own every CAPABILITY_ROTATE_MS */}
+          <div
+            data-testid="capability-card"
+            onMouseEnter={() => setRotationHeld(true)}
+            onMouseLeave={() => setRotationHeld(false)}
+            onFocus={() => setRotationHeld(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRotationHeld(false);
+            }}
+            className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-sm space-y-3.5"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
@@ -203,6 +254,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setActiveCapability(tab.id)}
                     className={`flex flex-col items-start p-2 rounded-xl text-left transition-all duration-150 border ${
                       isActive

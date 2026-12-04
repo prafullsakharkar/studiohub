@@ -23,6 +23,9 @@ _SKIP_PREFIXES = (
     "/api/docs",
     "/api/redoc",
     "/api/health",
+    # The public version and system status (CR-66, CR-67): the sign-in page asks for them on a timer,
+    # and a status answer must not wait on a database write when the database is what is down.
+    "/api/v1/info/",
     "/health",
     "/admin",
     "/static",

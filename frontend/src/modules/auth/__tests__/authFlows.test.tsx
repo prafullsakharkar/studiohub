@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '@/core/auth/AuthProvider';
@@ -17,15 +18,19 @@ const reply = (c: { status: number; body: unknown }) => ({ status: c.status, bod
 const Where = () => <div data-testid="where">{useLocation().pathname + useLocation().search}</div>;
 
 function renderAt(path: string, element: React.ReactElement, routePath: string) {
+  // The login page asks for the release label through React Query (CR-66), as the app's QueryProvider gives it.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <Routes>
-          <Route path={routePath} element={element} />
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </AuthProvider>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <Routes>
+            <Route path={routePath} element={element} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -213,5 +218,20 @@ describe('reset password', () => {
 
     renderAt('/reset-password', <ResetPasswordPage />, '/reset-password');
     expect(await screen.findByText(/reset link is incomplete/i)).toBeTruthy();
+  });
+});
+
+describe('login page typeface', () => {
+  it('is set in serif, the MFA step included, with the password input kept monospace', async () => {
+    mockFetch((call) => (call.url.endsWith('/auth/login/') ? reply(mfa.login_mfa_required) : reply(mfa.challenge_ok)));
+    renderAt('/login', <LoginPage />, '/login');
+
+    const email = await screen.findByLabelText(/username or email/i);
+    expect(email.closest('.font-serif')).not.toBeNull();
+    for (const title of screen.getAllByText('HUB')) expect(title.closest('.font-serif')).not.toBeNull();
+    expect((await screen.findByLabelText(/password/i)).className).toContain('font-mono');
+
+    await passwordStep();
+    expect((await screen.findByText(/two-step verification/i)).closest('.font-serif')).not.toBeNull();
   });
 });

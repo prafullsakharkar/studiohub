@@ -20,12 +20,10 @@ class VersionInfoView(BaseAPIView):
     permission_classes = (AllowAny,)
 
     def get(self, request, *args, **kwargs):
-        version = getattr(settings, "APP_VERSION", None) or getattr(
-            settings, "VERSION", "1.0.0"
-        )
-        environment = getattr(settings, "APP_ENVIRONMENT", None) or getattr(
-            settings, "ENVIRONMENT", "development"
-        )
+        # The build's release (APP_VERSION, CR-66), "" when the build was not given one: never a made-up
+        # number. The environment is DJANGO_ENV.
+        version = getattr(settings, "APP_VERSION", "")
+        environment = getattr(settings, "APP_ENVIRONMENT", "local")
         payload = {
             "version": str(version),
             "environment": str(environment),
