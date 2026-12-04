@@ -81,6 +81,7 @@ export const BACKEND_PERMISSION_CODES = [
   'playlist.update',
   'playlist.view',
   'production.code.rename',
+  'production.purge',
   'production.sod.override',
   'production.status.override',
   'project.create',

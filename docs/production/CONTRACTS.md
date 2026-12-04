@@ -155,8 +155,8 @@ Deploy: run `manage.py report_production_data` on each shared database before mi
 | C-25b | `GET /api/v1/sequences/?episode_id=` | Did not exist. | Filters by id or by episode code. |
 | C-25c | Shot create/update `episode_id` with a `sequence_id` whose sequence has an episode | Any episode of the project. | A different episode is a **400** ("The episode must be the episode of the sequence."); omitted takes the sequence's. Moving the shot to another sequence moves its episode. |
 | C-25d | `PATCH` a sequence's `episode_id` | n/a | Its shots (archived ones too) move to the new episode. |
-| C-26 | `DELETE /sequences/{id}/`, `POST /sequences/{id}/archive/`, `/episodes/{id}/` the same | Archived whatever was inside. | **400** while it has live shots (episodes: live sequences or shots), naming them. The row is left unchanged. |
-| C-26a | `POST /sequences/bulk-archive/`, `/episodes/bulk-archive/` | Every found id archived. | An item with live children reports status `has_children` and counts as failed (`partial_success` true); the other items are archived. |
+| C-26 | `DELETE /sequences/{id}/`, `POST /sequences/{id}/archive/`, `/episodes/{id}/` the same | Archived whatever was inside. | **400** while it has live shots (episodes: live sequences or shots), naming them. The row is left unchanged. **Superseded by C-79 (CR-68).** |
+| C-26a | `POST /sequences/bulk-archive/`, `/episodes/bulk-archive/` | Every found id archived. | An item with live children reports status `has_children` and counts as failed (`partial_success` true); the other items are archived. **Superseded by C-79 (CR-68).** |
 | C-27 | `POST /organizations/projects/{id}/members/` | Platform admins only. | Also the person who created that project, when their role holds `project.update`. Message for others: "Only platform admins or the project's creator may manage project members." (**403**). |
 
 Frontend change list: send `episode_id` when creating a sequence on an episodic project and pick it in the sequence form; read `episode_id` from sequence responses; archive shots before their sequence and sequences before their episode (or handle the 400 / `has_children`); do not send an episode for a sequence of a standard project.
@@ -458,3 +458,16 @@ Later review-pipeline phases extend these routes in `docs/review-pipeline/CONTRA
 | C-78 | `PATCH /api/organizations/projects/{id}/members/{member_id}/` (`client_id`, `vendor_id`) | Not editable (C-54: "Nothing to update."). | Editable, with the C-77 checks. Blank clears, which makes the member internal again. |
 
 Migration `production.0019_cr60_project_partners` (data only, not reversed): each project's `client_id` is resolved by UUID or code to a live client and stored as its UUID with `client_name`; a project with no client takes the one client its deliveries and members all name (several different ones: left blank and counted); `vendor_ids` gains the live vendors its tasks and members name, after the ones already listed. Values that name nothing live are left as they are and counted in the migration's output. Evidence: `docs/sync/samples/production/_project_partners_cr60_flow.json` (`docs/sync/tools/test_capture_project_partners_cr60.py`); tests `apps/production/tests/test_cr60_project_partners.py`.
+
+## CR-68 — archiving takes everything under a record along; the Archived items page (D-44)
+
+| ID | Endpoint | Before | After |
+|---|---|---|---|
+| C-79 | `DELETE` / `POST …/archive/` / `…/bulk-archive/` of episodes, sequences, shots, assets, tasks, versions | A sequence or episode with live children was a **400** (`has_children` in bulk); a shot, asset or task was archived alone. | **200** (204 for `DELETE`): the record and every live row under it are archived (D-44 lists the tree). Responses unchanged. An asset used by live shots and a published version on its own are still a **400**. |
+| C-80 | `POST …/restore/` and `…/bulk-restore/` of the same | Restored the row alone. | Restores the row and what its archive took along, not rows archived on their own before. **400** `{"detail": ["Restore SQ010 first."]}` while its parent is archived (bulk: status `blocked`, counted as failed); **400** when a row archived with it clashes with a live one. |
+| C-81 | `GET /api/v1/production/archive/` | Did not exist. | `production.purge`. Paginated rows `{type, id, code, name, project_id, project_code, project_name, deleted_at, deleted_by_name, archived_with: {type, id, code} \| null}`, newest first, every project. Filters `type` (project, episode, sequence, shot, asset, task), `project_id`, `search` (code or name), `archived_with` (`self`, default: archived on their own; `any`). **403** without the code. |
+| C-82 | `POST /api/v1/production/archive/restore/` `{type, id}` | Did not exist. | `production.purge`. C-80's restore, then the status out of Archived. **200** `{type, id, code}`; **400** as C-80 or "This record is not archived."; **404** unknown. |
+| C-83 | `POST /api/v1/production/archive/purge/` `{type, id, dry_run}` | Did not exist. | `production.purge`. Permanently deletes an archived record and everything under it (D-44). **200** `{dry_run, total, counts: {"production.Shot": 24, …}}`; with `dry_run` nothing is deleted and the counts are the same. **400** "Archive it first." for a live record; **404** unknown. |
+
+`archive_batch_id` is not in any response (no production serializer lists all fields). Migration `production.0020_cr68_archive_batch` adds the nullable column; no data change. Permission `production.purge` (`init_platform`, platform-admin only).
+

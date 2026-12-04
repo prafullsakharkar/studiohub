@@ -425,7 +425,7 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
       <ConfirmDialog
         isOpen={toDelete !== null}
         title={`${config.deleteLabel ?? 'Delete'} ${config.noun}`}
-        message={config.deleteLabel ? `${config.deleteLabel} "${toDelete ? config.rowName(toDelete) : ''}"? It moves to the Archived view and can be restored.` : `Delete "${toDelete ? config.rowName(toDelete) : ''}"? This cannot be undone.`}
+        message={config.deleteLabel ? `${config.deleteLabel} "${toDelete ? config.rowName(toDelete) : ''}"? It moves to the Archived view and can be restored.${config.deleteNote ? ` ${config.deleteNote}` : ''}` : `Delete "${toDelete ? config.rowName(toDelete) : ''}"? This cannot be undone.`}
         confirmLabel={config.deleteLabel ?? 'Delete'}
         destructive
         onClose={() => setToDelete(null)}

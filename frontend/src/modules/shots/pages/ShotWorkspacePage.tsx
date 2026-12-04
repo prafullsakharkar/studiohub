@@ -95,7 +95,7 @@ export const ShotWorkspacePage: React.FC = () => {
         dividerBefore: true,
         danger: true,
         permission: 'shot.archive',
-        confirm: { title: `Archive ${shot.code}?`, message: `${shot.code} is hidden from the shot lists and can be restored from the archived view.`, confirmText: 'Archive Shot', variant: 'warning' },
+        confirm: { title: `Archive ${shot.code}?`, message: `${shot.code} is hidden from the shot lists and can be restored from the archived view. Its tasks, versions and time logs are archived with it and come back when it is restored.`, confirmText: 'Archive Shot', variant: 'warning' },
         onClick: () => attempt(async () => { await shotsApi.archive(shot.id); await refresh(); notify.success(`${shot.code} archived.`); navigate(listPath); }),
       },
     ];

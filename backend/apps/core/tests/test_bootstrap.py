@@ -369,7 +369,8 @@ class TestFreshInitialMigrations:
             # 0017 who may download review copies, on the projects table (RP-23, WP 23.1); its 0018
             # the slate before downloaded copies and its line, on the projects table (RP-25, WP 25.1);
             # its 0019 resolves each project's client and adds the vendors its tasks and members name
-            # (CR-60), data on tables deployed databases already hold.
+            # (CR-60), data on tables deployed databases already hold; its 0020 the archive batch of
+            # eleven tables deployed databases already hold (CR-68).
             # notifications' 0002 adds the review kinds and preferences (RP-11), its 0003 the delivery,
             # publishing and milestone kinds (RP-13, WP 13.3), on a table deployed databases already hold;
             # its 0004 the kind for a task's reviewer (RP-19, WP 19.1).
@@ -378,7 +379,7 @@ class TestFreshInitialMigrations:
                 "deliveries": 3,
                 "identity": 6,
                 "notifications": 4,
-                "production": 19,
+                "production": 20,
             }.get(app, 2)
             assert len(names) <= limit, (app, names)
 

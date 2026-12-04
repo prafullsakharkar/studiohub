@@ -25,12 +25,13 @@ from rest_framework.exceptions import ValidationError
 
 from apps.core.services.business import BusinessService
 from apps.production.models import Asset, Shot, Version
+from apps.production.services.archive_cascade import ArchiveCascadeMixin
 from apps.production.services.status import OVERRIDE_SELF_APPROVAL, StatusService
 
 _CODE_UNSAFE = re.compile(r"[^A-Z0-9_-]+")
 
 
-class VersionService(BusinessService):
+class VersionService(ArchiveCascadeMixin, BusinessService):
     model = Version
 
     # -- consistency ----------------------------------------------------------

@@ -101,6 +101,10 @@ class Version(EntityModel):
     # dropped by RP-1 (migration 0004): the review items, playlist entries, notes, media and the audit trail
     # are the records (docs/review-pipeline/CONTRACTS.md C-RP-01).
 
+    # CR-68: the archive that soft-deleted this row (its own, or a parent's cascade); a restore of
+    # the root brings back exactly the rows that carry its id.
+    archive_batch_id = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
+
     class Meta:
         db_table = "production_version"
         ordering = ("-created_at",)

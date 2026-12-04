@@ -1,10 +1,8 @@
 """
-A parent with live children cannot be archived (DECISIONS D-13), nor an asset that live shots
-use (D-31).
+An asset that live shots use cannot be archived (D-31, C5).
 
-Archiving a sequence or an episode would hide shots that still belong to it. The caller
-archives or moves the children first, so nothing is hidden by accident and a restore
-brings back exactly what was archived. Soft-deleted children do not count.
+Sequences and episodes are no longer refused (D-13 was replaced by CR-68): archiving one archives
+everything under it (``services/archive_cascade.py``).
 """
 
 from __future__ import annotations
@@ -21,8 +19,8 @@ def _plural(count: int, noun: str) -> str:
 
 
 def ensure_no_live_children(instance) -> None:
-    """Raise a 400 naming the live children of a sequence or an episode, or the shots using an asset."""
-    from apps.production.models import Asset, Episode, Sequence, Shot, ShotAsset
+    """Raise a 400 naming the live shots that use an asset."""
+    from apps.production.models import Asset, ShotAsset
 
     if isinstance(instance, Asset):
         using = (
@@ -40,17 +38,3 @@ def ensure_no_live_children(instance) -> None:
                     ]
                 }
             )
-        return
-
-    found = []
-    if isinstance(instance, Sequence):
-        found.append((Shot.objects.filter(sequence=instance).count(), "shot"))
-    elif isinstance(instance, Episode):
-        found.append((Sequence.objects.filter(episode=instance).count(), "sequence"))
-        found.append((Shot.objects.filter(episode=instance).count(), "shot"))
-    found = [(count, noun) for count, noun in found if count]
-    if found:
-        listed = " and ".join(_plural(count, noun) for count, noun in found)
-        raise HasLiveChildren(
-            {"detail": [f"{instance.code} still has {listed}. Archive or move them first."]}
-        )

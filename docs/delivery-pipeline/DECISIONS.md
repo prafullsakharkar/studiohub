@@ -217,6 +217,8 @@ Recommendation and default: **A**. Blocks: Phases 5, 8, 11.
 
 **Q41 (ANSWERED 2026-10-28: A). Should archiving a shot with published work be refused?**
 
+**Since CR-68 (2026-12-04, docs/production/DECISIONS.md D-44):** archiving a shot is still allowed, and now takes its versions along, published ones included. They stay published, their files stay registered and the delivery stays readable; a restore of the shot brings them back.
+
 **Answer: A.** The user replied "Q41 : Answered" without naming a letter, after A was recommended and was the behaviour in place; recorded as A (Production unchanged). If B or C was meant, reopen this entry. The question and options as asked:
 
 Found in Phase 12 while testing "archive a shot with versions, publishes and deliveries". Production's rule (D-13, D-29) refuses to archive or delete a **published version** and refuses to archive a sequence or episode that still has live children, but a **shot** can be archived freely and its versions stay live and published. Nothing is lost (the delivery, its files and its history stay readable, and restoring the shot brings it back), but a delivered version can end up belonging to an archived shot. Why it matters: the contract text I wrote first said this would be refused; it is not, and the rule lives in Production, which these three apps do not change.

@@ -1,6 +1,6 @@
 """
-Sequences belong to an episode on episodic projects; their shots follow (D-12), and a
-parent with live children cannot be archived (D-13).
+Sequences belong to an episode on episodic projects; their shots follow (D-12). Archiving a
+parent is covered by CR-68 (test_cr68_archive_cascade.py).
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from rest_framework.test import APIClient
 
 from apps.identity.tests.factories import UserFactory
 from apps.identity.tests.rbac_helpers import grant_permissions
-from apps.production.models import Episode, ProjectMembership, Sequence, Shot
+from apps.production.models import ProjectMembership, Sequence, Shot
 from apps.production.tests.factories import (
     EpisodeFactory,
     ProjectFactory,
@@ -282,75 +282,5 @@ class TestShotsFollowTheirSequence:
             ep1.hard_delete()
 
 
-class TestParentsWithLiveChildrenCannotBeArchived:
-    @pytest.fixture
-    def tree(self, show, ep1):
-        sequence = SequenceFactory.create(project=show, code="SQ1", episode=ep1)
-        shot = ShotFactory.create(project=show, code="S1", sequence=sequence, episode=ep1)
-        return sequence, shot
-
-    def test_a_sequence_with_a_live_shot_is_refused_every_way(self, show, tree):
-        sequence, _ = tree
-        client = _client(show)
-
-        destroy = client.delete(f"/api/v1/sequences/{sequence.id}/")
-        archive = client.post(f"/api/v1/sequences/{sequence.id}/archive/")
-        bulk = client.post(
-            "/api/v1/sequences/bulk-archive/", {"ids": [str(sequence.id)]}, format="json"
-        )
-
-        assert destroy.status_code == archive.status_code == 400
-        assert "1 shot" in str(destroy.json()) and "Archive or move them first" in str(
-            archive.json()
-        )
-        assert bulk.json()["failed"] == 1
-        assert bulk.json()["results"][0]["status"] == "has_children"
-        sequence.refresh_from_db()
-        assert sequence.is_deleted is False
-        assert (
-            sequence.status == "Not Started"
-        )  # the refused archive did not leave "Archived" behind
-
-    def test_it_works_once_the_children_are_archived_and_restores_with_them(self, show, tree):
-        sequence, shot = tree
-        client = _client(show)
-
-        assert client.post(f"/api/v1/shots/{shot.id}/archive/").status_code == 200
-        assert client.post(f"/api/v1/sequences/{sequence.id}/archive/").status_code == 200
-        assert Sequence.all_objects.get(pk=sequence.pk).is_deleted
-
-        assert client.post(f"/api/v1/sequences/{sequence.id}/restore/").status_code == 200
-        assert Shot.all_objects.get(pk=shot.pk).is_deleted  # only what was archived comes back
-
-    def test_an_episode_with_live_sequences_or_shots_is_refused(self, show, ep1, tree):
-        client = _client(show)
-
-        resp = client.post(f"/api/v1/episodes/{ep1.id}/archive/")
-
-        assert resp.status_code == 400
-        assert "1 sequence and 1 shot" in str(resp.json())
-        assert Episode.objects.filter(pk=ep1.pk).exists()
-
-    def test_bulk_archive_carries_on_past_a_refused_item(self, show, tree):
-        sequence, shot = tree
-        empty = SequenceFactory.create(project=show, code="SQ2", episode=sequence.episode)
-        client = _client(show)
-
-        resp = client.post(
-            "/api/v1/sequences/bulk-archive/",
-            {"ids": [str(sequence.id), str(empty.id)]},
-            format="json",
-        ).json()
-
-        assert [r["status"] for r in resp["results"]] == ["has_children", "archived"]
-        assert resp["partial_success"] is True
-        assert Sequence.all_objects.get(pk=empty.pk).is_deleted
-        assert not Sequence.all_objects.get(pk=sequence.pk).is_deleted
-        assert shot.pk
-
-    def test_archived_children_do_not_count(self, show, ep1):
-        sequence = SequenceFactory.create(project=show, code="SQ1", episode=ep1)
-        ShotFactory.create(project=show, code="S1", sequence=sequence, episode=ep1, is_deleted=True)
-        client = _client(show)
-
-        assert client.post(f"/api/v1/sequences/{sequence.id}/archive/").status_code == 200
+# D-13 (a parent with live children could not be archived) was replaced by CR-68: archiving a
+# sequence or an episode archives everything inside it (test_cr68_archive_cascade.py).

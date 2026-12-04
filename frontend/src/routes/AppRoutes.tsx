@@ -86,7 +86,7 @@ const TagsPage = lazyNamed(() => import('@/modules/settings'), 'TagsPage');
 const ThemeFormPage = lazyNamed(() => import('@/modules/settings'), 'ThemeFormPage');
 const ThemesPage = lazyNamed(() => import('@/modules/settings'), 'ThemesPage');
 const ValueFormPage = lazyNamed(() => import('@/modules/settings'), 'ValueFormPage');
-const ValuesPage = lazyNamed(() => import('@/modules/settings'), 'ValuesPage');const BookingFormPage = lazyNamed(() => import('@/modules/scheduling'), 'BookingFormPage');
+const ValuesPage = lazyNamed(() => import('@/modules/settings'), 'ValuesPage');const ArchivedItemsPage = lazyNamed(() => import('@/modules/settings'), 'ArchivedItemsPage');const BookingFormPage = lazyNamed(() => import('@/modules/scheduling'), 'BookingFormPage');
 const BookingsPage = lazyNamed(() => import('@/modules/scheduling'), 'BookingsPage');
 const EventFormPage = lazyNamed(() => import('@/modules/scheduling'), 'EventFormPage');
 const EventsPage = lazyNamed(() => import('@/modules/scheduling'), 'EventsPage');
@@ -551,6 +551,10 @@ export const AppRoutes: React.FC = () => {
 
           <Route element={<PermissionRoute permissions={['identity.directory.manage']} />}>
             <Route path="/settings/system/directory" element={<DirectorySettingsPage />} />
+          </Route>
+
+          <Route element={<PermissionRoute permissions={['production.purge']} />}>
+            <Route path="/settings/system/archive" element={<ArchivedItemsPage />} />
           </Route>
 
           <Route element={<PermissionRoute permissions={['settings.view']} />}>

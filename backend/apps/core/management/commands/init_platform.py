@@ -291,6 +291,10 @@ def _extend_permission_specs() -> None:
     if "production.code.rename" not in known:
         PERMISSION_SPECS.append(("production.code.rename", "production_code", "rename"))
         known.add("production.code.rename")
+    # CR-68: the Archived items page and permanent delete; platform-admin only (full catalog).
+    if "production.purge" not in known:
+        PERMISSION_SPECS.append(("production.purge", "production_archive", "purge"))
+        known.add("production.purge")
     for spec in OPT_IN_PERMISSIONS:
         if spec[0] not in known:
             PERMISSION_SPECS.append(spec)
