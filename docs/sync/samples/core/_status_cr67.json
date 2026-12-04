@@ -1,0 +1,67 @@
+{
+  "view": "SystemStatusView",
+  "cr": "CR-67",
+  "operational": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/info/status/",
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "323ae825-7020-4f09-9e1d-a7568d3f8d24"
+    },
+    "body": {
+      "status": "operational",
+      "checks": {
+        "api": "ok",
+        "database": "ok",
+        "cache": "ok"
+      },
+      "checked_at": "2026-12-04T05:57:49.784438+00:00"
+    }
+  },
+  "cache_down": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/info/status/",
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "45f10e14-4bf2-4431-8ef5-436e309c6840"
+    },
+    "body": {
+      "status": "degraded",
+      "checks": {
+        "api": "ok",
+        "database": "ok",
+        "cache": "down"
+      },
+      "checked_at": "2026-12-04T05:57:49.817313+00:00"
+    }
+  },
+  "database_down": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/info/status/",
+      "body": null
+    },
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "9b9f5423-8276-46f3-9151-35c9afd57ab2"
+    },
+    "body": {
+      "status": "degraded",
+      "checks": {
+        "api": "ok",
+        "database": "down",
+        "cache": "ok"
+      },
+      "checked_at": "2026-12-04T05:57:49.825238+00:00"
+    }
+  }
+}
