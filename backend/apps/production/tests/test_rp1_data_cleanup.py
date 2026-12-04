@@ -170,7 +170,8 @@ class TestListsByVersion:
         }
 
     @pytest.mark.parametrize("route", ["reviews", "playlists"])
-    @pytest.mark.parametrize("value", ["not-a-uuid", str(uuid.uuid4())])
+    # Fixed ids: a random value in the id gives every pytest-xdist worker a different test name.
+    @pytest.mark.parametrize("value", ["not-a-uuid", str(uuid.uuid4())], ids=["malformed", "unknown"])
     def test_unknown_or_malformed_is_an_empty_list(self, project, versions, route, value):
         _review_with(project, versions[0])
         playlist = PlaylistFactory.create(project=project, code="RPONE_D")
