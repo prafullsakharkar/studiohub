@@ -115,7 +115,7 @@ if settings.DEBUG or settings.API_DOCS_ENABLED:
         ),
     ]
 
-if settings.DEBUG:
+if settings.DEBUG and getattr(settings, "DEBUG_TOOLBAR", False):
     import debug_toolbar
 
     urlpatterns += [

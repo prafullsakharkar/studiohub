@@ -4,6 +4,10 @@
 
 PROJECT_NAME := vfx-platform
 
+# The dev containers run as you (compose.dev.yml), so what they write under backend/ stays yours.
+export HOST_UID := $(shell id -u)
+export HOST_GID := $(shell id -g)
+
 COMPOSE := docker compose \
 	-f infrastructure/compose/compose.yml \
 	-f infrastructure/compose/compose.dev.yml

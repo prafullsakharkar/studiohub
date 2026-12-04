@@ -1,145 +1,78 @@
+# StudioHub development overlay (`make up`).
+#
+#   docker compose -f infrastructure/compose/compose.yml \
+#                  -f infrastructure/compose/compose.dev.yml up -d
+#
+# Django and the Celery workers run in containers against the LIVE development database, with the
+# settings of backend/.env.local: the same file the host's runserver reads (database, Redis cache,
+# encryption keys for the secrets stored in that database). Celery's broker is this stack's own
+# `redis` (CELERY_BROKER_URL there names it). The base file's `postgres` is not started (profile
+# `local-db`): the database is the one backend/.env.local names.
+#
+# `django` applies migrations to that database each time it starts, then runs runserver, which
+# reloads on every change to the mounted backend/. The containers run as your user (HOST_UID and
+# HOST_GID, which the Makefile exports) so uploads land in backend/media, the files the live
+# database refers to, owned by you.
+#
+# The API answers on http://127.0.0.1:8000 (DJANGO_DEV_PORT to change it; 8001 is left to the host's
+# runserver, which frontend/.env's VITE_API_URL names): point VITE_API_URL at the one you use and start
+# the web application with `pnpm dev` in frontend/. There is no nginx here: its image reaches Django
+# over the internal TLS that only compose.prod.yml sets up. Flower starts with `--profile monitoring`.
+
+x-dev-backend: &dev-backend
+  build:
+    context: ../..
+    dockerfile: infrastructure/docker/django/Dockerfile
+  env_file:
+    - ../../backend/.env.local
+  environment:
+    # The image defaults to production settings (TLS, secure cookies); runserver needs these.
+    DJANGO_SETTINGS_MODULE: config.settings.local
+  user: "${HOST_UID:-10001}:${HOST_GID:-10001}"
+  volumes:
+    - ../../backend:/app
+  depends_on:
+    redis:
+      condition: service_healthy
+  networks:
+    - backend
+
 services:
+
+  postgres:
+    profiles: ["local-db"]
 
   mailpit:
     image: axllent/mailpit:latest@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
-
     networks:
       - backend
 
   django:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/django/Dockerfile
-
-    volumes:
-      - ../../backend:/app
-      - static_volume:/app/static
-      - media_volume:/app/media
-
-    expose:
-      - "8000"
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-    networks:
-      - backend
-
-  nginx:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/nginx/Dockerfile
-
+    <<: *dev-backend
+    # No collectstatic: runserver serves static files itself while DEBUG is on.
+    command: ["sh", "-c", "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]
     ports:
-      - "80:80"
-
-    depends_on:
-      - django
-
-    volumes:
-      - static_volume:/static
-      - media_volume:/media
-
-    networks:
-      - backend
+      - "127.0.0.1:${DJANGO_DEV_PORT:-8000}:8000"
 
   celery:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/django/Dockerfile
-
+    <<: *dev-backend
     command: /start-celery.sh
 
-    env_file:
-      - ../../backend/.env.local
-
-    volumes:
-      - ../../backend:/app
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-    networks:
-      - backend
-
-  # Review media worker (review-pipeline RP-5): ffmpeg is in the `worker` target. The source mount
-  # holds MEDIA_ROOT (backend/media), so it sees the uploads the django service stores.
   celery-media:
+    <<: *dev-backend
     build:
       context: ../..
       dockerfile: infrastructure/docker/django/Dockerfile
       target: worker
-
     command: /start-celery-media.sh
 
-    env_file:
-      - ../../backend/.env.local
-
-    volumes:
-      - ../../backend:/app
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-    networks:
-      - backend
-
   celery-beat:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/django/Dockerfile
-
+    <<: *dev-backend
     command: /start-beat.sh
 
-    env_file:
-      - ../../backend/.env.local
-
-    volumes:
-      - ../../backend:/app
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-    networks:
-      - backend
-
   flower:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/django/Dockerfile
-
+    <<: *dev-backend
     command: /start-flower.sh
-
-    env_file:
-      - ../../backend/.env.local
-
+    profiles: ["monitoring"]
     ports:
-      - "5555:5555"
-
-    volumes:
-      - ../../backend:/app
-
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-    networks:
-      - backend
-
-volumes:
-  static_volume:
-  media_volume:
+      - "127.0.0.1:5555:5555"
