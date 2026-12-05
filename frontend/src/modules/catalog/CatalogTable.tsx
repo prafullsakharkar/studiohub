@@ -114,7 +114,7 @@ export function CatalogTable<Row extends CatalogRowBase>(props: CatalogTableProp
   };
 
   return (
-    <div className="space-y-4">
+    <div className="page-fill space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder={`Search ${props.noun}s…`} aria-label={`Search ${props.noun}s`} className="w-56" />
         <SearchableSelect

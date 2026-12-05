@@ -29,6 +29,8 @@ Domain behaviour stays in `src/modules/<module>/`.
 | `Card` | `shared/components/Card` | |
 | `SearchInput` | `shared/components/SearchInput` | debounced |
 | `Pagination` | `shared/components/Pagination` | DRF-style controls |
+| `Table`, `PageShell` | `modules/identity/components/ui` | the table and page chrome of the identity, settings and audit screens; `DirectoryListPage` draws the same table |
+| `table-scroll`, `page-fill` | `src/index.css` | every table sits in a `table-scroll` box (its header row stays while the rows scroll); a list page's root, and any block between it and the table, is `page-fill`, so the page fills the screen and only the rows scroll, with the title, filters and `Pagination` in view (from 640 × 560 px; smaller screens scroll the page). `Table`, `PageShell` and `DirectoryListPage` already carry them; a hand-written table needs the class and a solid `thead` background |
 | `Dialog` | `components/ui/Dialog` | focus trap, ESC, overlay |
 | `Modal` | `shared/components/Modal` | the modal every dialog uses (`Dialog` wraps it): named, Escape, focus trap and return, page scroll locked; a dialog opened from a dialog closes alone. Do not draw a `fixed inset-0` overlay by hand |
 | `useDialogLayer` | `shared/components/useDialogLayer` | `Modal`'s open-dialog behaviour for a dialog with its own layout (the command palette) |

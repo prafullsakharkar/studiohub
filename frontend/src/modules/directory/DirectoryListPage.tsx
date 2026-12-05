@@ -164,7 +164,7 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
   const sortable = columns.filter((column) => column.sortField);
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 flex-1 min-h-0 w-full">
+    <div className="page-fill p-4 sm:p-6 space-y-5 flex-1 min-h-0 w-full">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
@@ -257,7 +257,7 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
             {config.board?.render(shown.rows)}
           </div>
         ) : mode === 'table' ? (
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
+        <div className="table-scroll rounded-xl border border-slate-800">
           <table aria-label={config.title} className="w-full text-xs">
             <thead className="bg-slate-900 text-slate-400 text-left">
               <tr>
