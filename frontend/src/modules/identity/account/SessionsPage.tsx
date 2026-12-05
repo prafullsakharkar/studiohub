@@ -27,7 +27,7 @@ export const SessionsPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="page-fill space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-slate-400">Everywhere you are signed in. Ending a session signs that device out.</p>
         <Button size="sm" variant="outline" disabled={others === 0} onClick={() => setRevokingOthers(true)}>

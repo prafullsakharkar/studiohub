@@ -137,7 +137,7 @@ export const CatalogAdminPage: React.FC = () => {
   const { kind } = useParams<{ kind?: string }>();
   const active = (KINDS as string[]).includes(kind ?? '') ? (kind as CatalogKind) : 'task-types';
   return (
-    <div className="p-4 sm:p-6 space-y-5 flex-1 min-h-0 w-full">
+    <div className="page-fill p-4 sm:p-6 space-y-5 flex-1 min-h-0 w-full">
       <div>
         <h1 className="text-xl font-bold text-white tracking-tight">Catalog</h1>
         <p className="text-xs text-slate-400 mt-1">Task, asset, shot, review and file types, statuses and software. Reading is open; changing needs the catalog permission.</p>

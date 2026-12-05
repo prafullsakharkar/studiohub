@@ -121,7 +121,7 @@ const IpBlacklist: React.FC = () => {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="page-fill space-y-4">
       {canCreate && (
         <form noValidate onSubmit={onAdd} className="space-y-3">
           <FormBanner error={serverError} />

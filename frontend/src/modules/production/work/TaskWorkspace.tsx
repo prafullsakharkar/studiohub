@@ -38,31 +38,33 @@ const TaskTime: React.FC<{ taskId: string }> = ({ taskId }) => {
   const list = usePaginatedList({ queryKey: [...timelogsApi.keys.lists(), 'task', taskId], fetchPage: timelogsApi.list, filters: { task: taskId }, ordering: '-date' });
   return (
     <QueryBoundary isLoading={list.isLoading} error={list.rows.length === 0 ? list.error : null} onRetry={() => void list.refetch()} entityName="time logs" isEmpty={list.rows.length === 0} empty={{ title: 'No time logged', description: 'Time logged on this task shows here. You see your own entries; leads see everyone’s.' }}>
-      <table aria-label="Time logged on this task" className="w-full text-xs">
-        <thead className="text-left text-slate-400">
-          <tr>
-            <th className="py-1 pr-3">Date</th>
-            <th className="py-1 pr-3">Person</th>
-            <th className="py-1 pr-3">Hours</th>
-            <th className="py-1 pr-3">Status</th>
-            <th className="py-1">Notes</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {list.rows.map((log) => (
-            <tr key={log.id}>
-              <td className="py-1.5 pr-3">{log.date}</td>
-              <td className="py-1.5 pr-3">{log.person_name || '—'}</td>
-              <td className="py-1.5 pr-3">{formatHours(log.duration_hours)}</td>
-              <td className="py-1.5 pr-3">
-                <StatusBadge status={log.status} />
-                {log.status === 'Rejected' && log.rejection_reason && <span className="ml-2 text-rose-300">{log.rejection_reason}</span>}
-              </td>
-              <td className="py-1.5">{log.notes || '—'}</td>
+      <div className="table-scroll">
+        <table aria-label="Time logged on this task" className="w-full text-xs">
+          <thead className="bg-slate-900 text-left text-slate-400">
+            <tr>
+              <th className="py-1 pr-3">Date</th>
+              <th className="py-1 pr-3">Person</th>
+              <th className="py-1 pr-3">Hours</th>
+              <th className="py-1 pr-3">Status</th>
+              <th className="py-1">Notes</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {list.rows.map((log) => (
+              <tr key={log.id}>
+                <td className="py-1.5 pr-3">{log.date}</td>
+                <td className="py-1.5 pr-3">{log.person_name || '—'}</td>
+                <td className="py-1.5 pr-3">{formatHours(log.duration_hours)}</td>
+                <td className="py-1.5 pr-3">
+                  <StatusBadge status={log.status} />
+                  {log.status === 'Rejected' && log.rejection_reason && <span className="ml-2 text-rose-300">{log.rejection_reason}</span>}
+                </td>
+                <td className="py-1.5">{log.notes || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </QueryBoundary>
   );
 };
@@ -72,32 +74,34 @@ const TaskVersions: React.FC<{ taskId: string }> = ({ taskId }) => {
   const list = usePaginatedList({ queryKey: [...versionsApi.keys.lists(), 'task', taskId], fetchPage: versionsApi.list, filters: { task_id: taskId }, ordering: '-created_at' });
   return (
     <QueryBoundary isLoading={list.isLoading} error={list.rows.length === 0 ? list.error : null} onRetry={() => void list.refetch()} entityName="versions" isEmpty={list.rows.length === 0} empty={{ title: 'No versions', description: 'Versions made for this task show here.' }}>
-      <table aria-label="Versions of this task" className="w-full text-xs">
-        <thead className="text-left text-slate-400">
-          <tr>
-            <th className="py-1 pr-3">Version</th>
-            <th className="py-1 pr-3">Artist</th>
-            <th className="py-1 pr-3">Status</th>
-            <th className="py-1">Made</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {list.rows.map((version) => (
-            <tr key={version.id}>
-              <td className="py-1.5 pr-3">
-                <Link to={`/versions/${version.id}`} className="text-cyan-300 hover:underline">
-                  {version.code} · {version.version_number}
-                </Link>
-              </td>
-              <td className="py-1.5 pr-3">{version.artist_name || '—'}</td>
-              <td className="py-1.5 pr-3">
-                <StatusBadge status={version.status} />
-              </td>
-              <td className="py-1.5">{formatDateTime(version.created_at)}</td>
+      <div className="table-scroll">
+        <table aria-label="Versions of this task" className="w-full text-xs">
+          <thead className="bg-slate-900 text-left text-slate-400">
+            <tr>
+              <th className="py-1 pr-3">Version</th>
+              <th className="py-1 pr-3">Artist</th>
+              <th className="py-1 pr-3">Status</th>
+              <th className="py-1">Made</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {list.rows.map((version) => (
+              <tr key={version.id}>
+                <td className="py-1.5 pr-3">
+                  <Link to={`/versions/${version.id}`} className="text-cyan-300 hover:underline">
+                    {version.code} · {version.version_number}
+                  </Link>
+                </td>
+                <td className="py-1.5 pr-3">{version.artist_name || '—'}</td>
+                <td className="py-1.5 pr-3">
+                  <StatusBadge status={version.status} />
+                </td>
+                <td className="py-1.5">{formatDateTime(version.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </QueryBoundary>
   );
 };

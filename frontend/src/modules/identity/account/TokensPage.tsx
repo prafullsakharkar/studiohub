@@ -165,7 +165,7 @@ export const TokensPage: React.FC = () => {
   const refresh = () => queryClient.invalidateQueries({ queryKey: credentialKeys.all });
 
   return (
-    <div className="space-y-4">
+    <div className="page-fill space-y-4">
       <div role="tablist" aria-label="Credential types" className="flex gap-1 border-b border-slate-800">
         {KINDS.map((k) => (
           <button

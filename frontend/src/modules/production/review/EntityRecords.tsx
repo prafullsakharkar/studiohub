@@ -61,34 +61,36 @@ function EntityRecords<T extends { id: string }>({ title, queryKey, load, column
         {rows.length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-800 p-4 text-xs text-slate-500">{empty}</p>
         ) : (
-          <table className="w-full text-xs">
-            <thead className="text-left text-slate-400">
-              <tr>
-                {columns.map((c) => (
-                  <th key={c.header} className="py-1 pr-3">
-                    {c.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-t border-slate-800 text-slate-300">
-                  {columns.map((c, index) => (
-                    <td key={c.header} className="py-1.5 pr-3">
-                      {index === 0 && rowLink ? (
-                        <Link to={rowLink(row)} className="font-semibold text-cyan-300 hover:underline">
-                          {c.cell(row)}
-                        </Link>
-                      ) : (
-                        c.cell(row)
-                      )}
-                    </td>
+          <div className="table-scroll">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-900 text-left text-slate-400">
+                <tr>
+                  {columns.map((c) => (
+                    <th key={c.header} className="py-1 pr-3">
+                      {c.header}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-t border-slate-800 text-slate-300">
+                    {columns.map((c, index) => (
+                      <td key={c.header} className="py-1.5 pr-3">
+                        {index === 0 && rowLink ? (
+                          <Link to={rowLink(row)} className="font-semibold text-cyan-300 hover:underline">
+                            {c.cell(row)}
+                          </Link>
+                        ) : (
+                          c.cell(row)
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </QueryBoundary>
     </section>

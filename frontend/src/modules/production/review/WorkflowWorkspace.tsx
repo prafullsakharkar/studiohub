@@ -119,24 +119,26 @@ export const WorkflowWorkspace: React.FC = () => {
               {workflow.nodes.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-slate-800 p-4 text-xs text-slate-500">No nodes. Edit the workflow to add them.</p>
               ) : (
-                <table className="w-full text-xs">
-                  <thead className="text-left text-slate-400">
-                    <tr>
-                      <th className="py-1 pr-3">Id</th>
-                      <th className="py-1 pr-3">Label</th>
-                      <th className="py-1">Type</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {workflow.nodes.map((node, index) => (
-                      <tr key={`${text(node.id)}-${index}`} className="border-t border-slate-800 text-slate-300">
-                        <td className="py-1 pr-3 font-mono">{text(node.id)}</td>
-                        <td className="py-1 pr-3">{text(node.label ?? node.title)}</td>
-                        <td className="py-1">{text(node.type)}</td>
+                <div className="table-scroll">
+                  <table className="w-full text-xs">
+                    <thead className="bg-slate-900 text-left text-slate-400">
+                      <tr>
+                        <th className="py-1 pr-3">Id</th>
+                        <th className="py-1 pr-3">Label</th>
+                        <th className="py-1">Type</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {workflow.nodes.map((node, index) => (
+                        <tr key={`${text(node.id)}-${index}`} className="border-t border-slate-800 text-slate-300">
+                          <td className="py-1 pr-3 font-mono">{text(node.id)}</td>
+                          <td className="py-1 pr-3">{text(node.label ?? node.title)}</td>
+                          <td className="py-1">{text(node.type)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
 
