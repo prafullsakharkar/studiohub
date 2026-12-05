@@ -19,7 +19,8 @@ import { MentionPicker } from './MentionPicker';
 
 /** The record a Notes tab is on. It is always the note's first link and cannot be taken off here. */
 export interface NoteTarget {
-  type: 'Shot' | 'Asset' | 'Version';
+  /** One of the server's note link types (ProjectNoteLinkType). */
+  type: 'Episode' | 'Sequence' | 'Shot' | 'Asset' | 'Version';
   id: string;
   code: string;
   name: string;

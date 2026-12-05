@@ -186,7 +186,7 @@ export const tasksFormConfig: DirectoryFormConfig<Task> = {
 
 export const TaskLink: React.FC<{ task: Pick<Task, 'entity_type' | 'entity_id' | 'entity_code' | 'project_id'> }> = ({ task }) => {
   if (task.entity_type === 'General' || !task.entity_id) return <>General</>;
-  const path = task.entity_type === 'Shot' ? `/shots/${task.entity_id}` : task.entity_type === 'Asset' ? `/assets/${task.entity_id}` : null;
+  const path = task.entity_type === 'Shot' ? `/shots/${task.entity_id}` : task.entity_type === 'Asset' ? `/assets/${task.entity_id}` : task.entity_type === 'Sequence' ? `/sequences/${task.entity_id}` : null;
   return path ? (
     <Link to={path} className="text-cyan-300 hover:underline">
       {task.entity_type} {task.entity_code}

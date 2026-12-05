@@ -62,7 +62,7 @@ export const ShotWorkspacePage: React.FC = () => {
     return [
       { label: 'StudioHub', href: '/' },
       { label: shot.project_code || 'Project', href: projectId ? `/projects/${projectId}` : '/projects' },
-      { label: shot.sequence_code || 'Shots', href: listPath },
+      { label: shot.sequence_code || 'Shots', href: shot.sequence_id ? `/sequences/${shot.sequence_id}` : listPath },
       { label: shot.code, isCurrent: true },
     ];
   }, [shot, params.projectId, listPath]);

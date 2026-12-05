@@ -132,6 +132,8 @@ const VersionsListPage = lazyNamed(() => import('@/modules/versions'), 'Versions
 const VersionWorkspacePage = lazyNamed(() => import('@/modules/versions'), 'VersionWorkspacePage');
 const EpisodeFormPage = lazyNamed(() => import('@/modules/production'), 'EpisodeFormPage');
 const EpisodesPage = lazyNamed(() => import('@/modules/production'), 'EpisodesPage');
+const EpisodeWorkspacePage = lazyNamed(() => import('@/modules/production'), 'EpisodeWorkspacePage');
+const SequenceWorkspacePage = lazyNamed(() => import('@/modules/production'), 'SequenceWorkspacePage');
 const SequenceFormPage = lazyNamed(() => import('@/modules/production'), 'SequenceFormPage');
 const SequencesPage = lazyNamed(() => import('@/modules/production'), 'SequencesPage');
 const ShotFormPage = lazyNamed(() => import('@/modules/shots'), 'ShotFormPage');
@@ -356,11 +358,19 @@ export const AppRoutes: React.FC = () => {
 
           <Route path="/episodes/:id/edit" element={<EpisodeFormPage />} />
 
+          <Route path="/episodes/:id" element={<EpisodeWorkspacePage />} />
+
+          <Route path="/episodes/:id/:tab" element={<EpisodeWorkspacePage />} />
+
           <Route path="/sequences" element={<SequencesPage />} />
 
           <Route path="/sequences/new" element={<SequenceFormPage />} />
 
           <Route path="/sequences/:id/edit" element={<SequenceFormPage />} />
+
+          <Route path="/sequences/:id" element={<SequenceWorkspacePage />} />
+
+          <Route path="/sequences/:id/:tab" element={<SequenceWorkspacePage />} />
 
           <Route path="/shots" element={<ShotsPage />} />
 

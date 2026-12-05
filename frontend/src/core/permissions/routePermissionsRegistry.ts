@@ -236,6 +236,18 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'Edit Episode',
     permissions: ['episode.update'],
   },
+  '/episodes/:id': {
+    path: '/episodes/:id',
+    name: 'Episode Detail',
+    pagePermission: 'page.project.episodes',
+    permissions: ['episode.view'],
+  },
+  '/episodes/:id/:tab': {
+    path: '/episodes/:id/:tab',
+    name: 'Episode Detail',
+    pagePermission: 'page.project.episodes',
+    permissions: ['episode.view'],
+  },
   '/sequences': {
     path: '/sequences',
     name: 'Sequences',
@@ -251,6 +263,18 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     path: '/sequences/:id/edit',
     name: 'Edit Sequence',
     permissions: ['sequence.update'],
+  },
+  '/sequences/:id': {
+    path: '/sequences/:id',
+    name: 'Sequence Detail',
+    pagePermission: 'page.project.sequences',
+    permissions: ['sequence.view'],
+  },
+  '/sequences/:id/:tab': {
+    path: '/sequences/:id/:tab',
+    name: 'Sequence Detail',
+    pagePermission: 'page.project.sequences',
+    permissions: ['sequence.view'],
   },
   '/shots': {
     path: '/shots',
