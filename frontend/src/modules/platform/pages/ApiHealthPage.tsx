@@ -48,7 +48,7 @@ export const ApiHealthPage: React.FC = () => {
         <p role="status" className={`text-sm font-semibold ${down ? 'text-rose-300' : 'text-emerald-400'}`}>
           {down === 0 ? 'All checked endpoints answered.' : `${down} of ${HEALTH_PROBES.length} checks failed.`}
         </p>
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
+        <div className="table-scroll rounded-xl border border-slate-800">
           <table className="w-full text-xs">
             <thead className="bg-slate-900 text-slate-400 text-left">
               <tr>

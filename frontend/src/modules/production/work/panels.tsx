@@ -97,34 +97,36 @@ export const EntityTasksPanel: React.FC<{ target: WorkTarget }> = ({ target }) =
         </div>
       </div>
       <QueryBoundary isLoading={list.isLoading} error={list.rows.length === 0 ? list.error : null} onRetry={() => void list.refetch()} entityName="tasks" isEmpty={list.rows.length === 0} empty={{ title: 'No tasks yet', description: `Tasks about ${target.code} show here. Add one, or apply a template for the usual set.` }}>
-        <table aria-label={`Tasks on ${target.code}`} className="w-full text-xs">
-          <thead className="text-left text-slate-400">
-            <tr>
-              <th className="py-1 pr-3">Task</th>
-              <th className="py-1 pr-3">Assignee</th>
-              <th className="py-1 pr-3">Hours</th>
-              <th className="py-1">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {list.rows.map((task) => (
-              <tr key={task.id}>
-                <td className="py-1.5 pr-3">
-                  <Link to={`/tasks/${task.id}`} className="font-semibold text-cyan-300 hover:underline">
-                    {task.code} · {task.title}
-                  </Link>
-                </td>
-                <td className="py-1.5 pr-3">{task.assignee_name || '—'}</td>
-                <td className="py-1.5 pr-3">
-                  {formatHours(task.logged_hours)} / {formatHours(task.estimated_hours)}
-                </td>
-                <td className="py-1.5">
-                  <StatusMenu entity="task" status={task.status} name={task.code} canChange={canUpdate} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
-                </td>
+        <div className="table-scroll">
+          <table aria-label={`Tasks on ${target.code}`} className="w-full text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>
+                <th className="py-1 pr-3">Task</th>
+                <th className="py-1 pr-3">Assignee</th>
+                <th className="py-1 pr-3">Hours</th>
+                <th className="py-1">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {list.rows.map((task) => (
+                <tr key={task.id}>
+                  <td className="py-1.5 pr-3">
+                    <Link to={`/tasks/${task.id}`} className="font-semibold text-cyan-300 hover:underline">
+                      {task.code} · {task.title}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 pr-3">{task.assignee_name || '—'}</td>
+                  <td className="py-1.5 pr-3">
+                    {formatHours(task.logged_hours)} / {formatHours(task.estimated_hours)}
+                  </td>
+                  <td className="py-1.5">
+                    <StatusMenu entity="task" status={task.status} name={task.code} canChange={canUpdate} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </QueryBoundary>
     </div>
   );
@@ -166,39 +168,41 @@ export const ShotAssetsPanel: React.FC<{ shot: Pick<Shot, 'id' | 'code' | 'proje
         </div>
       )}
       <QueryBoundary isLoading={links.isLoading} error={links.error} onRetry={() => void links.refetch()} entityName="linked assets" isEmpty={(links.data ?? []).length === 0} empty={{ title: 'No assets linked', description: 'Link the characters, props and environments this shot uses.' }}>
-        <table aria-label={`Assets used by ${shot.code}`} className="w-full text-xs">
-          <thead className="text-left text-slate-400">
-            <tr>
-              <th className="py-1 pr-3">Asset</th>
-              <th className="py-1 pr-3">Category</th>
-              <th className="py-1 pr-3">Status</th>
-              <th className="py-1 pr-3">Qty</th>
-              <th className="py-1" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {(links.data ?? []).map((l) => (
-              <tr key={l.id}>
-                <td className="py-1.5 pr-3">
-                  <Link to={`/assets/${l.asset_id}`} className="font-semibold text-cyan-300 hover:underline">
-                    {l.asset_code} · {l.asset_name}
-                  </Link>
-                  {l.notes && <span className="ml-2 text-slate-500">{l.notes}</span>}
-                </td>
-                <td className="py-1.5 pr-3">{l.asset_category}</td>
-                <td className="py-1.5 pr-3">
-                  <StatusBadge status={l.asset_status} />
-                </td>
-                <td className="py-1.5 pr-3">
-                  {canLink ? <input type="number" min={1} aria-label={`Quantity of ${l.asset_code}`} defaultValue={l.quantity} onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== l.quantity && quantity.mutate({ link: l, value: Number(e.target.value) })} className="w-16 bg-slate-950 border border-slate-800 rounded px-2 py-1" /> : l.quantity}
-                </td>
-                <td className="py-1.5 text-right">
-                  {canLink && <RowActionButton label="Unlink" tone="danger" aria-label={`Unlink ${l.asset_code}`} onClick={() => setUnlink(l)} />}
-                </td>
+        <div className="table-scroll">
+          <table aria-label={`Assets used by ${shot.code}`} className="w-full text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>
+                <th className="py-1 pr-3">Asset</th>
+                <th className="py-1 pr-3">Category</th>
+                <th className="py-1 pr-3">Status</th>
+                <th className="py-1 pr-3">Qty</th>
+                <th className="py-1" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {(links.data ?? []).map((l) => (
+                <tr key={l.id}>
+                  <td className="py-1.5 pr-3">
+                    <Link to={`/assets/${l.asset_id}`} className="font-semibold text-cyan-300 hover:underline">
+                      {l.asset_code} · {l.asset_name}
+                    </Link>
+                    {l.notes && <span className="ml-2 text-slate-500">{l.notes}</span>}
+                  </td>
+                  <td className="py-1.5 pr-3">{l.asset_category}</td>
+                  <td className="py-1.5 pr-3">
+                    <StatusBadge status={l.asset_status} />
+                  </td>
+                  <td className="py-1.5 pr-3">
+                    {canLink ? <input type="number" min={1} aria-label={`Quantity of ${l.asset_code}`} defaultValue={l.quantity} onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== l.quantity && quantity.mutate({ link: l, value: Number(e.target.value) })} className="w-16 bg-slate-950 border border-slate-800 rounded px-2 py-1" /> : l.quantity}
+                  </td>
+                  <td className="py-1.5 text-right">
+                    {canLink && <RowActionButton label="Unlink" tone="danger" aria-label={`Unlink ${l.asset_code}`} onClick={() => setUnlink(l)} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </QueryBoundary>
       <ConfirmDialog
         isOpen={unlink !== null}
@@ -222,29 +226,31 @@ export const AssetShotsPanel: React.FC<{ asset: Pick<Asset, 'id' | 'code'> }> = 
   const shots = useQuery({ queryKey: [...assetsApi.keys.detail(asset.id), 'shots'], queryFn: ({ signal }) => assetsApi.shots(asset.id, signal) });
   return (
     <QueryBoundary isLoading={shots.isLoading} error={shots.error} onRetry={() => void shots.refetch()} entityName="shots" isEmpty={(shots.data ?? []).length === 0} empty={{ title: 'Not used in any shot', description: 'Shots that use this asset are listed here. Link it from the shot’s Assets tab.' }}>
-      <table aria-label={`Shots using ${asset.code}`} className="w-full text-xs">
-        <thead className="text-left text-slate-400">
-          <tr>
-            <th className="py-1 pr-3">Shot</th>
-            <th className="py-1 pr-3">Status</th>
-            <th className="py-1">Qty</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800">
-          {(shots.data ?? []).map((l) => (
-            <tr key={l.id}>
-              <td className="py-1.5 pr-3">
-                <Link to={`/shots/${l.shot_id}`} className="font-semibold text-cyan-300 hover:underline">
-                  {l.shot_code}
-                  {l.shot_name ? ` · ${l.shot_name}` : ''}
-                </Link>
-              </td>
-              <td className="py-1.5 pr-3">{l.shot_status}</td>
-              <td className="py-1.5">{l.quantity}</td>
+      <div className="table-scroll">
+        <table aria-label={`Shots using ${asset.code}`} className="w-full text-xs">
+          <thead className="bg-slate-900 text-left text-slate-400">
+            <tr>
+              <th className="py-1 pr-3">Shot</th>
+              <th className="py-1 pr-3">Status</th>
+              <th className="py-1">Qty</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {(shots.data ?? []).map((l) => (
+              <tr key={l.id}>
+                <td className="py-1.5 pr-3">
+                  <Link to={`/shots/${l.shot_id}`} className="font-semibold text-cyan-300 hover:underline">
+                    {l.shot_code}
+                    {l.shot_name ? ` · ${l.shot_name}` : ''}
+                  </Link>
+                </td>
+                <td className="py-1.5 pr-3">{l.shot_status}</td>
+                <td className="py-1.5">{l.quantity}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </QueryBoundary>
   );
 };

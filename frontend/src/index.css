@@ -98,6 +98,48 @@
   }
 }
 
+/* ==========================================================================
+   TABLES: the header row stays put and only the rows scroll
+   ========================================================================== */
+
+/* `table-scroll` goes on the box around a <table>. On its own (a table in a record's tab) the box
+   holds at most 70% of the screen and its rows scroll under the header row. */
+.table-scroll {
+  overflow: auto;
+  max-height: min(70vh, 48rem);
+}
+
+.table-scroll > table > thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* `page-fill` goes on a list page's root (PageShell, DirectoryListPage, …) and on a block between
+   it and its table. A page holding a table fills the screen: the title, filters and pagination keep
+   their height and only the table's box shrinks, so the page does not scroll, the rows do. On a
+   short or narrow screen the page scrolls as before, with the header row still held in the box. */
+@media (min-width: 640px) and (min-height: 560px) {
+  .page-fill:has(.table-scroll) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page-fill:has(.table-scroll) > * {
+    flex-shrink: 0;
+  }
+
+  .page-fill:has(.table-scroll) > .table-scroll,
+  .page-fill:has(.table-scroll) > .page-fill:has(.table-scroll) {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .page-fill:has(.table-scroll) > .table-scroll {
+    max-height: none;
+  }
+}
+
 /* Custom Scrollbar Utilities */
 .custom-scrollbar {
   scrollbar-width: auto;

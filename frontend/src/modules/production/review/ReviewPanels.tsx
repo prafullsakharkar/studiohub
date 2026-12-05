@@ -79,37 +79,39 @@ export const ReviewVersionsPanel: React.FC<{ review: Review; onCompare?: (versio
       {review.versions.length === 0 ? (
         <Empty>No versions on this review yet. Add the versions to be judged.</Empty>
       ) : (
-        <table aria-label="Versions on this review" className="w-full text-xs">
-          <thead className="text-left text-slate-400">
-            <tr>
-              <th className="py-1 pr-3">#</th>
-              <th className="py-1 pr-3">Version</th>
-              <th className="py-1 pr-3">Status</th>
-              <th className="py-1" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {review.versions.map((v) => (
-              <tr key={v.item_id}>
-                <td className="py-1.5 pr-3">{v.order}</td>
-                <td className="py-1.5 pr-3">
-                  <Link to={`/versions/${v.id}`} className="font-semibold text-cyan-300 hover:underline">
-                    {v.code} · {v.version_number}
-                  </Link>
-                </td>
-                <td className="py-1.5 pr-3">
-                  <StatusBadge status={v.status} />
-                </td>
-                <td className="py-1.5 text-right whitespace-nowrap">
-                  <RowActions>
-                    {onCompare && v.id !== first && <RowActionButton label="Compare in A/B Wipe" aria-label={`Compare ${v.code} in A/B Wipe`} onClick={() => onCompare(v.id)} />}
-                    {canEdit && <RowActionButton label="Remove" tone="danger" aria-label={`Remove ${v.code}`} onClick={() => void write(() => reviewsApi.removeVersion(review.id, v.id))} />}
-                  </RowActions>
-                </td>
+        <div className="table-scroll">
+          <table aria-label="Versions on this review" className="w-full text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>
+                <th className="py-1 pr-3">#</th>
+                <th className="py-1 pr-3">Version</th>
+                <th className="py-1 pr-3">Status</th>
+                <th className="py-1" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {review.versions.map((v) => (
+                <tr key={v.item_id}>
+                  <td className="py-1.5 pr-3">{v.order}</td>
+                  <td className="py-1.5 pr-3">
+                    <Link to={`/versions/${v.id}`} className="font-semibold text-cyan-300 hover:underline">
+                      {v.code} · {v.version_number}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 pr-3">
+                    <StatusBadge status={v.status} />
+                  </td>
+                  <td className="py-1.5 text-right whitespace-nowrap">
+                    <RowActions>
+                      {onCompare && v.id !== first && <RowActionButton label="Compare in A/B Wipe" aria-label={`Compare ${v.code} in A/B Wipe`} onClick={() => onCompare(v.id)} />}
+                      {canEdit && <RowActionButton label="Remove" tone="danger" aria-label={`Remove ${v.code}`} onClick={() => void write(() => reviewsApi.removeVersion(review.id, v.id))} />}
+                    </RowActions>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -146,31 +148,33 @@ export const ReviewParticipantsPanel: React.FC<{ review: Review }> = ({ review }
       {review.reviewers.length === 0 ? (
         <Empty>No participants yet. Add the people whose verdict you want.</Empty>
       ) : (
-        <table aria-label="Participants" className="w-full text-xs">
-          <thead className="text-left text-slate-400">
-            <tr>
-              <th className="py-1 pr-3">Person</th>
-              <th className="py-1 pr-3">Role</th>
-              <th className="py-1 pr-3">Verdict</th>
-              <th className="py-1" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {review.reviewers.map((p) => (
-              <tr key={p.id}>
-                <td className="py-1.5 pr-3">{p.name}</td>
-                <td className="py-1.5 pr-3">{p.role || '—'}</td>
-                <td className="py-1.5 pr-3">
-                  <StatusBadge status={p.verdict} />
-                  {p.verdict_notes && <span className="ml-2 text-slate-400">{p.verdict_notes}</span>}
-                </td>
-                <td className="py-1.5 text-right">
-                  {canEdit && <RowActionButton label="Remove" tone="danger" aria-label={`Remove ${p.name}`} onClick={() => void write(() => reviewsApi.removeParticipant(review.id, p.id))} />}
-                </td>
+        <div className="table-scroll">
+          <table aria-label="Participants" className="w-full text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>
+                <th className="py-1 pr-3">Person</th>
+                <th className="py-1 pr-3">Role</th>
+                <th className="py-1 pr-3">Verdict</th>
+                <th className="py-1" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {review.reviewers.map((p) => (
+                <tr key={p.id}>
+                  <td className="py-1.5 pr-3">{p.name}</td>
+                  <td className="py-1.5 pr-3">{p.role || '—'}</td>
+                  <td className="py-1.5 pr-3">
+                    <StatusBadge status={p.verdict} />
+                    {p.verdict_notes && <span className="ml-2 text-slate-400">{p.verdict_notes}</span>}
+                  </td>
+                  <td className="py-1.5 text-right">
+                    {canEdit && <RowActionButton label="Remove" tone="danger" aria-label={`Remove ${p.name}`} onClick={() => void write(() => reviewsApi.removeParticipant(review.id, p.id))} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {mine && canEdit && (
         <section aria-label="Your verdict" className="rounded-lg border border-slate-800 p-3 space-y-2">
