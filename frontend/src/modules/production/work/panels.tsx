@@ -23,7 +23,8 @@ import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 /** The record a panel belongs to: a shot or an asset, with the project the new tasks go into. */
 export interface WorkTarget {
-  type: 'Shot' | 'Asset';
+  /** A sequence's own tasks (not its shots'): `sequence_id` on the task list. */
+  type: 'Shot' | 'Asset' | 'Sequence';
   id: string;
   code: string;
   projectId: string;
@@ -78,8 +79,9 @@ export const EntityTasksPanel: React.FC<{ target: WorkTarget }> = ({ target }) =
   const canCreate = useCan('task.create');
   const canUpdate = useCan('task.update');
   const canSeeTemplates = useCan('tasktemplate.view');
-  const canApply = canCreate && canSeeTemplates;
-  const linkFilter = target.type === 'Shot' ? { shot_id: target.id } : { asset_id: target.id };
+  // Task templates are for shots and assets only (TEMPLATE_ENTITY_TYPES).
+  const canApply = canCreate && canSeeTemplates && target.type !== 'Sequence';
+  const linkFilter = target.type === 'Shot' ? { shot_id: target.id } : target.type === 'Sequence' ? { sequence_id: target.id } : { asset_id: target.id };
   const list = usePaginatedList<Task>({ queryKey: [...tasksApi.keys.lists(), 'for', target.type, target.id], fetchPage: tasksApi.list, filters: linkFilter, ordering: 'code' });
   return (
     <div className="space-y-3">
@@ -255,8 +257,8 @@ export const AssetShotsPanel: React.FC<{ asset: Pick<Asset, 'id' | 'code'> }> = 
   );
 };
 
-/** Status moves (shots have a history route; assets do not) and the field-level change log. */
-export const WorkHistoryPanel: React.FC<{ targetType: 'Shot' | 'Asset'; id: string }> = ({ targetType, id }) => (
+/** Status moves (shots have a history route; assets, episodes and sequences do not) and the field-level change log. */
+export const WorkHistoryPanel: React.FC<{ targetType: 'Shot' | 'Asset' | 'Episode' | 'Sequence'; id: string }> = ({ targetType, id }) => (
   <div className="space-y-5">
     {targetType === 'Shot' && (
       <section className="space-y-2">
