@@ -1672,3 +1672,43 @@ Requested by the owner on 2026-12-04: "when I try to archive sequence it not all
 **Risk.** Purge is irreversible and removes delivery history and hours; it is limited to platform admins, needs the row archived first, a dry run, and the typed code, and is audited.
 
 **Applied** as proposed (approved 2026-12-04), with these details settled while building it: the batch id is the root's own id (so the page can tell a row archived on its own from one a parent took along); the purge answer's `counts` are keyed by model label (`production.Shot`, `publishing.PublishedFile`, …); restoring a row that clashes with a live one is a 400 for the whole restore; `bulk-restore` reports a refused item as `blocked`. Decision D-44, contracts C-79 to C-83 (`docs/production/`). Verification: `docs/sync/backend-cr-68-verification.md`.
+
+### CR-69: the dashboard's Velocity Trend shows the tasks approved each week (**feature**, **PROPOSED** 2026-12-07, awaiting approval)
+
+Requested by the owner on 2026-12-07: "what is the velocity trend in dashboard and why it not reflect"; then "yes write the CR".
+
+**Problem.** The project dashboard's chart widget has a third tab, **Velocity Trend**, that never shows a chart: it is a fixed message, "Velocity history is unavailable … Cumulative burn-up requires completed-task timestamps, which the API does not collect yet" (`frontend/src/features/dashboard/components/DashboardWidget.tsx:342`, left alone in Phase 12, `docs/sync/phase-12-verification.md:45,57`). The reason it gives is out of date. Since production phase 3 (`838342a3`, 2026-10-26) every status change of a task is recorded in `production.StatusHistory`, with the project, the old and new status and the time. What is missing is a way to read those records for a whole project: the only route is per record (`GET <entity>/{id}/status-history/`), so the frontend would have to ask once for every task in the project.
+
+**Evidence** (code read on `develop` 5a53ad5d):
+- the record: `apps/production/models/status_history.py` (append-only; `project`, `entity_type`, `entity_id`, `entity_code`, `from_status`, `to_status`, `actor`, `changed_at`; index `(project, -changed_at)`);
+- written by `StatusService.transition_status` (`services/status.py:301`) for every task status change: an edit (`api/viewsets/base.py:552`), the task routes (`api/viewsets/task.py:251`), the approval rollup (`services/approval_rollup.py:52`), time logs and versions (`services/timelog.py`, `services/version.py`), archive (`_set_status(…, "Archived")`) and restore (`StatusService.restore_status`, `task.py:315`); `entity_type` is the model name, `"Task"`;
+- only read per record: `api/viewsets/status_history.py` (`StatusHistoryMixin`), `selectors/status_history.py` (`for_entity`);
+- a task's finished status is `Approved` (`constants/task.py`, `TaskStatus`: Not Started, In Progress, Pending Review, Approved, Retake, Archived); the dashboard already counts `completed`, `approved` and `done` as finished (`selectors/dashboard.py:114`, `_task_bucket`);
+- the dashboard payload (`ProjectDashboardSelector.build`, `selectors/dashboard.py:72`, served by `GET /api/v1/projects/{id}/dashboard/`, `api/viewsets/project.py:163`, and its project-scoped alias, `api/views/project_scoped.py:421`) has no time series.
+
+**Change** (backend; no migration, no permission code, no setting, no dependency):
+- `ProjectDashboardSelector.build` adds one key, `velocity`:
+  ```json
+  "velocity": {
+    "weeks": [{"week_start": "2026-09-21", "completed": 0}, …, {"week_start": "2026-12-07", "completed": 14}],
+    "since": "2026-10-28T09:14:02Z"
+  }
+  ```
+  - `weeks`: the last 12 weeks, oldest first, the current week (partial) last; a week starts on Monday in the server's time zone (`TIME_ZONE`); weeks with nothing are `0`, so there are always 12.
+  - `completed`: the number of distinct tasks of the project with a `StatusHistory` row in that week whose `to_status` is a finished status (`approved`, `completed`, `done`, case ignored, the dashboard's own rule), **leaving out** a row whose `from_status` is `Archived` (a restore putting the status back is not new work) or is already a finished status. A task approved, sent back and approved again in the same week counts once; approved again in a later week, it counts in that week too.
+  - Only tasks that are live now count (not archived, not purged), so the bars agree with the task figures beside them. (The other way, counting every approval whatever happened to the task later, is a one-line change; the owner chooses.)
+  - `since`: the time of the project's earliest task `StatusHistory` row, or `null` when there is none. It tells the screen where the record starts, so a project whose tasks were imported (the ATOM MUS import, a bulk add) is not shown as a slow start.
+- One query for the weeks (`StatusHistory` filtered by project, `entity_type="Task"`, the window and the statuses, `TruncWeek("changed_at")`, `Count("entity_id", distinct=True)`, live tasks as a subquery) and one for `since`, both on the existing `(project, -changed_at)` index.
+- Same permission as the dashboard (`project.view` with full project access; a member limited to part of the project is already refused the whole dashboard). The per-record history route already shows these rows to the same callers.
+- Docs: a new `C-` row in `docs/production/CONTRACTS.md` for the `velocity` key, and the payload in `docs/api/dashboard.md`.
+
+**Frontend.**
+- The **Velocity Trend** tab shows a bar chart of the 12 weeks (Recharts, as the other tabs), titled "Tasks approved per week", with the current week marked as in progress.
+- Under it: "Recorded since <date>" from `since`, through `formatDate`. Weeks before `since` are drawn empty and labelled "no record". With `since` null: "No task has been approved in StudioHub yet in this project", and no chart.
+- `ProjectDashboardData` gains the `velocity` type; `dashboardContract.test.ts` pins it.
+
+**Tests** (backend, targeted, `apps/production/tests/…/test_dashboard_velocity.py`): 12 weeks always, zero-filled, oldest first; an approval counts in its week; approved, retaken and re-approved in one week counts once; re-approved in a later week counts there too; a restore (Archived → Approved) does not count; Approved → Approved does not count; a shot or version approval does not count; an archived task and another project's task do not count; the week starts on Monday in `TIME_ZONE`; `since` is the earliest task row, `null` with none; the query count of `build` grows by at most 2. Frontend: the tab against a captured response (re-capture `docs/sync/samples/dashboards/_flow.json` with `docs/sync/tools/test_capture_dashboards.py`, seeded with approvals in two weeks), the empty state, the "no record" weeks. Mutation-check the restore exclusion, the distinct count, the live-task filter and the zero fill.
+
+**Frontend workaround.** None that holds: the per-record route would mean one request per task on every dashboard load (hundreds on a real project), and the task list's `updated_at` changes on any edit, not only on approval.
+
+**Risk.** Read-only, one key added to an existing response; older frontends ignore it. History starts when tasks first changed status inside StudioHub (2026-10-26 at the earliest), which `since` makes visible.
