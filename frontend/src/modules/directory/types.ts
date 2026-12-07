@@ -212,6 +212,8 @@ export interface DirectoryFormConfig<T extends { id: string }> {
    * The session is reloaded after a create so the detail page's membership check sees it.
    */
   refreshSessionOnCreate?: boolean;
+  /** Other records a save changes on the server (a time log's task shows its hours): reloaded with the list. */
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>;
 }
 
 /** A list of child records inside a parent's workspace (a client's contacts, a vendor's contracts). */

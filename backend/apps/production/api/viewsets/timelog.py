@@ -116,7 +116,21 @@ class TimelogViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
     def guard_mutable(self, instance):
         if instance.status == "Approved":
             raise ConflictException(
-                "An approved timelog is final. Add an adjustment entry to correct it."
+                "An approved timelog cannot be deleted. Edit it, or add an adjustment entry."
+            )
+
+    def guard_update(self, instance):
+        """
+        An approved timelog stays editable, by its person and by approvers, and stays Approved (CR-70,
+        D-45): the new hours count at once and the change log keeps the old values.
+        """
+        if (
+            instance.status == "Approved"
+            and instance.person_id != self.request.user.pk
+            and not self.can(TimelogPermissions.APPROVE)
+        ):
+            raise PermissionDenied(
+                f"Editing someone else's approved timelog requires {TimelogPermissions.APPROVE}."
             )
 
     @extend_schema(request=ApproveTimelogSerializer)

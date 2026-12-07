@@ -14,6 +14,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { tasksFormConfig, useTasksListConfig } from '../tasks';
+import { tasksApi } from '@/api/production/work';
 import { timelogsFormConfig, useTimelogsListConfig } from '../timelogs';
 import { pickEntity } from '@/test/picker';
 import { chooseValue, optionValues } from '@/test/select';
@@ -176,12 +177,28 @@ describe('time logs list: approval is for holders of timelog.approve, never for 
     expect(path(calls.filter((c) => c.method === 'POST')[1])).toBe(`/api/v1/timelogs/${artistsSubmitted.id}/approve/`);
   });
 
-  it('an approved log is final: no Edit, no Delete', async () => {
-    mockFetch(() => reply(flow.timelogs_admin_list));
-    renderAt('/timelogs', superuser, route);
-    await screen.findAllByRole('row');
-    expect(screen.queryByRole('link', { name: `Edit ${artistsApproved.task_code} ${(flow.timelogs_admin_list.body.results[2] as { date: string }).date}` })).toBeNull();
-    expect(screen.getAllByRole('link', { name: /^Edit / })).toHaveLength(2); // the two Submitted logs only
+  describe('CR-70: an approved log is edited by its person or an approver, and never deleted', () => {
+    const named = (verb: string) => `${verb} ${artistsApproved.task_code} ${(flow.timelogs_admin_list.body.results[2] as { date: string }).date}`;
+    const stranger = { ...artist, id: 'someone-else' } as User;
+
+    it.each([
+      ['its person', { ...artist, id: artistsApproved.person_id } as User, true],
+      ['a lead', lead, true],
+      ['someone else without timelog.approve', stranger, false],
+    ])('%s', async (_who, user, offered) => {
+      mockFetch(() => reply(flow.timelogs_admin_list));
+      renderAt('/timelogs', user, route);
+      await screen.findAllByRole('link', { name: /^Edit / });
+      expect(screen.queryByRole('link', { name: named('Edit') }) !== null).toBe(offered);
+    });
+
+    it('no Delete, even for a superuser', async () => {
+      mockFetch(() => reply(flow.timelogs_admin_list));
+      renderAt('/timelogs', superuser, route);
+      await screen.findByRole('link', { name: named('Edit') });
+      expect(screen.getAllByRole('button', { name: /^Delete / })).toHaveLength(2); // the two Submitted logs only
+      expect(screen.queryByRole('button', { name: named('Delete') })).toBeNull();
+    });
   });
 
   it('a rejected log can be resubmitted by its owner, with a PATCH of the status', async () => {
@@ -198,6 +215,29 @@ describe('time logs list: approval is for holders of timelog.approve, never for 
 });
 
 describe('forms', () => {
+  it('CR-70: saving an approved log sends the edit without a status and reloads the tasks, whose hours changed', async () => {
+    const edit = loadSample<Record<string, Captured>>('production/_timelog_edit_cr70.json');
+    const log = edit.after.body as { id: string };
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const { calls } = mockFetch((c) => {
+      if (c.method === 'PATCH') return reply(edit.owner_edit);
+      return path(c) === `/api/v1/timelogs/${log.id}/` ? reply(edit.after) : { status: 200, body: { count: 0, next: null, previous: null, results: [] } };
+    });
+    renderAt(`/timelogs/${log.id}/edit`, artist, (
+      <>
+        <Route path="/timelogs/:id/edit" element={<DirectoryFormPage config={timelogsFormConfig} />} />
+        <Route path="/timelogs" element={<p>Back on the list</p>} />
+      </>
+    ));
+    fireEvent.change(await screen.findByLabelText(/^Hours/), { target: { value: '6.5' } });
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    await screen.findByText('Back on the list');
+    const body = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>;
+    expect(Number(body.duration_hours)).toBe(6.5);
+    expect(body).not.toHaveProperty('status');
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(tasksApi.keys.all);
+  });
+
   it('CR-14: the time form refuses zero and negative hours before sending anything', async () => {
     const { calls } = mockFetch(() => reply(flow.tasks_list));
     renderAt('/timelogs/new', artist, <Route path="/timelogs/new" element={<DirectoryFormPage config={timelogsFormConfig} />} />);

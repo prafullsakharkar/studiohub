@@ -134,6 +134,10 @@ class ProductionEntityViewSet(ServiceModelViewSet):  # pyright: ignore[reportMis
     def guard_mutable(self, instance):
         """Hook: raise when ``instance`` may no longer be edited, deleted or archived."""
 
+    def guard_update(self, instance):
+        """Hook: raise when the caller may not edit ``instance``; by default the rule for deleting it."""
+        self.guard_mutable(instance)
+
     def _may_view_deleted(self):
         """Whether the caller may list soft-deleted rows (DELETE grant)."""
         from apps.identity.services.permission_cache import PermissionCacheService
@@ -501,7 +505,7 @@ class ProductionEntityViewSet(ServiceModelViewSet):  # pyright: ignore[reportMis
         same chain (CR-46).
         """
         project = getattr(instance, "project", None)
-        self.guard_mutable(instance)
+        self.guard_update(instance)
         self.prepare_update(instance, data)
         self.validate_references(project, data, instance=instance)
         self._guard_privileged_values(data, instance=instance)
