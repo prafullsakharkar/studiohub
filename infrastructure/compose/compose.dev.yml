@@ -30,6 +30,9 @@ x-dev-backend: &dev-backend
   environment:
     # The image defaults to production settings (TLS, secure cookies); runserver needs these.
     DJANGO_SETTINGS_MODULE: config.settings.local
+    # Behind nginx the peer is the nginx container; trust Docker's bridge range so logs, throttles and
+    # IP blocks use the client address it sends in X-Forwarded-For (dev.conf overwrites that header).
+    TRUSTED_PROXY_IPS: ${DEV_TRUSTED_PROXY_IPS:-172.16.0.0/12}
   user: "${HOST_UID:-10001}:${HOST_GID:-10001}"
   volumes:
     - ../../backend:/app
