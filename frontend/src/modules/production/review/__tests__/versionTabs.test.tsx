@@ -128,6 +128,15 @@ describe('version compare tab', () => {
     expect(await screen.findByText(/no other version of/)).toBeTruthy();
   });
 
+  it('compares an uploaded still (a review copy of kind still) with a movie', async () => {
+    const media = { id: 'm1', status: 'ready', kind: 'still', proxy_url: '/api/v1/review-media/m1/proxy/?token=t', thumbnail_url: '/api/v1/review-media/m1/thumbnail/?token=t', probe: {} };
+    const uploaded = { ...mine, video_url: '', review_media: media } as unknown as typeof mine;
+    mockFetch(() => bare([uploaded, newer]));
+    mount(<VersionCompareTab version={uploaded} />);
+    expect((await screen.findByAltText(`${mine.code} still`)).getAttribute('src')).toContain('/review-media/m1/proxy/');
+    expect(screen.getByLabelText('SH_V003 video')).toBeTruthy();
+  });
+
   it('names the version with no preview', async () => {
     mockFetch(() => bare([mine, { ...newer, video_url: '' }]));
     mount(<VersionCompareTab version={mine} />);

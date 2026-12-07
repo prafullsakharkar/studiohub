@@ -124,7 +124,7 @@ export const VersionCompareTab: React.FC<{ version: Version }> = ({ version }) =
       b={sb}
       choices={all.map((v) => ({ id: v.id, label: `${v.version_number ? `${v.version_number} · ` : ''}${v.code} · ${v.status}` }))}
       onPick={(side, id) => setPicked({ a: side === 'a' ? id : a.id, b: side === 'b' ? id : b.id })}
-      fps={toFps(versionPlayback(a).fps)}
+      fps={toFps((sa.src ? versionPlayback(a) : versionPlayback(b)).fps)} // a still has no rate: the other side's movie has
       startFrame={a.start_frame ?? 1}
     />
   );
