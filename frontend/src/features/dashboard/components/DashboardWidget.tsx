@@ -30,12 +30,15 @@ import {
   DashboardTasksData,
   DashboardProductionProgress,
   DashboardShotsData,
+  DashboardVelocity,
 } from '../types';
 import {
   getCategoryComparison,
   getTaskFigures,
   getTaskStatusDistribution,
+  velocitySeries,
 } from '../utils/dashboardMetrics';
+import { formatDate } from '@/core/locale/studioLocale';
 import { SELECTED } from '@/shared/utils/kitStyles';
 
 export interface DashboardWidgetProps {
@@ -44,6 +47,8 @@ export interface DashboardWidgetProps {
   production?: DashboardProductionProgress;
   shotsData?: DashboardShotsData;
   projectId?: string;
+  /** Tasks approved per week (CR-69); absent from a server before it. */
+  velocity?: DashboardVelocity;
   title?: string;
   className?: string;
 }
@@ -90,6 +95,7 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({
   production,
   shotsData,
   projectId,
+  velocity,
   title = 'Project Health & Production Analytics',
   className = '',
 }) => {
@@ -114,6 +120,8 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({
     () => getCategoryComparison(summary, tasksData),
     [summary, tasksData],
   );
+
+  const velocityBars = useMemo(() => (velocity ? velocitySeries(velocity) : []), [velocity]);
 
   return (
     <div
@@ -339,19 +347,7 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({
           </div>
         )}
 
-        {activeTab === 'velocity' && (
-          <div className="p-6 rounded-lg bg-slate-950/60 border border-slate-800 text-center space-y-2">
-            <div className="flex items-center justify-center gap-2 text-slate-300">
-              <Layers className="w-4 h-4 text-slate-500" />
-              <span className="text-sm font-semibold">Velocity history is unavailable</span>
-            </div>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Cumulative burn-up requires completed-task timestamps, which the
-              API does not collect yet. Only recorded project data is shown —
-              no projected trend is fabricated.
-            </p>
-          </div>
-        )}
+        {activeTab === 'velocity' && <VelocityTab velocity={velocity} bars={velocityBars} />}
       </div>
 
       {/* Footer / Context status note */}
@@ -369,6 +365,69 @@ export const DashboardWidget: React.FC<DashboardWidgetProps> = ({
           </Link>
         )}
       </div>
+    </div>
+  );
+};
+
+/** The Velocity Trend tab: tasks approved per week, from the server's status history (CR-69). */
+const VelocityTab: React.FC<{ velocity?: DashboardVelocity; bars: ReturnType<typeof velocitySeries> }> = ({ velocity, bars }) => {
+  if (!velocity || velocity.since === null) {
+    return (
+      <div className="p-6 rounded-lg bg-slate-950/60 border border-slate-800 text-center space-y-2">
+        <div className="flex items-center justify-center gap-2 text-slate-300">
+          <Layers className="w-4 h-4 text-slate-500" />
+          <span className="text-sm font-semibold">
+            {velocity ? 'No task has been approved in StudioHub yet in this project' : 'Velocity history is unavailable'}
+          </span>
+        </div>
+        <p className="text-xs text-slate-400 max-w-md mx-auto">
+          {velocity
+            ? 'The trend starts with the first task status change made here; tasks imported with their status have no history.'
+            : 'This server does not send the weekly figures yet.'}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between text-xs text-slate-400">
+        <span>Tasks approved per week</span>
+        <span className="font-mono">Recorded since {formatDate(velocity.since)}</span>
+      </div>
+      <div className="h-64 w-full" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={bars} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.4} />
+            <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} tickLine={false} />
+            <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} allowDecimals={false} />
+            <Tooltip content={<CustomTooltip />} />
+            <Bar dataKey="completed" name="Approved" radius={[4, 4, 0, 0]}>
+              {bars.map((bar) => (
+                <Cell key={bar.week_start} fill={bar.current ? '#6ee7b7' : '#10b981'} fillOpacity={bar.current ? 0.6 : 1} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="text-[11px] text-slate-500">
+        The last bar is this week, still in progress. Weeks before the record started have no bar.
+      </p>
+      <table className="sr-only" aria-label="Tasks approved per week">
+        <thead>
+          <tr>
+            <th>Week of</th>
+            <th>Tasks approved</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bars.map((bar) => (
+            <tr key={bar.week_start}>
+              <td>{bar.current ? `${bar.label} (this week)` : bar.label}</td>
+              <td>{bar.completed === null ? 'no record' : bar.completed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };

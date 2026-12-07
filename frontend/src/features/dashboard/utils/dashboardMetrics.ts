@@ -1,8 +1,9 @@
-import { formatTime } from '@/core/locale/studioLocale';
+import { formatDate, formatTime } from '@/core/locale/studioLocale';
 import {
   DashboardDeliveriesData,
   DashboardSummaryKpis,
   DashboardTasksData,
+  DashboardVelocity,
 } from '../types';
 
 /**
@@ -178,5 +179,39 @@ export function upcomingDeliveryItems(deliveries: DashboardDeliveriesData, now: 
   return deliveries.items.filter((item) => {
     const status = item.status.toLowerCase();
     return status !== 'cancelled' && !DELIVERED_STATUSES.includes(status) && (!item.due_date || new Date(item.due_date) >= now);
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ velocity (CR-69)
+
+export interface VelocityBar {
+  week_start: string;
+  /** The week's Monday in the studio's date format. */
+  label: string;
+  /** Tasks approved that week; null for a week that ended before the record starts (no record, not zero). */
+  completed: number | null;
+  /** The current week, still in progress (always the last). */
+  current: boolean;
+}
+
+/** `YYYY-MM-DD` as that day in the browser's time zone (`new Date('2026-10-26')` is midnight UTC, the day before in the Americas). */
+function localDay(isoDate: string): Date {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** The server's 12 weeks as bars: a week that ended before `since` has no record rather than a zero. */
+export function velocitySeries(velocity: DashboardVelocity): VelocityBar[] {
+  const since = velocity.since ? new Date(velocity.since) : null;
+  return velocity.weeks.map((week, index) => {
+    const end = localDay(week.week_start);
+    end.setDate(end.getDate() + 7);
+    const recorded = since !== null && end > since;
+    return {
+      week_start: week.week_start,
+      label: formatDate(localDay(week.week_start)),
+      completed: recorded ? week.completed : null,
+      current: index === velocity.weeks.length - 1,
+    };
   });
 }

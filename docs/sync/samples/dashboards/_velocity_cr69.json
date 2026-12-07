@@ -1,0 +1,721 @@
+{
+ "dashboard": {
+  "body": {
+   "activity": [
+    {
+     "action": "Updated Task",
+     "description": "updated Task T004",
+     "entity_code": "T004",
+     "entity_id": "9d83046a-49ee-4aea-ad93-bb5605b8f972",
+     "entity_type": "Task",
+     "id": "bfac76e8-bd80-48e3-b263-91bf49d94fb8",
+     "timestamp": "2026-12-07T04:46:16.276083+00:00",
+     "user_name": "user@example.test"
+    },
+    {
+     "action": "Updated Task",
+     "description": "updated Task T004",
+     "entity_code": "T004",
+     "entity_id": "9d83046a-49ee-4aea-ad93-bb5605b8f972",
+     "entity_type": "Task",
+     "id": "b966cf96-af83-48a3-8667-0e9de15cf566",
+     "timestamp": "2026-12-07T04:46:16.235521+00:00",
+     "user_name": "System"
+    },
+    {
+     "action": "Created Task",
+     "description": "created Task T005",
+     "entity_code": "T005",
+     "entity_id": "8129f413-0efa-4989-a60a-957821575e8c",
+     "entity_type": "Task",
+     "id": "0c1d75c1-f654-4375-a6ee-ef9a8d35c827",
+     "timestamp": "2026-12-07T04:46:16.172344+00:00",
+     "user_name": "System"
+    },
+    {
+     "action": "Created Task",
+     "description": "created Task T004",
+     "entity_code": "T004",
+     "entity_id": "9d83046a-49ee-4aea-ad93-bb5605b8f972",
+     "entity_type": "Task",
+     "id": "b201be62-1681-4f72-9796-26bdf5663d1e",
+     "timestamp": "2026-12-07T04:46:16.165982+00:00",
+     "user_name": "System"
+    },
+    {
+     "action": "Created Task",
+     "description": "created Task T003",
+     "entity_code": "T003",
+     "entity_id": "a24d1fa0-092b-46bf-ae27-5c5d90d3a1d5",
+     "entity_type": "Task",
+     "id": "a8990972-7d5c-4c6d-84d6-2dbfc51cd72a",
+     "timestamp": "2026-12-07T04:46:16.159542+00:00",
+     "user_name": "System"
+    },
+    {
+     "action": "Created Task",
+     "description": "created Task T002",
+     "entity_code": "T002",
+     "entity_id": "c0713309-ee61-4c31-a16b-175caf291ce5",
+     "entity_type": "Task",
+     "id": "05b7a1d5-ede3-4d6a-802b-ef5c9cd66486",
+     "timestamp": "2026-12-07T04:46:16.153279+00:00",
+     "user_name": "System"
+    },
+    {
+     "action": "Created Task",
+     "description": "created Task T001",
+     "entity_code": "T001",
+     "entity_id": "5e48d6f0-ac37-4376-b38b-71120f636408",
+     "entity_type": "Task",
+     "id": "5dc477c0-427b-44ba-a89a-3e00016bea5c",
+     "timestamp": "2026-12-07T04:46:16.147446+00:00",
+     "user_name": "System"
+    },
+    {
+     "action": "Created Project",
+     "description": "created Project Velocity show",
+     "entity_code": "Velocity show",
+     "entity_id": "1c40f820-2bc3-43ca-bf0e-bc4d01fefd95",
+     "entity_type": "Project",
+     "id": "d2477c15-389f-4c64-891b-193158136da1",
+     "timestamp": "2026-12-07T04:46:16.134088+00:00",
+     "user_name": "user@example.test"
+    }
+   ],
+   "deliveries": {
+    "delivered": 0,
+    "items": [],
+    "late": 0,
+    "total": 0,
+    "upcoming": 0
+   },
+   "production": {
+    "completed_shots": 0,
+    "in_progress_shots": 0,
+    "methodology_note": "Weighted aggregate: 60% Approved Shots + 40% Completed Tasks",
+    "not_started_shots": 0,
+    "overall_progress_pct": 100,
+    "status_breakdown": [
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Not Started"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "In Progress"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Internal Review"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Client Review"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Approved"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Final"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "On Hold"
+     }
+    ]
+   },
+   "project": {
+    "aspect_ratio": "2.39:1",
+    "code": "VEL",
+    "color_space": "ACEScg",
+    "delivery_date": "",
+    "description": "",
+    "fps": 24.0,
+    "id": "1c40f820-2bc3-43ca-bf0e-bc4d01fefd95",
+    "name": "Velocity show",
+    "resolution": "4096x2160 (4K DCI)",
+    "start_date": "",
+    "status": "In Progress",
+    "type": "Feature Film"
+   },
+   "reviews": {
+    "approved": 0,
+    "changes_requested": 0,
+    "pending": 0,
+    "recent_reviews": [],
+    "rejected": 0
+   },
+   "schedule": {
+    "days_elapsed": 0,
+    "days_remaining": 180,
+    "days_total": 180,
+    "delivery_date": "2027-06-05",
+    "is_delayed": false,
+    "milestones": [],
+    "start_date": "2026-12-07"
+   },
+   "shots": {
+    "by_status": {
+     "Approved": 0,
+     "Client Review": 0,
+     "Final": 0,
+     "In Progress": 0,
+     "Internal Review": 0,
+     "Not Started": 0,
+     "On Hold": 0
+    },
+    "recent_shots": [],
+    "total": 0
+   },
+   "summary": {
+    "approved_assets": 0,
+    "approved_reviews": 0,
+    "approved_shots": 0,
+    "changes_requested_reviews": 0,
+    "completed_tasks": 5,
+    "delivered_deliveries": 0,
+    "in_progress_assets": 0,
+    "in_progress_shots": 0,
+    "in_progress_tasks": 0,
+    "late_deliveries": 0,
+    "needs_revision_assets": 0,
+    "open_tasks": 0,
+    "overdue_tasks": 0,
+    "pending_reviews": 0,
+    "rejected_reviews": 0,
+    "shots_at_risk": 0,
+    "shots_completion_pct": 0,
+    "tasks_completion_pct": 100,
+    "total_assets": 0,
+    "total_deliveries": 0,
+    "total_reviews": 0,
+    "total_shots": 0,
+    "total_tasks": 5,
+    "upcoming_deliveries": 0
+   },
+   "tasks": {
+    "blocked": 0,
+    "completed": 5,
+    "critical": 0,
+    "in_progress": 0,
+    "open": 0,
+    "overdue": 0,
+    "recent_tasks": [
+     {
+      "code": "T004",
+      "department": "",
+      "id": "9d83046a-49ee-4aea-ad93-bb5605b8f972",
+      "is_overdue": false,
+      "priority": "Medium",
+      "status": "Approved",
+      "title": "Task 4"
+     },
+     {
+      "code": "T005",
+      "department": "",
+      "id": "8129f413-0efa-4989-a60a-957821575e8c",
+      "is_overdue": false,
+      "priority": "Medium",
+      "status": "Approved",
+      "title": "Task 5"
+     },
+     {
+      "code": "T003",
+      "department": "",
+      "id": "a24d1fa0-092b-46bf-ae27-5c5d90d3a1d5",
+      "is_overdue": false,
+      "priority": "Medium",
+      "status": "Approved",
+      "title": "Task 3"
+     },
+     {
+      "code": "T002",
+      "department": "",
+      "id": "c0713309-ee61-4c31-a16b-175caf291ce5",
+      "is_overdue": false,
+      "priority": "Medium",
+      "status": "Approved",
+      "title": "Task 2"
+     },
+     {
+      "code": "T001",
+      "department": "",
+      "id": "5e48d6f0-ac37-4376-b38b-71120f636408",
+      "is_overdue": false,
+      "priority": "Medium",
+      "status": "Approved",
+      "title": "Task 1"
+     }
+    ],
+    "review": 0,
+    "total": 5
+   },
+   "velocity": {
+    "since": "2026-10-13T12:00:00Z",
+    "weeks": [
+     {
+      "completed": 0,
+      "week_start": "2026-09-21"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-09-28"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-05"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-12"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-19"
+     },
+     {
+      "completed": 2,
+      "week_start": "2026-10-26"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-02"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-09"
+     },
+     {
+      "completed": 1,
+      "week_start": "2026-11-16"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-23"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-30"
+     },
+     {
+      "completed": 1,
+      "week_start": "2026-12-07"
+     }
+    ]
+   },
+   "workload": {
+    "team_members": [
+     {
+      "assigned_count": 5,
+      "department": "",
+      "id": "unassigned",
+      "in_progress_count": 0,
+      "name": "Unassigned",
+      "overdue_count": 0,
+      "role": "",
+      "workload_level": "overloaded"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "69060b18-875b-4089-8e22-4f9120f563c6"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/projects/1c40f820-2bc3-43ca-bf0e-bc4d01fefd95/dashboard/"
+  },
+  "status": 200
+ },
+ "dashboard_empty": {
+  "body": {
+   "activity": [
+    {
+     "action": "Created Project",
+     "description": "created Project No history",
+     "entity_code": "No history",
+     "entity_id": "5a401504-ca50-4886-b7d2-3f3f4e60ece3",
+     "entity_type": "Project",
+     "id": "451d4ca4-0975-46bc-af71-4e8827c792df",
+     "timestamp": "2026-12-07T04:46:15.977436+00:00",
+     "user_name": "user@example.test"
+    }
+   ],
+   "deliveries": {
+    "delivered": 0,
+    "items": [],
+    "late": 0,
+    "total": 0,
+    "upcoming": 0
+   },
+   "production": {
+    "completed_shots": 0,
+    "in_progress_shots": 0,
+    "methodology_note": "Weighted aggregate: 60% Approved Shots + 40% Completed Tasks",
+    "not_started_shots": 0,
+    "overall_progress_pct": 0,
+    "status_breakdown": [
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Not Started"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "In Progress"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Internal Review"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Client Review"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Approved"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "Final"
+     },
+     {
+      "count": 0,
+      "percentage": 0,
+      "status": "On Hold"
+     }
+    ]
+   },
+   "project": {
+    "aspect_ratio": "2.39:1",
+    "code": "VEM",
+    "color_space": "ACEScg",
+    "delivery_date": "",
+    "description": "",
+    "fps": 24.0,
+    "id": "5a401504-ca50-4886-b7d2-3f3f4e60ece3",
+    "name": "No history",
+    "resolution": "4096x2160 (4K DCI)",
+    "start_date": "",
+    "status": "In Progress",
+    "type": "Feature Film"
+   },
+   "reviews": {
+    "approved": 0,
+    "changes_requested": 0,
+    "pending": 0,
+    "recent_reviews": [],
+    "rejected": 0
+   },
+   "schedule": {
+    "days_elapsed": 0,
+    "days_remaining": 180,
+    "days_total": 180,
+    "delivery_date": "2027-06-05",
+    "is_delayed": false,
+    "milestones": [],
+    "start_date": "2026-12-07"
+   },
+   "shots": {
+    "by_status": {
+     "Approved": 0,
+     "Client Review": 0,
+     "Final": 0,
+     "In Progress": 0,
+     "Internal Review": 0,
+     "Not Started": 0,
+     "On Hold": 0
+    },
+    "recent_shots": [],
+    "total": 0
+   },
+   "summary": {
+    "approved_assets": 0,
+    "approved_reviews": 0,
+    "approved_shots": 0,
+    "changes_requested_reviews": 0,
+    "completed_tasks": 0,
+    "delivered_deliveries": 0,
+    "in_progress_assets": 0,
+    "in_progress_shots": 0,
+    "in_progress_tasks": 0,
+    "late_deliveries": 0,
+    "needs_revision_assets": 0,
+    "open_tasks": 0,
+    "overdue_tasks": 0,
+    "pending_reviews": 0,
+    "rejected_reviews": 0,
+    "shots_at_risk": 0,
+    "shots_completion_pct": 0,
+    "tasks_completion_pct": 0,
+    "total_assets": 0,
+    "total_deliveries": 0,
+    "total_reviews": 0,
+    "total_shots": 0,
+    "total_tasks": 0,
+    "upcoming_deliveries": 0
+   },
+   "tasks": {
+    "blocked": 0,
+    "completed": 0,
+    "critical": 0,
+    "in_progress": 0,
+    "open": 0,
+    "overdue": 0,
+    "recent_tasks": [],
+    "review": 0,
+    "total": 0
+   },
+   "velocity": {
+    "since": null,
+    "weeks": [
+     {
+      "completed": 0,
+      "week_start": "2026-09-21"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-09-28"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-05"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-12"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-19"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-10-26"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-02"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-09"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-16"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-23"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-11-30"
+     },
+     {
+      "completed": 0,
+      "week_start": "2026-12-07"
+     }
+    ]
+   },
+   "workload": {
+    "team_members": []
+   }
+  },
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "420584b4-1fdf-4187-8a06-5e567e10272c"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/projects/5a401504-ca50-4886-b7d2-3f3f4e60ece3/dashboard/"
+  },
+  "status": 200
+ },
+ "setup_approve_t4": {
+  "body": {
+   "assignee": null,
+   "code": "T004",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "ENT003",
+   "entity_id": "67ae61d2-66d9-4120-bebc-62009acd2b38",
+   "entity_name": "",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "status": "Approved",
+   "tags": [],
+   "team": null,
+   "title": "Task 4",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "a9a791f5-bb9f-463d-9555-6937c76922a7"
+  },
+  "request": {
+   "body": {
+    "status": "Approved"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/9d83046a-49ee-4aea-ad93-bb5605b8f972/"
+  },
+  "status": 200
+ },
+ "setup_archive_t6": {
+  "body": {
+   "_len": 0,
+   "_non_json": null
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "X-Request-ID": "ac419a79-fbfa-4449-8c7e-8600031a0d25"
+  },
+  "request": {
+   "body": null,
+   "method": "DELETE",
+   "path": "/api/v1/tasks/69800b17-f91f-47bb-8297-45fca189e233/"
+  },
+  "status": 204
+ },
+ "setup_project": {
+  "body": {
+   "approve_task_on_version_approval": false,
+   "aspect_ratio": "2.39:1",
+   "budget_usd": "0.00",
+   "client_contact_id": "",
+   "client_contact_name": "",
+   "client_id": "",
+   "client_name": "",
+   "code": "VEL",
+   "color_space": "ACEScg",
+   "coordinator": null,
+   "delivery_date": null,
+   "description": "",
+   "fps": "24.000",
+   "id": "1c40f820-2bc3-43ca-bf0e-bc4d01fefd95",
+   "name": "Velocity show",
+   "resolution": "4096x2160 (4K DCI)",
+   "review_burn_ins": false,
+   "review_downloads": "internal",
+   "review_grades": false,
+   "review_look": "",
+   "review_slate_note": "",
+   "review_slates": false,
+   "review_view": "",
+   "start_date": null,
+   "status": "In Progress",
+   "supervisor": null,
+   "thumbnail_url": "",
+   "type": "Feature Film",
+   "uuid": "1c40f820-2bc3-43ca-bf0e-bc4d01fefd95",
+   "vendor_ids": [],
+   "vendor_names": [],
+   "vendor_team_ids": [],
+   "workflow_type": "standard"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "ffb49710-419d-4ed2-bcc7-0ffde10a2f0a"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Velocity show",
+    "workflow_type": "standard"
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/"
+  },
+  "status": 201
+ },
+ "setup_project_empty": {
+  "body": {
+   "approve_task_on_version_approval": false,
+   "aspect_ratio": "2.39:1",
+   "budget_usd": "0.00",
+   "client_contact_id": "",
+   "client_contact_name": "",
+   "client_id": "",
+   "client_name": "",
+   "code": "VEM",
+   "color_space": "ACEScg",
+   "coordinator": null,
+   "delivery_date": null,
+   "description": "",
+   "fps": "24.000",
+   "id": "5a401504-ca50-4886-b7d2-3f3f4e60ece3",
+   "name": "No history",
+   "resolution": "4096x2160 (4K DCI)",
+   "review_burn_ins": false,
+   "review_downloads": "internal",
+   "review_grades": false,
+   "review_look": "",
+   "review_slate_note": "",
+   "review_slates": false,
+   "review_view": "",
+   "start_date": null,
+   "status": "In Progress",
+   "supervisor": null,
+   "thumbnail_url": "",
+   "type": "Feature Film",
+   "uuid": "5a401504-ca50-4886-b7d2-3f3f4e60ece3",
+   "vendor_ids": [],
+   "vendor_names": [],
+   "vendor_team_ids": [],
+   "workflow_type": "standard"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1b56fcab-c14e-4dae-ae87-cd6c075a93ff"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "No history",
+    "workflow_type": "standard"
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/"
+  },
+  "status": 201
+ }
+}

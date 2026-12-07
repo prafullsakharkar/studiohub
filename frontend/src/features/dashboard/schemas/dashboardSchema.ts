@@ -196,6 +196,11 @@ export const DashboardActivityItemSchema = z.object({
   description: z.string(),
 });
 
+export const DashboardVelocitySchema = z.object({
+  weeks: z.array(z.object({ week_start: z.string(), completed: z.number() })),
+  since: z.string().nullable(),
+});
+
 export const ProjectDashboardDataSchema = z.object({
   project: DashboardProjectMetadataSchema,
   summary: DashboardSummaryKpisSchema,
@@ -207,4 +212,5 @@ export const ProjectDashboardDataSchema = z.object({
   workload: DashboardWorkloadDataSchema,
   deliveries: DashboardDeliveriesDataSchema,
   activity: z.array(DashboardActivityItemSchema).default([]),
+  velocity: DashboardVelocitySchema.optional(),
 });

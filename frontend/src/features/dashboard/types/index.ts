@@ -199,6 +199,19 @@ export interface DashboardActivityItem {
   description: string;
 }
 
+/** One week of the Velocity Trend (CR-69): the live tasks moved to a finished status that week. */
+export interface DashboardVelocityWeek {
+  /** The Monday the week starts on, `YYYY-MM-DD`, in the server's time zone. */
+  week_start: string;
+  completed: number;
+}
+
+/** The last 12 weeks, oldest first, the current one last; `since` is the project's first task status change (null: none). */
+export interface DashboardVelocity {
+  weeks: DashboardVelocityWeek[];
+  since: string | null;
+}
+
 export interface ProjectDashboardData {
   project: DashboardProjectMetadata;
   summary: DashboardSummaryKpis;
@@ -210,4 +223,6 @@ export interface ProjectDashboardData {
   workload: DashboardWorkloadData;
   deliveries: DashboardDeliveriesData;
   activity: DashboardActivityItem[];
+  /** CR-69; a server older than 4.35 does not send it. */
+  velocity?: DashboardVelocity;
 }
