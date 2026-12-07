@@ -322,6 +322,85 @@ describe('media compare: the two sides', () => {
   });
 });
 
+describe('media compare: still images', () => {
+  const still = (label: string) => ({ id: label, label, poster: `https://cdn.example.com/p/${label}.jpg` });
+  const S1 = still('STILL_V001');
+  const S2 = still('STILL_V002');
+  const loaded = (label: string, width = 1920, height = 1080) => {
+    const img = screen.getByAltText(`${label} still`) as HTMLImageElement;
+    Object.defineProperties(img, { naturalWidth: { configurable: true, value: width }, naturalHeight: { configurable: true, value: height } });
+    fireEvent.load(img);
+    return img;
+  };
+  const ops = () => (globalThis as unknown as { __ops: string[] }).__ops;
+
+  it('two stills are compared in every mode, with nothing to play', () => {
+    open({ a: S1, b: S2 });
+    expect(screen.getByAltText('STILL_V001 still').getAttribute('src')).toBe(S1.poster);
+    expect(screen.getByAltText('STILL_V002 still').style.clipPath).toContain('50%'); // B is the right of the wipe
+    expect(document.querySelector('video')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+    expect(screen.getByText(/nothing to play/)).toBeTruthy();
+    for (const name of ['Side-by-Side', 'Difference', 'Onion Skin', 'A/B Flip']) {
+      mode(name);
+      expect(screen.getAllByAltText(/ still$/)).toHaveLength(2);
+    }
+  });
+
+  it('the difference of two stills waits for both to load, and is drawn again when the mode is opened later', () => {
+    open({ a: S1, b: S2 });
+    mode('Difference');
+    loaded('STILL_V001');
+    expect(ops()).toEqual([]); // the other one cannot be drawn yet
+    loaded('STILL_V002');
+    expect(ops()).toEqual(['source-over', 'difference']);
+    mode('Onion Skin');
+    mode('Difference'); // nothing loads again
+    expect(ops()).toHaveLength(4);
+  });
+
+  it.each([
+    ['B', A, S2],
+    ['A', S1, A],
+  ])('a still on side %s stays while the other side’s video plays and gives the length', async (_side, a, b) => {
+    open({ a, b });
+    const video = screen.getByLabelText(`${A.label} video`) as HTMLVideoElement;
+    fakeClock(video, 3);
+    act(() => {
+      fireEvent.loadedMetadata(video);
+    });
+    expect(screen.getByLabelText('Scrub').getAttribute('max')).toBe('1072');
+    fireEvent.change(screen.getByLabelText('Scrub'), { target: { value: '1011' } });
+    expect(video.currentTime).toBeCloseTo(10.5 / 24);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(await screen.findByRole('button', { name: 'Pause' })).toBeTruthy();
+    expect(video.play).toHaveBeenCalled();
+    video.currentTime = 1.0;
+    await waitFor(() => expect(frame()).toBe('1025'));
+    fireEvent.click(screen.getByRole('button', { name: 'Swap A and B' })); // the video moves to the other side, paused
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    expect(screen.getByLabelText(`${A.label} video`)).toBeTruthy();
+  });
+
+  it('an address that names an image is a still too', () => {
+    open({ a: { label: 'PNG', src: 'https://cdn.example.com/p/x.png' }, b: B });
+    expect(screen.getByAltText('PNG still')).toBeTruthy();
+  });
+
+  it('a side without any preview leaves both sides to choose', () => {
+    const onPick = vi.fn();
+    open({ a: S1, b: { id: 'none', label: 'NONE' }, choices: [{ id: S1.id, label: S1.label }, { id: 'none', label: 'NONE' }, { id: S2.id, label: S2.label }], onPick });
+    expect(screen.getByText(/NONE has none linked/)).toBeTruthy();
+    chooseValue(screen.getByLabelText('Version B'), S2.id);
+    expect(onPick).toHaveBeenCalledWith('b', S2.id);
+  });
+
+  it('names both when neither has a preview', () => {
+    open({ a: { label: 'X' }, b: { label: 'Y' } });
+    expect(screen.getByText(/X and Y have none linked/)).toBeTruthy();
+  });
+});
+
 describe('media compare: a renewed address (review-pipeline RP-10, Q-RP-44)', () => {
   const renewed = (side: typeof A) => ({ ...side, src: `${side.src}?token=renewed` });
   const withIds = { a: { ...A, sourceId: 'media-a' }, b: { ...B, sourceId: 'media-b' } };
