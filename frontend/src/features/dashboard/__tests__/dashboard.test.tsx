@@ -11,6 +11,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { ClientDeliveryHealth } from '../components/ClientDeliveryHealth';
+import { DashboardHeader } from '../components/DashboardHeader';
 import { DashboardEmptyState } from '../components/DashboardEmptyState';
 import { DashboardWidget } from '../components/DashboardWidget';
 import { ProjectKpiHud } from '../components/ProjectKpiHud';
@@ -175,5 +176,14 @@ describe('the home dashboard without a project', () => {
     mockFetch((c) => (path(c) === '/api/v1/analytics/kpis/' ? { status: 200, body: flow.analytics_kpis_empty.body } : bare([])));
     renderWith(<DashboardEmptyState />);
     expect(await screen.findByText('No task has a department yet.')).toBeTruthy();
+  });
+});
+
+describe('the header', () => {
+  it('links to the project’s shots and tasks, and has no create buttons', () => {
+    renderWith(<DashboardHeader project={dash.project} isFetching={false} onRefresh={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'Shot Matrix' }).getAttribute('href')).toBe(`/shots?project=${dash.project.id}`);
+    expect(screen.getByRole('link', { name: 'Task Matrix' }).getAttribute('href')).toBe(`/tasks?project=${dash.project.id}`);
+    expect(screen.queryByText(/Create (Shot|Task)/)).toBeNull();
   });
 });
