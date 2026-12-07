@@ -81,7 +81,8 @@ export const Modal: React.FC<ModalProps> = ({
             {/* Header */}
             {(title || showCloseButton) && (
               <div className="flex items-start justify-between px-6 py-4 border-b border-slate-800/80 bg-slate-900/50">
-                <div className="space-y-1 pr-4">
+                {/* A long code has no space to wrap at: without min-w-0 and break-words it pushes the whole card sideways. */}
+                <div className="min-w-0 flex-1 space-y-1 break-words pr-4">
                   {title && (
                     <h3 id={titleId} className="text-lg font-semibold text-slate-100 leading-6">
                       {title}
@@ -108,7 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
 
             {/* Content Body */}
-            <div className="px-6 py-5 overflow-y-auto flex-1 text-slate-200">
+            <div className="px-6 py-5 overflow-y-auto flex-1 break-words text-slate-200">
               {children}
             </div>
 
