@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { cn } from '@/shared/utils/cn';
 import { PRIMARY_FILL, SELECTED } from '@/shared/utils/kitStyles';
 import { safeWebUrl } from '@/shared/utils/safeUrl';
-import { clampFrame, DEFAULT_FPS, frameCount, frameToTime, timeToFrame, timecode } from './frameTime';
+import { clampFrame, DEFAULT_FPS, frameCount, frameToTime, IMAGE_EXTENSION, timeToFrame, timecode } from './frameTime';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export interface CompareSource {
@@ -13,6 +13,7 @@ export interface CompareSource {
   /** What the side is called: the version's code. */
   label: string;
   src?: string | null;
+  /** The video's poster. Without a video it is the picture compared (an uploaded still). */
   poster?: string | null;
   /** What the video is apart from its address (a review movie's id): a renewed link of it keeps the frame (RP-10). */
   sourceId?: string | null;
@@ -69,19 +70,32 @@ const Corner: React.FC<{ side: 'a' | 'b'; text: string; className?: string }> = 
   <div className={cn('pointer-events-none absolute top-3 rounded border px-2.5 py-1 font-mono text-xs font-bold text-white shadow-lg', side === 'a' ? 'left-3 border-blue-400/40 bg-blue-600/90' : 'right-3 border-amber-400/40 bg-amber-600/90', className)}>{text}</div>
 );
 
+/** What a side shows: its video, or the still it has instead (`src` naming an image, or only a poster). */
+function sideMedia(source: CompareSource): { url?: string; still: boolean } {
+  const url = safeWebUrl(source.src);
+  if (url) return { url, still: IMAGE_EXTENSION.test(url) };
+  return { url: safeWebUrl(source.poster), still: true };
+}
+
 /**
  * Two videos on one transport, as the reviewer's compare screen: a wipe with a draggable splitter, side by side, the
  * difference (what changed shows light, the rest is black, with a gain), an onion skin blend, or a flip between A and B.
- * Side A drives the clock; B is kept on the same frame. The length is the shorter of the two.
+ * Side A drives the clock; B is kept on the same frame. The length is the shorter of the two. Either side may be a
+ * still image: it stays put while the other side's video plays, and two stills have no transport.
  */
 export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_FPS, startFrame = 1, label, choices, onPick, initialMode = 'wipe', onFrameChange, className }) => {
   const [swapped, setSwapped] = useState(false);
   const sideA = swapped ? b : a;
   const sideB = swapped ? a : b;
-  const urlA = safeWebUrl(sideA.src);
-  const urlB = safeWebUrl(sideB.src);
+  const { url: urlA, still: stillA } = sideMedia(sideA);
+  const { url: urlB, still: stillB } = sideMedia(sideB);
+  // The side whose video drives the clock: A, unless A is a still.
+  const lead = stillA ? 'b' : 'a';
+  const playable = !stillA || !stillB;
   const videoA = useRef<HTMLVideoElement>(null);
   const videoB = useRef<HTMLVideoElement>(null);
+  const imageA = useRef<HTMLImageElement>(null);
+  const imageB = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -97,7 +111,9 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
   const [lengths, setLengths] = useState<{ a: number; b: number }>({ a: 0, b: 0 });
   const [frame, setFrame] = useState(startFrame);
   const [playing, setPlaying] = useState(false);
-  const count = lengths.a > 0 && lengths.b > 0 ? Math.min(lengths.a, lengths.b) : 0;
+  // A still has no length: the other side's video gives it.
+  const counted = [...(stillA ? [] : [lengths.a]), ...(stillB ? [] : [lengths.b])];
+  const count = counted.length > 0 ? Math.min(...counted) : 0;
   const end = startFrame + Math.max(count - 1, 0);
   const ready = count > 0;
 
@@ -109,11 +125,12 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
 
   // A new pair of videos starts from the head. Swapping A and B keeps the frame, and so does a new address for the
   // same source (a renewed link): the frame and whether it played are remembered until that side has loaded again.
-  const pair = `${a.sourceId || a.src || ''}|${b.sourceId || b.src || ''}`;
+  const pair = `${a.sourceId || a.src || a.poster || ''}|${b.sourceId || b.src || b.poster || ''}`;
   const resume = useRef<{ frame: number; playing: boolean; a: boolean; b: boolean } | null>(null);
-  // Compared on the sources as given (`a`, `b`), not as shown: swapping them is not a new address.
-  const givenA = safeWebUrl(a.src);
-  const givenB = safeWebUrl(b.src);
+  // Compared on the sources as given (`a`, `b`), not as shown: swapping them is not a new address. A still has no place to keep.
+  const videoUrl = (source: CompareSource) => (sideMedia(source).still ? undefined : safeWebUrl(source.src));
+  const givenA = videoUrl(a);
+  const givenB = videoUrl(b);
   const last = useRef({ pair, givenA, givenB });
   // biome-ignore lint/correctness/useExhaustiveDependencies: read the frame, the playing state and the swap at the moment an address changes
   useLayoutEffect(() => {
@@ -150,19 +167,26 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
 
   const draw = useCallback(() => {
     const el = canvas.current;
-    const one = videoA.current;
-    const two = videoB.current;
+    const one = videoA.current ?? imageA.current;
+    const two = videoB.current ?? imageB.current;
     const ctx = el?.getContext?.('2d');
-    if (!el || !ctx || !one || !two || !one.videoWidth) return;
-    if (el.width !== one.videoWidth) {
-      el.width = one.videoWidth;
-      el.height = one.videoHeight;
+    if (!el || !ctx || !one || !two) return;
+    const [width, height] = one instanceof HTMLImageElement ? [one.naturalWidth, one.naturalHeight] : [one.videoWidth, one.videoHeight];
+    // An image that has not loaded (or is broken) cannot be drawn.
+    if (!width || (two instanceof HTMLImageElement && !two.naturalWidth)) return;
+    if (el.width !== width || el.height !== height) {
+      el.width = width;
+      el.height = height;
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(one, 0, 0, el.width, el.height);
     ctx.globalCompositeOperation = 'difference';
     ctx.drawImage(two, 0, 0, el.width, el.height);
   }, []);
+  // Coming from a mode that keeps the same pictures on the page, nothing loads or seeks: draw what is there.
+  useEffect(() => {
+    if (mode === 'difference') draw();
+  }, [mode, draw]);
 
   const move = useCallback(
     (next: number) => {
@@ -176,29 +200,29 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
   );
 
   const playBoth = useCallback(() => {
-    const one = videoA.current;
-    const two = videoB.current;
-    if (!one || !two) return;
-    two.currentTime = one.currentTime;
-    void Promise.all([Promise.resolve(one.play()), Promise.resolve(two.play())]).then(
+    const one = videoA.current ?? videoB.current;
+    const two = videoA.current && videoB.current;
+    if (!one) return;
+    if (two) two.currentTime = one.currentTime;
+    void Promise.all([one, two].map((el) => Promise.resolve(el?.play()))).then(
       () => setPlaying(true),
       () => setPlaying(false),
     );
   }, []);
 
   const pauseBoth = useCallback(() => {
-    const one = videoA.current;
-    const two = videoB.current;
-    if (!one || !two) return;
+    const one = videoA.current ?? videoB.current;
+    const two = videoA.current && videoB.current;
+    if (!one) return;
     one.pause();
-    two.pause();
+    two?.pause();
     setPlaying(false);
     // Settle both on a frame boundary, so the number shown and both pictures are the same frame.
     const settled = timeToFrame(one.currentTime, startFrame, fps, count);
     setFrame(settled);
     const time = frameToTime(settled, startFrame, fps);
     one.currentTime = time;
-    two.currentTime = time;
+    if (two) two.currentTime = time;
   }, [count, fps, startFrame]);
 
   // At the end of the shorter clip: back to the head and on, or stop on the last frame.
@@ -216,12 +240,12 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
 
   // While it plays the first video drives the clock, the second is pulled back onto it if it drifts by half a frame.
   useEffect(() => {
-    const one = videoA.current;
-    const two = videoB.current;
-    if (!playing || !one || !two) return;
+    const one = videoA.current ?? videoB.current;
+    const two = videoA.current && videoB.current;
+    if (!playing || !one) return;
     let handle = 0;
     const tick = () => {
-      if (Math.abs(two.currentTime - one.currentTime) > 0.5 / fps) two.currentTime = one.currentTime;
+      if (two && Math.abs(two.currentTime - one.currentTime) > 0.5 / fps) two.currentTime = one.currentTime;
       if (count > 0 && one.currentTime >= count / fps) {
         // The loop goes on (a stop clears `playing`, which ends this effect and cancels the next frame).
         atEnd();
@@ -237,7 +261,7 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
   }, [playing, startFrame, fps, count, draw, atEnd]);
 
   const toggle = () => {
-    const one = videoA.current;
+    const one = videoA.current ?? videoB.current;
     if (!one || !ready) return;
     if (one.paused) playBoth();
     else pauseBoth();
@@ -252,22 +276,30 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
     const frames = frameCount(e.currentTarget.duration, fps);
     setLengths((current) => ({ ...current, [side]: frames }));
     e.currentTarget.playbackRate = speed;
-    // A video made again (the mode changed) goes back to the frame being shown, not to the head. While side A loads a
-    // renewed address the frame shown is not its clock, so it goes back to the frame remembered then.
+    // A video made again (the mode changed) goes back to the frame being shown, not to the head. While the side that
+    // drives the clock loads a renewed address the frame shown is not its clock, so it goes back to the frame remembered then.
     const back = resume.current;
-    e.currentTarget.currentTime = frameToTime(back?.a ? back.frame : frame, startFrame, fps);
+    e.currentTarget.currentTime = frameToTime(back?.[lead] ? back.frame : frame, startFrame, fps);
     if (back?.[side]) {
       if (back.playing) void Promise.resolve(e.currentTarget.play()).catch(() => setPlaying(false));
       const left = { ...back, [side]: false };
       resume.current = left.a || left.b ? left : null;
-      if (side === 'a') setFrame(back.frame);
+      if (side === lead) setFrame(back.frame);
     }
   };
-  const changeMode = (next: CompareMode) => {
+  const halt = () => {
     videoA.current?.pause();
     videoB.current?.pause();
     setPlaying(false);
+  };
+  const changeMode = (next: CompareMode) => {
+    halt();
     setMode(next);
+  };
+  // The videos load again on the other side, paused.
+  const swap = () => {
+    halt();
+    setSwapped((v) => !v);
   };
   const toggleFullscreen = () => {
     const el = root.current;
@@ -281,13 +313,15 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
     setWipe(Math.round(Math.max(2, Math.min(98, ((clientX - rect.left) / rect.width) * 100))));
   };
 
-  if (!urlA || !urlB) {
-    return <p className="rounded-lg border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">{`Both versions need a preview to be compared: ${!urlA ? sideA.label : sideB.label} has none linked.`}</p>;
-  }
-
   const layers = mode !== 'side';
   const hidden = (side: 'a' | 'b') => mode === 'difference' || (mode === 'flip' && (side === 'a') !== showA);
-  const video = (side: 'a' | 'b', source: CompareSource, url: string) => (
+  const layer = (side: 'a' | 'b') => ({
+    className: cn('h-full w-full object-contain', layers && 'absolute inset-0', hidden(side) && 'pointer-events-none opacity-0'),
+    style: mode === 'wipe' && side === 'b' ? { clipPath: `inset(0 0 0 ${wipe}%)` } : mode === 'onion' && side === 'a' ? { opacity: onion / 100 } : undefined,
+  });
+  const picture = (side: 'a' | 'b', source: CompareSource, url: string | undefined, still: boolean) => still ? (
+    <img key={side} ref={side === 'a' ? imageA : imageB} src={url} alt={`${source.label} still`} draggable={false} onLoad={draw} {...layer(side)} />
+  ) : (
     <video
       ref={side === 'a' ? videoA : videoB}
       src={url}
@@ -296,11 +330,10 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
       muted
       playsInline
       preload="metadata"
-      className={cn('h-full w-full object-contain', layers && 'absolute inset-0', hidden(side) && 'pointer-events-none opacity-0')}
-      style={mode === 'wipe' && side === 'b' ? { clipPath: `inset(0 0 0 ${wipe}%)` } : mode === 'onion' && side === 'a' ? { opacity: onion / 100 } : undefined}
+      {...layer(side)}
       onLoadedMetadata={onLoaded(side)}
-      onSeeked={side === 'a' ? (e) => { setFrame(timeToFrame(e.currentTarget.currentTime, startFrame, fps, count)); draw(); } : () => draw()}
-      onEnded={side === 'a' ? atEnd : undefined}
+      onSeeked={side === lead ? (e) => { setFrame(timeToFrame(e.currentTarget.currentTime, startFrame, fps, count)); draw(); } : () => draw()}
+      onEnded={side === lead ? atEnd : undefined}
     />
   );
 
@@ -324,6 +357,22 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
       </div>
     );
   };
+
+  if (!urlA || !urlB) {
+    const missing = !urlA && !urlB && sideA.label !== sideB.label ? `${sideA.label} and ${sideB.label} have none linked` : `${!urlA ? sideA.label : sideB.label} has none linked`;
+    return (
+      <div className="space-y-3">
+        {/* The sides stay here to choose, so one version without a preview is not a dead end. */}
+        {choices && choices.length > 0 && onPick && (
+          <div className="flex flex-wrap items-center gap-2">
+            {select('a', sideA)}
+            {select('b', sideB)}
+          </div>
+        )}
+        <p className="rounded-lg border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">{`Both versions need a preview to be compared: ${missing}. Upload a movie or an image on the version's Media tab.`}</p>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -353,7 +402,7 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
       <div className="z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           {select('a', sideA)}
-          <Tool label="Swap A and B" onClick={() => setSwapped((v) => !v)}>
+          <Tool label="Swap A and B" onClick={swap}>
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden />
           </Tool>
           {select('b', sideB)}
@@ -376,11 +425,11 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
           {mode === 'side' ? (
             <>
               <figure className="relative aspect-video overflow-hidden rounded-xl border border-blue-500/40 bg-slate-900 shadow-lg">
-                {video('a', sideA, urlA)}
+                {picture('a', sideA, urlA, stillA)}
                 <figcaption className="absolute left-3 top-3 rounded bg-blue-600/90 px-2.5 py-1 font-mono text-xs font-bold text-white shadow">{`A: ${sideA.label}`}</figcaption>
               </figure>
               <figure className="relative aspect-video overflow-hidden rounded-xl border border-amber-500/40 bg-slate-900 shadow-lg">
-                {video('b', sideB, urlB)}
+                {picture('b', sideB, urlB, stillB)}
                 <figcaption className="absolute right-3 top-3 rounded bg-amber-600/90 px-2.5 py-1 font-mono text-xs font-bold text-white shadow">{`B: ${sideB.label}`}</figcaption>
               </figure>
             </>
@@ -389,13 +438,13 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
               {/* Later layers are on top: in a wipe B (clipped to the right of the splitter) lies over A; in an onion skin A (faded) lies over B. */}
               {mode === 'wipe' ? (
                 <>
-                  {video('a', sideA, urlA)}
-                  {video('b', sideB, urlB)}
+                  {picture('a', sideA, urlA, stillA)}
+                  {picture('b', sideB, urlB, stillB)}
                 </>
               ) : (
                 <>
-                  {video('b', sideB, urlB)}
-                  {video('a', sideA, urlA)}
+                  {picture('b', sideB, urlB, stillB)}
+                  {picture('a', sideA, urlA, stillA)}
                 </>
               )}
               {mode === 'difference' && <canvas ref={canvas} aria-label={`Difference between ${sideA.label} and ${sideB.label}`} className="absolute inset-0 h-full w-full object-contain" style={gain > 1 ? { filter: `brightness(${gain})` } : undefined} />}
@@ -489,7 +538,8 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
         </div>
       )}
 
-      <div className="z-20 space-y-2.5 border-t border-slate-800 bg-slate-900 px-4 py-3">
+      {!playable && <p className="border-t border-slate-800 bg-slate-900 px-4 py-3 text-[11px] text-slate-500">Two still images: there is nothing to play.</p>}
+      {playable && <div className="z-20 space-y-2.5 border-t border-slate-800 bg-slate-900 px-4 py-3">
         <div className="flex items-center gap-2.5">
           <span className="w-12 select-none text-right font-mono text-[10px] text-slate-400">{startFrame}</span>
           <div className="group relative flex h-6 flex-1 items-center">
@@ -552,7 +602,7 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
             ))}
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 };

@@ -134,7 +134,7 @@ export const ReviewViewer: React.FC<{ review: Review; compareWith?: string | nul
               choices={versions.map((v) => ({ id: v.id, label: v.code }))}
               onPick={(side, id) => (side === 'a' ? setPicked(id) : setOtherId(id))}
               initialMode={compareMode === 'side' ? 'side' : 'wipe'}
-              fps={fps}
+              fps={shown.src ? fps : toFps(otherShown.fps)} // a still has no rate: the other side's movie has
               startFrame={startFrame}
               onFrameChange={setFrame}
             />
