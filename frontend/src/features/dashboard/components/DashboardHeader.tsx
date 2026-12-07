@@ -5,11 +5,10 @@ import {
   Calendar,
   Building2,
   PlaySquare,
-  Plus,
   RefreshCw,
   ExternalLink,
-  Clapperboard,
   Layers,
+  ListChecks,
   Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -21,16 +20,12 @@ export interface DashboardHeaderProps {
   project: DashboardProjectMetadata;
   isFetching: boolean;
   onRefresh: () => void;
-  onCreateShot?: () => void;
-  onCreateTask?: () => void;
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   project,
   isFetching,
   onRefresh,
-  onCreateShot,
-  onCreateTask,
 }) => {
   const { user } = useAuth();
 
@@ -148,53 +143,20 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin text-cyan-400' : ''}`} />
           </button>
 
-          {/* Create Task Button */}
-          {onCreateTask ? (
-            <button
-              type="button"
-              onClick={onCreateTask}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-400" />
-              Create Task
-            </button>
-          ) : (
-            <Link
-              to={`/tasks?project=${project.id}&action=new`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-400" />
-              Create Task
-            </Link>
-          )}
-
-          {/* Create Shot Button */}
-          {onCreateShot ? (
-            <button
-              type="button"
-              onClick={onCreateShot}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-            >
-              <Clapperboard className="w-3.5 h-3.5 text-cyan-400" />
-              Create Shot
-            </button>
-          ) : (
-            <Link
-              to={`/shots?project=${project.id}&action=new`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition-colors"
-            >
-              <Clapperboard className="w-3.5 h-3.5 text-cyan-400" />
-              Create Shot
-            </Link>
-          )}
-
-          {/* View Production Matrix */}
+          {/* The project's shots and tasks */}
           <Link
-            to="/shots"
+            to={`/shots?project=${project.id}`}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${PRIMARY_FILL}`}
           >
             <Layers className="w-3.5 h-3.5" />
             Shot Matrix
+          </Link>
+          <Link
+            to={`/tasks?project=${project.id}`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${PRIMARY_FILL}`}
+          >
+            <ListChecks className="w-3.5 h-3.5" />
+            Task Matrix
           </Link>
 
           {/* Open Full Project Workspace */}
