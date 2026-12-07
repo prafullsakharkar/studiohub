@@ -16,6 +16,10 @@ further down describe an older layout and older file names):
   plain HTTP (`infrastructure/docker/nginx/dev.conf`, mounted over the image's production site, which
   needs the internal TLS only `compose.prod.yml` sets up). Frontend changes need `make build`; use
   `pnpm dev` for live reload.
+- Client addresses: `django` gets `TRUSTED_PROXY_IPS=172.16.0.0/12` (Docker's bridge range;
+  `DEV_TRUSTED_PROXY_IPS` to change it, e.g. if Docker here uses another pool), so the security logs
+  show the address nginx saw, not nginx's own. A browser on this host (`http://localhost`) shows as
+  the Docker gateway (`172.x.0.1`). Rows written before this keep the proxy's address.
 - No `postgres`. Every service reads `backend/.env.local`: the **live development
   database** it names, its Redis cache, and the encryption keys for the secrets stored in that
   database. `django` runs `migrate` on that database each time it starts: check
