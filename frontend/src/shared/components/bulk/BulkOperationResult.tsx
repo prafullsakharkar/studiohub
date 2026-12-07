@@ -130,7 +130,7 @@ export const BulkOperationResult: React.FC<BulkOperationResultProps> = ({
           </div>
         </div>
 
-        <div className="divide-y divide-slate-800/80 max-h-64 overflow-y-auto">
+        <div className="divide-y divide-slate-800/80 max-h-64 in-data-fullscreen:max-h-[max(20rem,calc(100vh-27rem))] overflow-y-auto">
           {results.map((r, idx) => (
             <div
               key={idx}

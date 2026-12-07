@@ -96,6 +96,14 @@ function upload(dialog: HTMLElement, text: string) {
 const pill = (dialog: HTMLElement, label: RegExp) => within(dialog).getByRole('button', { name: label });
 
 describe('Bulk add sequences', () => {
+  it('can be opened to full screen', async () => {
+    mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok }));
+    renderList(standard.id);
+    const dialog = await openManager();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Full screen' }));
+    expect(dialog.hasAttribute('data-fullscreen')).toBe(true);
+  });
+
   it('is offered on the project, and on the Sequences page for the active project; not without sequence.create', async () => {
     mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok }));
     renderList(standard.id);
