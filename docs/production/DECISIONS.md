@@ -37,6 +37,8 @@ Status: **A** answered by the owner, **I** interim (a default used so work could
 
 ## D-05 Timelogs
 
+**Changed by D-45 (CR-70, 2026-12-07):** an approved log can be edited and stays Approved; the edit **409** below no longer applies.
+
 Approve and reject only from Submitted; Approved is final (a second approval is **409**, an edit, delete or archive of an approved log is **409**); reject requires a reason (kept in the history row and `rejection_reason`); a correction is a new entry with `adjustment_of` pointing at the approved log (same person, same project, non-zero hours, may be negative), which goes through Submitted to Approved like any other.
 
 ## D-07 Role-to-code matrix (proposal, seeded)
@@ -377,3 +379,11 @@ At the owner's request (2026-12-04) a sequence with shots can be archived, and i
 * **Frontend.** Settings → Archived items (`/settings/system/archive`, sidebar SETTINGS, the system-sections bar), shown with `production.purge`: filters for type and project, search, "Also show rows archived with a parent", Restore, and Delete permanently, which shows the dry run's counts and needs the code typed. The archive confirmations of episodes, sequences, shots, assets and tasks say what goes with them.
 * **Not covered:** a cascade from a project; parent checks on restoring an asset link, playlist entry, review item or note on its own; removing files from storage on purge.
 
+## D-45 An approved time log stays editable, without a second approval (CR-70)
+
+Decided by the owner on 2026-12-07, over sending an edited log back to Submitted and over correction entries only.
+
+* **Who:** the person who logged the time, and holders of `timelog.approve` (production-admin, vfx-supervisor, org-admin, lead-artist), each with `timelog.update`.
+* **What:** the same fields as before approval. The log stays Approved, the approval's name and time are kept, and the task's logged hours change at once. Approved is still final as a status (D-03), and an approved log is still never deleted on its own.
+* **Consequence for D-04:** an artist can change their own approved hours without anyone checking. The approval says who accepted the entry, not that its present hours were accepted. The change log (`apps.audit` `ChangeLog`, best effort by design) holds the old and new values and who changed them.
+* **Adjustment entries** (`adjustment_of`) still work for API clients.

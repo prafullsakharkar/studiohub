@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { timelogsApi } from '@/api/production/work';
+import { tasksApi, timelogsApi } from '@/api/production/work';
 import type { Timelog } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import { useCan } from '@/core/permissions/useCan';
@@ -32,8 +32,8 @@ export function useTimelogsListConfig(scope?: { projectId: string }): DirectoryL
     rowLink: (row) => `/tasks/${row.task_id}`,
     managePermission: 'timelog.create',
     deletePermission: 'timelog.delete',
-    // An approved log is final (409): offer neither edit nor delete. A rejected one is edited and resubmitted.
-    canEdit: (row) => row.status !== 'Approved',
+    // An approved log is edited by its person or an approver and stays Approved (CR-70); it is never deleted (409).
+    canEdit: (row) => row.status !== 'Approved' || row.person_id === me || canApprove,
     canRemove: (row) => row.status !== 'Approved',
     filters: [
       { key: 'status', label: 'Status', options: ['Submitted', 'Approved', 'Rejected', 'Draft'].map((value) => ({ value, label: value })) },
@@ -83,7 +83,7 @@ export function timelogsFormFields(): ReadonlyArray<FieldDef> {
     { kind: 'entity', name: 'task_id', label: 'Task', required: true, render: (p) => <TaskPicker label="Task *" value={p.value} onChange={(id) => p.onChange(id ?? '')} error={p.error} /> },
     { kind: 'date', name: 'date', label: 'Date', required: true, initial: todayIso() },
     // The server refuses non-positive hours on an ordinary entry (CR-14); the form says so before sending.
-    { kind: 'number', name: 'duration_hours', label: 'Hours', required: true, positive: true, hint: 'Greater than zero. Correct an approved entry with an adjustment, not a negative entry.' },
+    { kind: 'number', name: 'duration_hours', label: 'Hours', required: true, positive: true, hint: 'Greater than zero.' },
     { kind: 'textarea', name: 'notes', label: 'Notes' },
     { kind: 'checkbox', name: 'billable', label: 'Billable', initial: true },
   ];
@@ -94,6 +94,7 @@ export const timelogsFormConfig: DirectoryFormConfig<Timelog> = {
   listTitle: 'Time logs',
   basePath: '/timelogs',
   queryKey: timelogsApi.keys.lists(),
+  alsoInvalidate: [tasksApi.keys.all], // editing an approved log changes the task's logged hours at once
   fields: timelogsFormFields(),
   get: timelogsApi.get,
   create: (input) => timelogsApi.create(input as never),

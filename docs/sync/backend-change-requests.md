@@ -1714,3 +1714,19 @@ Requested by the owner on 2026-12-07: "what is the velocity trend in dashboard a
 **Risk.** Read-only, one key added to an existing response; older frontends ignore it. History starts when tasks first changed status inside StudioHub (2026-10-26 at the earliest), which `since` makes visible.
 
 **Applied** as proposed (approved 2026-12-07, live tasks only). Settled while building it: `velocity` is optional in the frontend type, since a server before it leaves it out (the screen then keeps the former message); the samples are a new capture, `docs/sync/samples/dashboards/_velocity_cr69.json`, because re-capturing `_flow.json` would move the dates other tests pin. Contract C-84 (`docs/production/CONTRACTS.md`). Verification: `docs/sync/backend-cr-69-verification.md`.
+
+### CR-70: an approved time log stays editable (**feature**, **APPLIED** on `feature/approved-timelog-edit`, approved by the owner on 2026-12-07)
+
+Requested by the owner on 2026-12-07: "we should have timelog edit option after approval also". Asked how, the owner chose: the log **stays Approved**; **its person and approvers** may edit it.
+
+**Problem.** An approved time log with a wrong number could not be corrected in StudioHub: the backend refused the edit (409, D-05) and no screen creates the adjustment entries it expected instead.
+
+**Evidence** (`develop` 00bed72f): `TimelogViewSet.guard_mutable` (`api/viewsets/timelog.py`) raised for every edit, delete and archive of an Approved log; `frontend/src/modules/production/work/timelogs.tsx` hid Edit; `adjustment_of` is sent by no screen. Captured: `timelogs_patch_approved`, `docs/sync/samples/production/_work_flow.json`.
+
+**Change** (no migration, permission code, setting or dependency): a hook `guard_update` in the production base viewset (by default `guard_mutable`), overridden for timelogs: an Approved log is edited by its person or a holder of `timelog.approve`, otherwise 403. Deleting stays 409. The status map is untouched, so an edit cannot take the log out of Approved.
+
+**Frontend workaround.** None: the server refused the request.
+
+**Risk.** An artist can change their own approved hours with no second approval; the change log keeps the old and new values (D-45). A frontend before CR-70 simply keeps hiding Edit.
+
+Contract C-85. Verification: `docs/sync/backend-cr-70-verification.md`.

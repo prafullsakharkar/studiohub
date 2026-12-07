@@ -1,5 +1,5 @@
 """
-Timelog rules: the Submitted flow, final approvals, adjustment entries and
+Timelog rules: the Submitted flow, approved logs, adjustment entries and
 own-records scoping (``timelog.view`` own, ``timelog.view_all`` the project's).
 """
 
@@ -10,6 +10,7 @@ from decimal import Decimal
 import pytest
 from rest_framework.test import APIClient
 
+from apps.audit.models import ChangeLog
 from apps.identity.tests.factories import UserFactory
 from apps.identity.tests.rbac_helpers import grant_permissions
 from apps.production.models import ProjectMembership, StatusHistory, Timelog
@@ -97,17 +98,110 @@ class TestFlow:
         assert StatusHistory.objects.filter(entity_id=log.id).count() == 1
 
 
-class TestFinal:
-    def test_an_approved_log_cannot_be_edited_deleted_or_archived(self, project, task):
+class TestApproved:
+    """CR-70: an approved log is edited in place by its person or an approver and stays Approved."""
+
+    def approved(self, project, task, person):
+        approver = _user(project, *APPROVER)
+        log = TimelogFactory.create(task=task, person=person, duration_hours=Decimal("8"))
+        done = _client(approver).post(f"/api/v1/timelogs/{log.id}/approve/", {}, format="json")
+        assert done.status_code == 200, done.json()
+        log.refresh_from_db()
+        return log
+
+    def test_an_approved_log_cannot_be_deleted(self, project, task):
         owner = _user(project, "timelog.view", "timelog.update", "timelog.delete")
         log = TimelogFactory.create(task=task, person=owner, status="Approved")
-        client = _client(owner)
-        url = f"/api/v1/timelogs/{log.id}/"
 
-        assert client.patch(url, {"notes": "edit"}, format="json").status_code == 409
-        assert client.delete(url).status_code == 409
+        assert _client(owner).delete(f"/api/v1/timelogs/{log.id}/").status_code == 409
         log.refresh_from_db()
-        assert log.notes == "" and log.is_deleted is False
+        assert log.is_deleted is False
+
+    @pytest.mark.parametrize("who", ["owner", "approver"])
+    def test_its_person_and_an_approver_edit_it_and_it_stays_approved(self, project, task, who):
+        owner = _user(project, "timelog.view", "timelog.update", "task.view")
+        log = self.approved(project, task, owner)
+        approval = (log.approved_by_id, log.approved_at)
+        editor = owner if who == "owner" else _user(project, *APPROVER, "timelog.update")
+
+        resp = _client(editor).patch(
+            f"/api/v1/timelogs/{log.id}/",
+            {"duration_hours": "6.50", "date": "2026-10-27", "notes": "fixed", "billable": False},
+            format="json",
+        )
+
+        assert resp.status_code == 200, resp.json()
+        log.refresh_from_db()
+        assert (log.status, log.duration_hours, str(log.date), log.notes, log.billable) == (
+            "Approved",
+            Decimal("6.50"),
+            "2026-10-27",
+            "fixed",
+            False,
+        )
+        assert (log.approved_by_id, log.approved_at) == approval
+        assert StatusHistory.objects.filter(entity_id=log.id).count() == 1
+        # The task's logged hours follow at once.
+        shown = _client(owner).get(f"/api/v1/tasks/{task.id}/").json()
+        assert Decimal(shown["logged_hours"]) == Decimal("6.50")
+
+    def test_the_change_log_keeps_the_old_hours(self, project, task):
+        owner = _user(project, "timelog.view", "timelog.update")
+        log = self.approved(project, task, owner)
+        rows = ChangeLog.objects.filter(target_type="Timelog", target_id=str(log.pk))
+        before = list(rows.values_list("pk", flat=True))
+
+        _client(owner).patch(
+            f"/api/v1/timelogs/{log.id}/", {"duration_hours": "6.50"}, format="json"
+        )
+
+        row = rows.exclude(pk__in=before).get()
+        assert Decimal(row.before_values["duration_hours"]) == Decimal("8")
+        assert Decimal(row.after_values["duration_hours"]) == Decimal("6.50")
+
+    def test_someone_else_needs_the_approve_code(self, project, task):
+        log = TimelogFactory.create(task=task, person=_user(project), status="Approved")
+        other = _user(project, "timelog.view", "timelog.view_all", "timelog.update")
+
+        resp = _client(other).patch(f"/api/v1/timelogs/{log.id}/", {"notes": "x"}, format="json")
+
+        assert resp.status_code == 403
+        assert "timelog.approve" in resp.json()["detail"]
+        log.refresh_from_db()
+        assert log.notes == ""
+
+    def test_the_approve_code_alone_does_not_edit(self, project, task):
+        log = TimelogFactory.create(task=task, person=_user(project), status="Approved")
+
+        resp = _client(_user(project, *APPROVER)).patch(
+            f"/api/v1/timelogs/{log.id}/", {"notes": "x"}, format="json"
+        )
+
+        assert resp.status_code == 403
+
+    @pytest.mark.parametrize("status", ["Draft", "Submitted", "Rejected"])
+    def test_an_edit_cannot_take_it_out_of_approved(self, project, task, status):
+        owner = _user(project, "timelog.view", "timelog.update", "timelog.approve")
+        log = TimelogFactory.create(task=task, person=owner, status="Approved")
+
+        resp = _client(owner).patch(
+            f"/api/v1/timelogs/{log.id}/", {"status": status, "notes": "x"}, format="json"
+        )
+
+        assert resp.status_code in (400, 403)
+        log.refresh_from_db()
+        assert (log.status, log.notes) == ("Approved", "")
+
+    @pytest.mark.parametrize("hours", ["0", "-1"])
+    def test_its_hours_stay_positive(self, project, task, hours):
+        owner = _user(project, "timelog.view", "timelog.update")
+        log = TimelogFactory.create(task=task, person=owner, status="Approved")
+
+        resp = _client(owner).patch(
+            f"/api/v1/timelogs/{log.id}/", {"duration_hours": hours}, format="json"
+        )
+
+        assert resp.status_code == 400
 
 
 class TestAdjustment:

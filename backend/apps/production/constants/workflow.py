@@ -12,7 +12,7 @@ freely among themselves; the states that mean something are fenced.
 
 Corrections of those fences need ``production.status.override`` and a reason
 (shot, task, version, review; never a timelog: an approved timelog is corrected
-with an adjustment entry). Separation of duties is in ``SEPARATION``.
+by editing it, CR-70, or with an adjustment entry, and stays Approved). Separation of duties is in ``SEPARATION``.
 
 A current status missing from a table (legacy data) may move to any valid
 status, so a bad row is never trapped.

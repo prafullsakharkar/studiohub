@@ -1,0 +1,464 @@
+{
+ "after": {
+  "body": {
+   "activity_category": "Direct Work",
+   "adjustment_of": null,
+   "approved_at": "2026-12-07T09:35:55.057067Z",
+   "approved_by_id": "0d37a38a-6e2e-4a47-a684-a950dc0e79bf",
+   "billable": true,
+   "created_at": "2026-12-07T09:35:54.996961Z",
+   "date": "2030-01-15",
+   "department": "",
+   "duration_hours": 7.0,
+   "hourly_rate_usd": 0.0,
+   "id": "6d28a14b-df90-4d2b-b5ca-311b667aa572",
+   "notes": "Left early",
+   "person_avatar": null,
+   "person_id": "e2c11264-8ce6-4143-b7c9-c64419baa484",
+   "person_name": "user@example.test",
+   "person_role": "",
+   "project_code": "TLE",
+   "project_id": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_name": "Time",
+   "rejection_reason": "",
+   "status": "Approved",
+   "task_code": "TLE_T010",
+   "task_id": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "task_title": "Comp",
+   "updated_at": "2026-12-07T09:35:55.201293Z",
+   "uuid": "6d28a14b-df90-4d2b-b5ca-311b667aa572"
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "25df595e-e564-4f01-87dc-f83ed77fe9f9"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/timelogs/6d28a14b-df90-4d2b-b5ca-311b667aa572/"
+  },
+  "status": 200
+ },
+ "approve": {
+  "body": {
+   "activity_category": "Direct Work",
+   "adjustment_of": null,
+   "approved_at": "2026-12-07T09:35:55.057067Z",
+   "approved_by_id": "0d37a38a-6e2e-4a47-a684-a950dc0e79bf",
+   "billable": true,
+   "created_at": "2026-12-07T09:35:54.996961Z",
+   "date": "2030-01-15",
+   "department": "",
+   "duration_hours": 8.0,
+   "hourly_rate_usd": 0.0,
+   "id": "6d28a14b-df90-4d2b-b5ca-311b667aa572",
+   "notes": "",
+   "person_avatar": null,
+   "person_id": "e2c11264-8ce6-4143-b7c9-c64419baa484",
+   "person_name": "user@example.test",
+   "person_role": "",
+   "project_code": "TLE",
+   "project_id": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_name": "Time",
+   "rejection_reason": "",
+   "status": "Approved",
+   "task_code": "TLE_T010",
+   "task_id": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "task_title": "Comp",
+   "updated_at": "2026-12-07T09:35:55.060331Z",
+   "uuid": "6d28a14b-df90-4d2b-b5ca-311b667aa572"
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "bb452d64-40bd-4ff0-99bd-4c62910dd6d5"
+  },
+  "request": {
+   "body": {},
+   "method": "POST",
+   "path": "/api/v1/timelogs/6d28a14b-df90-4d2b-b5ca-311b667aa572/approve/"
+  },
+  "status": 200
+ },
+ "approver_edit": {
+  "body": {
+   "activity_category": "Direct Work",
+   "billable": true,
+   "date": "2030-01-15",
+   "department": "",
+   "duration_hours": "7.00",
+   "hourly_rate_usd": "0.00",
+   "notes": "Left early",
+   "status": "Approved"
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "8696caa5-7dc1-4651-bcfc-18769574748b"
+  },
+  "request": {
+   "body": {
+    "duration_hours": "7.00"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/timelogs/6d28a14b-df90-4d2b-b5ca-311b667aa572/"
+  },
+  "status": 200
+ },
+ "create": {
+  "body": {
+   "activity_category": "Direct Work",
+   "adjustment_of": null,
+   "billable": true,
+   "date": "2030-01-15",
+   "department": "",
+   "duration_hours": "8.00",
+   "hourly_rate_usd": "0.00",
+   "id": "6d28a14b-df90-4d2b-b5ca-311b667aa572",
+   "notes": "",
+   "person": "e2c11264-8ce6-4143-b7c9-c64419baa484",
+   "project": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "status": "Submitted",
+   "task": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "uuid": "6d28a14b-df90-4d2b-b5ca-311b667aa572"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1a0a0e0a-0014-4e36-8c63-c0a9cd1a22ac"
+  },
+  "request": {
+   "body": {
+    "date": "2030-01-15",
+    "duration_hours": "8",
+    "task_id": "7761a1fc-3125-47f2-b4fe-83bbdffb9789"
+   },
+   "method": "POST",
+   "path": "/api/v1/timelogs/"
+  },
+  "status": 201
+ },
+ "delete": {
+  "body": {
+   "detail": "An approved timelog cannot be deleted. Edit it, or add an adjustment entry.",
+   "error": {
+    "code": "conflict",
+    "request_id": "d392aa2d-913d-443e-b97d-6bd13acc4431"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "d392aa2d-913d-443e-b97d-6bd13acc4431"
+  },
+  "request": {
+   "body": null,
+   "method": "DELETE",
+   "path": "/api/v1/timelogs/6d28a14b-df90-4d2b-b5ca-311b667aa572/"
+  },
+  "status": 409
+ },
+ "owner_edit": {
+  "body": {
+   "activity_category": "Direct Work",
+   "billable": true,
+   "date": "2030-01-15",
+   "department": "",
+   "duration_hours": "6.50",
+   "hourly_rate_usd": "0.00",
+   "notes": "Left early",
+   "status": "Approved"
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "0833cdc0-4b14-40d7-b97c-9908dfb260c6"
+  },
+  "request": {
+   "body": {
+    "duration_hours": "6.50",
+    "notes": "Left early"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/timelogs/6d28a14b-df90-4d2b-b5ca-311b667aa572/"
+  },
+  "status": 200
+ },
+ "setup_member_artist": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-07T09:35:54.774670Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "9ccf19a6-ce30-4bd5-baa3-e11019fedcd3",
+   "name": "user@example.test",
+   "projectId": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_code": "TLE",
+   "project_id": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_name": "Time",
+   "role": "Artist",
+   "role_id": null,
+   "roles": [
+    "Artist"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-07T09:35:54.774677Z",
+   "userId": "e2c11264-8ce6-4143-b7c9-c64419baa484",
+   "user_id": "e2c11264-8ce6-4143-b7c9-c64419baa484",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "60b1be0c-ec3b-4728-877c-8a00a8c48f50"
+  },
+  "request": {
+   "body": {
+    "role": "Artist",
+    "user_id": "e2c11264-8ce6-4143-b7c9-c64419baa484"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/5d87b252-5042-4249-a622-f6bad53ceeb5/members/"
+  },
+  "status": 201
+ },
+ "setup_member_lead": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-07T09:35:54.755597Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "62e8fd7c-65aa-432c-add3-86352fce5ecb",
+   "name": "user@example.test",
+   "projectId": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_code": "TLE",
+   "project_id": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_name": "Time",
+   "role": "Lead",
+   "role_id": null,
+   "roles": [
+    "Lead"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-07T09:35:54.755604Z",
+   "userId": "0d37a38a-6e2e-4a47-a684-a950dc0e79bf",
+   "user_id": "0d37a38a-6e2e-4a47-a684-a950dc0e79bf",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "774b8519-3d32-4097-be75-b4f92f80534d"
+  },
+  "request": {
+   "body": {
+    "role": "Lead",
+    "user_id": "0d37a38a-6e2e-4a47-a684-a950dc0e79bf"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/5d87b252-5042-4249-a622-f6bad53ceeb5/members/"
+  },
+  "status": 201
+ },
+ "setup_project": {
+  "body": {
+   "approve_task_on_version_approval": false,
+   "aspect_ratio": "2.39:1",
+   "budget_usd": "0.00",
+   "client_contact_id": "",
+   "client_contact_name": "",
+   "client_id": "",
+   "client_name": "",
+   "code": "TLE",
+   "color_space": "ACEScg",
+   "coordinator": null,
+   "delivery_date": null,
+   "description": "",
+   "fps": "24.000",
+   "id": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "name": "Time",
+   "resolution": "4096x2160 (4K DCI)",
+   "review_burn_ins": false,
+   "review_downloads": "internal",
+   "review_grades": false,
+   "review_look": "",
+   "review_slate_note": "",
+   "review_slates": false,
+   "review_view": "",
+   "start_date": null,
+   "status": "In Progress",
+   "supervisor": null,
+   "thumbnail_url": "",
+   "type": "Feature Film",
+   "uuid": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "vendor_ids": [],
+   "vendor_names": [],
+   "vendor_team_ids": [],
+   "workflow_type": "standard"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "457c6d8e-3b5d-4a2d-962f-f853ff134f29"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Time",
+    "workflow_type": "standard"
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/"
+  },
+  "status": 201
+ },
+ "setup_task": {
+  "body": {
+   "assignee": null,
+   "code": "TLE_T010",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "id": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Comp",
+   "uuid": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4de70402-22d8-4f03-bb80-2f105086229f"
+  },
+  "request": {
+   "body": {
+    "assignee_id": "e2c11264-8ce6-4143-b7c9-c64419baa484",
+    "code": "<redacted>",
+    "entity_type": "General",
+    "project": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+    "title": "Comp"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 201
+ },
+ "status_to_submitted": {
+  "body": {
+   "error": {
+    "code": "invalid_transition",
+    "request_id": "d32d9a8b-5288-4393-8793-31e315b87271"
+   },
+   "status": [
+    "A timelog cannot move from 'Approved' to 'Submitted'."
+   ]
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "d32d9a8b-5288-4393-8793-31e315b87271"
+  },
+  "request": {
+   "body": {
+    "status": "Submitted"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/timelogs/6d28a14b-df90-4d2b-b5ca-311b667aa572/"
+  },
+  "status": 400
+ },
+ "task_after_owner_edit": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": null,
+   "assignee_name": "",
+   "assignee_role": "",
+   "code": "TLE_T010",
+   "created_at": "2026-12-07T09:35:54.803045Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "id": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "is_archived": false,
+   "logged_hours": "6.50",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "TLE",
+   "project_id": "5d87b252-5042-4249-a622-f6bad53ceeb5",
+   "project_name": "Time",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": null,
+   "software": "",
+   "status": "Not Started",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "Comp",
+   "updated_at": "2026-12-07T09:35:54.803052Z",
+   "uuid": "7761a1fc-3125-47f2-b4fe-83bbdffb9789",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "f852b7c6-3f16-4ab9-a56e-54044c3673be"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/7761a1fc-3125-47f2-b4fe-83bbdffb9789/"
+  },
+  "status": 200
+ }
+}
