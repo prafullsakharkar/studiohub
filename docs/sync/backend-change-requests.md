@@ -1673,7 +1673,7 @@ Requested by the owner on 2026-12-04: "when I try to archive sequence it not all
 
 **Applied** as proposed (approved 2026-12-04), with these details settled while building it: the batch id is the root's own id (so the page can tell a row archived on its own from one a parent took along); the purge answer's `counts` are keyed by model label (`production.Shot`, `publishing.PublishedFile`, …); restoring a row that clashes with a live one is a 400 for the whole restore; `bulk-restore` reports a refused item as `blocked`. Decision D-44, contracts C-79 to C-83 (`docs/production/`). Verification: `docs/sync/backend-cr-68-verification.md`.
 
-### CR-69: the dashboard's Velocity Trend shows the tasks approved each week (**feature**, **PROPOSED** 2026-12-07, awaiting approval)
+### CR-69: the dashboard's Velocity Trend shows the tasks approved each week (**feature**, **APPLIED** on `feature/velocity-trend`, approved by the owner on 2026-12-07: live tasks only)
 
 Requested by the owner on 2026-12-07: "what is the velocity trend in dashboard and why it not reflect"; then "yes write the CR".
 
@@ -1696,7 +1696,7 @@ Requested by the owner on 2026-12-07: "what is the velocity trend in dashboard a
   ```
   - `weeks`: the last 12 weeks, oldest first, the current week (partial) last; a week starts on Monday in the server's time zone (`TIME_ZONE`); weeks with nothing are `0`, so there are always 12.
   - `completed`: the number of distinct tasks of the project with a `StatusHistory` row in that week whose `to_status` is a finished status (`approved`, `completed`, `done`, case ignored, the dashboard's own rule), **leaving out** a row whose `from_status` is `Archived` (a restore putting the status back is not new work) or is already a finished status. A task approved, sent back and approved again in the same week counts once; approved again in a later week, it counts in that week too.
-  - Only tasks that are live now count (not archived, not purged), so the bars agree with the task figures beside them. (The other way, counting every approval whatever happened to the task later, is a one-line change; the owner chooses.)
+  - Only tasks that are live now count (not archived, not purged), so the bars agree with the task figures beside them (the owner's choice on 2026-12-07, over counting every approval whatever happened to the task later).
   - `since`: the time of the project's earliest task `StatusHistory` row, or `null` when there is none. It tells the screen where the record starts, so a project whose tasks were imported (the ATOM MUS import, a bulk add) is not shown as a slow start.
 - One query for the weeks (`StatusHistory` filtered by project, `entity_type="Task"`, the window and the statuses, `TruncWeek("changed_at")`, `Count("entity_id", distinct=True)`, live tasks as a subquery) and one for `since`, both on the existing `(project, -changed_at)` index.
 - Same permission as the dashboard (`project.view` with full project access; a member limited to part of the project is already refused the whole dashboard). The per-record history route already shows these rows to the same callers.
@@ -1712,3 +1712,5 @@ Requested by the owner on 2026-12-07: "what is the velocity trend in dashboard a
 **Frontend workaround.** None that holds: the per-record route would mean one request per task on every dashboard load (hundreds on a real project), and the task list's `updated_at` changes on any edit, not only on approval.
 
 **Risk.** Read-only, one key added to an existing response; older frontends ignore it. History starts when tasks first changed status inside StudioHub (2026-10-26 at the earliest), which `since` makes visible.
+
+**Applied** as proposed (approved 2026-12-07, live tasks only). Settled while building it: `velocity` is optional in the frontend type, since a server before it leaves it out (the screen then keeps the former message); the samples are a new capture, `docs/sync/samples/dashboards/_velocity_cr69.json`, because re-capturing `_flow.json` would move the dates other tests pin. Contract C-84 (`docs/production/CONTRACTS.md`). Verification: `docs/sync/backend-cr-69-verification.md`.
