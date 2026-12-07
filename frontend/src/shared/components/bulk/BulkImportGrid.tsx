@@ -165,7 +165,7 @@ export const BulkImportGrid: React.FC<BulkImportGridProps> = ({
 
       {/* Spreadsheet Grid Table */}
       <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-950/80">
-        <div className="overflow-x-auto max-h-80">
+        <div className="overflow-x-auto max-h-80 in-data-fullscreen:max-h-[max(20rem,calc(100vh-19rem))]">
           <table className="w-full text-left text-xs font-mono border-collapse">
             <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 sticky top-0 z-10">
               <tr>

@@ -78,7 +78,7 @@ export const ExistingEntityResolver: React.FC<ExistingEntityResolverProps> = ({
           <div className="col-span-2 text-right">Actions</div>
         </div>
 
-        <div className="divide-y divide-slate-800/80 max-h-72 overflow-y-auto">
+        <div className="divide-y divide-slate-800/80 max-h-72 in-data-fullscreen:max-h-[max(20rem,calc(100vh-21rem))] overflow-y-auto">
           {filteredItems.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500 font-mono">
               No items match the selected filter.

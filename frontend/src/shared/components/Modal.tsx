@@ -1,7 +1,7 @@
 import type React from 'react';
-import { useRef, useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X } from 'lucide-react';
+import { Maximize2, Minimize2, X } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
 import { useDialogLayer } from './useDialogLayer';
 
@@ -16,6 +16,11 @@ export interface ModalProps {
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | 'full' | string;
   className?: string;
   showCloseButton?: boolean;
+  /**
+   * Adds a Full screen button to the header (a dialog holding a large grid). The dialog carries `data-fullscreen` then,
+   * so a list inside can grow with `in-data-fullscreen:`. Escape leaves full screen first, then closes.
+   */
+  expandable?: boolean;
 }
 
 const sizeClasses: Record<string, string> = {
@@ -39,16 +44,23 @@ export const Modal: React.FC<ModalProps> = ({
   size = 'md',
   className,
   showCloseButton = true,
+  expandable = false,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
-  useDialogLayer({ isOpen, onClose, containerRef: dialogRef });
+  const [expanded, setExpanded] = useState(false);
+  const full = expandable && expanded;
+  useEffect(() => {
+    if (!isOpen) setExpanded(false);
+  }, [isOpen]);
+
+  useDialogLayer({ isOpen, onClose: full ? () => setExpanded(false) : onClose, containerRef: dialogRef });
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className={cn('fixed inset-0 z-50 flex items-center justify-center overflow-y-auto', full ? 'p-0' : 'p-4 sm:p-6')}>
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -72,14 +84,16 @@ export const Modal: React.FC<ModalProps> = ({
             aria-labelledby={title ? titleId : undefined}
             tabIndex={-1}
             id={id}
+            data-fullscreen={full || undefined}
             className={cn(
               'relative w-full z-10 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden',
               sizeClasses[size] || sizeClasses.md,
-              className
+              className,
+              full && 'h-full max-h-none max-w-none rounded-none border-0'
             )}
           >
             {/* Header */}
-            {(title || showCloseButton) && (
+            {(title || showCloseButton || expandable) && (
               <div className="flex items-start justify-between px-6 py-4 border-b border-slate-800/80 bg-slate-900/50">
                 {/* A long code has no space to wrap at: without min-w-0 and break-words it pushes the whole card sideways. */}
                 <div className="min-w-0 flex-1 space-y-1 break-words pr-4">
@@ -94,6 +108,18 @@ export const Modal: React.FC<ModalProps> = ({
                     </p>
                   )}
                 </div>
+
+                {expandable && (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((v) => !v)}
+                    aria-label={full ? 'Exit full screen' : 'Full screen'}
+                    title={full ? 'Exit full screen (Esc)' : 'Full screen'}
+                    className="mr-1 p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors shrink-0"
+                  >
+                    {full ? <Minimize2 className="w-5 h-5" aria-hidden /> : <Maximize2 className="w-5 h-5" aria-hidden />}
+                  </button>
+                )}
 
                 {showCloseButton && (
                   <button

@@ -692,6 +692,7 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
       onClose={onClose}
       size="xl"
       className="max-w-5xl"
+      expandable
       title={
         <span className="flex flex-wrap items-center gap-3">
           <span className="w-9 h-9 shrink-0 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">

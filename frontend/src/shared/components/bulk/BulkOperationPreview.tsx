@@ -98,7 +98,7 @@ export const BulkOperationPreview: React.FC<BulkOperationPreviewProps> = ({
           <span className="text-slate-500">{items.length} items evaluated</span>
         </div>
 
-        <div className="divide-y divide-slate-800/80 max-h-60 overflow-y-auto">
+        <div className="divide-y divide-slate-800/80 max-h-60 in-data-fullscreen:max-h-[max(20rem,calc(100vh-25rem))] overflow-y-auto">
           {items.map((item, idx) => {
             const isCreate = item.userAction === 'create' || (!item.userAction && item.state === 'NEW');
             const isRecover = item.userAction === 'recover';
