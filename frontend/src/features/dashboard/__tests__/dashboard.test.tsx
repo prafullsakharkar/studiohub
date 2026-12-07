@@ -1,21 +1,25 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { formatDate } from '@/core/locale/studioLocale';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
+import { useProductionStore } from '@/core/production/useProductionStore';
 import { ClientDeliveryHealth } from '../components/ClientDeliveryHealth';
+import { DashboardHeader } from '../components/DashboardHeader';
 import { DashboardEmptyState } from '../components/DashboardEmptyState';
 import { DashboardWidget } from '../components/DashboardWidget';
 import { ProjectKpiHud } from '../components/ProjectKpiHud';
 import { ScheduleMilestonesWidget } from '../components/ScheduleMilestonesWidget';
 import { UpcomingOverdueWidget } from '../components/UpcomingOverdueWidget';
+import { ProjectDashboardPage } from '../pages/ProjectDashboardPage';
 import type { ProjectDashboardData } from '../types';
 import { milestoneState, upcomingDeliveryItems } from '../utils/dashboardMetrics';
 
@@ -120,6 +124,47 @@ describe('the production widget', () => {
   });
 });
 
+describe('the velocity trend (CR-69)', () => {
+  const cr69 = loadSample<Record<string, Captured>>('dashboards/_velocity_cr69.json');
+  const velocity = cr69.dashboard.body.velocity as NonNullable<ProjectDashboardData['velocity']>;
+  const openTab = (v?: ProjectDashboardData['velocity']) => {
+    renderWith(<DashboardWidget summary={dash.summary} tasksData={dash.tasks} production={dash.production} shotsData={dash.shots} projectId="p" velocity={v} />);
+    fireEvent.click(screen.getByRole('button', { name: /Velocity Trend/ }));
+  };
+  const cells = () =>
+    within(screen.getByRole('table', { name: 'Tasks approved per week' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[1].textContent);
+
+  it('shows the server’s weeks, with no record before the first status change and this week marked', () => {
+    openTab(velocity);
+    // the record starts 8 weeks ago: the three weeks that ended before that week have no record, not a zero
+    expect(cells()).toEqual(['no record', 'no record', 'no record', '0', '0', '2', '0', '0', '1', '0', '0', '1']);
+    expect(screen.getByText(`Recorded since ${formatDate(velocity.since)}`)).toBeTruthy();
+    expect(screen.getByText(/\(this week\)$/)).toBeTruthy();
+    expect(screen.queryByText('Velocity history is unavailable')).toBeNull();
+  });
+  it('a project with no task status change yet says so, with no chart', () => {
+    openTab(cr69.dashboard_empty.body.velocity);
+    expect(screen.getByText('No task has been approved in StudioHub yet in this project')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Tasks approved per week' })).toBeNull();
+  });
+  it('the page passes the payload’s velocity to the tab', async () => {
+    const body = cr69.dashboard.body;
+    mockFetch((c) => (path(c).endsWith('/dashboard/') ? { status: 200, body } : bare([])));
+    useProductionStore.setState({ activeProjectId: body.project.id });
+    renderWith(<ProjectDashboardPage />, auth.me_admin.body as unknown as User);
+    fireEvent.click(await screen.findByRole('button', { name: /Velocity Trend/ }));
+    expect(cells()).toContain('2');
+    useProductionStore.setState({ activeProjectId: null });
+  });
+  it('a server without CR-69 keeps the unavailable message', () => {
+    openTab(undefined);
+    expect(screen.getByText('Velocity history is unavailable')).toBeTruthy();
+  });
+});
+
 describe('milestones', () => {
   const real = flow.project_schedule.body.milestones.map((m: any) => ({ id: m.id, name: m.name, due_date: m.date, status: m.status, project_code: 'DSH' }));
 
@@ -175,5 +220,14 @@ describe('the home dashboard without a project', () => {
     mockFetch((c) => (path(c) === '/api/v1/analytics/kpis/' ? { status: 200, body: flow.analytics_kpis_empty.body } : bare([])));
     renderWith(<DashboardEmptyState />);
     expect(await screen.findByText('No task has a department yet.')).toBeTruthy();
+  });
+});
+
+describe('the header', () => {
+  it('links to the project’s shots and tasks, and has no create buttons', () => {
+    renderWith(<DashboardHeader project={dash.project} isFetching={false} onRefresh={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'Shot Matrix' }).getAttribute('href')).toBe(`/shots?project=${dash.project.id}`);
+    expect(screen.getByRole('link', { name: 'Task Matrix' }).getAttribute('href')).toBe(`/tasks?project=${dash.project.id}`);
+    expect(screen.queryByText(/Create (Shot|Task)/)).toBeNull();
   });
 });

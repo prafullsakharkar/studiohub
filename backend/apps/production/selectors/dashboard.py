@@ -16,7 +16,7 @@ omitted (optional fields) rather than fabricated.
 from __future__ import annotations
 
 import contextlib
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.db.models import Count, Q
@@ -57,6 +57,11 @@ class ProjectDashboardSelector(ProductionBaseSelector):
     # done by matching (target_type, target_id) against the project's entity
     # ids). Bounded so a busy org cannot make the dashboard scan unbounded.
     ACTIVITY_SCAN_LIMIT = 500
+
+    # Velocity (docs/sync CR-69): weeks shown, and the task statuses that count as finished (the
+    # dashboard's own rule, case ignored).
+    VELOCITY_WEEKS = 12
+    DONE_TASK_STATUSES = ("completed", "approved", "done")
 
     # -- entry point ----------------------------------------------------
 
@@ -240,6 +245,49 @@ class ProjectDashboardSelector(ProductionBaseSelector):
                 "items": recent_deliveries,
             },
             "activity": cls._activity(project, recent_shots, recent_tasks, figures),
+            "velocity": cls._velocity(project, today),
+        }
+
+    # -- velocity ---------------------------------------------------------
+
+    @classmethod
+    def _velocity(cls, project, today: date) -> dict[str, Any]:
+        """Tasks approved per week over the last ``VELOCITY_WEEKS`` weeks (docs/sync CR-69).
+
+        Read from ``StatusHistory``: per week (Monday start, server time zone), the distinct live
+        tasks of the project moved to a finished status. A move from ``Archived`` (a restore putting
+        the status back) or from a finished status is not new work and is left out. ``since`` is the
+        project's earliest task status change, so the screen can say where the record starts.
+        """
+        from django.db.models.functions import Lower, TruncWeek
+
+        from apps.production.models import StatusHistory, Task
+
+        current = today - timedelta(days=today.weekday())
+        first = current - timedelta(weeks=cls.VELOCITY_WEEKS - 1)
+        start = timezone.make_aware(datetime.combine(first, time.min))
+        task_rows = StatusHistory.objects.filter(project=project, entity_type="Task")
+        weekly = (
+            task_rows.filter(
+                changed_at__gte=start,
+                entity_id__in=Task.objects.filter(project=project).values("id"),
+            )
+            .annotate(_to=Lower("to_status"), _from=Lower("from_status"))
+            .filter(_to__in=cls.DONE_TASK_STATUSES)
+            .exclude(_from__in=(*cls.DONE_TASK_STATUSES, "archived"))
+            .annotate(week=TruncWeek("changed_at"))
+            .order_by()
+            .values("week")
+            .annotate(count=Count("entity_id", distinct=True))
+        )
+        counts = {timezone.localtime(row["week"]).date(): row["count"] for row in weekly}
+        weeks = [first + timedelta(weeks=n) for n in range(cls.VELOCITY_WEEKS)]
+        since = task_rows.order_by("changed_at").values_list("changed_at", flat=True).first()
+        return {
+            "weeks": [
+                {"week_start": week.isoformat(), "completed": counts.get(week, 0)} for week in weeks
+            ],
+            "since": since,
         }
 
     # -- project ----------------------------------------------------------

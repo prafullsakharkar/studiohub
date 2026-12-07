@@ -50,6 +50,7 @@ Sections and backend sources:
 | `workload` | tasks grouped by assignee (unassigned bucketed as `Unassigned`); `overloaded` ≥5 assigned or ≥2 overdue, `high` ≥3 assigned |
 | `deliveries` | `DeliveryPackage`; `due_date` = `expires_at` date (`""` when unscheduled); delivered = delivered/approved/sent/accepted/complete/completed/signed off, whatever its date; late = not delivered and past its date; a Cancelled delivery is neither late nor upcoming, so `delivered + late + upcoming + cancelled = total` (CR-31) |
 | `activity` | latest 8 `audit.ChangeLog` rows attributed to the project by `(target_type, target_id)` match (bounded scan, `ACTIVITY_SCAN_LIMIT = 500`); falls back to recently-touched shots/tasks when nothing is recorded yet |
+| `velocity` | CR-69: `weeks` = the last 12 weeks, oldest first, the current (partial) one last, each `{week_start, completed}`; a week starts on Monday in the server's `TIME_ZONE`; `completed` = distinct **live** tasks of the project with a `production.StatusHistory` row in that week moving them to approved/completed/done (case ignored), not counting a move from `Archived` (a restore) or from a finished status; empty weeks are `0`. `since` = time of the project's earliest task status change, `null` when there is none. Two queries on the `(project, -changed_at)` index |
 
 Overdue = `due_date` past and status not completed/approved/done. The per-task `is_overdue` flag and the `overdue` count use this one rule (CR-31).
 
@@ -113,7 +114,7 @@ fallback). Widget derivations live in
 | Task pie + status list | `getTaskStatusDistribution` (sums to `total`) | `tasks.*` | `GROUP BY status` buckets |
 | Domain comparison bars | `getCategoryComparison` (`?? 0`, Risk incl. rejected reviews) | `summary.*` + `tasks.*` | grouped counts |
 | Health Index | `getHealthMetrics` (50/50 blend − penalties, 0 on empty scope) | `summary.*` + `tasks.*` | same counts |
-| Velocity tab | honest empty state — completed-task timestamps are not collected | n/a (documented gap) | n/a |
+| Velocity tab | bar chart of `weeks`, "Recorded since" from `since`, weeks before it drawn as no record (CR-69) | `velocity.*` | `StatusHistory` per `TruncWeek`, distinct live tasks |
 | Progress bar + methodology | direct render of `overall_progress_pct` | `production.*` | 60/40 rule in selector |
 | Shot matrix | direct render of `by_status` + `recent_shots` | `shots.*` | grouped counts + 8-row slice |
 | Schedule/milestones | direct render; `TBD` when undated | `schedule.*` | project dates + progress |

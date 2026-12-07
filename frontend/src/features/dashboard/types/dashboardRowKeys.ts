@@ -17,6 +17,8 @@ import type {
   DashboardSummaryKpis,
   DashboardTaskItem,
   DashboardTasksData,
+  DashboardVelocity,
+  DashboardVelocityWeek,
   DashboardWorkloadData,
   MilestoneItem,
   ProjectDashboardData,
@@ -24,7 +26,11 @@ import type {
   WorkloadArtist,
 } from './index';
 
-export const DASHBOARD_KEYS: Record<keyof ProjectDashboardData, true> = { activity: true, deliveries: true, production: true, project: true, reviews: true, schedule: true, shots: true, summary: true, tasks: true, workload: true };
+export const DASHBOARD_KEYS: Record<keyof ProjectDashboardData, true> = { activity: true, deliveries: true, production: true, project: true, reviews: true, schedule: true, shots: true, summary: true, tasks: true, velocity: true, workload: true };
+/** `velocity` came with CR-69: a server before it leaves it out. */
+export const DASHBOARD_OPTIONAL = ['velocity'] as const;
+export const VELOCITY_KEYS: Record<keyof DashboardVelocity, true> = { since: true, weeks: true };
+export const VELOCITY_WEEK_KEYS: Record<keyof DashboardVelocityWeek, true> = { completed: true, week_start: true };
 export const PROJECT_KEYS: Record<keyof DashboardProjectMetadata, true> = { aspect_ratio: true, budget_usd: true, client_name: true, code: true, color_space: true, coordinator_name: true, delivery_date: true, description: true, fps: true, id: true, name: true, resolution: true, start_date: true, status: true, supervisor_name: true, thumbnail_url: true, type: true };
 export const PROJECT_OPTIONAL = ['budget_usd', 'client_name', 'coordinator_name', 'supervisor_name', 'thumbnail_url'] as const;
 export const SUMMARY_KEYS: Record<keyof DashboardSummaryKpis, true> = { approved_assets: true, approved_reviews: true, approved_shots: true, changes_requested_reviews: true, completed_tasks: true, delivered_deliveries: true, in_progress_assets: true, in_progress_shots: true, in_progress_tasks: true, late_deliveries: true, needs_revision_assets: true, open_tasks: true, overdue_tasks: true, pending_reviews: true, rejected_reviews: true, shots_at_risk: true, shots_completion_pct: true, tasks_completion_pct: true, total_assets: true, total_deliveries: true, total_reviews: true, total_shots: true, total_tasks: true, upcoming_deliveries: true };

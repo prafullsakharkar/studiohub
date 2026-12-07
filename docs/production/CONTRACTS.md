@@ -471,3 +471,8 @@ Migration `production.0019_cr60_project_partners` (data only, not reversed): eac
 
 `archive_batch_id` is not in any response (no production serializer lists all fields). Migration `production.0020_cr68_archive_batch` adds the nullable column; no data change. Permission `production.purge` (`init_platform`, platform-admin only).
 
+## CR-69 — the dashboard's Velocity Trend
+
+| ID | Endpoint | Before | After |
+|---|---|---|---|
+| C-84 | `GET /api/v1/projects/{id}/dashboard/` and `GET /api/organizations/projects/{project}/dashboard` | No time series; the frontend's Velocity Trend tab said history was unavailable. | Adds `velocity: {weeks: [{week_start, completed}] × 12, since}`: per Monday week (server `TIME_ZONE`), the distinct live tasks moved to approved/completed/done in `production.StatusHistory`, not counting a move from `Archived` or from a finished status; `since` is the project's earliest task status change or `null`. Same permission as the rest of the dashboard (C-67); every other field unchanged. |

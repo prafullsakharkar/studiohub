@@ -10,6 +10,7 @@ const flow = loadSample<Record<string, Captured>>('dashboards/_flow.json');
 const keys = (o: object) => Object.keys(o).sort();
 const items = (key: string): any[] => flow[key].body.items ?? flow[key].body;
 const dash = flow.dashboard.body;
+const cr69 = loadSample<Record<string, Captured>>('dashboards/_velocity_cr69.json');
 
 /** Every key of the sample is in the type, and every key the type does not mark optional is in the sample. */
 function expectShape(rows: object[], all: object, optional: readonly string[] = []) {
@@ -21,7 +22,7 @@ function expectShape(rows: object[], all: object, optional: readonly string[] = 
 
 describe('the project dashboard payload matches the types', () => {
   it('the top level and every section', () => {
-    expect(keys(dash)).toEqual(keys(K.DASHBOARD_KEYS));
+    expectShape([dash], K.DASHBOARD_KEYS, K.DASHBOARD_OPTIONAL);
     expectShape([dash.project], K.PROJECT_KEYS, K.PROJECT_OPTIONAL);
     expectShape([dash.summary], K.SUMMARY_KEYS);
     expectShape([dash.production], K.PRODUCTION_KEYS);
@@ -167,5 +168,24 @@ describe('analytics', () => {
   });
   it('are read-only', () => {
     expect(flow.analytics_kpis_post.status).toBe(405);
+  });
+});
+
+describe('velocity (CR-69)', () => {
+  const velocity = cr69.dashboard.body.velocity;
+
+  it('a server with CR-69 sends every top-level key, and the velocity matches its type and the schema', () => {
+    expect(keys(cr69.dashboard.body)).toEqual(keys(K.DASHBOARD_KEYS));
+    expectShape([velocity], K.VELOCITY_KEYS);
+    expectShape(velocity.weeks, K.VELOCITY_WEEK_KEYS);
+    expect(ProjectDashboardDataSchema.safeParse(cr69.dashboard.body).success).toBe(true);
+    expect(ProjectDashboardDataSchema.safeParse(cr69.dashboard_empty.body).success).toBe(true);
+  });
+  it('12 Monday weeks, oldest first; a restore and an archived task are not counted, the API approval is', () => {
+    expect(velocity.weeks).toHaveLength(12);
+    expect(velocity.weeks.every((w: any) => new Date(`${w.week_start}T12:00:00Z`).getUTCDay() === 1)).toBe(true);
+    expect(velocity.weeks.map((w: any) => w.completed)).toEqual([0, 0, 0, 0, 0, 2, 0, 0, 1, 0, 0, 1]);
+    expect(typeof velocity.since).toBe('string');
+    expect(cr69.dashboard_empty.body.velocity).toEqual({ since: null, weeks: expect.any(Array) });
   });
 });
