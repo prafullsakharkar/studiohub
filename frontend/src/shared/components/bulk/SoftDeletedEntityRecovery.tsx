@@ -96,7 +96,7 @@ export const SoftDeletedEntityRecovery: React.FC<SoftDeletedEntityRecoveryProps>
           <span className="text-[11px] text-slate-500">Archived Date & Context</span>
         </div>
 
-        <div className="divide-y divide-slate-800/80 max-h-60 overflow-y-auto">
+        <div className="divide-y divide-slate-800/80 max-h-60 in-data-fullscreen:max-h-[max(20rem,calc(100vh-27rem))] overflow-y-auto">
           {softDeletedItems.map((item) => {
             const isChecked = selectedCodes.includes(item.code);
             const entity = item.existingEntity as any;
