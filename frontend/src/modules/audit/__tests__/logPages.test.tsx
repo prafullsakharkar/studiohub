@@ -10,6 +10,9 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { apiRequestsConfig, backgroundJobsConfig, changeLogsConfig, errorLogsConfig } from '../viewer/configs';
+import { AuditWorkspacePage } from '../pages/AuditWorkspacePage';
+import { JobsWorkspacePage } from '../pages/JobsWorkspacePage';
+import { SystemLogsWorkspacePage } from '../pages/SystemLogsWorkspacePage';
 import { LogListPage } from '../viewer/LogListPage';
 import { chooseValue } from '@/test/select';
 
@@ -27,7 +30,7 @@ function renderPage(ui: React.ReactElement, user: User) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(
     <QueryClientProvider client={client}>
-      <AuthContext.Provider value={{ user, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+      <AuthContext.Provider value={{ user, refreshUser: vi.fn(), can: () => true } as unknown as AuthContextValue}>
         <MemoryRouter>{ui}</MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>
@@ -129,9 +132,54 @@ describe('background jobs and error log actions', () => {
     const open = { ...err, resolved: false };
     const { calls } = mockFetch((c) => (c.method === 'POST' ? { body: { status: 'resolved' } } : { body: { count: 1, next: null, previous: null, results: [open] } }));
     renderPage(<LogListPage config={errorLogsConfig} />, superuser);
-    fireEvent.click(await screen.findByRole('button', { name: /^Resolve/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Resolve / }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Resolve' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(path(calls.find((c) => c.method === 'POST')!)).toBe(`/api/v1/audit/error-logs/${open.id}/resolve/`);
+  });
+});
+
+describe('sorting and the fixed header', () => {
+  it('opens newest first, and a header asks the server for its order with newest first among equals', async () => {
+    const { calls } = mockFetch(() => reply(flow.api_requests));
+    renderPage(<LogListPage config={apiRequestsConfig} />, superuser);
+    await screen.findByRole('table', { name: 'API requests' });
+    const sorted = (name: string) => screen.getByRole('columnheader', { name }).getAttribute('aria-sort');
+    expect(q(calls[0]).ordering).toBeUndefined(); // the API's own order is newest first
+    expect(sorted('When')).toBe('descending');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+    await waitFor(() => expect(q(calls[calls.length - 1]).ordering).toBe('status_code,-created_at'));
+    expect(sorted('Status')).toBe('ascending');
+    expect(sorted('When')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+    await waitFor(() => expect(q(calls[calls.length - 1]).ordering).toBe('-status_code,-created_at'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'When' }));
+    await waitFor(() => expect(q(calls[calls.length - 1]).ordering).toBe('created_at'));
+    // The user shown is not a field the API orders by.
+    expect(screen.queryByRole('button', { name: 'User' })).toBeNull();
+  });
+
+  it('turns every field of a two-part column around', async () => {
+    const { calls } = mockFetch(() => reply(flow.changelogs_all));
+    renderPage(<LogListPage config={changeLogsConfig} />, superuser);
+    await screen.findByRole('table', { name: 'Change log' });
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record' }));
+    await waitFor(() => expect(q(calls[calls.length - 1]).ordering).toBe('-target_type,-target_name,-created_at'));
+  });
+
+  // jsdom has no layout: a flex column around the page is what lets it shrink to the screen (src/index.css).
+  it.each([
+    ['System logs', <SystemLogsWorkspacePage key="s" />],
+    ['Audit', <AuditWorkspacePage key="a" />],
+    ['Jobs', <JobsWorkspacePage key="j" />],
+  ])('%s: the tab’s page sits in a flex column, so its table scrolls and not the screen', async (_name, page) => {
+    const sample = { '/api/v1/audit/api-requests/': flow.api_requests, '/api/v1/audit/background-jobs/': flow.jobs_list } as Record<string, Captured>;
+    mockFetch((c) => reply(sample[path(c)] ?? flow.changelogs_all));
+    renderPage(page, superuser);
+    const root = (await screen.findByRole('heading', { level: 1 })).closest('.page-fill') as HTMLElement;
+    expect([...(root.parentElement as HTMLElement).classList]).toEqual(expect.arrayContaining(['flex', 'flex-col', 'flex-1', 'min-h-0']));
   });
 });

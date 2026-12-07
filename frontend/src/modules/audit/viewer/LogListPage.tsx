@@ -43,12 +43,27 @@ export interface LogListConfig<T extends { id: string }> {
   filters?: ReadonlyArray<LogFilter>;
   /** Offer the created_at window (`created_at__gte` / `created_at__lte`). */
   dateRange?: boolean;
-  columns: ReadonlyArray<{ header: string; cell: (row: T) => React.ReactNode }>;
+  /**
+   * `sort` names the backend field(s) the header orders by, comma separated; without it the header does
+   * not sort. The first column is the record's time: the list opens on it, newest first.
+   */
+  columns: ReadonlyArray<{ header: string; cell: (row: T) => React.ReactNode; sort?: string }>;
   rowTitle: (row: T) => string;
   detail: (row: T) => React.ReactNode;
   actions?: ReadonlyArray<LogRowAction<T>>;
   exportColumns?: ReadonlyArray<{ header: string; value: (row: T) => unknown }>;
 }
+
+type Sort = { by: string; direction: 'asc' | 'desc' };
+
+/**
+ * The `ordering` a header asks for. The server pages the list, so rows that share a value need a second
+ * key (newest first), or a row could show on two pages and another on none.
+ */
+const orderingOf = (fields: string, direction: Sort['direction']) => {
+  const terms = fields.split(',').map((field) => (direction === 'desc' ? `-${field}` : field));
+  return fields === 'created_at' ? terms[0] : [...terms, '-created_at'].join(',');
+};
 
 const TextFilter: React.FC<{ filter: LogFilter; onApply: (value: string) => void }> = ({ filter, onApply }) => {
   const [value, setValue] = useState('');
@@ -74,9 +89,18 @@ export function LogListPage<T extends { id: string }>({ config }: { config: LogL
   const queryClient = useQueryClient();
   const canAct = useCan('audit.update');
   const list = usePaginatedList<T>({ queryKey: config.queryKey, fetchPage: config.fetchPage });
+  const [sort, setSort] = useState<Sort>({ by: config.columns[0].header, direction: 'desc' });
   const [selected, setSelected] = useState<T | null>(null);
   const [pending, setPending] = useState<{ action: LogRowAction<T>; row: T } | null>(null);
   const [exporting, setExporting] = useState(false);
+
+  const sortBy = (header: string) => {
+    const fields = config.columns.find((c) => c.header === header)?.sort;
+    if (!fields) return;
+    const direction = sort.by === header && sort.direction === 'asc' ? 'desc' : 'asc';
+    setSort({ by: header, direction });
+    list.setOrdering(orderingOf(fields, direction));
+  };
 
   const runExport = async () => {
     if (!config.exportColumns) return;
@@ -141,7 +165,11 @@ export function LogListPage<T extends { id: string }>({ config }: { config: LogL
         isEmpty={list.rows.length === 0}
         empty={{ title: `No ${config.title.toLowerCase()}`, description: 'Nothing matches the search and filters.' }}
       >
-        <Table label={config.title} columns={[...config.columns.map((c) => c.header), '']}>
+        <Table
+          label={config.title}
+          columns={[...config.columns.map((c) => c.header), '']}
+          sort={{ columns: config.columns.filter((c) => c.sort).map((c) => c.header), by: sort.by, direction: sort.direction, onSort: sortBy }}
+        >
           {list.rows.map((row) => (
             <tr key={row.id} className="hover:bg-slate-900/60">
               {config.columns.map((c) => (
