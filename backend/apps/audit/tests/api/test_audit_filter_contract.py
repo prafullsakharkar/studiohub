@@ -18,12 +18,18 @@ Every filter test carries a negative control: rows that must be excluded.
 """
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework import status
 
 from apps.audit.models import Track
 from apps.audit.tests.factories import (
+    ActivityFactory,
+    APIRequestFactory,
     AuditLogFactory,
+    BackgroundJobFactory,
     ChangeLogFactory,
+    ErrorLogFactory,
     TrackFactory,
 )
 from apps.identity.tests.factories import UserFactory
@@ -161,3 +167,46 @@ class TestNamespacedFilteringRegression:
         assert row["after_values"] == {"status": "In Progress"}
         assert row["changed_fields"] == ["status"]
         assert row["user_email"] == "sam.rivera@example.com"
+
+
+@pytest.mark.django_db
+class TestLogPageOrdering:
+    """The log pages sort with ``ordering=<fields>,-created_at``: equal rows need a stable order to page."""
+
+    def test_the_second_term_orders_rows_that_share_the_first(self, admin_client):
+        for name, kind in (("old", "view"), ("middle", "click"), ("new", "view")):
+            TrackFactory.create(event_name=name, event_type=kind)
+
+        def names(ordering):
+            resp = admin_client.get("/api/v1/audit/tracks/", {"ordering": ordering})
+            assert resp.status_code == status.HTTP_200_OK, resp.data
+            return [row["event_name"] for row in resp.data["results"]]
+
+        assert names("event_type,-created_at") == ["middle", "new", "old"]
+        assert names("-event_type,-created_at") == ["new", "old", "middle"]
+
+    @pytest.mark.parametrize(
+        ("route", "factory", "orderings"),
+        [
+            ("change-logs/", ChangeLogFactory, ("change_type", "target_type,target_name")),
+            ("", AuditLogFactory, ("action", "target_type,target_name", "description")),
+            ("activity/", ActivityFactory, ("activity_type", "description")),
+            ("api-requests/", APIRequestFactory, ("method", "path", "status_code", "response_time_ms")),
+            ("tracks/", TrackFactory, ("event_type", "event_name")),
+            ("background-jobs/", BackgroundJobFactory, ("job_type", "status", "progress", "worker_id")),
+            ("error-logs/", ErrorLogFactory, ("severity", "error_type", "message", "resolved")),
+        ],
+        ids=lambda value: value.strip("/") or "audit" if isinstance(value, str) else "",
+    )
+    def test_every_sortable_column_orders_the_list(self, admin_client, route, factory, orderings):
+        factory.create()
+        table = factory._meta.model._meta.db_table
+        for fields in orderings:
+            with CaptureQueriesContext(connection) as queries:
+                resp = admin_client.get(f"/api/v1/audit/{route}", {"ordering": f"{fields},-created_at"})
+            assert resp.status_code == status.HTTP_200_OK, resp.data
+            expected = ", ".join(
+                [f'"{table}"."{field}" ASC' for field in fields.split(",")]
+                + [f'"{table}"."created_at" DESC']
+            )
+            assert any(f"ORDER BY {expected}" in q["sql"] for q in queries), (route, fields)

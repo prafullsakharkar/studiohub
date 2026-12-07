@@ -106,4 +106,75 @@ describe('security log', () => {
     expect(calls.map(path).some((p) => p.includes('/security-events/') || p.includes('/login-history/'))).toBe(false);
     expect(within(screen.getByRole('note')).getByText('identity.security_event.view')).toBeTruthy();
   });
+
+  // Rows on captured shapes; only the values sorted on are set here.
+  const column = (table: string, index: number) =>
+    within(screen.getByRole('table', { name: table }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[index].textContent);
+  const sortButton = (name: string) => screen.getByRole('button', { name });
+  const ariaSort = (name: string) => screen.getByRole('columnheader', { name }).getAttribute('aria-sort');
+  const event = flow.ledger_security_events.body.items[0];
+  const eventRow = (n: number, over: Record<string, unknown> = {}) => ({ ...event, id: `e${n}`, event_type: `event_${n}`, occurred_at: new Date(Date.UTC(2026, 9, 1, 0, n)).toISOString(), ...over });
+  const withRows = (suffix: string, rows: unknown[]) => (c: MockCall) => (path(c).endsWith(suffix) && c.method === 'GET' ? { body: rows } : server(c));
+
+  it('opens newest first and sorts every row in the window, not just the page on screen', async () => {
+    mockFetch(withRows('/security-events/', Array.from({ length: 30 }, (_, n) => eventRow(n))));
+    renderPage(superuser);
+    await screen.findByText('event_29');
+    expect(ariaSort('When')).toBe('descending');
+    expect(column('Security events', 1)).toHaveLength(25);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(column('Security events', 1)).toEqual(['event_4', 'event_3', 'event_2', 'event_1', 'event_0']);
+
+    // Back to page 1, oldest first: event_0 was on page 2 until now.
+    fireEvent.click(sortButton('When'));
+    expect(ariaSort('When')).toBe('ascending');
+    expect(column('Security events', 1).slice(0, 3)).toEqual(['event_0', 'event_1', 'event_2']);
+  });
+
+  it('sorts addresses by number, keeps rows without one last both ways, and breaks ties newest first', async () => {
+    mockFetch(
+      withRows('/security-events/', [
+        eventRow(1, { ip_address: '10.0.0.10' }),
+        eventRow(2, { ip_address: null }),
+        eventRow(3, { ip_address: '10.0.0.9' }),
+        eventRow(4, { ip_address: '10.0.0.10' }),
+      ])
+    );
+    renderPage(superuser);
+    await screen.findByText('event_4');
+    fireEvent.click(sortButton('IP'));
+    expect(column('Security events', 1)).toEqual(['event_3', 'event_4', 'event_1', 'event_2']);
+    fireEvent.click(sortButton('IP'));
+    expect(ariaSort('IP')).toBe('descending');
+    expect(column('Security events', 1)).toEqual(['event_4', 'event_1', 'event_3', 'event_2']);
+  });
+
+  it('every tab sorts on all its columns and keeps its table and pagination directly under a page that fills the screen', async () => {
+    mockFetch(withRows('/ip-blacklist/', [{ ...flow.ledger_ip_blacklist_create.body, id: 'a', hit_count: 10 }, { ...flow.ledger_ip_blacklist_create.body, id: 'b', hit_count: 9, ip_address: '203.0.113.10' }]));
+    renderPage(superuser);
+    await screen.findByText('mfa_verified');
+    const tabs: Array<[string, string[]]> = [
+      ['Security events', ['When', 'Event', 'User', 'IP']],
+      ['Login history', ['When', 'User', 'Type', 'Method', 'Result', 'IP']],
+      ['Login attempts', ['When', 'Username', 'Result', 'Reason', 'IP']],
+      ['IP blacklist', ['Address', 'Description', 'Hits', 'Status']],
+    ];
+    for (const [tab, headers] of tabs) {
+      fireEvent.click(screen.getByRole('tab', { name: tab }));
+      const table = await screen.findByRole('table', { name: tab });
+      expect(within(table).getAllByRole('columnheader').flatMap((h) => within(h).queryAllByRole('button').map((b) => b.textContent))).toEqual(headers);
+      const box = table.parentElement as HTMLElement;
+      expect(box.classList.contains('table-scroll')).toBe(true);
+      expect(box.parentElement?.classList.contains('page-fill')).toBe(true);
+      expect(screen.getByLabelText('Pagination').parentElement).toBe(box.parentElement);
+    }
+    // The blacklist opens by address; hits sort as numbers.
+    expect(column('IP blacklist', 0)).toEqual(['203.0.113.7', '203.0.113.10']);
+    fireEvent.click(sortButton('Hits'));
+    expect(column('IP blacklist', 2)).toEqual(['9', '10']);
+  });
 });
