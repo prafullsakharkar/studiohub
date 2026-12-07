@@ -136,7 +136,7 @@ describe('log pages, end to end', () => {
     cleanup();
 
     render(tree(<LogListPage config={errorLogsConfig} />));
-    fireEvent.click(await screen.findByRole('button', { name: /^Resolve/ }, { timeout: 15000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Resolve / }, { timeout: 15000 }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Resolve' }));
     await waitFor(async () => expect((await auditApi.errorLogs.list({ severity: 'error' })).results.find((e) => e.message === 'Live open error')?.resolved).toBe(true), { timeout: 15000 });
   }, 90000);
