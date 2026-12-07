@@ -476,3 +476,9 @@ Migration `production.0019_cr60_project_partners` (data only, not reversed): eac
 | ID | Endpoint | Before | After |
 |---|---|---|---|
 | C-84 | `GET /api/v1/projects/{id}/dashboard/` and `GET /api/organizations/projects/{project}/dashboard` | No time series; the frontend's Velocity Trend tab said history was unavailable. | Adds `velocity: {weeks: [{week_start, completed}] × 12, since}`: per Monday week (server `TIME_ZONE`), the distinct live tasks moved to approved/completed/done in `production.StatusHistory`, not counting a move from `Archived` or from a finished status; `since` is the project's earliest task status change or `null`. Same permission as the rest of the dashboard (C-67); every other field unchanged. |
+
+## CR-70 — an approved time log stays editable (D-45)
+
+| ID | Endpoint | Before | After |
+|---|---|---|---|
+| C-85 | `PATCH`/`PUT /api/v1/timelogs/{id}/` of an Approved timelog (replaces C-18a for edits) | **409** "An approved timelog is final…" for everyone. | **200** for its person and for holders of `timelog.approve` (both also need `timelog.update`); **403** "Editing someone else's approved timelog requires timelog.approve." for anyone else. It stays Approved, with the same `approved_by_id` and `approved_at`; the task's `logged_hours` follow at once. A `status` other than Approved is still **400**, and the hours rules of CR-14 still hold. `DELETE` is still **409** (new text). |

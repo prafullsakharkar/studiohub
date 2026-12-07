@@ -73,15 +73,23 @@ describe('the rules the screens rely on', () => {
     expect(flow.timelogs_adjustment.body.duration_hours).toBe('-0.50');
   });
 
-  it('time flows artist → lead: nobody approves their own, an approved log is final, a rejected one is resubmitted', () => {
+  it('time flows artist → lead: nobody approves their own, a rejected one is resubmitted', () => {
     expect(flow.timelogs_create.body.status).toBe('Submitted');
     expect(flow.timelogs_artist_self_approve.status).toBe(403);
     expect(flow.timelogs_reject_empty.body.rejection_reason).toEqual(['This field is required.']);
     expect(flow.timelogs_reject.body).toMatchObject({ status: 'Rejected', rejection_reason: 'Wrong task' });
     expect(flow.timelogs_patch_rejected.status).toBe(200);
     expect(flow.timelogs_approve.body.status).toBe('Approved');
-    expect(flow.timelogs_patch_approved.status).toBe(409);
     expect(flow.timelogs_create_for_other_denied.body.detail).toBe('Logging time for someone else requires timelog.manage.');
+  });
+
+  it('CR-70: an approved log is edited by its person or an approver and stays Approved; the task hours follow; it is never deleted', () => {
+    const edit = loadSample<Record<string, Captured>>('production/_timelog_edit_cr70.json');
+    expect(edit.owner_edit.status).toBe(200);
+    expect(edit.task_after_owner_edit.body.logged_hours).toBe('6.50');
+    expect(edit.approver_edit.status).toBe(200);
+    expect(edit.after.body).toMatchObject({ status: 'Approved', duration_hours: 7, notes: 'Left early' });
+    expect(edit.delete.status).toBe(409);
   });
 
   it('visibility: an artist sees only their own timelogs, a lead sees all, a stranger sees nothing', () => {
@@ -212,7 +220,7 @@ describe('the status machine the UI offers matches what the server accepted and 
     expect(flow.timelogs_reject.body.status).toBe('Rejected');
     expect(isAllowedMove('timelog', 'Rejected', 'Submitted')).toBe(true);
     expect(isAllowedMove('timelog', 'Approved', 'Submitted')).toBe(false);
-    expect(flow.timelogs_patch_approved.status).toBe(409);
+    expect(loadSample<Record<string, Captured>>('production/_timelog_edit_cr70.json').status_to_submitted.status).toBe(400);
   });
 
   it('only working states and Approved are offered; Archived is its own action', () => {

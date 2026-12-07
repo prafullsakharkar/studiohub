@@ -83,7 +83,7 @@ Tests exist for forward, back and forward again of 0023 and 0024 (`test_migratio
 |---|---|
 | Members without the matching code | 403 on project-scoped lists and on the scheduling board; an unknown or foreign project is a 404, not a 403. Smaller analytics numbers. |
 | Anyone editing shots, tasks, versions, reviews | Status, approval flags, publish, hero, archive and hours fields are read-only on create/update (400 when changed); use the actions. Illegal status moves are a 400; approving your own work is a 403 unless `production.sod.override`. |
-| Timelogs | `timelog.view` shows your own; the project's need `timelog.view_all`. Approved logs are final; corrections are new entries (`adjustment_of`). |
+| Timelogs | `timelog.view` shows your own; the project's need `timelog.view_all`. Approved logs are never deleted; their person or an approver edits them (CR-70), or a new entry corrects them (`adjustment_of`). |
 | Codes | Upper-cased everywhere, unique ignoring case; no spaces or slashes; shot and asset codes freeze once a version exists (`rename-code`, production-admin only). |
 | Scheduling | Events follow their visibility and project; leave is decided once, by someone else, with the reason hidden from bystanders; pay rates need `schedule.view_rates`. |
 | Versions, playlists, workflows | Archiving now removes them from the default lists (like tasks and shots); `?is_archived=true` shows them; `is_archived` is read-only. |
@@ -98,7 +98,7 @@ From `CONTRACTS.md`; the contract IDs have the exact before and after.
 3. Approvals through PATCH need the approve code (show the 403). Do not rely on `playlists/{id}/reorder/` to edit entries. Remove unknown keys from action bodies.
 4. Status changes: handle `400 {"status": [...]}` and 403; offer only legal moves in the shot and version selectors (D-03); show 403 `separation_of_duties`; a repeated decision is 409.
 5. `bulk-status`: read `results` and `failed_count`; 200 or 207. `POST /projects/` makes the caller a member (do not add them again). `GET .../status-history/` exists for five entities.
-6. Timelogs: stop editing approved ones; use `adjustment_of`; a rejection needs a reason; show hours as logged plus pending.
+6. Timelogs: an approved one is edited in place (CR-70) or corrected with `adjustment_of`; a rejection needs a reason; show hours as logged plus pending.
 7. Codes: expect upper case; send `sequence_id` and, on episodic projects, `episode_id` for sequences; show frame-range errors; use `rename-code` after the first version; bulk import may send `code_prefix`; the episode form may show a 7-character code.
 8. Archiving: archive shots before their sequence and sequences before their episode, or handle the 400 and `has_children`.
 9. Scheduling: users without `schedule.view` get 403 on the board; read-only status, decision fields and `total_days` on the leave form, and handle 403 (own leave) and 400 (already decided); fewer events for non-members; placeholders for `null` rates; do not show "Booked on another project" as a real title; event and resource edit forms now work; offer only the user's own projects; disable status changes out of Completed or Cancelled.

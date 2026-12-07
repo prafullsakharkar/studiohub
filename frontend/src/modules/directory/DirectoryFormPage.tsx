@@ -99,7 +99,7 @@ export function DirectoryFormPage<T extends { id: string }>({ config }: { config
         // The record is saved; a failed reload must not turn that into an error. The next /auth/me catches up.
       }
     }
-    await Promise.all([queryClient.invalidateQueries({ queryKey: config.queryKey }), queryClient.invalidateQueries({ queryKey: auditKeys.all })]); // a write adds a history entry
+    await Promise.all([config.queryKey, ...(config.alsoInvalidate ?? []), auditKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey }))); // a write adds a history entry
     notify.success(copy.saved);
     // An update may answer without the id (a project's PATCH does): after an edit the record is the one opened.
     navigate(config.afterSavePath ? config.afterSavePath(saved) : `${config.basePath}/${editing ? id : saved.id}`, { replace: true });

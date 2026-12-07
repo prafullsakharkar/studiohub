@@ -99,7 +99,7 @@ describe('artist logs time, lead approves', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Approve' }));
     await waitFor(async () => expect((await timelogsApi.list({ task: fixture.task1 })).results[0].status).toBe('Approved'), { timeout: 15000 });
     expect(await tasksApi.get(fixture.task1)).toMatchObject({ logged_hours: '2.50', pending_hours: '0.00' });
-    await waitFor(() => expect(screen.queryByRole('button', { name: new RegExp(`^Approve W${uid}_T1`) })).toBeNull(), { timeout: 15000 }); // approved logs are final: no Approve, no Edit
+    await waitFor(() => expect(screen.queryByRole('button', { name: new RegExp(`^Approve W${uid}_T1`) })).toBeNull(), { timeout: 15000 }); // approved: nothing left to decide
     expect(screen.queryByRole('link', { name: new RegExp(`^Edit W${uid}_T1`) })).toBeNull();
   }, 90000);
 
