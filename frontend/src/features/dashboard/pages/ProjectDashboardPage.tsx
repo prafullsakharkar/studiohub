@@ -75,6 +75,7 @@ export const ProjectDashboardPage: React.FC = () => {
               production={data.production}
               shotsData={data.shots}
               projectId={data.project.id}
+              velocity={data.velocity}
             />
 
             {/* Overall Production Velocity & Linear Gauge */}
