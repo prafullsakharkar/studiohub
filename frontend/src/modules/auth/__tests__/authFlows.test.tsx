@@ -105,7 +105,9 @@ describe('login with MFA', () => {
     click(screen.getByRole('button', { name: /verify and sign in/i }));
 
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/dashboard'));
-    expect(calls.at(-1)!.body).toEqual({ challenge: '<redacted>', recovery_code: 'abcd-efgh', remember_device: false });
+    // By URL, not the last call: another request (the sign-in page's status or version GET) may follow it.
+    const challenge = calls.find((c) => c.url.endsWith('/auth/mfa/challenge/'))!;
+    expect(challenge.body).toEqual({ challenge: '<redacted>', recovery_code: 'abcd-efgh', remember_device: false });
   });
 
   it('returns to the password step when the challenge has expired', async () => {
