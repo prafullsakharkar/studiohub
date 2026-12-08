@@ -1741,3 +1741,85 @@ Requested by the owner on 2026-12-07: "we should have timelog edit option after 
 **Risk.** An artist can change their own approved hours with no second approval; the change log keeps the old and new values (D-45). A frontend before CR-70 simply keeps hiding Edit.
 
 Contract C-85. Verification: `docs/sync/backend-cr-70-verification.md`.
+
+### CR-71: only an approver approves a task, an approved task can be reopened, and several tasks of one type show one status (**security** + **feature**, **PROPOSED**)
+
+Requested by the owner on 2026-12-08: "what is the best way of handling if 2 or more are working on same task type like animation", "will it work for asset tasks?", then "yes, write CR-71". The method: each artist gets a task of their own with the same task type, on the same shot or asset (`ANIM_Main`, `ANIM_Dragon`; `MOD_Main`, `MOD_Wings`), and the owner of the main task submits the assembled work. A task keeps one assignee.
+
+**Problem.**
+1. Anyone who may edit a task may approve it, their own included. The artist role holds `task.update`.
+2. An approved task cannot be sent back when the client rejects the work. The only ways out are `production.status.override`, which no seeded role holds, and a side door: archive the task and restore it, which any artist can do.
+3. With several Animation tasks on a shot, nothing says whether the shot's animation is done.
+
+**Evidence** (`main` 02a0a3ac; a throwaway test on the pytest database, 2026-12-08, users holding exactly the seeded codes of `ROLE_SPECS`):
+
+| Request | Answer today |
+|---|---|
+| Artist, own task, `PATCH` Pending Review → Approved | **200**, Approved |
+| Another artist of the project, the same on a task that is not theirs | **200**, Approved |
+| Artist, own task, `POST tasks/bulk-status/` Approved | **200**, `ok: true` |
+| Lead artist, `POST tasks/` with `status: "Approved"` | **201**, Approved |
+| VFX supervisor, `PATCH` Approved → Retake, with and without `override_reason` | **400** `invalid_transition` |
+| Artist, `archive/` then `restore/` of an approved task | **200**, **In Progress** |
+| Supervisor, two tasks of one type on one shot | **201**, **201** |
+
+- `constants/workflow.py`: `ENTERING`, `LEAVING` and `SEPARATION` have no `TASK` entry (D-03, D-04 left tasks out).
+- `api/viewsets/task.py`, `restore`: always sets "In Progress". D-03 says a restore returns the status the record had before; the shared restore (`api/viewsets/base.py:359`) and the archive admin (`services/archive_admin.py:115`) do that through `StatusService.restore_status`.
+- `GET tasks/` filters by one `shot_id` or `asset_id`, so a page of 50 shots would need 50 requests to show a status per task type.
+
+**Change** (backend; no migration, setting or dependency; one new permission code).
+
+1. **`task.approve`.**
+   - Added to the task actions of `_PRODUCTION_RESOURCES`, so it is held by platform-admin, org-admin, production-admin and vfx-supervisor. Not lead-artist (Q-71-1), not artist.
+   - `ENTERING[TASK] = {Approved: task.approve}`. This covers `PATCH`, `bulk-update`, `bulk-status` and a create straight into Approved.
+   - `bulk-status` reports such a task as the new error `not_permitted`, not `not_found`: the caller can already see the task.
+2. **Separation of duties for tasks.** `SEPARATION[TASK] = {Approved}`. A task's producers are its assignee now and at any earlier time (as for a version, D-04) and the artists of its versions. Its creator is not one: coordinators create tasks. `production.sod.override` with a reason applies, as elsewhere.
+3. **The approval roll-up (RP-3) follows `task.approve`.** With `approve_task_on_version_approval` on, approving a version approves its task only when the approver holds `task.approve`. Otherwise the version is approved and the task stays as it is. Without this, a lead's `version.publish` would still close the task. Amends C-RP-15 ("the rule decides, not the approver's own task rights").
+4. **Reopen.** `POST /api/v1/tasks/{id}/reopen/` `{"reason": "Client: the landing is too soft"}`.
+   - Moves an Approved task to Retake and answers the task. The reason is required and is kept in the status history.
+   - Needs `task.approve` (403 without). A task that is not Approved is a 400.
+   - The status map is unchanged, so a plain `PATCH` out of Approved is still refused.
+   - Approved and published versions are not touched; the artist submits a new one. The assignee gets the existing "Your task changed status" notice.
+5. **Restore keeps the status.** Task `restore/` uses `StatusService.restore_status`, so an approved task comes back Approved and the side door closes.
+6. **One status per task type.** `GET /api/v1/tasks/type-status/?entity_type=Shot&entity_ids=<uuid>,<uuid>` (`Shot` or `Asset`, 1 to 100 ids, `task.view`):
+   ```json
+   {"results": [{"entity_id": "…", "types": [
+     {"task_type_id": "…", "task_type_code": "animation", "task_type_name": "Animation",
+      "status": "Retake", "total": 3, "approved": 1}
+   ]}]}
+   ```
+   - The first rule that fits: any Retake → **Retake**; all Approved → **Approved**; all Approved or Pending Review → **Pending Review**; all Not Started → **Not Started**; otherwise **In Progress**.
+   - Counts live tasks inside the caller's usual narrowing (project, show, vendor), so a limited member sees a status made from the tasks they can open. An id out of reach has no row. Tasks without a type share one entry with null type fields.
+   - One query for the tasks, whatever the number of ids. Nothing is stored, so nothing can go stale.
+7. Docs: decision D-47; contracts from C-89; C-RP-15 amended; the role matrix in D-07.
+
+**Splitting a task needs no backend change.** `POST tasks/bulk-create/` with `atomic: true` (CR-48) creates all parts or none, has a dry run, and takes every field a part copies.
+
+**Frontend.**
+- **Split task** on a task page (`task.create` and `task.update`; not for an Approved task).
+  - The task stays as the main part, with its versions, notes and hours logged. Each new part has a name, an assignee and estimated hours.
+  - New parts copy the shot or asset, task type, department, team, reviewer, vendor, priority, due date and software, and start at Not Started. Codes are `<task code>_<PART>`, checked by a dry run.
+  - A shot offers the characters linked to it as part names; an asset offers Body, Face, Wings and similar. Free text always works.
+  - The estimate is divided evenly to start with. Lowering the main task's own estimate is a second request, after the parts exist; if it fails the parts stay and the screen says so.
+- **The combined status** as one badge per task type ("Animation: Retake, 1 of 3 approved") on the shot and asset lists and pages.
+- **Reopen** on an approved task, asking for the reason. Approved is offered only to holders of `task.approve`, on the task page, the board and the bulk action. `statusFlow.ts` and the permission catalog follow.
+
+**Not in this CR.** A version's Retake moving its task, one decision per version in dailies, choosing which part goes back, task dependencies, and enforcing that the main part is approved last. **An approved shot has the same dead end** as problem 2 (`Approved` leads only to Archived); it is left for its own decision, so after a reopen the shot can still say Approved while its Animation badge says Retake.
+
+**Questions.**
+
+| ID | Question | Options | Recommended |
+|---|---|---|---|
+| Q-71-1 | Who gives a task its final approval? | A: supervisors and production admins. Leads check the work first and send it back or pass it on. B: leads too (`task.approve` is added to lead-artist; item 3 then changes nothing for them). | **A** |
+| Q-71-2 | May artists still archive and restore tasks? They can today, with `task.update`. | A: leave it; item 5 removes the harm to approvals. B: ask for `task.delete`, which leads do not hold either. | **A** |
+
+**Tests** (backend, targeted): every row of the evidence table with its new answer; approval refused through `PATCH`, `bulk-status`, `bulk-update`, `bulk-create` and create without `task.approve`; a former assignee and a version's artist who hold `task.approve` are refused, the creator is not; the roll-up with and without `task.approve`; reopen (reason required, 403, wrong status, history row, notice, `PATCH` still refused); restore returns Approved and In Progress as they were; type status for each rule, shots and assets, archived tasks left out, a vendor member, an id out of reach, more than 100 ids, a fixed query count. The pinned role sets (`test_permission_matrix.py` and masterdata's org-admin test) gain the code. Frontend: the three screens against captured responses. Mutation-check the permission, the separation, the roll-up check and the status rules.
+
+**Frontend workaround.** None for 1 to 5: hiding a button does not stop the request. For 6, one request per shot works on a single page but not on a list.
+
+**Risk.**
+- `init_platform` must run on deploy. Until it does, only superusers can approve a task, or have a version approval roll up to one.
+- Artists and leads who approve tasks today lose that. A project where leads close the work needs Q-71-1 = B.
+- A supervisor who is also a task's artist needs someone else to approve it.
+- Tasks already approved by their own artist stay approved.
+- A reopened task that is approved again counts again in the Velocity Trend, in its new week (CR-69's rule).
