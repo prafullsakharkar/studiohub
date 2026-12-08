@@ -517,7 +517,7 @@ class TestTasks:
         project.save(update_fields=["approve_task_on_version_approval"])
 
         resp = run(
-            _api(_user(project, LEAD)).patch,
+            _api(_user(project, (*LEAD, "task.approve"))).patch,  # CR-71: the roll-up needs it
             f"/api/v1/versions/{work['version'].id}/",
             {"status": "Approved"},
             format="json",

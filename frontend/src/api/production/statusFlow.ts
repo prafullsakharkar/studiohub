@@ -46,9 +46,11 @@ const TRANSITIONS: Record<WorkflowEntity, Record<string, readonly string[]>> = {
   },
 };
 
-/** Permission needed to ENTER a status, beyond the route's own (shots: `shot.approve`; timelogs: `timelog.approve`). */
+/** Permission needed to ENTER a status, beyond the route's own (shots: `shot.approve`; tasks: `task.approve`; timelogs: `timelog.approve`). */
 export const ENTERING_PERMISSION: Partial<Record<WorkflowEntity, Record<string, string>>> = {
   shot: { Approved: 'shot.approve' },
+  // CR-71; nobody approves a task they worked on either (403 separation_of_duties).
+  task: { Approved: 'task.approve' },
   version: { Approved: 'version.publish' },
   review: { Approved: 'review.approve', Rejected: 'review.approve', 'Changes Requested': 'review.approve', Retake: 'review.approve' },
   timelog: { Approved: 'timelog.approve', Rejected: 'timelog.approve' },

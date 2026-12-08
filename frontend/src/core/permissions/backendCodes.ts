@@ -128,6 +128,7 @@ export const BACKEND_PERMISSION_CODES = [
   'show.delete',
   'show.update',
   'show.view',
+  'task.approve',
   'task.create',
   'task.delete',
   'task.update',

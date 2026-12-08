@@ -114,7 +114,7 @@ describe('tasks list', () => {
     const post = calls.find((c) => c.method === 'POST')!;
     expect(path(post)).toBe('/api/v1/tasks/bulk-status/');
     expect(post.body).toEqual({ task_ids: [first.id], status: 'Retake' });
-    await waitFor(() => expect(info).toHaveBeenCalledWith(expect.stringContaining('1 refused (invalid_transition)')));
+    await waitFor(() => expect(info).toHaveBeenCalledWith(expect.stringContaining('1 refused (not allowed from its status)')));
   });
 
   it('Assign needs a project: members can only be offered for one', async () => {

@@ -1,0 +1,1045 @@
+{
+ "approve": {
+  "body": {
+   "assignee": "e651be7d-5580-4288-9044-65f7f0395805",
+   "code": "SPL_SH010_ANIM",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "40.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "status": "Approved",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "12dbb008-db91-4b64-883d-61c412494a06"
+  },
+  "request": {
+   "body": {
+    "status": "Approved"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/"
+  },
+  "status": 200
+ },
+ "approve_by_lead_403": {
+  "body": {
+   "detail": "Moving a task from 'Pending Review' to 'Approved' requires task.approve.",
+   "error": {
+    "code": "transition_not_permitted",
+    "request_id": "474f7790-69e2-4baf-b0b5-c38ea0afb4e3"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "474f7790-69e2-4baf-b0b5-c38ea0afb4e3"
+  },
+  "request": {
+   "body": {
+    "status": "Approved"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/"
+  },
+  "status": 403
+ },
+ "bulk_status_by_lead_207": {
+  "body": {
+   "_results_total_in_page": 1,
+   "failed_count": 1,
+   "results": [
+    {
+     "error": "not_permitted",
+     "id": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+     "ok": false
+    }
+   ],
+   "success": false,
+   "updated_count": 0
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "cdd9db4b-9404-4076-9138-ac5e18ce21a2"
+  },
+  "request": {
+   "body": {
+    "status": "Approved",
+    "task_ids": [
+     "a7b11127-3fe3-4b24-876b-214f20475b9c"
+    ]
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-status/"
+  },
+  "status": 207
+ },
+ "part": {
+  "body": {
+   "_results_total_in_page": 2,
+   "count": 2,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "e651be7d-5580-4288-9044-65f7f0395805",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "SPL_SH010_ANIM",
+     "created_at": "2026-12-08T13:02:31.734409Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "SPL_SH010",
+     "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+     "entity_name": "Landing",
+     "entity_type": "Shot",
+     "estimated_hours": "40.00",
+     "id": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "SPL",
+     "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+     "project_name": "Split",
+     "reviewer_avatar": null,
+     "reviewer_id": null,
+     "reviewer_name": "",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+     "software": "",
+     "status": "Retake",
+     "tags": [],
+     "task_type_code": "cr71-animation",
+     "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+     "task_type_name": "Animation",
+     "team_id": null,
+     "team_name": "",
+     "title": "Animation",
+     "updated_at": "2026-12-08T13:02:32.552662Z",
+     "uuid": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    },
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "349ff1b4-c527-4a09-aa69-b058df36ffee",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "SPL_SH010_ANIM_DRAGON",
+     "created_at": "2026-12-08T13:02:32.640346Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "SPL_SH010",
+     "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+     "entity_name": "Landing",
+     "entity_type": "Shot",
+     "estimated_hours": "20.00",
+     "id": "1a70cafc-0679-47ac-9db3-c632e417bd87",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "SPL",
+     "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+     "project_name": "Split",
+     "reviewer_avatar": null,
+     "reviewer_id": null,
+     "reviewer_name": "",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+     "software": "",
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "cr71-animation",
+     "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+     "task_type_name": "Animation",
+     "team_id": null,
+     "team_name": "",
+     "title": "Animation \u00b7 Dragon",
+     "updated_at": "2026-12-08T13:02:32.640356Z",
+     "uuid": "1a70cafc-0679-47ac-9db3-c632e417bd87",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "0fe955a9-752f-4aea-90ec-7cb3d3f6af0b"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/?shot_id=54bf261b-0d0f-49d2-a6d2-90a965086901&ordering=code"
+  },
+  "status": 200
+ },
+ "reopen": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "e651be7d-5580-4288-9044-65f7f0395805",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SPL_SH010_ANIM",
+   "created_at": "2026-12-08T13:02:31.734409Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "40.00",
+   "id": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SPL",
+   "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_name": "Split",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "software": "",
+   "status": "Retake",
+   "tags": [],
+   "task_type_code": "cr71-animation",
+   "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+   "task_type_name": "Animation",
+   "team_id": null,
+   "team_name": "",
+   "title": "Animation",
+   "updated_at": "2026-12-08T13:02:32.552662Z",
+   "uuid": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1974292c-9e78-4727-9cac-73799ef4d78f"
+  },
+  "request": {
+   "body": {
+    "reason": "Client: the landing is too soft"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/reopen/"
+  },
+  "status": 200
+ },
+ "reopen_by_lead_403": {
+  "body": {
+   "detail": "You do not have permission to perform this action.",
+   "error": {
+    "code": "permission_denied",
+    "request_id": "2c284810-eb24-464e-82b0-a36f9f48dbcf"
+   }
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "2c284810-eb24-464e-82b0-a36f9f48dbcf"
+  },
+  "request": {
+   "body": {
+    "reason": "Client notes"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/reopen/"
+  },
+  "status": 403
+ },
+ "reopen_no_reason_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "c32d4ef1-24f1-466e-8dd6-ce587a62434c"
+   },
+   "reason": [
+    "This field may not be blank."
+   ]
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c32d4ef1-24f1-466e-8dd6-ce587a62434c"
+  },
+  "request": {
+   "body": {
+    "reason": ""
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/reopen/"
+  },
+  "status": 400
+ },
+ "setup_member_artist": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-08T13:02:31.508030Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "605fce23-de6c-44a9-a002-e2e30b173251",
+   "name": "user@example.test",
+   "projectId": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_code": "SPL",
+   "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_name": "Split",
+   "role": "Artist",
+   "role_id": null,
+   "roles": [
+    "Artist"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-08T13:02:31.508040Z",
+   "userId": "e651be7d-5580-4288-9044-65f7f0395805",
+   "user_id": "e651be7d-5580-4288-9044-65f7f0395805",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "d1f693cf-dbfb-47c0-b131-e6c800a0a71e"
+  },
+  "request": {
+   "body": {
+    "role": "Artist",
+    "user_id": "e651be7d-5580-4288-9044-65f7f0395805"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/2fffa47f-aede-4a17-8543-3a731024710e/members/"
+  },
+  "status": 201
+ },
+ "setup_member_lead": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-08T13:02:31.477603Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "be003558-e069-4e9f-9ec1-cd94d9cd23be",
+   "name": "user@example.test",
+   "projectId": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_code": "SPL",
+   "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_name": "Split",
+   "role": "Lead",
+   "role_id": null,
+   "roles": [
+    "Lead"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-08T13:02:31.477618Z",
+   "userId": "349ff1b4-c527-4a09-aa69-b058df36ffee",
+   "user_id": "349ff1b4-c527-4a09-aa69-b058df36ffee",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "15e8f402-217b-41d8-ad72-e195cbb8536a"
+  },
+  "request": {
+   "body": {
+    "role": "Lead",
+    "user_id": "349ff1b4-c527-4a09-aa69-b058df36ffee"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/2fffa47f-aede-4a17-8543-3a731024710e/members/"
+  },
+  "status": 201
+ },
+ "setup_member_supervisor": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-08T13:02:31.434334Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "288447f8-c7da-4e85-ba12-df45e5228cbe",
+   "name": "user@example.test",
+   "projectId": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_code": "SPL",
+   "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_name": "Split",
+   "role": "Supervisor",
+   "role_id": null,
+   "roles": [
+    "Supervisor"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-08T13:02:31.434346Z",
+   "userId": "cfdf8850-5e97-463a-9de1-d1483758e869",
+   "user_id": "cfdf8850-5e97-463a-9de1-d1483758e869",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "0098b946-e648-4e6c-8fd9-2ab11e2e692a"
+  },
+  "request": {
+   "body": {
+    "role": "Supervisor",
+    "user_id": "cfdf8850-5e97-463a-9de1-d1483758e869"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/2fffa47f-aede-4a17-8543-3a731024710e/members/"
+  },
+  "status": 201
+ },
+ "setup_project": {
+  "body": {
+   "approve_task_on_version_approval": false,
+   "aspect_ratio": "2.39:1",
+   "budget_usd": "0.00",
+   "client_contact_id": "",
+   "client_contact_name": "",
+   "client_id": "",
+   "client_name": "",
+   "code": "SPL",
+   "color_space": "ACEScg",
+   "coordinator": null,
+   "delivery_date": null,
+   "description": "",
+   "fps": "24.000",
+   "id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "name": "Split",
+   "resolution": "4096x2160 (4K DCI)",
+   "review_burn_ins": false,
+   "review_downloads": "internal",
+   "review_grades": false,
+   "review_look": "",
+   "review_slate_note": "",
+   "review_slates": false,
+   "review_view": "",
+   "start_date": null,
+   "status": "In Progress",
+   "supervisor": null,
+   "thumbnail_url": "",
+   "type": "Feature Film",
+   "uuid": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "vendor_ids": [],
+   "vendor_names": [],
+   "vendor_team_ids": [],
+   "workflow_type": "standard"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "9b7dc345-fae7-4c81-8395-cd456e67d7e3"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Split",
+    "workflow_type": "standard"
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/"
+  },
+  "status": 201
+ },
+ "setup_sequence": {
+  "body": {
+   "code": "SPL_SQ010",
+   "department": "",
+   "description": "",
+   "frame_in": 1001,
+   "frame_out": 1100,
+   "id": "3dae5c38-d765-464e-af1d-c488ad7c5336",
+   "metadata": {},
+   "name": "Opening",
+   "project": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "status": "Not Started",
+   "tags": [],
+   "uuid": "3dae5c38-d765-464e-af1d-c488ad7c5336"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "6b40b5f3-aa27-43ee-b825-3f0f9a2fb8d3"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Opening",
+    "project": "2fffa47f-aede-4a17-8543-3a731024710e"
+   },
+   "method": "POST",
+   "path": "/api/v1/sequences/"
+  },
+  "status": 201
+ },
+ "setup_sequence_list": {
+  "body": {
+   "_results_total_in_page": 1,
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "code": "SPL_SQ010",
+     "created_at": "2026-12-08T13:02:31.572032Z",
+     "deleted_at": null,
+     "department": "",
+     "description": "",
+     "episode_id": null,
+     "frame_in": 1001,
+     "frame_out": 1100,
+     "id": "3dae5c38-d765-464e-af1d-c488ad7c5336",
+     "is_deleted": false,
+     "lead_artist": null,
+     "lead_artist_id": null,
+     "lead_artist_name": "",
+     "metadata": {},
+     "name": "Opening",
+     "project_code": "SPL",
+     "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+     "project_name": "Split",
+     "shots_count": 0,
+     "show_id": null,
+     "status": "Not Started",
+     "tags": [],
+     "updated_at": "2026-12-08T13:02:31.572048Z",
+     "uuid": "3dae5c38-d765-464e-af1d-c488ad7c5336"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "231a2914-ef3b-4515-a80b-66d037ad54d2"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/sequences/?project=2fffa47f-aede-4a17-8543-3a731024710e"
+  },
+  "status": 200
+ },
+ "setup_shot": {
+  "body": {
+   "assigned_artist": null,
+   "client_approved": false,
+   "code": "SPL_SH010",
+   "current_version": "",
+   "current_version_id": null,
+   "description": "",
+   "frame_in": 1001,
+   "frame_out": 1100,
+   "handle_frames": 8,
+   "id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "name": "Landing",
+   "pipeline": {
+    "animation": "Not Started",
+    "comp": "Not Started",
+    "fx": "Not Started",
+    "layout": "Not Started",
+    "lighting": "Not Started"
+   },
+   "project": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "sequence_code": "SPL_SQ010",
+   "status": "Not Started",
+   "supervisor_approved": false,
+   "thumbnail_url": "",
+   "uuid": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "355acf77-10be-4002-8b9b-85e483c4fbf6"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Landing",
+    "project": "2fffa47f-aede-4a17-8543-3a731024710e",
+    "sequence_id": "3dae5c38-d765-464e-af1d-c488ad7c5336"
+   },
+   "method": "POST",
+   "path": "/api/v1/shots/"
+  },
+  "status": 201
+ },
+ "setup_task": {
+  "body": {
+   "assignee": "e651be7d-5580-4288-9044-65f7f0395805",
+   "code": "SPL_SH010_ANIM",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "40.00",
+   "id": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "status": "Pending Review",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "uuid": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "89f4ee96-d2ad-43d6-9e9f-7406318e467e"
+  },
+  "request": {
+   "body": {
+    "assignee": "e651be7d-5580-4288-9044-65f7f0395805",
+    "code": "<redacted>",
+    "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+    "entity_type": "Shot",
+    "estimated_hours": "40",
+    "project": "2fffa47f-aede-4a17-8543-3a731024710e",
+    "status": "Pending Review",
+    "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+    "title": "Animation"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 201
+ },
+ "split": {
+  "body": {
+   "_results_total_in_page": 1,
+   "atomic": true,
+   "committed": true,
+   "dry_run": false,
+   "errors": [],
+   "failed": 0,
+   "operation_id": "b2fb38639e454907883f5af7f5441d95",
+   "partial_success": false,
+   "processed": 1,
+   "results": [
+    {
+     "actionTaken": "created",
+     "code": "SPL_SH010_ANIM_DRAGON",
+     "entity": {
+      "asset_id": null,
+      "assignee_avatar": null,
+      "assignee_id": "349ff1b4-c527-4a09-aa69-b058df36ffee",
+      "assignee_name": "user@example.test",
+      "assignee_role": "",
+      "code": "SPL_SH010_ANIM_DRAGON",
+      "created_at": "2026-12-08T13:02:32.640346Z",
+      "department": "",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "SPL_SH010",
+      "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+      "entity_name": "Landing",
+      "entity_type": "Shot",
+      "estimated_hours": "20.00",
+      "id": "1a70cafc-0679-47ac-9db3-c632e417bd87",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project_code": "SPL",
+      "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+      "project_name": "Split",
+      "reviewer_avatar": null,
+      "reviewer_id": null,
+      "reviewer_name": "",
+      "schedule": {},
+      "sequence_id": null,
+      "shot_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+      "software": "",
+      "status": "Not Started",
+      "tags": [],
+      "task_type_code": "cr71-animation",
+      "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+      "task_type_name": "Animation",
+      "team_id": null,
+      "team_name": "",
+      "title": "Animation \u00b7 Dragon",
+      "updated_at": "2026-12-08T13:02:32.640356Z",
+      "uuid": "1a70cafc-0679-47ac-9db3-c632e417bd87",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+     },
+     "error": null,
+     "id": "1a70cafc-0679-47ac-9db3-c632e417bd87",
+     "index": 0,
+     "status": "created",
+     "success": true
+    }
+   ],
+   "successful": 1,
+   "summary": {
+    "createdCount": 1,
+    "duplicateCount": 0,
+    "existingCount": 0,
+    "failedCount": 0,
+    "invalidCount": 0,
+    "newCount": 0,
+    "recoveredCount": 0,
+    "skippedCount": 0,
+    "softDeletedCount": 0,
+    "total": 1,
+    "updatedCount": 0
+   },
+   "timestamp": "2026-12-08T13:02:32.643691+00:00"
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1c8b3b39-a158-444b-84a4-6f504646d37b"
+  },
+  "request": {
+   "body": {
+    "atomic": true,
+    "dry_run": false,
+    "items": [
+     {
+      "code": "SPL_SH010_ANIM_DRAGON",
+      "data": {
+       "assignee": "349ff1b4-c527-4a09-aa69-b058df36ffee",
+       "department": "",
+       "department_id": "",
+       "due_date": null,
+       "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+       "entity_type": "Shot",
+       "estimated_hours": 20,
+       "priority": "Medium",
+       "reviewer": null,
+       "software": "",
+       "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+       "team": null,
+       "title": "Animation \u00b7 Dragon",
+       "vendor_id": ""
+      }
+     }
+    ],
+    "project_id": "2fffa47f-aede-4a17-8543-3a731024710e"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-create/"
+  },
+  "status": 200
+ },
+ "split_again": {
+  "body": {
+   "_results_total_in_page": 1,
+   "atomic": true,
+   "committed": false,
+   "dry_run": false,
+   "errors": [
+    {
+     "field": "code",
+     "message": "A record with this code already exists.",
+     "row": 0
+    }
+   ],
+   "failed": 1,
+   "operation_id": "8aefa775da5a43a1b2425d2e7062aa7e",
+   "partial_success": false,
+   "processed": 1,
+   "results": [
+    {
+     "actionTaken": "failed",
+     "code": "SPL_SH010_ANIM_DRAGON",
+     "error": null,
+     "id": "1a70cafc-0679-47ac-9db3-c632e417bd87",
+     "index": 0,
+     "status": "exists",
+     "success": false,
+     "suggestedAction": "skip"
+    }
+   ],
+   "successful": 0,
+   "summary": {
+    "createdCount": 0,
+    "duplicateCount": 0,
+    "existingCount": 1,
+    "failedCount": 1,
+    "invalidCount": 0,
+    "newCount": 0,
+    "recoveredCount": 0,
+    "skippedCount": 0,
+    "softDeletedCount": 0,
+    "total": 1,
+    "updatedCount": 0
+   },
+   "timestamp": "2026-12-08T13:02:32.677867+00:00"
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1ba5e385-9cdf-4b84-95db-cf18669dad58"
+  },
+  "request": {
+   "body": {
+    "atomic": true,
+    "dry_run": false,
+    "items": [
+     {
+      "code": "SPL_SH010_ANIM_DRAGON",
+      "data": {
+       "assignee": "349ff1b4-c527-4a09-aa69-b058df36ffee",
+       "department": "",
+       "department_id": "",
+       "due_date": null,
+       "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+       "entity_type": "Shot",
+       "estimated_hours": 20,
+       "priority": "Medium",
+       "reviewer": null,
+       "software": "",
+       "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+       "team": null,
+       "title": "Animation \u00b7 Dragon",
+       "vendor_id": ""
+      }
+     }
+    ],
+    "project_id": "2fffa47f-aede-4a17-8543-3a731024710e"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-create/"
+  },
+  "status": 200
+ },
+ "task_approved": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "e651be7d-5580-4288-9044-65f7f0395805",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SPL_SH010_ANIM",
+   "created_at": "2026-12-08T13:02:31.734409Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "40.00",
+   "id": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SPL",
+   "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_name": "Split",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "software": "",
+   "status": "Approved",
+   "tags": [],
+   "task_type_code": "cr71-animation",
+   "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+   "task_type_name": "Animation",
+   "team_id": null,
+   "team_name": "",
+   "title": "Animation",
+   "updated_at": "2026-12-08T13:02:32.415953Z",
+   "uuid": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "aed68a3a-d6dc-4dd8-8934-2fdec1281302"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/"
+  },
+  "status": 200
+ },
+ "task_reopened": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "e651be7d-5580-4288-9044-65f7f0395805",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SPL_SH010_ANIM",
+   "created_at": "2026-12-08T13:02:31.734409Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "40.00",
+   "id": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SPL",
+   "project_id": "2fffa47f-aede-4a17-8543-3a731024710e",
+   "project_name": "Split",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+   "software": "",
+   "status": "Retake",
+   "tags": [],
+   "task_type_code": "cr71-animation",
+   "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+   "task_type_name": "Animation",
+   "team_id": null,
+   "team_name": "",
+   "title": "Animation",
+   "updated_at": "2026-12-08T13:02:32.552662Z",
+   "uuid": "a7b11127-3fe3-4b24-876b-214f20475b9c",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "276055a6-eb12-4923-b705-ab0e4803e322"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/a7b11127-3fe3-4b24-876b-214f20475b9c/"
+  },
+  "status": 200
+ },
+ "type_status": {
+  "body": {
+   "_results_total_in_page": 1,
+   "results": [
+    {
+     "entity_id": "54bf261b-0d0f-49d2-a6d2-90a965086901",
+     "types": [
+      {
+       "approved": 0,
+       "status": "Retake",
+       "task_type_code": "cr71-animation",
+       "task_type_id": "4cd2d6b7-b33f-443e-9300-0ce23fe467f0",
+       "task_type_name": "Animation",
+       "total": 2
+      }
+     ]
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "75953823-9cfb-4c7c-9257-fbad2748704f"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/type-status/?entity_type=Shot&entity_ids=54bf261b-0d0f-49d2-a6d2-90a965086901"
+  },
+  "status": 200
+ }
+}

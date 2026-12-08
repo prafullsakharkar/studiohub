@@ -492,3 +492,15 @@ Migration `production.0019_cr60_project_partners` (data only, not reversed): eac
 | C-88 | `GET`/`DELETE …/{id}/`, `GET …/{id}/download/` | The uploader only (404 for others). | Whoever may open the record reads and downloads; `DELETE` needs to be the uploader or hold `file.delete` (**403**). Not in reach: **404**, the uploader included. |
 
 Superusers see, edit and delete every file, as before. Migration `core.0003_cr52_attachment_record` adds the two columns and an index; no data change. Permission `file.delete` (`init_platform`).
+
+## CR-71 — approving, reopening and grouping tasks (D-47)
+
+| ID | Endpoint | Before | After |
+|---|---|---|---|
+| C-89 | A task moving to, or created as, `Approved` (`PATCH`/`PUT`, `bulk-update`, `POST`, `bulk-create`) | `task.update` (or `task.create`). | Also `task.approve`, else **403** `transition_not_permitted`; **403** `separation_of_duties` for someone who worked on it (a move, not a create). Per row in the bulk routes. |
+| C-90 | `POST /api/v1/tasks/bulk-status/` | `error` is `not_found` or `invalid_transition`. | Also `not_permitted`: the caller sees the task and may not approve it. |
+| C-91 | `POST /api/v1/tasks/{id}/reopen/` `{reason}` | 404. | **200**, the task, now `Retake`. `task.approve` (**403**); `reason` required, 500 characters, no other key (**400**); a task that is not `Approved` is **400** `invalid_transition`. |
+| C-92 | `POST /api/v1/tasks/{id}/restore/` | The task came back `In Progress`. | It comes back with the status it had; `Not Started` when that is not known. |
+| C-93 | `GET /api/v1/tasks/type-status/?entity_type=Shot\|Asset&entity_ids=a,b` | 404. | `{results: [{entity_id, types: [{task_type_id, task_type_code, task_type_name, status, total, approved}]}]}`, 1 to 100 ids, `task.view`. Rows in the order asked; no row for an id without a task the caller can open. Types by name, tasks without a type last (null type fields). `status` is the first that fits: any Retake → Retake; all Approved → Approved; all Approved or Pending Review → Pending Review; all Not Started → Not Started; else In Progress. |
+
+The approval roll-up: `docs/review-pipeline/CONTRACTS.md`, C-RP-15. Permission `task.approve` (`init_platform`). No migration.

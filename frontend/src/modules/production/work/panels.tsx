@@ -18,6 +18,7 @@ import { StatusHistory } from './StatusHistory';
 import { StatusMenu } from './StatusMenu';
 import { formatHours } from './format';
 import { AssetPicker } from './pickers';
+import { TypeStatusBadges } from './typeStatus';
 import { RowActionButton } from '@/shared/components/RowActionButton';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
@@ -98,6 +99,7 @@ export const EntityTasksPanel: React.FC<{ target: WorkTarget }> = ({ target }) =
           )}
         </div>
       </div>
+      {target.type !== 'Sequence' && <TypeStatusBadges type={target.type} id={target.id} />}
       <QueryBoundary isLoading={list.isLoading} error={list.rows.length === 0 ? list.error : null} onRetry={() => void list.refetch()} entityName="tasks" isEmpty={list.rows.length === 0} empty={{ title: 'No tasks yet', description: `Tasks about ${target.code} show here. Add one, or apply a template for the usual set.` }}>
         <div className="table-scroll">
           <table aria-label={`Tasks on ${target.code}`} className="w-full text-xs">

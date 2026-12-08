@@ -307,7 +307,7 @@ class TestActions:
 
         assert [(row.from_status, row.to_status) for row in _history(task)] == [
             ("Not Started", "Archived"),
-            ("Archived", "In Progress"),
+            ("Archived", "Not Started"),  # what it was (CR-71)
         ]
 
 

@@ -31,8 +31,14 @@ from apps.production.tests.factories import (
 pytestmark = pytest.mark.django_db
 
 SWITCH = "approve_task_on_version_approval"
-#: an approver who may approve versions and holds no task code at all
-APPROVER = ("project.view", "version.view", "version.update", "version.publish")
+#: an approver of versions and tasks (CR-71: the roll-up needs task.approve), with no other task code
+APPROVER = (
+    "project.view",
+    "version.view",
+    "version.update",
+    "version.publish",
+    "task.approve",
+)
 WORKING = ("Not Started", "In Progress", "Pending Review", "Retake")
 
 
@@ -313,7 +319,11 @@ class TestRollUp:
         version.status = "Retake"
         version.save(update_fields=["status"])
 
-        assert ApprovalRollupService.roll_up(version_id=str(version.pk), actor_id=None) is None
+        approver = _user(project, *APPROVER)
+        assert (
+            ApprovalRollupService.roll_up(version_id=str(version.pk), actor_id=str(approver.pk))
+            is None
+        )
         task.refresh_from_db()
         assert task.status == "In Progress"
 

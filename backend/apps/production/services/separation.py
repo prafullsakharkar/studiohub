@@ -81,13 +81,20 @@ def _review_subject_producers(review: Any) -> set[UUID]:
 
 
 def producers(entity: Any) -> set[UUID]:
-    """User ids that produced ``entity`` (a timelog, review or version)."""
+    """User ids that produced ``entity`` (a timelog, review, version or task)."""
+    from apps.production.models import Version
+
     key = workflow.ENTITY_FOR_MODEL.get(type(entity).__name__)
     users: set[Any] = set()
     if key == workflow.TIMELOG:
         users = {entity.person_id, entity.created_by_id}
     elif key == workflow.VERSION:
         users = {entity.artist_id, entity.created_by_id} | _task_producers(entity.task)
+    elif key == workflow.TASK:
+        # Not ``created_by``: coordinators create tasks. Archived versions count: the work was made (CR-71).
+        users = _task_producers(entity) | set(
+            Version.all_objects.filter(task=entity).values_list("artist_id", flat=True)
+        )
     elif key == workflow.REVIEW:
         # Not ``created_by``/``lead_reviewer``: the reviewer who sets a session up is
         # the one who approves it. The producers are those who submitted work for it

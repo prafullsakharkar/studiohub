@@ -25,6 +25,7 @@ export { TaskTimeCell };
 export function useTasksListConfig(scope?: { projectId: string }): DirectoryListConfig<Task> {
   const me = useContext(AuthContext)?.user?.id ?? '';
   const canUpdate = useCan('task.update');
+  const canApprove = useCan('task.approve');
   return {
     title: 'Tasks',
     noun: 'task',
@@ -81,13 +82,20 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
       { header: 'Logged hours', value: (r) => r.logged_hours },
     ],
     headerExtra: (filters) => <StagedBulkAdd spec={taskBulkSpec} projectId={filters.project_id ? String(filters.project_id) : undefined} />,
-    bulk: { actions: [...bulkTaskActions(), editFieldsAction(taskBulkSpec)] },
+    bulk: { actions: [...bulkTaskActions(canApprove), editFieldsAction(taskBulkSpec)] },
     // The Board view: lanes by status, 500 tasks at once, in code order; it uses this page's search and filters.
     board: { render: (rows) => <TaskBoardLanes tasks={rows} />, limit: 500, ordering: 'code' },
   };
 }
 
-function bulkTaskActions(): ReadonlyArray<BulkAction> {
+/** Why `bulk-status` refused a task, in words. */
+const REFUSED: Record<string, string> = {
+  not_found: 'not found',
+  invalid_transition: 'not allowed from its status',
+  not_permitted: 'you may not approve it: you worked on it, or your role does not approve tasks',
+};
+
+function bulkTaskActions(canApprove: boolean): ReadonlyArray<BulkAction> {
   return [
     {
       label: 'Set status',
@@ -101,13 +109,13 @@ function bulkTaskActions(): ReadonlyArray<BulkAction> {
             value={value}
             onChange={onChange}
             className="flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
-            options={[{ value: '', label: 'Choose…' }, ...TASK_STATUSES.filter((s) => s !== 'Archived').map((s) => ({ value: s, label: s }))]}
+            options={[{ value: '', label: 'Choose…' }, ...TASK_STATUSES.filter((s) => s !== 'Archived' && (s !== 'Approved' || canApprove)).map((s) => ({ value: s, label: s }))]}
           />
         ),
       },
       run: async (ids, status) => {
         const result = await tasksApi.bulkStatus(ids, status as string);
-        return result.failed_count === 0 ? `${result.updated_count} updated.` : `${result.updated_count} updated, ${result.failed_count} refused (${[...new Set(result.results.filter((r) => !r.ok).map((r) => r.error))].join(', ')}).`;
+        return result.failed_count === 0 ? `${result.updated_count} updated.` : `${result.updated_count} updated, ${result.failed_count} refused (${[...new Set(result.results.filter((r) => !r.ok).map((r) => REFUSED[r.error ?? ''] ?? r.error))].join('; ')}).`;
       },
     },
     {

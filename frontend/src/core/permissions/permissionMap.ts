@@ -113,7 +113,6 @@ export const PERMISSION_MAP: Readonly<Record<string, PermissionRule>> = {
   'episode.archive': codes('EpisodeViewSet.archive needs episode.delete.', 'episode.delete'),
   'episode.restore': codes('EpisodeViewSet.restore needs episode.update.', 'episode.update'),
   'task.assign': codes('TaskViewSet.bulk_assign needs task.update.', 'task.update'),
-  'task.approve': unbacked('TaskViewSet has no approve action (timelog.approve is for timelogs).'),
   'project.archive': codes('ProjectViewSet.destroy (soft delete) needs project.delete.', 'project.delete'),
   'review.manage': codes('ReviewViewSet state transitions need review.update.', 'review.update'),
   'review.status': codes('ReviewViewSet.submit/start_review/close need review.update.', 'review.update'),

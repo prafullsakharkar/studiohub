@@ -7,6 +7,7 @@ import { StagedBulkAdd } from '../bulk/StagedBulkAdd';
 import { editFieldsAction } from '../bulk/editFields';
 import { assetBulkSpec } from '../bulk/specs';
 import { StatusMenu } from './StatusMenu';
+import { TypeStatusBadges } from './typeStatus';
 import { AssetPicker, AssetTypePicker, MemberSelect, ProjectPicker } from './pickers';
 
 const options = (values: ReadonlyArray<string>) => values.map((value) => ({ value, label: value }));
@@ -25,6 +26,7 @@ const bulkAssetActions: ReadonlyArray<BulkAction> = [
 
 export function useAssetsListConfig(scope?: { projectId: string }): DirectoryListConfig<Asset> {
   const canUpdate = useCan('asset.update');
+  const canViewTasks = useCan('task.view');
   const canRename = useCan('production.code.rename');
   return {
     title: 'Assets',
@@ -56,6 +58,8 @@ export function useAssetsListConfig(scope?: { projectId: string }): DirectoryLis
       { header: 'Software', cell: (row) => row.software || '—' },
       { header: 'Version', cell: (row) => row.version || '—' },
       { header: 'Artist', cell: (row) => row.assigned_artist_name || '—' },
+      // CR-71: one status per task type; the rows share one request.
+      ...(canViewTasks ? [{ header: 'Tasks', cell: (row: Asset) => <TypeStatusBadges type="Asset" id={row.id} empty="—" /> }] : []),
       // Assets have no transition table on the server: any status may follow any other.
       { header: 'Status', sortField: 'status', cell: (row) => <StatusMenu entity="asset" status={row.status} name={row.code} canChange={canUpdate} change={(next) => assetsApi.update(row.id, { status: next })} invalidate={[assetsApi.keys.all]} /> },
     ],

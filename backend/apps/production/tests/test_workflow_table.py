@@ -84,7 +84,13 @@ PAIRS = [
 ]
 IDS = [f"{entity}:{source}->{target}" for entity, source, target in PAIRS]
 
-APPROVE_CODES = ("shot.approve", "version.publish", "review.approve", "timelog.approve")
+APPROVE_CODES = (
+    "shot.approve",
+    "task.approve",
+    "version.publish",
+    "review.approve",
+    "timelog.approve",
+)
 
 
 @pytest.fixture

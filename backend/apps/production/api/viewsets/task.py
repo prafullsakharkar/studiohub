@@ -1,4 +1,5 @@
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound
 from rest_framework.response import Response
@@ -9,6 +10,8 @@ from apps.production.api.serializers.actions import (
     BulkAssignSerializer,
     BulkStatusSerializer,
     TaskIdsSerializer,
+    TaskReopenSerializer,
+    TaskTypeStatusQuerySerializer,
     validated,
 )
 from apps.production.api.serializers.task.create import TaskCreateSerializer
@@ -19,7 +22,8 @@ from apps.production.api.viewsets.base import ProductionEntityViewSet
 from apps.production.api.viewsets.bulk import ProductionBulkMixin
 from apps.production.api.viewsets.status_history import StatusHistoryMixin
 from apps.production.constants.permissions import TaskPermissions
-from apps.production.selectors.task import TaskSelector
+from apps.production.models import Task
+from apps.production.selectors.task import TaskSelector, TaskTypeStatusSelector
 from apps.production.services.status import StatusService
 from apps.production.services.task import TaskService
 from apps.production.validators.references import require_project_member
@@ -82,6 +86,8 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         "existence_check": (TaskPermissions.CREATE,),
         "archive": (TaskPermissions.UPDATE,),
         "restore": (TaskPermissions.UPDATE,),
+        "reopen": (TaskPermissions.APPROVE,),
+        "type_status": (TaskPermissions.VIEW,),
         "archived": (TaskPermissions.VIEW,),
     }
 
@@ -224,7 +230,8 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         request). Items are independent: each is its own transaction, so some may
         succeed while others fail (partial, not all-or-nothing). 200 when every item
         succeeded, 207 when at least one did not. ``results[]`` has ``id``, ``ok``
-        and ``error`` (``null`` or ``not_found`` / ``invalid_transition``). A task
+        and ``error`` (``null`` or ``not_found`` / ``invalid_transition`` / ``not_permitted``:
+        approving without ``task.approve`` or one's own work, CR-71). A task
         the caller may not see, may not touch or that does not exist all report
         ``not_found``. No override: a move the map forbids is ``invalid_transition``.
         ``success``, ``updated_count`` and ``failed_count`` stay for older clients.
@@ -232,7 +239,11 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         from rest_framework.exceptions import ValidationError
 
         from apps.production.constants import workflow
-        from apps.production.exceptions import InvalidTransition
+        from apps.production.exceptions import (
+            InvalidTransition,
+            SeparationOfDuties,
+            TransitionNotPermitted,
+        )
 
         body = validated(BulkStatusSerializer, request.data)
         status_val = body["status"]
@@ -257,6 +268,9 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
                 )
             except InvalidTransition:
                 results.append({"id": task_id, "ok": False, "error": "invalid_transition"})
+            except (TransitionNotPermitted, SeparationOfDuties):
+                # The caller can see this task, so saying why gives nothing away (CR-71).
+                results.append({"id": task_id, "ok": False, "error": "not_permitted"})
             except APIException:
                 # Forbidden reads like missing: nothing says the task exists.
                 results.append({"id": task_id, "ok": False, "error": "not_found"})
@@ -311,9 +325,51 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         ).first()
         if instance is None or not instance.is_deleted:
             raise NotFound("Task not found.")
-        self.service_class.restore(instance)
-        self._set_status(instance, "In Progress")
-        return Response(self._detail_data(instance))
+        restored = self.service_class.restore(instance)
+        # Back to the status it had, so archiving and restoring does not reopen an approved task (CR-71).
+        StatusService.restore_status(actor=request.user, entity=restored)
+        return Response(self._detail_data(restored))
+
+    @extend_schema(request=TaskReopenSerializer, responses=TaskDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="reopen")
+    def reopen(self, request, *args, **kwargs):
+        """Send an approved task back to Retake, with a reason (``task.approve``, CR-71)."""
+        body = validated(TaskReopenSerializer, request.data)
+        task = TaskService.reopen(actor=request.user, task=self.get_object(), reason=body["reason"])
+        return Response(self._detail_data(task))
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("entity_type", OpenApiTypes.STR, required=True, enum=["Shot", "Asset"]),
+            OpenApiParameter(
+                "entity_ids",
+                OpenApiTypes.STR,
+                required=True,
+                description="1 to 100 shot or asset ids, separated by commas.",
+            ),
+        ],
+        responses=OpenApiTypes.OBJECT,
+    )
+    @action(detail=False, methods=["get"], url_path="type-status", pagination_class=None, filterset_class=None)
+    def type_status(self, request, *args, **kwargs):
+        """One status per task type for each shot or asset asked for (CR-71)."""
+        raw = request.query_params.get("entity_ids", "")
+        query = validated(
+            TaskTypeStatusQuerySerializer,
+            {
+                "entity_type": request.query_params.get("entity_type", ""),
+                "entity_ids": [part.strip() for part in raw.split(",") if part.strip()],
+            },
+        )
+        return Response(
+            {
+                "results": TaskTypeStatusSelector.for_entities(
+                    tasks=self.bulk_scope(Task.objects.all()),
+                    entity_type=query["entity_type"],
+                    entity_ids=query["entity_ids"],
+                )
+            }
+        )
 
     @extend_schema(request=TaskIdsSerializer)
     @action(detail=False, methods=["post"], url_path="bulk-delete")

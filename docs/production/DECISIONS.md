@@ -51,7 +51,7 @@ Least privilege. `timelog.view` shows the caller's own timelogs; `timelog.view_a
 | sequence, episode | view create update delete | view | view |
 | shot | view create update delete approve | view update approve | view |
 | asset | view create update delete | view create update | view |
-| task | view create update delete | view create update | view update |
+| task | view create update delete approve (approve: CR-71, D-47) | view create update | view update |
 | timelog | view view_all create update delete approve manage | view view_all create update approve | view create update |
 | version | view create update delete publish | view create update publish | view create |
 | review | view create update delete approve | view create update | view |
@@ -398,3 +398,16 @@ Approved by the owner on 2026-12-08. A version, review, shot, asset or task carr
 * **Permanent delete (D-44)** removes the attachments of the records it deletes, and their stored files after the commit. Files on studio storage are still not touched.
 * **Core stays free of domains:** it asks the provider `core.attachment_records` (`apps/core/services/attachment_records.py`), which Production registers (`selectors/attachment_records.py`). Without a provider no record has files.
 * **Not affected:** a project's `review_downloads` (who may download review copies) says nothing about attachments.
+
+## D-47 Supervisors approve tasks, and several artists work in several tasks (CR-71)
+
+Approved by the owner on 2026-12-08, with both recommended answers (Q-71-1 = A, Q-71-2 = A).
+
+* **One assignee per task.** Artists who work in parallel on the same shot or asset each get a task of the same task type, so each part has its own status, hours and retake. The main part's artist submits the assembled work. That the main part is approved last is a habit, not a rule of the server.
+* **Who approves a task:** holders of `task.approve` (production-admin, vfx-supervisor, org-admin, platform-admin). Not lead-artist: leads check the work and send it back or pass it on. This closes the gap D-03 left, where `task.update` was enough.
+* **Separation of duties (D-04) now covers tasks.** Producers are the assignee now and at any earlier time, and the artists of the task's versions, archived ones included. Not the creator.
+* **The approval roll-up (RP-3) needs `task.approve` too.** A version approved by someone without it leaves its task alone.
+* **Reopening:** `TaskService.reopen` moves Approved to Retake, with `task.approve` and a reason. The status map does not list the move, so an edit cannot make it. Versions keep their status.
+* **A task's restore returns its former status,** as D-03 says; it used to set In Progress, which let anyone with `task.update` reopen an approved task. Artists may still archive and restore tasks.
+* **One status per task type** is worked out on each request from the tasks the caller can open; nothing is stored.
+* **Not covered:** a shot has the same dead end after Approved; a version's Retake does not move its task.
