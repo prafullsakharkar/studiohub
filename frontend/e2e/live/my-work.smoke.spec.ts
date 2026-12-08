@@ -1,0 +1,64 @@
+import { expect, live, signIn, test, watch } from './fixtures';
+
+/**
+ * My Work and Submit for review through the browser, against the real backend with review movies on
+ * (`SYNC_LIVE_MEDIA=1 docs/sync/tools/run_role_smoke.sh --grep "My Work"`): the artist starts on My Work, submits an
+ * image from a task, the supervisor finds it and sends it back through the API, and the artist reads why.
+ * Screenshots in frontend/test-results/my-work-smoke.
+ */
+const SHOTS = 'test-results/my-work-smoke';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test('My Work: an artist submits, a supervisor sends it back, the artist reads why', async ({ page }) => {
+  const seen = watch(page);
+  const api = async (token: string | null, method: string, path: string, body?: unknown) => {
+    const res = await fetch(`${live.url}${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const text = await res.text();
+    expect(res.status, `${method} ${path}: ${text.slice(0, 300)}`).toBeLessThan(300);
+    return text ? JSON.parse(text) : null;
+  };
+  const login = async (role: 'producer' | 'supervisor' | 'artist') => {
+    const { email, password } = live.users[role];
+    const token: string = (await api(null, 'POST', '/api/v1/auth/login/', { email, password })).tokens.access;
+    return { token, id: (await api(token, 'GET', '/api/v1/auth/me/')).id as string };
+  };
+  const [producer, supervisor, artist] = [await login('producer'), await login('supervisor'), await login('artist')];
+  const project = (await api(producer.token, 'POST', '/api/v1/projects/', { code: 'SMKMYW', name: 'Smoke My Work', workflow_type: 'standard' })).id;
+  try {
+    for (const [user, role] of [[supervisor, 'Supervisor'], [artist, 'Artist']] as const) await api(producer.token, 'POST', `/api/organizations/projects/${project}/members/`, { user_id: user.id, role });
+    const task = (code: string, title: string, status: string, due_date: string | null = null) =>
+      api(producer.token, 'POST', '/api/v1/tasks/', { project, code, title, entity_type: 'General', assignee: artist.id, reviewer: supervisor.id, status, due_date });
+    const { id } = await task('SMKMYW_ANIM', 'Animation', 'In Progress', '2026-12-18');
+    await task('SMKMYW_LAYOUT', 'Layout', 'Not Started');
+
+    await signIn(page, 'artist');
+    await page.waitForURL(/\/my-work$/);
+    const section = (name: string) => page.getByRole('region', { name }).getByRole('listitem', { name: 'SMKMYW_ANIM' });
+    await expect(section('Working on')).toBeVisible();
+    await section('Working on').getByRole('button', { name: 'Submit SMKMYW_ANIM for review' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Movie or image').setInputFiles({ name: 'landing.png', mimeType: 'image/png', buffer: PNG });
+    await dialog.getByLabel('Note').fill('Softer landing');
+    await page.screenshot({ path: `${SHOTS}/submit-dialog.png` });
+    await dialog.getByRole('button', { name: 'Submit for review' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(section('Waiting for review')).toBeVisible();
+    await expect(section('Waiting for review').getByText(/making the review copy/)).toBeHidden({ timeout: 60_000 });
+    await page.screenshot({ path: `${SHOTS}/waiting.png` });
+
+    const queue = (await api(supervisor.token, 'GET', `/api/v1/versions/?to_review=mine&project=${project}`)).results as Array<{ id: string; notes: string; artist_id: string; review_media: { status: string } | null }>;
+    expect(queue.map((v) => [v.notes, v.artist_id, v.review_media?.status])).toEqual([['Softer landing', artist.id, 'ready']]);
+    await api(supervisor.token, 'POST', `/api/organizations/projects/${project}/notes/`, { subject: 'Landing', body: 'More weight on impact', task_id: id });
+    // Only the version: its task stays in Pending Review.
+    await api(supervisor.token, 'PATCH', `/api/v1/versions/${queue[0].id}/`, { status: 'Retake' });
+    await page.reload();
+    await expect(section('Fix first').getByText('Landing: More weight on impact')).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/fix-first.png` });
+
+    expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
+    expect(seen.pageErrors, 'no uncaught exception while doing this').toEqual([]);
+    expect(seen.forbidden, 'nothing the artist may not ask for').toEqual([]);
+  } finally {
+    await api(producer.token, 'DELETE', `/api/v1/projects/${project}/`);
+  }
+});

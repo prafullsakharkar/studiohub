@@ -78,6 +78,7 @@ describe('where a person starts', () => {
     ['a lead', lead, '/my-work'],
     ['a supervisor', supervisor, '/dashboard'],
     ['a superuser', { ...artist, is_superuser: true } as User, '/dashboard'],
+    ['a coordinator who moves tasks but makes no versions', { ...artist, permissions: artist.permissions.filter((p) => p !== 'version.create') } as User, '/dashboard'],
     ['someone who may only look', { ...artist, permissions: ['task.view', 'version.view'] } as User, '/dashboard'],
   ])('%s', (_who, user, path) => {
     show(user, <HomeRedirect />);
