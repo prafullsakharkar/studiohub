@@ -81,7 +81,14 @@ describe('asset workspace', () => {
     expect(within(screen.getByRole('region', { name: 'Asset' })).getByText('Category')).toBeTruthy();
     expect(await within(await screen.findByRole('region', { name: 'Hierarchy' })).findByRole('link', { name: new RegExp(child.code) })).toBeTruthy();
     for (const invented of ['Sarah Jenkins', 'Geometry Payload', 'Elena Rostova', 'Spin Turntable']) expect(screen.queryByText(invented)).toBeNull();
-    for (const gone of ['Assignments', 'Dependencies', 'Publishing', 'Attachments']) expect(screen.queryByRole('button', { name: gone })).toBeNull();
+    for (const gone of ['Assignments', 'Dependencies', 'Publishing']) expect(screen.queryByRole('button', { name: gone })).toBeNull();
+  });
+
+  it('reads the files of this asset on the Attachments tab (CR-52)', async () => {
+    const { calls } = mockFetch(server);
+    mount(`/assets/${parent.id}?tab=attachments`);
+    expect(await screen.findByText('No attachments')).toBeTruthy();
+    expect(params(calls.find((c) => path(c) === '/api/v1/core/attachments/') as MockCall)).toMatchObject({ entity_type: 'Asset', entity_id: parent.id });
   });
 
   it('looks for child assets in the asset’s own project only', async () => {

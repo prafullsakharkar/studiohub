@@ -482,3 +482,13 @@ Migration `production.0019_cr60_project_partners` (data only, not reversed): eac
 | ID | Endpoint | Before | After |
 |---|---|---|---|
 | C-85 | `PATCH`/`PUT /api/v1/timelogs/{id}/` of an Approved timelog (replaces C-18a for edits) | **409** "An approved timelog is final…" for everyone. | **200** for its person and for holders of `timelog.approve` (both also need `timelog.update`); **403** "Editing someone else's approved timelog requires timelog.approve." for anyone else. It stays Approved, with the same `approved_by_id` and `approved_at`; the task's `logged_hours` follow at once. A `status` other than Approved is still **400**, and the hours rules of CR-14 still hold. `DELETE` is still **409** (new text). |
+
+## CR-52 — files on a record (D-46)
+
+| ID | Endpoint | Before | After |
+|---|---|---|---|
+| C-86 | `GET /api/v1/core/attachments/` (and the bare-array `/api/v1/attachments/`) | The caller's own uploads. | The same without `entity_id`. With `?entity_type=&entity_id=` (`Version`, `Review`, `Shot`, `Asset`, `Task`): every file of that record, if the caller may open it, else an empty list. Rows gain `entity_type`, `entity_id` and `created_by_name`. |
+| C-87 | `POST /api/v1/core/attachments/`, `PATCH`/`PUT …/{id}/` | No record. | Optional `entity_type` + `entity_id`, together. A record that does not exist, is archived or is out of reach: **400** `{"entity_id": ["Unknown shot."]}`. `PATCH`/`PUT` of a file the caller sees but did not upload: **403**. |
+| C-88 | `GET`/`DELETE …/{id}/`, `GET …/{id}/download/` | The uploader only (404 for others). | Whoever may open the record reads and downloads; `DELETE` needs to be the uploader or hold `file.delete` (**403**). Not in reach: **404**, the uploader included. |
+
+Superusers see, edit and delete every file, as before. Migration `core.0003_cr52_attachment_record` adds the two columns and an index; no data change. Permission `file.delete` (`init_platform`).

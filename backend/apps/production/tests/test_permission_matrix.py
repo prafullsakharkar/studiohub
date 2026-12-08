@@ -43,6 +43,7 @@ PRODUCTION_PREFIXES = {
     "delivery",
     "publishing",
     "note",
+    "file",
     "audit",
     "production",
 }
@@ -74,6 +75,7 @@ FULL = {
     "publishing": f"{ALL_ACTIONS} deprecate revoke",
     # update: another person's note; delete: any note (review-pipeline RP-2, Q-RP-11, Q-RP-12)
     "note": "create update delete",
+    "file": "delete",  # anyone's file on a record (CR-52)
     "audit": "view",
 }
 LEAD = {
@@ -248,6 +250,8 @@ def test_every_code_the_production_constants_define_is_enforced_or_deliberately_
         # RP-2: the notes routes admit writers with note.create; these decide whose note (Q-RP-11, Q-RP-12).
         "note.update",
         "note.delete",
+        # CR-52: core's attachment views ask Production who may delete another person's file.
+        "file.delete",
     } | set(OPT_IN_PERMISSION_CODES)
     # Declared, but the analytics views are scoped by membership only (CONTRACTS C-04).
     # schedule.create/update/delete are checked by the scheduling app's own viewsets, not by

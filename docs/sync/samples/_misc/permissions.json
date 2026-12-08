@@ -1,5 +1,5 @@
 {
- "_source": "docs/sync/tools/perm_catalog.py (Phase 0, backend @ sync/phase-0-discovery); + identity.directory.manage, identity.user.require_mfa (CR-40, from init_platform.PERMISSION_SPECS); + masterdata.partner.view, held by org-admin, production-admin, vfx-supervisor, and delivery.view withdrawn from artist (CR-53, from init_platform); + project.view_budget, held by platform-admin, org-admin, production-admin (CR-55, from init_platform); + note.update, held by org-admin, production-admin, vfx-supervisor, lead-artist, and note.delete, held by org-admin, production-admin, vfx-supervisor (review-pipeline RP-2, from init_platform; both checked in the notes views, not through a permission_map); + publishing.template.manage, held by org-admin, production-admin (platform-admin holds all), enforced by the path-template views (review-pipeline RP-4, Q-RP-23, from init_platform); + production.purge, held by platform-admin only (all codes), enforced by the Archived items views (CR-68, from init_platform)",
+ "_source": "docs/sync/tools/perm_catalog.py (Phase 0, backend @ sync/phase-0-discovery); + identity.directory.manage, identity.user.require_mfa (CR-40, from init_platform.PERMISSION_SPECS); + masterdata.partner.view, held by org-admin, production-admin, vfx-supervisor, and delivery.view withdrawn from artist (CR-53, from init_platform); + project.view_budget, held by platform-admin, org-admin, production-admin (CR-55, from init_platform); + note.update, held by org-admin, production-admin, vfx-supervisor, lead-artist, and note.delete, held by org-admin, production-admin, vfx-supervisor (review-pipeline RP-2, from init_platform; both checked in the notes views, not through a permission_map); + publishing.template.manage, held by org-admin, production-admin (platform-admin holds all), enforced by the path-template views (review-pipeline RP-4, Q-RP-23, from init_platform); + production.purge, held by platform-admin only (all codes), enforced by the Archived items views (CR-68, from init_platform); + file.delete, held by org-admin, production-admin, vfx-supervisor (platform-admin holds all), asked by core's attachment views, not through a permission_map (CR-52, from init_platform)",
  "catalog": [
   "asset.create",
   "asset.delete",
@@ -24,6 +24,7 @@
   "episode.delete",
   "episode.update",
   "episode.view",
+  "file.delete",
   "identity.directory.manage",
   "identity.group.create",
   "identity.group.delete",
@@ -304,6 +305,7 @@
    "episode.delete",
    "episode.update",
    "episode.view",
+   "file.delete",
    "identity.user.require_mfa",
    "identity.user.view",
    "masterdata.catalog.manage",
@@ -417,6 +419,7 @@
    "episode.delete",
    "episode.update",
    "episode.view",
+   "file.delete",
    "masterdata.client.view_financial",
    "masterdata.partner.view",
    "media.create",
@@ -516,6 +519,7 @@
    "episode.delete",
    "episode.update",
    "episode.view",
+   "file.delete",
    "masterdata.partner.view",
    "media.create",
    "media.delete",

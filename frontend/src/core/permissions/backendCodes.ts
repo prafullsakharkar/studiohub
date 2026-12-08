@@ -27,6 +27,7 @@ export const BACKEND_PERMISSION_CODES = [
   'episode.delete',
   'episode.update',
   'episode.view',
+  'file.delete',
   'identity.directory.manage',
   'identity.group.create',
   'identity.group.delete',

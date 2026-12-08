@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from apps.core import providers
+from apps.core.services.attachment_records import ATTACHMENT_RECORDS
 
 EXTERNAL_MEMBERSHIP = "production.external_membership"
 AUDIT_SCOPE = "production.audit_scope"
@@ -34,5 +35,8 @@ class AuditScope:
 
 
 def register() -> None:
+    from apps.production.selectors.attachment_records import AttachmentRecords
+
     providers.register(EXTERNAL_MEMBERSHIP, ExternalMembership())
     providers.register(AUDIT_SCOPE, AuditScope())
+    providers.register(ATTACHMENT_RECORDS, AttachmentRecords())

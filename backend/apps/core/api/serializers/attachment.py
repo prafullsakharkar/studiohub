@@ -4,12 +4,13 @@ Attachment API serializers.
 
 import mimetypes
 import uuid
+from typing import Any, cast
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.core.models.attachment import Attachment
-from apps.core.services import attachment_links
+from apps.core.services import attachment_links, attachment_records
 from apps.core.validators.attachment import AttachmentValidator
 
 
@@ -17,6 +18,8 @@ class AttachmentSerializer(serializers.ModelSerializer[Attachment]):
     """
     Base serializer for Attachment.
     """
+
+    created_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Attachment
@@ -34,7 +37,10 @@ class AttachmentSerializer(serializers.ModelSerializer[Attachment]):
             "storage_key",
             "is_public",
             "expires_at",
+            "entity_type",
+            "entity_id",
             "created_by",
+            "created_by_name",
             "updated_by",
             "deleted_by",
         )
@@ -49,6 +55,38 @@ class AttachmentSerializer(serializers.ModelSerializer[Attachment]):
             "updated_by",
             "deleted_by",
         )
+
+    def get_created_by_name(self, obj) -> str:
+        """Who uploaded the file; each person is looked up once per response."""
+        if obj.created_by_id is None:
+            return ""
+        # on the outermost serializer, which lives for one response
+        root = cast(Any, self.root)
+        names = root.__dict__.setdefault("_uploader_names", {})
+        if obj.created_by_id not in names:
+            names[obj.created_by_id] = attachment_records.person_name(obj.created_by)
+        return names[obj.created_by_id]
+
+    def validate(self, attrs):
+        """``entity_type`` and ``entity_id`` go together and name a record the caller may open."""
+        attrs = super().validate(attrs)
+        if not {"entity_type", "entity_id"} & set(attrs):
+            return attrs
+
+        kind = attrs.get("entity_type", getattr(self.instance, "entity_type", ""))
+        record_id = attrs.get("entity_id", getattr(self.instance, "entity_id", None))
+        if not kind and record_id is None:
+            return attrs
+        if not kind:
+            raise serializers.ValidationError({"entity_type": ["Say what kind of record this is."]})
+        if kind not in attachment_records.entity_types():
+            raise serializers.ValidationError({"entity_type": [f'"{kind}" cannot have files.']})
+
+        user = getattr(self.context.get("request"), "user", None)
+        if record_id is None or not attachment_records.may_open(user, kind, record_id):
+            # the same answer for a record that does not exist and one the caller may not open
+            raise serializers.ValidationError({"entity_id": [f"Unknown {kind.lower()}."]})
+        return attrs
 
     def to_representation(self, instance):
         """
@@ -127,6 +165,7 @@ class AttachmentCreateSerializer(AttachmentSerializer):
                 "file_size",
                 "storage_key",
                 "created_by",
+                "created_by_name",
                 "updated_by",
                 "deleted_by",
             )
@@ -167,4 +206,6 @@ class AttachmentUpdateSerializer(AttachmentSerializer):
             "file_type",
             "is_public",
             "expires_at",
+            "entity_type",
+            "entity_id",
         )

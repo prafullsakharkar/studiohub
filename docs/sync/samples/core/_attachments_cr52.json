@@ -1,0 +1,448 @@
+{
+ "delete": {
+  "body": {
+   "_len": 0,
+   "_non_json": null
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "X-Request-ID": "4960a0e0-e63b-4a1e-a935-4dd95ae6f1eb"
+  },
+  "request": {
+   "body": null,
+   "method": "DELETE",
+   "path": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/"
+  },
+  "status": 204
+ },
+ "delete_refused": {
+  "body": {
+   "detail": "You do not have permission to perform this action.",
+   "error": {
+    "code": "permission_denied",
+    "request_id": "c7726e96-6875-495c-8633-e1ce1573dbd3"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c7726e96-6875-495c-8633-e1ce1573dbd3"
+  },
+  "request": {
+   "body": null,
+   "method": "DELETE",
+   "path": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/"
+  },
+  "status": 403
+ },
+ "list": {
+  "body": {
+   "_results_total_in_page": 1,
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "created_at": "2026-12-08T05:24:42.757399Z",
+     "created_by": "ec64e53d-d057-47e4-96c6-4578d1903854",
+     "created_by_name": "user@example.test",
+     "deleted_by": null,
+     "description": "",
+     "download_url": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/download/?token=eyJhIjoiNjI1ZTM4OTEtZmU5OC00ODhjLWExZjgtNWVmYjg4MTk1YThkIiwidS\u2026<truncated>",
+     "entity_id": "a757972f-0a2d-4a64-8074-8b9e63eb811c",
+     "entity_type": "Shot",
+     "expires_at": null,
+     "file": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/download/?token=eyJhIjoiNjI1ZTM4OTEtZmU5OC00ODhjLWExZjgtNWVmYjg4MTk1YThkIiwidS\u2026<truncated>",
+     "file_size": 21,
+     "file_type": "document",
+     "id": "625e3891-fe98-488c-a1f8-5efb88195a8d",
+     "is_public": false,
+     "mime_type": "application/pdf",
+     "name": "lens_grid.pdf",
+     "storage_key": "<redacted>",
+     "updated_at": "2026-12-08T05:24:42.757414Z",
+     "updated_by": "ec64e53d-d057-47e4-96c6-4578d1903854",
+     "uuid": "625e3891-fe98-488c-a1f8-5efb88195a8d"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "e157cc4c-7c53-440a-9c86-61bf9882d048"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/core/attachments/?entity_type=Shot&entity_id=a757972f-0a2d-4a64-8074-8b9e63eb811c"
+  },
+  "status": 200
+ },
+ "list_after": {
+  "body": {
+   "_results_total_in_page": 0,
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "cdc66c9f-e888-456d-a30f-d34e143d4406"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/core/attachments/?entity_type=Shot&entity_id=a757972f-0a2d-4a64-8074-8b9e63eb811c"
+  },
+  "status": 200
+ },
+ "list_without_a_record": {
+  "body": {
+   "_results_total_in_page": 0,
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "af677fe8-f165-4288-a3a5-775808ac04cd"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/core/attachments/"
+  },
+  "status": 200
+ },
+ "rename_refused": {
+  "body": {
+   "detail": "You do not have permission to perform this action.",
+   "error": {
+    "code": "permission_denied",
+    "request_id": "b842045c-0730-4d8d-9244-50a21bf9de2a"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "b842045c-0730-4d8d-9244-50a21bf9de2a"
+  },
+  "request": {
+   "body": {
+    "name": "x.pdf"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/"
+  },
+  "status": 403
+ },
+ "setup_member_artist": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-08T05:24:42.384942Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "6c07e48a-7df4-4d47-868b-d24eeb74e794",
+   "name": "user@example.test",
+   "projectId": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "project_code": "ATT",
+   "project_id": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "project_name": "Files",
+   "role": "Artist",
+   "role_id": null,
+   "roles": [
+    "Artist"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-08T05:24:42.384949Z",
+   "userId": "ec64e53d-d057-47e4-96c6-4578d1903854",
+   "user_id": "ec64e53d-d057-47e4-96c6-4578d1903854",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "adebf486-bf16-400d-aeb1-f11eda6a236b"
+  },
+  "request": {
+   "body": {
+    "role": "Artist",
+    "user_id": "ec64e53d-d057-47e4-96c6-4578d1903854"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/2494b82f-2f4a-462b-848a-9d64c737cf08/members/"
+  },
+  "status": 201
+ },
+ "setup_member_lead": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-08T05:24:42.407456Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "86c8e078-d016-4eea-b523-49e03be1f7d6",
+   "name": "user@example.test",
+   "projectId": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "project_code": "ATT",
+   "project_id": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "project_name": "Files",
+   "role": "Artist",
+   "role_id": null,
+   "roles": [
+    "Artist"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-08T05:24:42.407463Z",
+   "userId": "a62280b6-9f8e-4e5d-abb8-0e04f40a7579",
+   "user_id": "a62280b6-9f8e-4e5d-abb8-0e04f40a7579",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "261f44c8-2d48-4b1c-88d1-c99f0af3bac2"
+  },
+  "request": {
+   "body": {
+    "role": "Artist",
+    "user_id": "a62280b6-9f8e-4e5d-abb8-0e04f40a7579"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/2494b82f-2f4a-462b-848a-9d64c737cf08/members/"
+  },
+  "status": 201
+ },
+ "setup_member_supervisor": {
+  "body": {
+   "avatar_url": null,
+   "client_id": "",
+   "created_at": "2026-12-08T05:24:42.427165Z",
+   "department": "",
+   "department_id": "",
+   "email": "user@example.test",
+   "id": "f4c4661b-d6f4-4d81-b8a2-42d393d44b6f",
+   "name": "user@example.test",
+   "projectId": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "project_code": "ATT",
+   "project_id": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "project_name": "Files",
+   "role": "Artist",
+   "role_id": null,
+   "roles": [
+    "Artist"
+   ],
+   "scope": "PROJECT",
+   "show_code": "",
+   "show_id": null,
+   "status": "active",
+   "team_id": "",
+   "updated_at": "2026-12-08T05:24:42.427172Z",
+   "userId": "f1ed0518-7de7-4d80-9a79-ece0790e757c",
+   "user_id": "f1ed0518-7de7-4d80-9a79-ece0790e757c",
+   "vendor_id": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1ad18578-6ddd-4095-8eb3-6ec9ec4cc8cd"
+  },
+  "request": {
+   "body": {
+    "role": "Artist",
+    "user_id": "f1ed0518-7de7-4d80-9a79-ece0790e757c"
+   },
+   "method": "POST",
+   "path": "/api/organizations/projects/2494b82f-2f4a-462b-848a-9d64c737cf08/members/"
+  },
+  "status": 201
+ },
+ "setup_project": {
+  "body": {
+   "approve_task_on_version_approval": false,
+   "aspect_ratio": "2.39:1",
+   "budget_usd": "0.00",
+   "client_contact_id": "",
+   "client_contact_name": "",
+   "client_id": "",
+   "client_name": "",
+   "code": "ATT",
+   "color_space": "ACEScg",
+   "coordinator": null,
+   "delivery_date": null,
+   "description": "",
+   "fps": "24.000",
+   "id": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "name": "Files",
+   "resolution": "4096x2160 (4K DCI)",
+   "review_burn_ins": false,
+   "review_downloads": "internal",
+   "review_grades": false,
+   "review_look": "",
+   "review_slate_note": "",
+   "review_slates": false,
+   "review_view": "",
+   "start_date": null,
+   "status": "In Progress",
+   "supervisor": null,
+   "thumbnail_url": "",
+   "type": "Feature Film",
+   "uuid": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "vendor_ids": [],
+   "vendor_names": [],
+   "vendor_team_ids": [],
+   "workflow_type": "standard"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "2e9574df-5bd2-4b99-a28e-0c12cbde0175"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Files",
+    "workflow_type": "standard"
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/"
+  },
+  "status": 201
+ },
+ "setup_sequence": {
+  "body": {
+   "code": "ATT_SQ010",
+   "department": "",
+   "description": "",
+   "frame_in": 1001,
+   "frame_out": 1100,
+   "id": "253dfb40-6994-41b9-9e31-40da81241781",
+   "metadata": {},
+   "name": "Opening",
+   "project": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "status": "Not Started",
+   "tags": [],
+   "uuid": "253dfb40-6994-41b9-9e31-40da81241781"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "77c44f5c-7dcd-497c-b477-f39d68c52029"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Opening",
+    "project": "2494b82f-2f4a-462b-848a-9d64c737cf08"
+   },
+   "method": "POST",
+   "path": "/api/v1/sequences/"
+  },
+  "status": 201
+ },
+ "setup_shot": {
+  "body": {
+   "assigned_artist": null,
+   "client_approved": false,
+   "code": "ATT_0010",
+   "current_version": "",
+   "current_version_id": null,
+   "description": "",
+   "frame_in": 1001,
+   "frame_out": 1100,
+   "handle_frames": 8,
+   "id": "a757972f-0a2d-4a64-8074-8b9e63eb811c",
+   "name": "Opening",
+   "pipeline": {
+    "animation": "Not Started",
+    "comp": "Not Started",
+    "fx": "Not Started",
+    "layout": "Not Started",
+    "lighting": "Not Started"
+   },
+   "project": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+   "sequence_code": "ATT_SQ010",
+   "status": "Not Started",
+   "supervisor_approved": false,
+   "thumbnail_url": "",
+   "uuid": "a757972f-0a2d-4a64-8074-8b9e63eb811c",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "08db5878-33ff-425f-967f-1c4872f6caf7"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "name": "Opening",
+    "project": "2494b82f-2f4a-462b-848a-9d64c737cf08",
+    "sequence_id": "253dfb40-6994-41b9-9e31-40da81241781"
+   },
+   "method": "POST",
+   "path": "/api/v1/shots/"
+  },
+  "status": 201
+ },
+ "upload": {
+  "body": {
+   "description": "",
+   "download_url": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/download/?token=eyJhIjoiNjI1ZTM4OTEtZmU5OC00ODhjLWExZjgtNWVmYjg4MTk1YThkIiwidS\u2026<truncated>",
+   "entity_id": "a757972f-0a2d-4a64-8074-8b9e63eb811c",
+   "entity_type": "Shot",
+   "expires_at": null,
+   "file": "/api/v1/core/attachments/625e3891-fe98-488c-a1f8-5efb88195a8d/download/?token=eyJhIjoiNjI1ZTM4OTEtZmU5OC00ODhjLWExZjgtNWVmYjg4MTk1YThkIiwidS\u2026<truncated>",
+   "file_type": "document",
+   "is_public": false,
+   "mime_type": "application/pdf",
+   "name": "lens_grid.pdf"
+  },
+  "method": "POST",
+  "path": "/api/v1/core/attachments/",
+  "status": 201
+ },
+ "upload_refused_type": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "8a3e77e2-d6f4-4f9e-ae25-6401087abf64"
+   },
+   "file": [
+    "Files of type 'exe' are not accepted."
+   ]
+  },
+  "method": "POST",
+  "path": "/api/v1/core/attachments/",
+  "status": 400
+ },
+ "upload_unknown_shot": {
+  "body": {
+   "entity_id": [
+    "Unknown shot."
+   ],
+   "error": {
+    "code": "validation_error",
+    "request_id": "6afbf110-2794-4bb2-92f0-8fd3af85a7b6"
+   }
+  },
+  "method": "POST",
+  "path": "/api/v1/core/attachments/",
+  "status": 400
+ }
+}

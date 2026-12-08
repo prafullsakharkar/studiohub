@@ -979,7 +979,7 @@ Asked by the owner (2026-11-06): "while creating any production entity the code 
 **Compatibility.** None: one new field and one optional parameter. **Risk.** Very low. **Alternatives.** (a) Do nothing: the History tab as shipped. (b) Return the whole chain as a `revisions` list on the detail: more server work for the same information.
 
 
-### CR-52: let an attachment belong to a version, review or shot (**feature**, **PROPOSED**)
+### CR-52: let an attachment belong to a version, review or shot (**feature**, **APPLIED** on `feature/record-attachments`)
 
 **Problem.** `Attachment` (`core_attachment`, `/api/v1/core/attachments/` and the compat `/api/v1/attachments/`) has no link to anything: no entity type or id, no project. Its docstring says "attachments can be linked to any entity", but the model has `file`, `name`, `description`, `file_type`, `mime_type`, `file_size`, `storage_key`, `is_public`, `expires_at` and the audit columns only, and the viewset shows a caller their own uploads (`AttachmentSelector`) and filters on `file_type` and `is_public` only. So a file cannot be attached to a version, a review, a shot or a task: the old frontend's Attachments tab on a version has no server to talk to, and this frontend has no attachments screen at all (CR-less: the inventory lists `core/attachments` as "untouched").
 
@@ -990,6 +990,17 @@ Asked by the owner (2026-11-06): "while creating any production entity the code 
 **Why no frontend workaround.** Without a link in the data, any list of "this version's files" would be a guess from file names, and visibility would still be per uploader.
 
 **Compatibility.** Additive for the API (two nullable-by-default fields, two optional filters); existing attachments stay "mine". **Risk.** Medium: a migration, and the visibility rule in (4) widens who can see an attachment once it has an entity, which is a security decision for the owner. **Alternatives.** (a) Do nothing: no attachments on records. (b) A separate `RecordAttachment` table that links an existing attachment to a record, so `Attachment` is untouched (more tables, same result).
+
+
+**Approved** by the owner ("approve CR-52", 2026-12-08): everyone who can see a record sees its files; only the uploader and holders of `file.delete` delete them. Settled while building it:
+
+- `file.delete` existed only in the frontend's catalog. It is now seeded (`init_platform`), for the roles that hold `note.delete`: production-admin, vfx-supervisor, org-admin (platform-admin holds all).
+- A file on a record follows the record only: its uploader loses it when they leave the project or the record is archived.
+- A list without `entity_id` is the caller's own uploads, not every file of every record they can open.
+- Only the uploader edits a file (403 for anyone else who sees it). Tasks carry files too.
+- A permanent delete (CR-68) also deletes the files of the records it removes: the link is no foreign key, so nothing else would.
+
+Decision D-46, contracts C-86 to C-88, verification `backend-cr-52-verification.md`.
 
 
 ### CR-53: every signed-in user reads every client, vendor and contract, and an artist's dashboard shows the client's deliveries (**security**, **APPLIED**, branch `sync/cr-53-partner-reads`; verification `backend-cr-53-verification.md`)

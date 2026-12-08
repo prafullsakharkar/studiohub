@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { tasksApi, timelogsApi } from '@/api/production/work';
 import { versionsApi } from '@/api/production/review';
 import type { Task } from '@/api/production/work';
+import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { EntityHistory } from '@/components/history/EntityHistory';
 import { formatDateTime } from '@/core/locale/studioLocale';
@@ -17,11 +18,12 @@ import { StatusMenu } from './StatusMenu';
 import { TaskLink, TaskTimeCell } from './tasks';
 import { formatHours } from './format';
 
-type TabId = 'time' | 'versions' | 'status' | 'history';
+type TabId = 'time' | 'versions' | 'attachments' | 'status' | 'history';
 const TABS: ReadonlyArray<{ id: TabId; label: string; permission?: string }> = [
   { id: 'time', label: 'Time' },
   // RP-26 (C-RP-61): this task's versions, through versions/?task_id=
   { id: 'versions', label: 'Versions', permission: 'version.view' },
+  { id: 'attachments', label: 'Attachments' },
   { id: 'status', label: 'Status history' },
   { id: 'history', label: 'Changes' },
 ];
@@ -166,6 +168,7 @@ export const TaskWorkspace: React.FC = () => {
             </div>
             {tab === 'time' && <TaskTime taskId={row.id} />}
             {tab === 'versions' && canViewVersions && <TaskVersions taskId={row.id} />}
+            {tab === 'attachments' && <RecordAttachments target={{ type: 'Task', id: row.id }} />}
             {tab === 'status' && <StatusHistory queryKey={[...tasksApi.keys.detail(row.id), 'status-history']} fetch={(signal) => tasksApi.statusHistory(row.id, signal)} />}
             {tab === 'history' && <EntityHistory targetType="Task" targetId={row.id} />}
           </>
