@@ -1900,3 +1900,38 @@ Asked for by the owner on 2026-12-08 ("write the changes"), after "how dailies w
 - Submit holds its transaction open while the received file is written to disk, as the upload does today; the task's row is locked for that long.
 - `keep_going` gives a version the status In Progress, which the version list then shows.
 
+
+### CR-73: a deleted project's records leave the lists (**fix**, **PROPOSED**)
+
+Asked for by the owner on 2026-12-08 ("next fix"), after My Work was seen listing a deleted project's tasks (`docs/sync/backend-cr-72-verification.md`, known limits).
+
+**Problem.** Deleting (archiving) a project hides the project and nothing else. Its tasks, shots, assets and versions stay in every list, can be opened and can still be changed. Artists see dead tasks in My Work and reviewers see dead versions in Dailies; opening the project itself is a 404.
+
+**Evidence** (a probe on the pytest test database, 2026-12-08: one project with a shot, an asset, a task and a version, then `DELETE projects/{id}/` as production admin, 204).
+
+| Asked after the delete | Artist | Supervisor | Superuser |
+|---|---|---|---|
+| `projects/`, the project, its dashboard, its notes | none, 404 | none, 404 | none, 404 |
+| `tasks/`, `versions/`, `shots/`, `assets/` | 1 each | 1 each | 1 each |
+| `versions/?to_review=mine` | 0 | 1 | 0 |
+| The task's page | 200 | 200 | 200 |
+| `PATCH` the task's title | 200 | 200 | 200 |
+| Create a task in the project | 403 (no code) | 400 | 400 |
+
+`ProductionBaseSelector.scope_by_project_membership` reads the caller's memberships, which stay active, and returns everything to administrators. Nothing in it looks at `project.is_deleted`.
+
+**Change** (no migration, setting, dependency or permission code).
+1. `scope_by_project_membership` leaves out rows whose project is deleted, for everyone, administrators included. Rows without a project are not touched. Every production list, detail, edit and bulk route goes through it, so a deleted project's records answer 404 there and leave the inbox.
+2. `Project` itself is not filtered, so the list of archived projects and the restore keep working. Nothing is written on the records: restoring the project brings all of them back as they were.
+3. Settings, Archived items does not use this selector and keeps showing what was archived in such a project.
+
+**Question.**
+- **Q-73-1. Time logs of a deleted project.** A (recommended): they stay readable, because hours worked are a record of their own and a finished show is often archived before the hours are reported. B: they disappear with the rest.
+
+**Why not in the frontend.** My Work and Dailies could drop such rows, but every other list, the counts and the edits would still be wrong, and the pages of a list would come out short.
+
+**Not in this CR.** Deliveries, published files and schedules decide access on their own (`visible_project_ids`) and were not probed with data.
+
+**Tests.** Each production model with the seeded roles and a superuser, before the delete, after it and after the restore; edit and bulk routes; a row without a project; show, department and vendor members; the Archived items page; time logs as decided; query counts of the lists. Then all of `apps/production` and `apps/notifications`.
+
+**Risk.** One more join on every production query. A studio that works in projects it has deleted would lose sight of that work until the project is restored.
