@@ -1,0 +1,64 @@
+"""
+Submitting a task's work for review in one request (CR-72, D-48).
+
+The version, the task's move to Pending Review and the review media row are one transaction: a
+refused or broken upload leaves no version behind and the task where it was. The file is stored
+last, so nothing can fail after it but the commit itself.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.db import transaction
+from rest_framework.exceptions import PermissionDenied
+
+from apps.production.constants import workflow
+from apps.production.constants.task import TaskStatus
+from apps.production.exceptions import InvalidTransition
+from apps.production.models import Task, Version
+from apps.production.services.review_media import ReviewMediaService
+from apps.production.services.status import StatusService
+from apps.production.services.version import VersionService
+
+NOT_YOURS = "Only the task's assignee submits its work."
+
+
+class SubmissionService:
+    @classmethod
+    def submit(
+        cls,
+        *,
+        actor: Any,
+        task: Task,
+        upload: Any,
+        notes: str = "",
+        color_space: str = "",
+        version_fields: dict[str, Any] | None = None,
+    ) -> Version:
+        """The new version, in Pending Review with ``actor`` as its artist."""
+        ReviewMediaService.check_upload(upload, color_space)  # before anything is locked
+        with transaction.atomic():
+            locked = Task.objects.select_for_update().get(pk=task.pk)
+            if locked.assignee_id != actor.pk:  # pyright: ignore[reportAttributeAccessIssue]
+                raise PermissionDenied(NOT_YOURS)
+            if locked.status in (workflow.APPROVED, workflow.ARCHIVED):
+                raise InvalidTransition(
+                    {"status": [f"This task is {locked.status}; it takes no new work."]}
+                )
+            version = VersionService.create(
+                user=actor,
+                project=locked.project,
+                task=locked,
+                artist=actor,
+                status=TaskStatus.PENDING_REVIEW.value,
+                notes=notes,
+                **(version_fields or {}),
+            )
+            StatusService.transition_status(
+                actor=actor, entity=locked, to_status=TaskStatus.PENDING_REVIEW.value
+            )
+            ReviewMediaService.upload(
+                actor=actor, version=version, upload=upload, color_space=color_space
+            )
+        return version

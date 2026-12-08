@@ -1,3 +1,4 @@
+from django.conf import settings
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
@@ -14,17 +15,22 @@ from apps.production.api.serializers.actions import (
     TaskTypeStatusQuerySerializer,
     validated,
 )
+from apps.production.api.serializers.review_media import TaskSubmitSerializer
 from apps.production.api.serializers.task.create import TaskCreateSerializer
 from apps.production.api.serializers.task.detail import TaskDetailSerializer
 from apps.production.api.serializers.task.list import TaskListSerializer
 from apps.production.api.serializers.task.update import TaskUpdateSerializer
+from apps.production.api.serializers.version.detail import VersionDetailSerializer
 from apps.production.api.viewsets.base import ProductionEntityViewSet
 from apps.production.api.viewsets.bulk import ProductionBulkMixin
 from apps.production.api.viewsets.status_history import StatusHistoryMixin
-from apps.production.constants.permissions import TaskPermissions
-from apps.production.models import Task
+from apps.production.constants.permissions import TaskPermissions, VersionPermissions
+from apps.production.exceptions import ReviewMediaDisabled
+from apps.production.models import Task, Version
 from apps.production.selectors.task import TaskSelector, TaskTypeStatusSelector
+from apps.production.selectors.version import VersionReadSelector
 from apps.production.services.status import StatusService
+from apps.production.services.submission import SubmissionService
 from apps.production.services.task import TaskService
 from apps.production.validators.references import require_project_member
 
@@ -87,6 +93,7 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         "archive": (TaskPermissions.UPDATE,),
         "restore": (TaskPermissions.UPDATE,),
         "reopen": (TaskPermissions.APPROVE,),
+        "submit": (TaskPermissions.UPDATE, VersionPermissions.CREATE),
         "type_status": (TaskPermissions.VIEW,),
         "archived": (TaskPermissions.VIEW,),
     }
@@ -337,6 +344,31 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         body = validated(TaskReopenSerializer, request.data)
         task = TaskService.reopen(actor=request.user, task=self.get_object(), reason=body["reason"])
         return Response(self._detail_data(task))
+
+    @extend_schema(
+        request={"multipart/form-data": TaskSubmitSerializer}, responses={202: VersionDetailSerializer}
+    )
+    @action(detail=True, methods=["post"], url_path="submit")
+    def submit(self, request, *args, **kwargs):
+        """The assignee's movie or still as a new version, with the task, to review (CR-72, 202)."""
+        task = self.get_object()
+        if not settings.REVIEW_MEDIA_ENABLED:
+            raise ReviewMediaDisabled()  # before the body is read
+        body = validated(TaskSubmitSerializer, request.data)
+        require_project_member(task.project, request.user, field="artist", label="artist")
+        version = SubmissionService.submit(
+            actor=request.user,
+            task=task,
+            upload=body["file"],
+            notes=body["notes"],
+            color_space=body.get("color_space", ""),
+            version_fields=self._with_default_show(Version, task.project, {}),
+        )
+        data = VersionDetailSerializer(
+            VersionReadSelector.get_queryset(request=request, view=self).get(pk=version.pk),
+            context=self.get_serializer_context(),
+        ).data
+        return Response(data, status=202)
 
     @extend_schema(
         parameters=[

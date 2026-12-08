@@ -15,5 +15,5 @@ class StatusChanged(DomainEvent):
     An entity moved to another status.
 
     Payload: ``entity_type``, ``entity_id``, ``project_id``, ``from_status``,
-    ``to_status``, ``actor_id``, ``reason``.
+    ``to_status``, ``actor_id``, ``reason``, ``quiet`` (nobody is notified of this move, CR-72).
     """

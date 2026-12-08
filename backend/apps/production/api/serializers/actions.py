@@ -116,6 +116,30 @@ class PublishVersionSerializer(OpenSerializer):
         return {"publishing_info": dict(info.validated_data)}
 
 
+#: most other tasks one decision may send back
+DECISION_MAX_PARTS = 20
+
+
+class VersionDecisionSerializer(StrictSerializer):
+    """``POST versions/{id}/decision/`` (CR-72)."""
+
+    decision = serializers.ChoiceField(choices=("approve", "retake", "keep_going"))
+    note = serializers.CharField(required=False, allow_blank=True, default="", max_length=5000)
+    frame_number = serializers.IntegerField(
+        required=False, allow_null=True, default=None, min_value=0, max_value=2147483647
+    )
+    parts = serializers.ListField(
+        child=serializers.UUIDField(), required=False, default=list, max_length=DECISION_MAX_PARTS
+    )
+
+    def validate(self, attrs):
+        if attrs["decision"] == "retake" and not attrs["note"].strip():
+            raise serializers.ValidationError({"note": ["Say what to fix."]})
+        if attrs["decision"] != "retake" and attrs["parts"]:
+            raise serializers.ValidationError({"parts": ["Only a retake sends parts back."]})
+        return attrs
+
+
 class AddToPlaylistSerializer(StrictSerializer):
     playlist_id = serializers.UUIDField(required=False, allow_null=True)
     playlist_name = serializers.CharField(required=False, allow_blank=True, max_length=255)
