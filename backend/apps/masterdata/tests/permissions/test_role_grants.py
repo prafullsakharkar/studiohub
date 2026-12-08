@@ -76,6 +76,7 @@ def test_org_admin_holds_exactly_this_set_overall():
 
 
 PRODUCTION_AREAS = {
+    "file",  # files on production records (CR-52)
     "project",
     "shot",
     "asset",
