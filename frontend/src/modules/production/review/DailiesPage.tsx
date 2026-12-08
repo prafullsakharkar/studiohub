@@ -101,7 +101,7 @@ const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> 
   return (
     <QueryBoundary isLoading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} entityName="version">
       {version && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div ref={stage} className="space-y-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
               <Link to={`/versions/${version.id}`} className="text-sm font-semibold text-slate-100 hover:text-cyan-300">
@@ -112,9 +112,11 @@ const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> 
             </div>
             <MediaPlayer ref={player} label={version.code} src={shown.src} poster={shown.poster} sourceId={shown.sourceId} fps={toFps(shown.fps)} startFrame={version.start_frame ?? 1} onFrameChange={setFrame} />
             {reviewMediaInFlight(version.review_media_job) && <p className="text-xs text-amber-300">The review copy is still being made.</p>}
-            <VersionDecision version={version} keys frame={shown.src ? (frame ?? version.start_frame ?? 1) : null} onNoteFocus={() => player.current?.pause()} onDecided={onDecided} />
           </div>
-          <Rounds version={version} />
+          <div className="space-y-4">
+            <VersionDecision version={version} keys frame={shown.src ? (frame ?? version.start_frame ?? 1) : null} onNoteFocus={() => player.current?.pause()} onDecided={onDecided} />
+            <Rounds version={version} />
+          </div>
         </div>
       )}
     </QueryBoundary>

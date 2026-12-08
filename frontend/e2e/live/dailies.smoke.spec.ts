@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, live, signIn, test, watch } from './fixtures';
+import { expect, live, proxyToBackend, signIn, test, watch } from './fixtures';
 
 /**
  * Dailies through the browser, against the real backend with review movies on
@@ -27,8 +27,12 @@ test('Dailies: submit, retake with a note, submit again, approve', async ({ brow
   try {
     for (const [user, role] of [[supervisor, 'Supervisor'], [artist, 'Artist']] as const) await api(producer.token, 'POST', `/api/organizations/projects/${project}/members/`, { user_id: user.id, role });
     const task = (await api(producer.token, 'POST', '/api/v1/tasks/', { project, code: 'SMKDAY_ANIM', title: 'Animation', entity_type: 'General', assignee: artist.id, reviewer: supervisor.id, status: 'In Progress' })).id;
-    const desk: Page = await (await browser.newContext()).newPage();
-    const room: Page = await (await browser.newContext()).newPage();
+    const open = async (): Promise<Page> => {
+      const context = await browser.newContext();
+      await proxyToBackend(context);
+      return context.newPage();
+    };
+    const [desk, room] = [await open(), await open()];
     const seen = [watch(desk), watch(room)];
     await signIn(desk, 'artist');
     await signIn(room, 'supervisor');
@@ -41,7 +45,7 @@ test('Dailies: submit, retake with a note, submit again, approve', async ({ brow
       await dialog.getByLabel('Note').fill(note);
       await dialog.getByRole('button', { name: 'Submit for review' }).click();
       await expect(dialog).toBeHidden();
-      await expect(desk.getByText(/making the review copy/)).toBeHidden({ timeout: 60_000 });
+      await expect.poll(async () => (await api(supervisor.token, 'GET', `/api/v1/versions/?task_id=${task}&ordering=-created_at`)).results[0].review_media?.status, { timeout: 60_000 }).toBe('ready');
     };
     const decision = room.getByRole('region', { name: /^Decide on SMKDAY/ });
 

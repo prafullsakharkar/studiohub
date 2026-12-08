@@ -14,7 +14,7 @@ export interface Observed {
 }
 
 /** Forward the app's relative `/api/...` calls to the live backend (the app is served from another origin). */
-async function proxyToBackend(context: BrowserContext) {
+export async function proxyToBackend(context: BrowserContext) {
   // Only paths that start with /api/ (the dev server also serves /src/api/... modules).
   await context.route((url) => url.pathname.startsWith('/api/') && url.pathname !== '/api/health', async (route) => {
     const url = new URL(route.request().url());

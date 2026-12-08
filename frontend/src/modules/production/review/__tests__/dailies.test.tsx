@@ -68,7 +68,7 @@ afterEach(() => {
 
 describe('Dailies', () => {
   it('asks for the versions waiting for the caller, and opens the next one after each decision', async () => {
-    const { calls } = backend();
+    const { calls } = backend({ queue: [one, { ...two, id: 'done', code: 'DONE', status: 'Approved' }, two] }); // a decided one between them is skipped
     show(supervisor, <DailiesPage />);
     fireEvent.click(within(await form(one)).getByRole('button', { name: /Approve/ }));
     fireEvent.click(within(await form(two)).getByRole('button', { name: /Keep going/ }));

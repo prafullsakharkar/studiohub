@@ -24,6 +24,7 @@ from apps.notifications.models import Notification
 from apps.production.models import (
     ProjectMembership,
     ProjectNote,
+    ReviewItem,
     ReviewMedia,
     StatusHistory,
     Task,
@@ -33,6 +34,7 @@ from apps.production.services import review_media as media_module
 from apps.production.tests.factories import (
     AssetFactory,
     ProjectFactory,
+    ReviewFactory,
     ShotFactory,
     TaskFactory,
     VersionFactory,
@@ -221,17 +223,19 @@ class TestDecision:
         assert answer.status_code == 404
 
     def test_a_task_out_of_reach_refuses_the_decision(self, project, artist):
-        """A vendor member sees the version, not the studio's task."""
-        shot = ShotFactory.create(project=project)
+        """A review shows a vendor member the studio's version next to their own, not its task."""
         vendor = str(uuid.uuid4())
-        _task(project, shot=shot, vendor_id=vendor)  # what lets the vendor reach the shot
-        task = _task(project, shot=shot)
-        version = _version(task, artist)
         member = _role(project, "lead-artist", vendor_id=vendor)
+        theirs = _version(_task(project, vendor_id=vendor, assignee=member), member)
+        task = _task(project, assignee=artist)
+        version = _version(task, artist)
+        review = ReviewFactory.create(project=project)
+        for shown in (theirs, version):
+            ReviewItem.objects.create(review=review, version=shown)
 
         answer = _decide(member, version, "keep_going")
 
-        assert answer.status_code in (403, 404)
+        assert answer.status_code == 403
         assert task.code not in answer.content.decode()
         assert _status(version, task) == ("Pending Review", "Pending Review")
 
@@ -346,6 +350,18 @@ class TestParts:
             assert answer.status_code == 400
             assert "parts" in answer.json()
         assert _status(version, main, part) == ("Pending Review", "Pending Review", "Approved")
+
+    def test_a_vendor_member_cannot_send_back_the_studios_part(self, project, artist, animation):
+        vendor = str(uuid.uuid4())
+        member = _role(project, "lead-artist", vendor_id=vendor)
+        link = {"shot": ShotFactory.create(project=project), "task_type": animation}
+        version = _version(_task(project, vendor_id=vendor, **link), artist)
+        part = _task(project, "In Progress", **link)
+
+        answer = _decide(member, version, "retake", note="x", parts=[str(part.pk)])
+
+        assert answer.status_code == 400
+        assert _status(version, part) == ("Pending Review", "In Progress")
 
     def test_tasks_of_no_record_have_no_parts(self, project, artist, supervisor, animation):
         _main, part, version = self._split(project, artist, animation)
@@ -493,7 +509,10 @@ class TestSubmit:
     def test_an_approved_task_takes_no_new_work(self, project, artist, media):
         task = _task(project, "Approved", assignee=artist)
 
-        assert _submit(artist, task).status_code == 400
+        answer = _submit(artist, task)
+
+        assert answer.status_code == 400
+        assert "takes no new work" in answer.content.decode()
         assert not Version.objects.exists()
 
 
