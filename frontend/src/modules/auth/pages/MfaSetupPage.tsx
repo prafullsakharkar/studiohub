@@ -15,7 +15,7 @@ export const MfaSetupPage: React.FC = () => {
   const finish = async () => {
     clearRestriction();
     await refreshUser().catch(() => undefined);
-    navigate('/dashboard', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (

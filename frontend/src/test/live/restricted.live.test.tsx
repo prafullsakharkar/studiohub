@@ -99,7 +99,7 @@ describe('MFA enrollment, end to end through the real pages and the real server'
     // Continue is gated on acknowledging the codes, then the restriction is lifted for real.
     fireEvent.click(screen.getByLabelText(/i have saved/i));
     fireEvent.click(screen.getByRole('button', { name: /continue to studiohub/i }));
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/dashboard'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
     await expect(apiClient.get('/api/v1/departments/')).resolves.toMatchObject({ count: expect.any(Number) });
     await expect(apiClient.get('/api/v1/identity/mfa/config/')).resolves.toMatchObject({ enabled: true });
   }, 40000);

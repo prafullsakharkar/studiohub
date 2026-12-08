@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
+  ClipboardList,
   LayoutDashboard,
   Film,
   Clapperboard,
@@ -78,6 +79,13 @@ export const Sidebar: React.FC = () => {
     {
       title: 'HOME & WORKSPACE',
       items: [
+        {
+          id: 'my-work',
+          to: '/my-work',
+          label: 'My Work',
+          icon: ClipboardList,
+          permissions: ['task.view'],
+        },
         {
           id: 'dashboard',
           to: '/dashboard',

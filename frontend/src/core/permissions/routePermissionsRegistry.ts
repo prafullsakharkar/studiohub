@@ -10,6 +10,11 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'Dashboard',
     pagePermission: 'page.dashboard',
   },
+  '/my-work': {
+    path: '/my-work',
+    name: 'My Work',
+    permissions: ['task.view'],
+  },
   '/workspace': {
     path: '/workspace',
     name: 'Workspace',

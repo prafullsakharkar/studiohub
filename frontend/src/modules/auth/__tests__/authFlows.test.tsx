@@ -67,7 +67,7 @@ describe('login with MFA', () => {
     click(screen.getByLabelText(/trust this device/i));
     click(screen.getByRole('button', { name: /verify and sign in/i }));
 
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/dashboard'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
     const challenge = calls.find((c) => c.url.endsWith('/auth/mfa/challenge/'))!;
     expect(challenge.body).toEqual({ challenge: '<redacted>', code: '123456', remember_device: true });
     expect(challenge.headers.get('Authorization')).toBeNull();
@@ -104,7 +104,7 @@ describe('login with MFA', () => {
     await type(/recovery code/i, 'abcd-efgh');
     click(screen.getByRole('button', { name: /verify and sign in/i }));
 
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/dashboard'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
     // By URL, not the last call: another request (the sign-in page's status or version GET) may follow it.
     const challenge = calls.find((c) => c.url.endsWith('/auth/mfa/challenge/'))!;
     expect(challenge.body).toEqual({ challenge: '<redacted>', recovery_code: 'abcd-efgh', remember_device: false });
