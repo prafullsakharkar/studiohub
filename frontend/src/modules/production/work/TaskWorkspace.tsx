@@ -15,6 +15,7 @@ import { Button } from '@/shared/components/Button';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
 import { StatusHistory } from './StatusHistory';
 import { StatusMenu } from './StatusMenu';
+import { SubmitReviewButton } from './SubmitReview';
 import { ReopenTaskDialog, SplitTaskDialog } from './TaskDialogs';
 import { TaskLink, TaskTimeCell } from './tasks';
 import { formatHours } from './format';
@@ -141,6 +142,7 @@ export const TaskWorkspace: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <StatusMenu entity="task" status={row.status} name={row.code} canChange={canUpdate && !row.is_archived} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />
                 <TaskTimeCell task={row} />
+                <SubmitReviewButton task={row} />
                 {canApprove && row.status === 'Approved' && !row.is_archived && (
                   <Button size="sm" variant="outline" onClick={() => setDialog('reopen')}>
                     Reopen

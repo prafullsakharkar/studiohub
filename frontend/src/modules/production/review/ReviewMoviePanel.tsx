@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { reviewMediaApi, reviewMediaInFlight, versionsApi } from '@/api/production/review';
+import { REVIEW_MEDIA_ACCEPT, reviewMediaApi, reviewMediaInFlight, versionsApi } from '@/api/production/review';
 import type { ReviewMedia, Version } from '@/api/production/review';
 import { serverMessage } from '@/api/errors/serverMessage';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
@@ -18,8 +18,6 @@ import { ReviewCopyDownload } from './ReviewCopyDownload';
 import { partsOf, planSequence, SEQUENCE_EXTENSIONS } from './sequenceFrames';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
-/** What the file picker offers; the server decides (by the first bytes and the extension) and answers 400 on `file`. */
-const ACCEPT = '.mov,.mp4,.m4v,.mkv,.webm,.mxf,.avi,.jpg,.jpeg,.png,.tif,.tiff';
 /** The first attempt and two retries (C-RP-20); after that the file has to be uploaded again. */
 const MAX_ATTEMPTS = 3;
 /** What the frames picker offers (RP-12, C-RP-31). */
@@ -236,7 +234,7 @@ export const ReviewMoviePanel: React.FC<{ version: Version }> = ({ version }) =>
         <ReviewCopyDownload media={current} code={version.code} />
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <input ref={input} type="file" accept={ACCEPT} aria-label="Movie or still to upload" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+            <input ref={input} type="file" accept={REVIEW_MEDIA_ACCEPT} aria-label="Movie or still to upload" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
             <input ref={folderInput} type="file" multiple {...FOLDER_PICKER} aria-label="Folder of frames to upload" className="hidden" onChange={(e) => { uploadSequence(e.target.files); e.target.value = ''; }} />
             <input ref={framesInput} type="file" multiple accept={FRAMES_ACCEPT} aria-label="Frames to upload" className="hidden" onChange={(e) => { uploadSequence(e.target.files); e.target.value = ''; }} />
             {colourOptions?.available && (

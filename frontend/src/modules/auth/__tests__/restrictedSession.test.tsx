@@ -212,7 +212,7 @@ describe('MFA setup page (real enrollment responses)', () => {
     expect(cont.disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/i have saved/i));
     fireEvent.click(cont);
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/dashboard'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
     expect(ctx.clearRestriction).toHaveBeenCalled();
   });
 });

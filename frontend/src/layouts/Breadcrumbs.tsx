@@ -8,6 +8,7 @@ export const Breadcrumbs: React.FC = () => {
 
   const routeNameMap: Record<string, string> = {
     dashboard: 'Studio Home',
+    'my-work': 'My Work',
     projects: 'Productions',
     episodes: 'Episodes',
     sequences: 'Sequences',
@@ -48,7 +49,7 @@ export const Breadcrumbs: React.FC = () => {
   return (
     <nav aria-label="Breadcrumb Navigation" className="flex items-center space-x-2 text-xs text-slate-500 dark:text-slate-400 py-2.5 px-4 lg:px-8 border-b border-slate-200 dark:border-slate-800/60 bg-white/80 dark:bg-slate-950/30 backdrop-blur-xs select-none overflow-x-auto custom-scrollbar">
       <Link
-        to="/dashboard"
+        to="/"
         className="flex items-center text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shrink-0"
       >
         <Home className="w-3.5 h-3.5 mr-1 text-slate-400 dark:text-slate-500" />
