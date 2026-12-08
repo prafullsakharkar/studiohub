@@ -171,6 +171,15 @@ class CodePermissions:
     RENAME = "production.code.rename"
 
 
+class FilePermissions:
+    """
+    Files attached to a record (CR-52). Seeing and adding them follows the record's own view code, and
+    uploaders manage their own files; this code deletes anyone's, like ``note.delete`` for notes.
+    """
+
+    DELETE = "file.delete"
+
+
 class ArchiveAdminPermissions:
     """
     The Archived items page: every project's archived records, restore and permanent delete (CR-68).

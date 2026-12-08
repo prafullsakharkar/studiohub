@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, AlertCircle, Archive, Box, CheckSquare, ChevronLeft, Clapperboard, Copy, Edit, FileText, Film, GitBranch, HardDrive, Layers, LayoutGrid, Plus, UserCheck } from 'lucide-react';
+import { Activity, AlertCircle, Archive, Box, CheckSquare, ChevronLeft, Clapperboard, Copy, Edit, FileText, Film, GitBranch, HardDrive, Layers, LayoutGrid, Paperclip, Plus, UserCheck } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { auditKeys } from '@/api/audit/audit';
 import { assetsApi } from '@/api/production/work';
+import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { SmartImg } from '@/components/ui/SmartImg';
 import { notify } from '@/core/notifications/notify';
 import { AssignArtistDialog } from '@/modules/production/work/AssignArtistDialog';
@@ -25,6 +26,7 @@ const TABS: TabItem[] = [
   { id: 'reviews', label: 'Reviews', icon: Film },
   { id: 'notes', label: 'Notes', icon: FileText },
   { id: 'media', label: 'Media & Files', icon: HardDrive },
+  { id: 'attachments', label: 'Attachments', icon: Paperclip },
   { id: 'history', label: 'History', icon: Activity },
 ];
 
@@ -156,6 +158,7 @@ export const AssetWorkspacePage: React.FC = () => {
       {tab === 'reviews' && <EntityReviewsTab entity={entity} />}
       {tab === 'notes' && <EntityNotesTab target={{ ...entity, code: asset.code, name: asset.name }} />}
       {tab === 'media' && <EntityMediaTab entity={entity} />}
+      {tab === 'attachments' && <RecordAttachments target={{ type: 'Asset', id: asset.id }} />}
       {tab === 'history' && <WorkHistoryPanel targetType="Asset" id={asset.id} />}
       {assigning && <AssignArtistDialog target={{ id: asset.id, code: asset.code, projectId: asset.project_id, assignedArtistId: asset.assigned_artist_id }} save={(userId) => assetsApi.update(asset.id, { assigned_artist: userId })} queryKey={assetsApi.keys.all} onClose={() => setAssigning(false)} />}
     </WorkspaceShell>

@@ -7,6 +7,7 @@ import { mapHttpError } from '@/api/errors/errorMapper';
 import { reviewMediaRefetchInterval, reviewsApi, versionsApi } from '@/api/production/review';
 import { tasksApi } from '@/api/production/work';
 import type { Version } from '@/api/production/review';
+import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { EntityHistory } from '@/components/history/EntityHistory';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
@@ -25,7 +26,7 @@ import { VersionMediaTab } from './VersionMedia';
 import { versionActions, versionBadges } from './versions';
 import { formatDateTime } from '@/core/locale/studioLocale';
 
-type TabId = 'overview' | 'media' | 'reviews' | 'playlists' | 'notes' | 'publishing' | 'compare' | 'status' | 'changes';
+type TabId = 'overview' | 'media' | 'reviews' | 'playlists' | 'notes' | 'attachments' | 'publishing' | 'compare' | 'status' | 'changes';
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'media', label: 'Media' },
@@ -33,6 +34,7 @@ const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'reviews', label: 'Reviews' },
   { id: 'playlists', label: 'Playlists' },
   { id: 'notes', label: 'Notes' },
+  { id: 'attachments', label: 'Attachments' },
   { id: 'publishing', label: 'Publishing' },
   { id: 'status', label: 'Status history' },
   { id: 'changes', label: 'Changes' },
@@ -249,6 +251,7 @@ export const VersionWorkspace: React.FC = () => {
             {tab === 'reviews' && <VersionReviews version={v} />}
             {tab === 'playlists' && <VersionPlaylistsTab version={v} />}
             {tab === 'notes' && <EntityNotesTab target={{ type: 'Version', id: v.id, code: v.code, name: '', projectId: v.project_id }} />}
+            {tab === 'attachments' && <RecordAttachments target={{ type: 'Version', id: v.id }} />}
             {tab === 'publishing' && <VersionPublishingTab version={v} />}
             {tab === 'status' && <StatusHistory queryKey={[...versionsApi.keys.detail(v.id), 'status-history']} fetch={(signal) => versionsApi.statusHistory(v.id, signal)} />}
             {tab === 'changes' && <EntityHistory targetType="Version" targetId={v.id} />}

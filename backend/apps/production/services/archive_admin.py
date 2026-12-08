@@ -7,7 +7,8 @@ them still protects (delivery version refs and their files, published files, pub
 media, ...), found by Django's delete collector and removed before the row it protects. Nothing above
 the record is touched: a delivery loses the versions it carried, never itself.
 
-Database rows only: files on studio storage stay where they are. One audit entry per permanent
+Database rows only: files on studio storage stay where they are. The exception is files uploaded to the
+records (CR-52): nothing else refers to them, so they go with their record. One audit entry per permanent
 delete, with the counts.
 """
 
@@ -72,6 +73,33 @@ def _delete_rows(model: Any, ids: list[Any], counts: Counter[str], depth: int = 
         return
 
 
+def _delete_orphaned_attachments(counts: Counter[str]) -> None:
+    """
+    Delete the attachments whose record no longer exists, and after the commit their files.
+
+    The link is an id, not a foreign key, so no cascade finds them; asking which records are gone
+    covers every row the delete took, however it was reached.
+    """
+    from django.db.models import Q
+
+    from apps.core.filesystem.storage import StorageService
+    from apps.core.models.attachment import Attachment
+    from apps.production.selectors.attachment_records import RECORDS
+
+    orphaned = Q(pk__in=[])
+    for kind, (model, _) in RECORDS.items():
+        orphaned |= Q(entity_type=kind) & ~Q(entity_id__in=model._base_manager.values("pk"))
+    rows = list(Attachment.all_objects.filter(orphaned).values_list("pk", "file"))
+    _delete_rows(Attachment, [pk for pk, _ in rows], counts)
+
+    def delete_files() -> None:
+        for _, name in rows:
+            if name and StorageService.exists(name):
+                StorageService.delete_file(name)
+
+    transaction.on_commit(delete_files)
+
+
 class ArchiveAdminService:
     @staticmethod
     def restore(kind: str, instance: Any, *, user: Any = None) -> Any:
@@ -106,6 +134,7 @@ class ArchiveAdminService:
                     if under.get(name):
                         _delete_rows(models[name], list(under[name]), counts)
             _delete_rows(type(instance), [instance.pk], counts)
+            _delete_orphaned_attachments(counts)
             if dry_run:
                 transaction.set_rollback(True)
             else:

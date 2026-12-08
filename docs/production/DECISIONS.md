@@ -387,3 +387,14 @@ Decided by the owner on 2026-12-07, over sending an edited log back to Submitted
 * **What:** the same fields as before approval. The log stays Approved, the approval's name and time are kept, and the task's logged hours change at once. Approved is still final as a status (D-03), and an approved log is still never deleted on its own.
 * **Consequence for D-04:** an artist can change their own approved hours without anyone checking. The approval says who accepted the entry, not that its present hours were accepted. The change log (`apps.audit` `ChangeLog`, best effort by design) holds the old and new values and who changed them.
 * **Adjustment entries** (`adjustment_of`) still work for API clients.
+
+## D-46 Files on a record follow the record (CR-52)
+
+Approved by the owner on 2026-12-08. A version, review, shot, asset or task carries files (`core.Attachment` with `entity_type` and `entity_id`).
+
+* **Who sees and adds them:** whoever could open the record now, with its view code and the narrowing of its own route. That includes a vendor member on their own tasks' records and a client member on their reviews and the versions in them. There is no "internal only" file.
+* **Who deletes them:** the uploader, and holders of `file.delete` (production-admin, vfx-supervisor, org-admin, platform-admin) on records they can open. Only the uploader renames or moves one.
+* **The record decides, not the uploader:** an uploader who leaves the project loses the file, and archiving the record hides its files until it is restored. A file on no record stays its uploader's own.
+* **Permanent delete (D-44)** removes the attachments of the records it deletes, and their stored files after the commit. Files on studio storage are still not touched.
+* **Core stays free of domains:** it asks the provider `core.attachment_records` (`apps/core/services/attachment_records.py`), which Production registers (`selectors/attachment_records.py`). Without a provider no record has files.
+* **Not affected:** a project's `review_downloads` (who may download review copies) says nothing about attachments.

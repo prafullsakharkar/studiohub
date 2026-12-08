@@ -68,6 +68,7 @@ const MODEL_LABELS: Record<string, string> = {
   'production.PlaylistEntry': 'playlist entries',
   'production.ReviewItem': 'review items',
   'production.ProjectNote': 'notes',
+  'core.Attachment': 'attached files',
   'publishing.PublishedFile': 'published files',
   'deliveries.DeliveryVersionRef': 'delivered versions',
   'deliveries.DeliveryPackage': 'deliveries',
