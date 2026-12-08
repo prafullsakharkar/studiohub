@@ -114,6 +114,7 @@ FRONTEND_PERMISSION_CODES = [
     "task.view",
     "task.update",
     "task.delete",
+    "task.approve",
     "review.create",
     "review.view",
     "review.approve",

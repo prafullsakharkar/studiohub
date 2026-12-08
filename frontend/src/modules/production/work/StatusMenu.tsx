@@ -25,7 +25,7 @@ export interface StatusMenuProps {
 
 /**
  * Status as a select that lists only the moves the backend allows from here (statusFlow.ts) and the caller
- * may make (entering Approved on a shot needs `shot.approve`). A refused move shows the server's message.
+ * may make (entering Approved on a shot needs `shot.approve`, on a task `task.approve`). A refused move shows the server's message.
  */
 export const StatusMenu: React.FC<StatusMenuProps> = ({ entity, status, name, canChange, change, invalidate }) => {
   const queryClient = useQueryClient();

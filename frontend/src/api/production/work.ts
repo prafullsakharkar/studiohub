@@ -334,7 +334,7 @@ export interface BulkStatusResult {
   success: boolean;
   updated_count: number;
   failed_count: number;
-  results: Array<{ id: string; ok: boolean; error: 'not_found' | 'invalid_transition' | null }>;
+  results: Array<{ id: string; ok: boolean; error: 'not_found' | 'invalid_transition' | 'not_permitted' | null }>;
 }
 export interface BulkAssignResult {
   success: boolean;
@@ -342,9 +342,25 @@ export interface BulkAssignResult {
   results: Array<{ id: string; status: string }>;
 }
 
+/** The status of all of a shot's or asset's tasks of one type (CR-71); the type fields are null for tasks without a type. */
+export interface TaskTypeStatus {
+  task_type_id: string | null;
+  task_type_code: string | null;
+  task_type_name: string | null;
+  status: string;
+  total: number;
+  approved: number;
+}
+/** Most ids one `tasks/type-status/` request may carry. */
+export const TYPE_STATUS_MAX_IDS = 100;
+
 export const tasksApi = {
   ...archivable<Task, TaskInput>('tasks', `${V1}/tasks/`),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/tasks/${id}/status-history/`, { signal }),
+  /** An approved task goes back to Retake; needs `task.approve` and a reason (CR-71). */
+  reopen: (id: string, reason: string) => apiClient.post<Task>(`${V1}/tasks/${id}/reopen/`, { reason }),
+  /** 1 to 100 ids; one with no task the caller can open has no row. */
+  typeStatus: (entityType: 'Shot' | 'Asset', ids: string[]) => apiClient.get<{ results: Array<{ entity_id: string; types: TaskTypeStatus[] }> }>(`${V1}/tasks/type-status/`, { params: { entity_type: entityType, entity_ids: ids.join(',') } }),
   /** One of `assignee_id` / `team_id`; each assignee must be a member of every task's project. */
   bulkAssign: (taskIds: string[], target: { assignee_id?: string | null; team_id?: string | null }) => apiClient.post<BulkAssignResult>(`${V1}/tasks/bulk-assign/`, { task_ids: taskIds, ...target }),
   /** 1 to 100 ids. */

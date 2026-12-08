@@ -10,6 +10,7 @@ import { shotBulkSpec } from '../bulk/specs';
 import { EpisodicOnly, episodeColumn, episodeFilter, useEpisodicProjectIds } from './episodic';
 import { ShotGradeField } from './ShotGradeField';
 import { StatusMenu } from './StatusMenu';
+import { TypeStatusBadges } from './typeStatus';
 import { EpisodePicker, MemberSelect, ProjectPicker, SequencePicker } from './pickers';
 
 /** A shot belongs to a sequence: pick one of the project's, and say so when the project has none yet. */
@@ -47,6 +48,7 @@ const bulkShotActions: ReadonlyArray<BulkAction> = [
 
 export function useShotsListConfig(scope?: { projectId: string }): DirectoryListConfig<Shot> {
   const canUpdate = useCan('shot.update');
+  const canViewTasks = useCan('task.view');
   const canRename = useCan('production.code.rename');
   const episodic = useEpisodicProjectIds();
   return {
@@ -81,6 +83,8 @@ export function useShotsListConfig(scope?: { projectId: string }): DirectoryList
       { header: 'Sequence', cell: (row) => row.sequence_code || '—' },
       { header: 'Frames', cell: (row) => `${row.frame_in}–${row.frame_out} (${row.frame_count})` },
       { header: 'Artist', cell: (row) => row.assigned_artist_name || '—' },
+      // CR-71: one status per task type; the rows share one request.
+      ...(canViewTasks ? [{ header: 'Tasks', cell: (row: Shot) => <TypeStatusBadges type="Shot" id={row.id} empty="—" /> }] : []),
       { header: 'Signed off', cell: (row) => (row.supervisor_approved || row.client_approved ? <Badge variant="success">{[row.supervisor_approved && 'Supervisor', row.client_approved && 'Client'].filter(Boolean).join(' + ')}</Badge> : '—') },
       { header: 'Status', sortField: 'status', cell: (row) => <StatusMenu entity="shot" status={row.status} name={row.code} canChange={canUpdate} change={(next) => moveShot(row, next)} invalidate={[shotsApi.keys.all]} /> },
     ],

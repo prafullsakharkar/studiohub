@@ -51,6 +51,8 @@ class TaskPermissions:
     CREATE = "task.create"
     UPDATE = "task.update"
     DELETE = "task.delete"
+    # Approve a task, and reopen an approved one (CR-71).
+    APPROVE = "task.approve"
 
 
 class TimelogPermissions:

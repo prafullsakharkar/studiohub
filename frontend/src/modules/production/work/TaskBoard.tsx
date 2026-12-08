@@ -44,6 +44,8 @@ const EntityIcon: React.FC<{ type: string }> = ({ type }) =>
 export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => {
   const queryClient = useQueryClient();
   const canUpdate = useCan('task.update');
+  const canApprove = useCan('task.approve');
+  const mayMove = (from: string, to: string) => isAllowedMove('task', from, to) && (to !== 'Approved' || canApprove);
   const [dragging, setDragging] = useState<Task | null>(null);
 
   const move = async (task: Task, next: string) => {
@@ -59,7 +61,7 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
     <div className="flex gap-4 items-start overflow-x-auto pb-4 min-w-0">
       {BOARD_COLUMNS.map((column) => {
         const cards = rows.filter((t) => t.status === column);
-        const canDrop = Boolean(dragging) && dragging?.status !== column && isAllowedMove('task', dragging?.status ?? '', column);
+        const canDrop = Boolean(dragging) && dragging?.status !== column && mayMove(dragging?.status ?? '', column);
         const lane = LANE_STYLE[column];
         return (
           <section
@@ -84,7 +86,7 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
                 const forward = FORWARD[task.status];
                 const back = BACK[task.status];
                 const arrow = (to: string | undefined, icon: React.ReactNode, hover: string) =>
-                  to && canUpdate && isAllowedMove('task', task.status, to) ? (
+                  to && canUpdate && mayMove(task.status, to) ? (
                     <button type="button" aria-label={`Move ${task.code} to ${to}`} title={`Move to ${to}`} onClick={() => void move(task, to)} className={`rounded border border-slate-700 bg-slate-900 p-1 text-slate-400 ${hover}`}>
                       {icon}
                     </button>

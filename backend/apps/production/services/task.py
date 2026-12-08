@@ -1,10 +1,13 @@
 from django.db import transaction
 
 from apps.core.events import default_event_bus
+from apps.production.constants.task import TaskStatus
 from apps.production.events.tasks import TaskAssigned
+from apps.production.exceptions import InvalidTransition
 from apps.production.models import Task
 from apps.production.services.archive_cascade import ArchiveCascadeMixin
 from apps.production.services.bulk import BulkOperationService
+from apps.production.services.status import StatusService
 
 
 def _publish_assigned(task, before_id, actor) -> None:
@@ -69,3 +72,19 @@ class TaskService(ArchiveCascadeMixin, BulkOperationService):
         task.save(update_fields=fields)
         _publish_assigned(task, before_id, actor)
         return task
+
+    @classmethod
+    @transaction.atomic
+    def reopen(cls, *, actor, task, reason):
+        """
+        Send an approved task back to ``Retake``, with a reason (CR-71).
+
+        The caller has already checked ``task.approve``. The status map does not list this move,
+        so it is made here and nowhere else; the task's approved versions are not touched.
+        """
+        locked = Task.objects.select_for_update().get(pk=task.pk)
+        if locked.status != TaskStatus.APPROVED:
+            raise InvalidTransition({"status": ["Only an approved task can be reopened."]})
+        return StatusService.transition_status(
+            actor=actor, entity=task, to_status=TaskStatus.RETAKE.value, reason=reason, enforce=False
+        )

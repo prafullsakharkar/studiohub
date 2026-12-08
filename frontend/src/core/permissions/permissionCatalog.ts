@@ -666,7 +666,7 @@ export const PERMISSION_CATALOG: Permission[] = [
   { id: 'perm-tsk-ra', code: 'task.reassign', name: 'Reassign Task', description: 'Reassign task to different artist', resource: 'task', action: 'reassign', category: 'workflow' },
   { id: 'perm-tsk-st', code: 'task.start', name: 'Start Task', description: 'Mark task as In Progress', resource: 'task', action: 'start', category: 'workflow' },
   { id: 'perm-tsk-cm', code: 'task.complete', name: 'Complete Task', description: 'Mark task as complete and ready for review', resource: 'task', action: 'complete', category: 'workflow' },
-  { id: 'perm-tsk-ap', code: 'task.approve', name: 'Approve Task', description: 'Lead or supervisor approval on completed task', resource: 'task', action: 'approve', category: 'workflow' },
+  { id: 'perm-tsk-ap', code: 'task.approve', name: 'Approve Task', description: 'Approve tasks and reopen approved ones', resource: 'task', action: 'approve', category: 'workflow' },
   { id: 'perm-tsk-ps', code: 'task.pause', name: 'Pause Task', description: 'Put task on hold or pause', resource: 'task', action: 'pause', category: 'workflow' },
 
   // Versions

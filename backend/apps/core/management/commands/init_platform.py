@@ -230,7 +230,8 @@ _PRODUCTION_RESOURCES: dict[str, tuple[str, tuple[str, ...]]] = {
     "episode": ("episodes", ("view", "create", "update", "delete")),
     "shot": ("shots", ("view", "create", "update", "delete", "approve")),
     "asset": ("assets", ("view", "create", "update", "delete")),
-    "task": ("tasks", ("view", "create", "update", "delete")),
+    # approve = approve a task and reopen an approved one; leads check the work, supervisors approve it (CR-71)
+    "task": ("tasks", ("view", "create", "update", "delete", "approve")),
     # view = own timelogs, view_all = the project's; manage = log time for others
     "timelog": (
         "timelogs",

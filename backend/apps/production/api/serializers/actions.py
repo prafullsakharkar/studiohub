@@ -61,6 +61,8 @@ class BulkAssignSerializer(TaskIdsSerializer):
 
 #: most tasks one bulk-status request may carry
 BULK_STATUS_MAX_ITEMS = 100
+#: entities in one ``tasks/type-status/`` request
+TYPE_STATUS_MAX_IDS = 100
 
 
 class BulkStatusSerializer(StrictSerializer):
@@ -68,6 +70,19 @@ class BulkStatusSerializer(StrictSerializer):
         child=serializers.UUIDField(), min_length=1, max_length=BULK_STATUS_MAX_ITEMS
     )
     status = serializers.CharField(max_length=30)
+
+
+class TaskReopenSerializer(StrictSerializer):
+    reason = serializers.CharField(max_length=500)
+
+
+class TaskTypeStatusQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]  # pyright: ignore[reportMissingTypeArgument]
+    """The query of ``GET tasks/type-status/`` (CR-71); ``entity_ids`` is comma-separated."""
+
+    entity_type = serializers.ChoiceField(choices=("Shot", "Asset"))
+    entity_ids = serializers.ListField(
+        child=serializers.UUIDField(), min_length=1, max_length=TYPE_STATUS_MAX_IDS
+    )
 
 
 # -- versions --------------------------------------------------------------
