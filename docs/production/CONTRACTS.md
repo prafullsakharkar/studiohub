@@ -504,3 +504,13 @@ Superusers see, edit and delete every file, as before. Migration `core.0003_cr52
 | C-93 | `GET /api/v1/tasks/type-status/?entity_type=Shot\|Asset&entity_ids=a,b` | 404. | `{results: [{entity_id, types: [{task_type_id, task_type_code, task_type_name, status, total, approved}]}]}`, 1 to 100 ids, `task.view`. Rows in the order asked; no row for an id without a task the caller can open. Types by name, tasks without a type last (null type fields). `status` is the first that fits: any Retake → Retake; all Approved → Approved; all Approved or Pending Review → Pending Review; all Not Started → Not Started; else In Progress. |
 
 The approval roll-up: `docs/review-pipeline/CONTRACTS.md`, C-RP-15. Permission `task.approve` (`init_platform`). No migration.
+
+## CR-72: dailies (D-48)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-94 | `POST /api/v1/versions/{id}/decision/` `{decision, note, frame_number, parts}` | 404. | **200** `{version, tasks: [{id, code, status, moved}], note_ids}`. `decision` is `approve`, `retake` or `keep_going`; `note` up to 5,000 characters, required for a retake; `parts` up to 20 task ids, retake of the task's newest version only; no other key (**400**). **409** `status_conflict` when the version is not in Pending Review. **403** without the codes of D-48, for one's own work, for a note without `note.create`, or when the caller cannot open the version's task. A part that is not a task of the same shot or asset and type is a **400** on `parts`. Nothing changes on any refusal. |
+| C-95 | `POST /api/v1/tasks/{id}/submit/` (multipart `file`, `notes`, `color_space`) | 404. | **202**, the new version: Pending Review, the caller as artist, its review copy queued; the task is in Pending Review. `task.update` and `version.create`, the task's assignee only (**403**); a refused file is a **400** on `file`; an approved task is **400** `invalid_transition`; **409** `review_media_disabled`. Nothing is left behind on any refusal. |
+| C-96 | Events `StatusChanged`, `NoteCreated` | | `quiet`: true when nobody is to be notified of that move or note. |
+
+No migration or permission code. nginx's large-upload location also covers `tasks/{id}/submit/`.

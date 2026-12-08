@@ -1,6 +1,8 @@
 import { apiClient } from '@/api/client/ApiClient';
 import { resourceApi } from '@/api/masterdata/resource';
 import { archivable } from './structure';
+import { UPLOAD_TIMEOUT_MS } from './review';
+import type { Version } from './review';
 import type { BulkResult, ExistenceResult } from './structure';
 
 /**
@@ -359,6 +361,16 @@ export const tasksApi = {
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/tasks/${id}/status-history/`, { signal }),
   /** An approved task goes back to Retake; needs `task.approve` and a reason (CR-71). */
   reopen: (id: string, reason: string) => apiClient.post<Task>(`${V1}/tasks/${id}/reopen/`, { reason }),
+  /**
+   * The assignee's movie or still as a new version, with the task, to Pending Review (CR-72). 202 with the version; a
+   * refused file (400 on `file`) or switched-off review media (409) leaves nothing behind.
+   */
+  submit: (id: string, file: File, notes = '') => {
+    const form = new FormData();
+    form.append('file', file);
+    if (notes) form.append('notes', notes);
+    return apiClient.upload<Version>(`${V1}/tasks/${id}/submit/`, form, { timeout: UPLOAD_TIMEOUT_MS });
+  },
   /** 1 to 100 ids; one with no task the caller can open has no row. */
   typeStatus: (entityType: 'Shot' | 'Asset', ids: string[]) => apiClient.get<{ results: Array<{ entity_id: string; types: TaskTypeStatus[] }> }>(`${V1}/tasks/type-status/`, { params: { entity_type: entityType, entity_ids: ids.join(',') } }),
   /** One of `assignee_id` / `team_id`; each assignee must be a member of every task's project. */

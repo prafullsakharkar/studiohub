@@ -1826,7 +1826,9 @@ Requested by the owner on 2026-12-08: "what is the best way of handling if 2 or 
 
 **Applied** as proposed. Settled while building it: the split sends one all-or-nothing batch and no dry run, because a code that already exists fails such a batch; the frontend's permission map listed `task.approve` as a code with no backend, and that entry is gone. Decision D-47, contracts C-89 to C-93 (`docs/production/`), C-RP-15 amended. Verification: `docs/sync/backend-cr-71-verification.md`.
 
-### CR-72: one decision per version in dailies, and submitting work in one request (**feature** + **fix**, **PROPOSED**)
+### CR-72: one decision per version in dailies, and submitting work in one request (**feature** + **fix**, **APPLIED**)
+
+Approved by the owner on 2026-12-08 with Q-72-1, Q-72-2 and Q-72-3 = A. Applied on `feature/dailies`: `docs/sync/backend-cr-72-verification.md`. Two additions while building: sending a task back also needs `task.update`, and the note is the reason in the task's status history.
 
 Asked for by the owner on 2026-12-08 ("write the changes"), after "how dailies will happen for assignees and how the task status will switch after approve or reject". It follows CR-71 (who approves a task, splitting a task) and My Work (`docs/sync/my-work-verification.md`).
 
