@@ -1901,7 +1901,9 @@ Asked for by the owner on 2026-12-08 ("write the changes"), after "how dailies w
 - `keep_going` gives a version the status In Progress, which the version list then shows.
 
 
-### CR-73: a deleted project's records leave the lists (**fix**, **PROPOSED**)
+### CR-73: a deleted project's records leave the lists (**fix**, **APPLIED**)
+
+Approved by the owner on 2026-12-08 with Q-73-1 = A. Applied on `fix/deleted-project-rows`: `docs/sync/backend-cr-73-verification.md`.
 
 Asked for by the owner on 2026-12-08 ("next fix"), after My Work was seen listing a deleted project's tasks (`docs/sync/backend-cr-72-verification.md`, known limits).
 

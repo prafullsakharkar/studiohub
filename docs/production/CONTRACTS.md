@@ -514,3 +514,9 @@ The approval roll-up: `docs/review-pipeline/CONTRACTS.md`, C-RP-15. Permission `
 | C-96 | Events `StatusChanged`, `NoteCreated` | | `quiet`: true when nobody is to be notified of that move or note. |
 
 No migration or permission code. nginx's large-upload location also covers `tasks/{id}/submit/`.
+
+## CR-73: a deleted project's records (D-49)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-97 | Every production list, detail, edit and bulk route, except projects and time logs | Records of a deleted project were listed, opened and changed. | They are not listed and answer **404** (`not_found` in a bulk answer), for administrators too, until the project is restored. |

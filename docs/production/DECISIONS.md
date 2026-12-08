@@ -425,3 +425,13 @@ Approved by the owner on 2026-12-08, with the three recommended answers (Q-72-1 
 * **The plain status menu and `PATCH` do not move the task** (the RP-3 roll-up stays).
 * **Submitting** (`tasks/{id}/submit/`) is for the task's assignee. The version, its file and the task's move are one transaction.
 * **Not covered:** client review decisions, a decision on a whole review session, sequences in Submit, closing old notes, reopening an approved shot.
+
+## D-49 A deleted project's records go with it (CR-73)
+
+Approved by the owner on 2026-12-08, with the recommended answer (Q-73-1 = A).
+
+* **Nobody sees them, administrators included.** `ProductionBaseSelector.scope_by_project_membership` leaves out rows whose project is deleted, so every production route answers as if they did not exist.
+* **Nothing is written on them.** Restoring the project brings all of them back as they were. This is unlike D-44, where archiving a record archives what is under it.
+* **Time logs stay,** with their status history: the hours worked outlive the project.
+* **Archived items (D-44)** does not use this selector and still shows what was archived in such a project.
+* **Not covered:** deliveries, published files and schedules, which decide access through `visible_project_ids`.

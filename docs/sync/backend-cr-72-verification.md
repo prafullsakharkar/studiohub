@@ -36,4 +36,4 @@ No migration, setting, dependency or permission code. Rebuild the django and ngi
 - Dailies lists versions whose task names the caller as reviewer. A task without a reviewer is in nobody's list; use a playlist.
 - A plain status change, from the menu or by `PATCH`, still moves only the version. A lead who approves a version that way takes it out of the supervisor's list (Q-72-2).
 - Old notes stay open until someone closes them.
-- Seen while testing, and older than this change: My Work still lists a deleted project's tasks.
+- Seen while testing, and older than this change: My Work still lists a deleted project's tasks. Fixed by CR-73 (`docs/sync/backend-cr-73-verification.md`).
