@@ -15,6 +15,8 @@ import { Button } from '@/shared/components/Button';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
 import { StatusHistory } from './StatusHistory';
 import { StatusMenu } from './StatusMenu';
+import { SubmitReviewButton } from './SubmitReview';
+import { ReopenTaskDialog, SplitTaskDialog } from './TaskDialogs';
 import { TaskLink, TaskTimeCell } from './tasks';
 import { formatHours } from './format';
 
@@ -111,6 +113,9 @@ const TaskVersions: React.FC<{ taskId: string }> = ({ taskId }) => {
 export const TaskWorkspace: React.FC = () => {
   const { taskId = '' } = useParams();
   const canUpdate = useCan('task.update');
+  const canCreate = useCan('task.create');
+  const canApprove = useCan('task.approve');
+  const [dialog, setDialog] = useState<'split' | 'reopen' | null>(null);
   const canViewVersions = useCan('version.view');
   const tabs = TABS.filter((t) => t.permission !== 'version.view' || canViewVersions);
   const [tab, setTab] = useState<TabId>('time');
@@ -137,6 +142,17 @@ export const TaskWorkspace: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <StatusMenu entity="task" status={row.status} name={row.code} canChange={canUpdate && !row.is_archived} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />
                 <TaskTimeCell task={row} />
+                <SubmitReviewButton task={row} />
+                {canApprove && row.status === 'Approved' && !row.is_archived && (
+                  <Button size="sm" variant="outline" onClick={() => setDialog('reopen')}>
+                    Reopen
+                  </Button>
+                )}
+                {canCreate && canUpdate && row.status !== 'Approved' && !row.is_archived && (
+                  <Button size="sm" variant="outline" onClick={() => setDialog('split')}>
+                    Split task
+                  </Button>
+                )}
                 {canUpdate && !row.is_archived && (
                   <Link to={`/tasks/${row.id}/edit`}>
                     <Button size="sm" variant="outline">
@@ -146,6 +162,9 @@ export const TaskWorkspace: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {dialog === 'split' && <SplitTaskDialog task={row} onClose={() => setDialog(null)} />}
+            {dialog === 'reopen' && <ReopenTaskDialog task={row} onClose={() => setDialog(null)} />}
 
             <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Fact label="Priority">{row.priority}</Fact>

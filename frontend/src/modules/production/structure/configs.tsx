@@ -79,7 +79,7 @@ export const projectsFormConfig: DirectoryFormConfig<Project> = {
     // RP-15 (C-RP-39): names from the studio's OpenColorIO config; blank is sent as '' (no transform, the default view, no look).
     { kind: 'entity', textValue: true, name: 'color_space', label: 'Color space', initial: 'ACEScg', render: (p) => <ReviewColourSelect field="color_space" value={p.value} onChange={p.onChange} error={p.error} /> },
     // RP-3 (C-RP-14, C-RP-15): the server approves the task once the version's approval has committed.
-    { kind: 'checkbox', name: 'approve_task_on_version_approval', label: 'Approve the task when one of its versions is approved' },
+    { kind: 'checkbox', name: 'approve_task_on_version_approval', label: 'Approve the task when one of its versions is approved by someone who may approve tasks' },
     // RP-12 (C-RP-33): review copies made afterwards carry the codes, the version, the date and the frame number.
     { kind: 'checkbox', name: 'review_burn_ins', label: 'Burn the shot, version and frame number into review copies' },
     { kind: 'entity', textValue: true, name: 'review_view', label: 'Review view', render: (p) => <ReviewColourSelect field="review_view" value={p.value} onChange={p.onChange} error={p.error} /> },

@@ -142,7 +142,7 @@ export const LoginPage: React.FC = () => {
       setMfa({ challenge: outcome.challenge, expiresIn: outcome.expiresIn });
       return;
     }
-    navigate('/dashboard');
+    navigate('/');
   });
 
   const bannerMessage = apiError ?? serverError?.banner ?? null;
@@ -353,7 +353,7 @@ export const LoginPage: React.FC = () => {
                     }
                     throw error;
                   }
-                  navigate('/dashboard');
+                  navigate('/');
                 }}
               />
             )}

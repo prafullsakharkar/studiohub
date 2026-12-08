@@ -18,6 +18,8 @@ type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_work_flow.json');
 const auth = loadSample('identity/_auth_flow.json');
 const artist = auth.me_artist.body as unknown as User;
+/** Approving needs task.approve, which the seeded artist does not hold (CR-71). */
+const approver = { ...artist, permissions: [...artist.permissions, 'task.approve'] } as User;
 const readOnly = { ...artist, permissions: artist.permissions.filter((p) => p !== 'task.update') } as User;
 
 const path = (c: MockCall) => new URL(c.url).pathname;
@@ -107,7 +109,7 @@ describe('task board', () => {
 
   it('a card in review can be dropped on Approved', async () => {
     const { calls } = mockFetch((c) => (c.method === 'PATCH' ? flow.tasks_status_review : board([inReview])));
-    await renderBoard(artist);
+    await renderBoard(approver);
     const card = await screen.findByRole('article', { name: inReview.code });
     expect(drag(card, screen.getByRole('region', { name: 'Approved' }))).toBe(true);
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Approved' }));

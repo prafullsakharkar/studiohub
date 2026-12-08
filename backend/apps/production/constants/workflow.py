@@ -14,6 +14,9 @@ Corrections of those fences need ``production.status.override`` and a reason
 (shot, task, version, review; never a timelog: an approved timelog is corrected
 by editing it, CR-70, or with an adjustment entry, and stays Approved). Separation of duties is in ``SEPARATION``.
 
+An approved task also goes back to Retake through its own action, with ``task.approve`` and a
+reason (``TaskService.reopen``, CR-71); the map does not list that move, so an edit cannot make it.
+
 A current status missing from a table (legacy data) may move to any valid
 status, so a bad row is never trapped.
 """
@@ -23,6 +26,7 @@ from __future__ import annotations
 from apps.production.constants.permissions import (
     ReviewPermissions,
     ShotPermissions,
+    TaskPermissions,
     TimelogPermissions,
     VersionPermissions,
 )
@@ -92,6 +96,7 @@ TRANSITIONS: dict[str, dict[str, frozenset[str]]] = {
 #: entity -> status -> code needed to move to it
 ENTERING: dict[str, dict[str, str]] = {
     SHOT: {APPROVED: ShotPermissions.APPROVE},
+    TASK: {APPROVED: TaskPermissions.APPROVE},
     VERSION: {APPROVED: VersionPermissions.PUBLISH},
     REVIEW: dict.fromkeys(
         ("Approved", "Rejected", "Changes Requested", "Retake"), ReviewPermissions.APPROVE
@@ -109,6 +114,7 @@ SEPARATION: dict[str, frozenset[str]] = {
     TIMELOG: frozenset({"Approved", "Rejected"}),
     REVIEW: frozenset({"Approved"}),
     VERSION: frozenset({APPROVED}),
+    TASK: frozenset({APPROVED}),
 }
 
 #: entities whose status is frozen once published (``is_published``)

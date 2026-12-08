@@ -18,6 +18,7 @@ import { ProjectRoute } from './ProjectRoute';
 import { PermissionRoute } from './PermissionRoute';
 
 import { RoutePermissionGuard } from './RoutePermissionGuard';
+import { HomeRedirect } from './HomeRedirect';
 import { NoRoleGuard } from './NoRoleGuard';
 
 import { GuestRoute } from './GuestRoute';
@@ -139,6 +140,7 @@ const SequencesPage = lazyNamed(() => import('@/modules/production'), 'Sequences
 const ShotFormPage = lazyNamed(() => import('@/modules/shots'), 'ShotFormPage');
 const ShotsPage = lazyNamed(() => import('@/modules/shots'), 'ShotsPage');
 const ShotWorkspacePage = lazyNamed(() => import('@/modules/shots'), 'ShotWorkspacePage');
+const MyWorkPage = lazyNamed(() => import('@/modules/tasks'), 'MyWorkPage');
 const TasksPage = lazyNamed(() => import('@/modules/tasks'), 'TasksPage');
 const TaskDetailPage = lazyNamed(() => import('@/modules/tasks'), 'TaskDetailPage');
 const TaskFormPage = lazyNamed(() => import('@/modules/tasks'), 'TaskFormPage');
@@ -187,10 +189,11 @@ export const AppRoutes: React.FC = () => {
 
         <Route element={<NoRoleGuard><RoutePermissionGuard><AppLayout /></RoutePermissionGuard></NoRoleGuard>}>
 
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<HomeRedirect />} />
 
           {/* HOME & WORKSPACE */}
 
+          <Route path="/my-work" element={<MyWorkPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
 
           <Route path="/workspace" element={<Navigate to="/dashboard" replace />} />

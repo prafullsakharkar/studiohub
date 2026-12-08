@@ -364,6 +364,9 @@ export function versionThumbnail(version: Pick<Version, 'review_media' | 'thumbn
 /** A generous ceiling for one upload (the client's default is 30 seconds; a 2 GB movie takes minutes). */
 const UPLOAD_TIMEOUT_MS = 60 * 60 * 1000;
 
+/** What a file picker offers; the server decides (by the first bytes and the extension) and answers 400 on `file`. */
+export const REVIEW_MEDIA_ACCEPT = '.mov,.mp4,.m4v,.mkv,.webm,.mxf,.avi,.jpg,.jpeg,.png,.tif,.tiff';
+
 export const reviewMediaApi = {
   /** Every row of a version, newest first (a bare array). */
   list: (versionId: string, signal?: AbortSignal) => apiClient.get<ReviewMedia[]>(`${V1}/versions/${versionId}/review-media/`, { signal }),

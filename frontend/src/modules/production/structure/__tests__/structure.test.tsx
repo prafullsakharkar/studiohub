@@ -169,7 +169,7 @@ describe('project form', () => {
 describe('project form: approval roll-up (RP-3, C-RP-14)', () => {
   const rollup = loadSample<Record<string, Captured>>('production/_rollup_flow.json');
   const on = rollup.project_detail.body;
-  const label = 'Approve the task when one of its versions is approved';
+  const label = 'Approve the task when one of its versions is approved by someone who may approve tasks';
 
   it('shows the switch as the server has it and sends only that change when it is turned off', async () => {
     const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(rollup.patch_switch_off) : { body: on }));

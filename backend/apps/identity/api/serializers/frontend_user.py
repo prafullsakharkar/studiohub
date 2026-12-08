@@ -155,7 +155,7 @@ def serialize_frontend_user(user, request=None) -> dict[str, Any]:
             "project.create", "project.view", "project.update", "project.delete",
             "shot.create", "shot.view", "shot.update", "shot.delete", "shot.approve",
             "asset.create", "asset.view", "asset.update", "asset.delete",
-            "task.create", "task.view", "task.update", "task.delete",
+            "task.create", "task.view", "task.update", "task.delete", "task.approve",
             "review.create", "review.view", "review.approve",
             "audit.view", "settings.update", "user.manage",
         ]

@@ -1,0 +1,250 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type React from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Review, Version } from '@/api/production/review';
+import type { Task } from '@/api/production/work';
+import { AuthContext } from '@/core/auth/AuthContext';
+import type { AuthContextValue } from '@/core/auth/AuthContext';
+import { tokenStorage } from '@/core/auth/tokenStorage';
+import { HomeRedirect } from '@/routes/HomeRedirect';
+import { mockFetch } from '@/test/fetchMock';
+import type { MockCall, MockReply } from '@/test/fetchMock';
+import { loadSample } from '@/test/samples';
+import type { User } from '@/types/identity';
+import { fromHistory, fromReviews } from '../feedback';
+import { MyWorkPage } from '../MyWorkPage';
+import { isUnfinished } from '../newestVersion';
+import { SubmitReviewButton } from '../SubmitReview';
+
+// docs/sync/tools/test_capture_submit_review.py
+type Captured = { status: number; body: any };
+const flow = loadSample<Record<string, Captured>>('production/_submit_review_flow.json');
+const artist = flow.me_artist.body as User;
+const supervisor = flow.me_supervisor.body as User;
+const working = (flow.mine_in_progress.body.results as Task[]).find((t) => t.code === 'SUB_SH010_ANIM') as Task;
+const waiting = flow.mine_waiting.body.results[0] as Task;
+const first = (name: string) => flow[name].body.results[0] as Version;
+const reply = (c: Captured): MockReply => ({ status: c.status, body: c.body });
+const url = (c: MockCall) => new URL(c.url);
+const page = (...results: unknown[]): MockReply => ({ status: 200, body: { count: results.length, next: null, previous: null, results } });
+
+function show(user: User, element: React.ReactNode, at = '/') {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+      <AuthContext.Provider value={{ user, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+        <MemoryRouter initialEntries={[at]}>
+          <Routes>
+            <Route path="/" element={element} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>
+  );
+}
+const Where: React.FC = () => <p data-testid="where">{useLocation().pathname}</p>;
+
+/** The caller's tasks by status, their newest version, and the captured feedback. */
+function backend(tasks: Record<string, Task[]>, newest?: Version, extra: (c: MockCall) => MockReply | undefined = () => undefined) {
+  return mockFetch((c) => {
+    const special = extra(c);
+    if (special) return special;
+    const { pathname, searchParams } = url(c);
+    if (pathname === '/api/v1/tasks/') return page(...(tasks[searchParams.get('status') ?? ''] ?? []));
+    if (pathname === '/api/v1/versions/' && c.method === 'GET') return newest ? page(newest) : page();
+    if (pathname === '/api/v1/reviews/') return reply(flow.reviews_of_version);
+    if (pathname.endsWith('/notes/')) return reply(searchParams.has('task_id') ? flow.notes_of_task : flow.notes_of_version);
+    if (pathname.endsWith('/status-history/')) return { status: 200, body: flow.task_history.body.items };
+    return page();
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  tokenStorage.setTokens({ access: 'a', refresh: 'r' });
+});
+afterEach(() => {
+  cleanup();
+  tokenStorage.clearTokens();
+  vi.unstubAllGlobals();
+});
+
+describe('where a person starts', () => {
+  const lead = { ...artist, permissions: [...artist.permissions, 'task.create', 'version.update', 'version.publish', 'shot.approve'] } as User;
+  it.each([
+    ['an artist', artist, '/my-work'],
+    ['a lead', lead, '/my-work'],
+    ['a supervisor', supervisor, '/dashboard'],
+    ['a superuser', { ...artist, is_superuser: true } as User, '/dashboard'],
+    ['a coordinator who moves tasks but makes no versions', { ...artist, permissions: artist.permissions.filter((p) => p !== 'version.create') } as User, '/dashboard'],
+    ['someone who may only look', { ...artist, permissions: ['task.view', 'version.view'] } as User, '/dashboard'],
+  ])('%s', (_who, user, path) => {
+    show(user, <HomeRedirect />);
+    expect(screen.getByTestId('where').textContent).toBe(path);
+  });
+});
+
+describe('My Work', () => {
+  it('asks for the caller’s tasks in every project and sorts them into sections', async () => {
+    const next = { ...working, id: 'next', code: 'NEXT', status: 'Not Started', due_date: '2020-01-01' };
+    const { calls } = backend({ 'In Progress': [working], 'Not Started': [next], 'Pending Review': [waiting] }, first('newest_with_job'));
+    show(artist, <MyWorkPage />);
+    expect(within(await screen.findByRole('region', { name: 'Working on' })).getByRole('listitem', { name: working.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Up next' })).getByText(/Overdue/)).toBeTruthy();
+    const sent = screen.getByRole('region', { name: 'Waiting for review' });
+    expect(await within(sent).findByText(/making the review copy/)).toBeTruthy();
+    expect(within(sent).queryByRole('button', { name: /Submit/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Fix first' })).toBeNull();
+    const lists = calls.map(url).filter((u) => u.pathname === '/api/v1/tasks/');
+    expect(lists).toHaveLength(4);
+    for (const u of lists) expect([u.searchParams.get('assignee_id'), u.searchParams.get('ordering'), u.searchParams.get('project')]).toEqual([artist.id, 'due_date', null]);
+  });
+
+  it('a retake shows what the supervisor said', async () => {
+    backend({ Retake: [flow.mine_retake.body.results[0]] }, first('newest_retake'));
+    show(artist, <MyWorkPage />);
+    const fix = await screen.findByRole('region', { name: 'Fix first' });
+    expect(await within(fix).findByText('The left foot slides')).toBeTruthy();
+    expect(within(fix).getByText(/frame 1042/)).toBeTruthy();
+    expect(within(fix).getByText('Landing: More weight on impact')).toBeTruthy();
+    expect(within(fix).getByRole('link', { name: 'Watch v001' })).toBeTruthy();
+  });
+
+  it('a version sent back while its task still waits is work to fix', async () => {
+    backend({ 'Pending Review': [waiting] }, first('newest_retake'));
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByRole('region', { name: 'Fix first' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Waiting for review' })).toBeNull();
+  });
+
+  it('says when some notes could not be loaded, and keeps the rest', async () => {
+    backend({ Retake: [{ ...waiting, status: 'Retake' }] }, first('newest_retake'), (c) => (url(c).pathname === '/api/v1/reviews/' ? { status: 403, body: {} } : undefined));
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByText('Some notes could not be loaded.')).toBeTruthy();
+    expect(screen.getByText('Landing: More weight on impact')).toBeTruthy();
+  });
+
+  it('does not ask for project notes as a member of one department: the server answers 404', async () => {
+    const member = { ...artist, project_memberships: [{ project_id: waiting.project_id, status: 'active', department: 'Animation' }] } as unknown as User;
+    const { calls } = backend({ Retake: [{ ...waiting, status: 'Retake' }] }, first('newest_retake'));
+    show(member, <MyWorkPage />);
+    expect(await screen.findByText('The left foot slides')).toBeTruthy();
+    expect(calls.some((c) => url(c).pathname.endsWith('/notes/'))).toBe(false);
+  });
+
+  it('with no tasks, says so', async () => {
+    backend({});
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByText('Nothing assigned to you')).toBeTruthy();
+  });
+});
+
+describe('what counts as feedback', () => {
+  const review = flow.reviews_of_version.body.results[0] as Review;
+  const version = first('newest_retake').id;
+  const other = { ...review.versions[0], id: 'other' };
+  const loose = { ...review, comments: [{ ...review.comments[0], version_id: null }] };
+
+  it('a comment on the whole review counts only when the review shows just this version', () => {
+    expect(fromReviews([loose], version, artist.id)).toHaveLength(1);
+    expect(fromReviews([{ ...loose, versions: [...review.versions, other] }], version, artist.id)).toEqual([]);
+  });
+
+  it('leaves out resolved comments and the caller’s own', () => {
+    expect(fromReviews([{ ...review, comments: [{ ...review.comments[0], is_resolved: true }] }], version, artist.id)).toEqual([]);
+    expect(fromReviews([review], version, supervisor.id)).toEqual([]);
+  });
+
+  it('takes the reason of the latest move only, and only into Retake', () => {
+    const [row] = flow.task_history.body.items;
+    const retake = { ...row, reason: 'Too soft' };
+    expect(fromHistory([retake], artist.id).map((i) => i.text)).toEqual(['Too soft']);
+    expect(fromHistory([{ ...row, to_status: 'In Progress', reason: 'x' }, retake], artist.id)).toEqual([]);
+  });
+});
+
+describe('Submit for review', () => {
+  const movie = new File(['x'], 'landing.MOV');
+  const sends = (calls: MockCall[]) => calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${url(c).pathname}`);
+  const made = flow.submit_version.body.id as string;
+  const CREATE = 'POST /api/v1/versions/';
+  const UPLOAD = `POST /api/v1/versions/${made}/review-media/`;
+  const MOVE = `PATCH /api/v1/tasks/${working.id}/`;
+
+  const server = (uploads: Captured[]) => (c: MockCall) => {
+    if (c.method === 'GET') return undefined;
+    if (url(c).pathname.endsWith('/review-media/')) return reply(uploads.shift() as Captured);
+    return reply(c.method === 'PATCH' ? flow.task_to_review : flow.submit_version);
+  };
+  async function open(task: Task) {
+    show(artist, <SubmitReviewButton task={task} />);
+    fireEvent.click(screen.getByRole('button', { name: `Submit ${task.code} for review` }));
+    return within(await screen.findByRole('dialog'));
+  }
+  async function submit(dialog: ReturnType<typeof within>, file = movie) {
+    fireEvent.change(dialog.getByLabelText('Movie or image'), { target: { files: [file] } });
+    const button = dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+  }
+
+  it('makes the caller’s version, sends the movie, then moves the task', async () => {
+    const { calls } = backend({}, undefined, server([flow.upload_202]));
+    const dialog = await open(working);
+    expect((dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText('Note'), { target: { value: ' Softer landing ' } });
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([CREATE, UPLOAD, MOVE]);
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ project: working.project_id, task: working.id, artist: artist.id, status: 'Pending Review', notes: 'Softer landing' });
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Pending Review' });
+  });
+
+  it('a refused movie leaves the task alone, and the next try finishes the same version', async () => {
+    const { calls } = backend({}, undefined, server([flow.upload_refused_400, flow.upload_202]));
+    const dialog = await open(working);
+    await submit(dialog);
+    expect((await dialog.findByRole('alert')).textContent).toMatch(/Upload a movie or a still/);
+    expect(sends(calls)).toEqual([CREATE, UPLOAD]);
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([CREATE, UPLOAD, UPLOAD, MOVE]);
+  });
+
+  it('finishes a version left without its movie earlier', async () => {
+    const { calls } = backend({}, first('newest_without_movie'), server([flow.upload_202]));
+    const dialog = await open(working);
+    expect(await dialog.findByText(/v001 has no movie yet/)).toBeTruthy();
+    await submit(dialog);
+    await waitFor(() => expect(sends(calls)).toEqual([UPLOAD, MOVE]));
+  });
+
+  it('refuses another kind of file before anything is sent', async () => {
+    const { calls } = backend({});
+    const dialog = await open(working);
+    fireEvent.change(dialog.getByLabelText('Movie or image'), { target: { files: [new File(['x'], 'scene.ma')] } });
+    expect(dialog.getByRole('alert').textContent).toMatch(/scene\.ma is not a movie or an image/);
+    expect((dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(sends(calls)).toEqual([]);
+  });
+
+  it('is offered to the assignee only, until the task is approved', () => {
+    mockFetch(() => page());
+    show(supervisor, <SubmitReviewButton task={working} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    cleanup();
+    show(artist, <SubmitReviewButton task={{ ...working, status: 'Approved' }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('only the caller’s own waiting version without a picture is unfinished', () => {
+    const empty = first('newest_without_movie');
+    expect(isUnfinished(empty, artist.id)).toBe(true);
+    expect(isUnfinished(empty, supervisor.id)).toBe(false);
+    expect(isUnfinished({ ...empty, status: 'Not Started' }, artist.id)).toBe(false);
+    expect(isUnfinished(first('newest_with_job'), artist.id)).toBe(false);
+    expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'failed' } }, artist.id)).toBe(true);
+  });
+});

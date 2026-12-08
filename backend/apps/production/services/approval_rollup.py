@@ -2,12 +2,14 @@
 Approval roll-up (review pipeline RP-3, C-RP-15; Q-RP-5, Q-RP-15 to Q-RP-18 = A).
 
 A version that moves to ``Approved`` approves its task, when the version's project has
-``approve_task_on_version_approval`` on. The roll-up runs after the approval has committed
+``approve_task_on_version_approval`` on and the approver holds ``task.approve`` (CR-71). The
+roll-up runs after the approval has committed
 (``ApprovalRollupHandler`` on ``StatusChanged``), in a transaction of its own, so it can never
 undo or block the approval itself.
 
-The rule decides, not the approver's own task rights: the approver held ``version.publish`` and
-passed separation of duties for the version, and the version's task is on the same shot or asset.
+Without ``task.approve`` the version is approved and the task stays as it is: a lead's
+``version.publish`` does not close a task the supervisor has not approved. Separation of duties was
+checked for the version, whose producers include the task's assignees.
 The task's history names the approver and the version.
 """
 
@@ -19,7 +21,9 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from apps.production.constants import workflow
+from apps.production.constants.permissions import TaskPermissions
 from apps.production.models import Task, Version
+from apps.production.permissions.checks import user_has_permission_code
 from apps.production.services.status import StatusService
 
 #: task statuses the roll-up leaves alone (Q-RP-15 = A: every other, working, state moves)
@@ -43,10 +47,12 @@ class ApprovalRollupService:
             return None
         if not version.project.approve_task_on_version_approval:
             return None
+        actor: Any = get_user_model().objects.filter(pk=actor_id).first() if actor_id else None
+        if not user_has_permission_code(actor, TaskPermissions.APPROVE):
+            return None
         task = Task.objects.select_for_update().filter(pk=version.task_id).first()
         if task is None or task.status in UNTOUCHED:
             return None
-        actor: Any = get_user_model().objects.filter(pk=actor_id).first() if actor_id else None
         # enforce=False: the task moves from any working state (Q-RP-15), not only from
         # Pending Review; the history row is written as for every other move.
         StatusService.transition_status(

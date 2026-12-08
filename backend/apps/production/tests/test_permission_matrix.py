@@ -56,7 +56,7 @@ FULL = {
     "episode": ALL_ACTIONS,
     "shot": f"{ALL_ACTIONS} approve",
     "asset": ALL_ACTIONS,
-    "task": ALL_ACTIONS,
+    "task": f"{ALL_ACTIONS} approve",  # CR-71: not leads, not artists
     "timelog": f"{ALL_ACTIONS} view_all approve manage",
     "version": f"{ALL_ACTIONS} publish",
     "review": f"{ALL_ACTIONS} approve",

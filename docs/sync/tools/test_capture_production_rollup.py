@@ -60,8 +60,8 @@ def test_capture_production_rollup(django_user_model, django_capture_on_commit_c
     admin = django_user_model.objects.create_superuser(email="root@example.test", password="RP3-Admin-Pass!9")
     supervisor = django_user_model.objects.create_user(email="supervisor@example.test", password="RP3-Sup-Pass!9")
     artist = django_user_model.objects.create_user(email="artist@example.test", password="RP3-Artist-Pass!9")
-    # The approver holds no task code: the project's rule approves the task (C-RP-15).
-    grant_permissions(supervisor, "project.view", "version.view", "version.update", "version.publish")
+    # The roll-up needs task.approve (CR-71); the approver holds no other task code (C-RP-15).
+    grant_permissions(supervisor, "project.view", "version.view", "version.update", "version.publish", "task.approve")
     grant_permissions(artist, "project.view", "task.view", "version.view")
 
     def client(user):
