@@ -52,7 +52,7 @@ export const ReopenTaskDialog: React.FC<{ task: Pick<Task, 'id' | 'code'>; onClo
   };
 
   return (
-    <FormDialog title={`Reopen ${task.code}`} size="md" onClose={onClose} onSubmit={onSubmit} isSubmitting={saving} isDirty={reason !== ''} submitLabel="Reopen task" submitDisabled={!reason.trim()} intro="The task goes back to Retake and its artist is told. Its approved versions stay approved.">
+    <FormDialog title={`Reopen ${task.code}`} size="md" onClose={onClose} onSubmit={onSubmit} isSubmitting={saving} isDirty={reason !== ''} submitLabel="Reopen task" submitDisabled={!reason.trim()} intro={<p className="mb-3 text-xs text-slate-400">The task goes back to Retake and its artist is told. Its approved versions stay approved.</p>}>
       <label className="block text-xs text-slate-400">
         Reason *
         <textarea rows={3} maxLength={500} value={reason} onChange={(e) => { setReason(e.target.value); setError(null); }} className={FIELD} />
@@ -122,7 +122,7 @@ export const SplitTaskDialog: React.FC<{ task: Task; onClose: () => void }> = ({
   };
 
   return (
-    <FormDialog title={`Split ${task.code}`} onClose={onClose} onSubmit={onSubmit} isSubmitting={saving} isDirty={dirty} submitLabel="Split task" submitDisabled={problem !== null} intro={`${task.code} stays as the main part${task.assignee_name ? ` with ${task.assignee_name}` : ''}. Each part below becomes a task of the same type.`}>
+    <FormDialog title={`Split ${task.code}`} onClose={onClose} onSubmit={onSubmit} isSubmitting={saving} isDirty={dirty} submitLabel="Split task" submitDisabled={problem !== null} intro={<p className="mb-3 text-xs text-slate-400">{`${task.code} stays as the main part${task.assignee_name ? ` with ${task.assignee_name}` : ''}. Each part below becomes a task of the same type.`}</p>}>
       {offered.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
           {onShot ? 'On this shot:' : 'Parts:'}

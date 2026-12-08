@@ -86,5 +86,9 @@ class TaskService(ArchiveCascadeMixin, BulkOperationService):
         if locked.status != TaskStatus.APPROVED:
             raise InvalidTransition({"status": ["Only an approved task can be reopened."]})
         return StatusService.transition_status(
-            actor=actor, entity=task, to_status=TaskStatus.RETAKE.value, reason=reason, enforce=False
+            actor=actor,
+            entity=task,
+            to_status=TaskStatus.RETAKE.value,
+            reason=reason,
+            enforce=False,
         )

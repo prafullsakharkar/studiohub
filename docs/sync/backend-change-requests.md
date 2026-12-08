@@ -1742,7 +1742,7 @@ Requested by the owner on 2026-12-07: "we should have timelog edit option after 
 
 Contract C-85. Verification: `docs/sync/backend-cr-70-verification.md`.
 
-### CR-71: only an approver approves a task, an approved task can be reopened, and several tasks of one type show one status (**security** + **feature**, **PROPOSED**)
+### CR-71: only an approver approves a task, an approved task can be reopened, and several tasks of one type show one status (**security** + **feature**, **APPLIED** on `feature/task-approval-split`, approved by the owner on 2026-12-08: Q-71-1 = A, Q-71-2 = A)
 
 Requested by the owner on 2026-12-08: "what is the best way of handling if 2 or more are working on same task type like animation", "will it work for asset tasks?", then "yes, write CR-71". The method: each artist gets a task of their own with the same task type, on the same shot or asset (`ANIM_Main`, `ANIM_Dragon`; `MOD_Main`, `MOD_Wings`), and the owner of the main task submits the assembled work. A task keeps one assignee.
 
@@ -1798,7 +1798,7 @@ Requested by the owner on 2026-12-08: "what is the best way of handling if 2 or 
 **Frontend.**
 - **Split task** on a task page (`task.create` and `task.update`; not for an Approved task).
   - The task stays as the main part, with its versions, notes and hours logged. Each new part has a name, an assignee and estimated hours.
-  - New parts copy the shot or asset, task type, department, team, reviewer, vendor, priority, due date and software, and start at Not Started. Codes are `<task code>_<PART>`, checked by a dry run.
+  - New parts copy the shot or asset, task type, department, team, reviewer, vendor, priority, due date and software, and start at Not Started. Codes are `<task code>_<PART>`.
   - A shot offers the characters linked to it as part names; an asset offers Body, Face, Wings and similar. Free text always works.
   - The estimate is divided evenly to start with. Lowering the main task's own estimate is a second request, after the parts exist; if it fails the parts stay and the screen says so.
 - **The combined status** as one badge per task type ("Animation: Retake, 1 of 3 approved") on the shot and asset lists and pages.
@@ -1823,3 +1823,5 @@ Requested by the owner on 2026-12-08: "what is the best way of handling if 2 or 
 - A supervisor who is also a task's artist needs someone else to approve it.
 - Tasks already approved by their own artist stay approved.
 - A reopened task that is approved again counts again in the Velocity Trend, in its new week (CR-69's rule).
+
+**Applied** as proposed. Settled while building it: the split sends one all-or-nothing batch and no dry run, because a code that already exists fails such a batch; the frontend's permission map listed `task.approve` as a code with no backend, and that entry is gone. Decision D-47, contracts C-89 to C-93 (`docs/production/`), C-RP-15 amended. Verification: `docs/sync/backend-cr-71-verification.md`.
