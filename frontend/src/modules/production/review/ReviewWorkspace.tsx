@@ -6,6 +6,7 @@ import { reviewsApi } from '@/api/production/review';
 import type { Review } from '@/api/production/review';
 import { type REVIEW_ACTIONS, reviewActionsFrom } from '@/api/production/statusFlow';
 import type { ReviewAction } from '@/api/production/statusFlow';
+import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { EntityHistory } from '@/components/history/EntityHistory';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
@@ -19,7 +20,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { ReviewOverview } from './ReviewOverview';
 import { ReviewViewer } from './ReviewViewer';
 
-type TabId = 'overview' | 'viewer' | 'versions' | 'participants' | 'comments' | 'notes' | 'annotations' | 'activity' | 'status' | 'changes';
+type TabId = 'overview' | 'viewer' | 'versions' | 'participants' | 'comments' | 'notes' | 'annotations' | 'attachments' | 'activity' | 'status' | 'changes';
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -29,6 +30,7 @@ const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'comments', label: 'Comments' },
   { id: 'notes', label: 'Notes' },
   { id: 'annotations', label: 'Annotations' },
+  { id: 'attachments', label: 'Attachments' },
   { id: 'activity', label: 'Activity' },
   { id: 'status', label: 'Status history' },
   { id: 'changes', label: 'Changes' },
@@ -170,6 +172,7 @@ export const ReviewWorkspace: React.FC = () => {
             {tab === 'comments' && <ReviewCommentsPanel review={review} />}
             {tab === 'notes' && <ReviewNotesPanel review={review} />}
             {tab === 'annotations' && <ReviewAnnotationsPanel review={review} />}
+            {tab === 'attachments' && <RecordAttachments target={{ type: 'Review', id: review.id }} />}
             {tab === 'activity' && <ReviewActivityPanel review={review} />}
             {tab === 'status' && <StatusHistory queryKey={[...reviewsApi.keys.detail(review.id), 'status-history']} fetch={(signal) => reviewsApi.statusHistory(review.id, signal)} />}
             {tab === 'changes' && <EntityHistory targetType="Review" targetId={review.id} />}

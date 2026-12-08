@@ -41,8 +41,9 @@ class Attachment(EntityModel):
     """
     Attachment model for storing file references and metadata.
     
-    Attachments can be linked to any entity in the system and provide
-    a way to store and retrieve files with metadata.
+    An attachment stands alone (its uploader's own) or belongs to one record, named by ``entity_type``
+    and ``entity_id`` (CR-52). Which records can carry files, and who may open them, is the owning
+    app's to say (``apps.core.services.attachment_records``).
     """
 
     file = models.FileField(
@@ -104,9 +105,25 @@ class Attachment(EntityModel):
         help_text="When this attachment should expire",
     )
 
+    entity_type = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        help_text="Kind of record this file belongs to (empty: none)",
+    )
+
+    entity_id = models.UUIDField(
+        null=True,
+        blank=True,
+        help_text="Id of the record this file belongs to",
+    )
+
     class Meta:
         db_table = "core_attachment"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["entity_type", "entity_id"], name="core_attachment_entity_idx"),
+        ]
         verbose_name = "Attachment"
         verbose_name_plural = "Attachments"
         

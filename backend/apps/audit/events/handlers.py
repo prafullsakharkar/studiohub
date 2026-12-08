@@ -37,6 +37,9 @@ class AttachmentAuditHandler(DomainEventHandler):
                 "mime_type": payload.get("mime_type"),
                 "ip": payload.get("ip"),
             }
+            if payload.get("entity_id"):
+                metadata["entity_type"] = payload.get("entity_type")
+                metadata["entity_id"] = payload["entity_id"]
             if payload.get("fields"):
                 metadata["fields"] = payload["fields"]
 

@@ -257,6 +257,8 @@ _PRODUCTION_RESOURCES: dict[str, tuple[str, tuple[str, ...]]] = {
     "delivery": ("deliveries", ("view", "create", "update", "delete", "approve", "send", "view_secret")),
     # deprecate / revoke = move a registered file between its lifecycle states
     "publishing": ("publishing", ("view", "create", "update", "delete", "deprecate", "revoke")),
+    # delete = anyone's file on a record (CR-52); uploaders delete their own without it
+    "file": ("files", ("delete",)),
 }
 
 # Opt-in corrections: in the catalog so an admin can grant them, in no seeded role.

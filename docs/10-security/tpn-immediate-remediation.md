@@ -12,6 +12,8 @@ from the repository.
 - Core must not import a business domain, so the scope is ownership, not project. Project-level
   sharing (a reviewer seeing a vendor's attachment) needs a project reference on the attachment and
   a membership provider registered by `production`; that is a follow-up and a product decision.
+- **Since CR-52 (2026-12-08):** a file can belong to a version, review, shot, asset or task. It is then seen
+  by whoever may open that record, instead of by its uploader (`docs/production/DECISIONS.md` D-46).
 - Uploads: allow-list of extensions (`ATTACHMENT_ALLOWED_EXTENSIONS`), size cap
   (`ATTACHMENT_MAX_BYTES`, 512 MB), empty files refused, and content that starts like a web page or
   script is refused whatever the extension. `file_size` and `mime_type` come from the file, not the
