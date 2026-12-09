@@ -2169,3 +2169,52 @@ Without step 1, there is no version, the task stays where it was, no default rev
 - Then all of `apps/production` and `apps/notifications`, captured samples, the frontend gates, mutation checks and a live run that submits a small sequence.
 
 **Risk.** Low: `file` alone behaves as today. The new fields are the version page's, with its rules and limits (`REVIEW_MEDIA_MAX_FRAMES`, the frame-name rules, the review folder's path checks).
+
+### CR-78: the parts of a split task point to the task they came from (**feature**, **PROPOSED**)
+
+Asked for by the owner on 2026-12-09 ("next", after the v4.41.0 release), from a known limit of CR-71: "Nothing links the parts of a split to each other: the badge groups by task type, so tasks without a type share one badge."
+
+**Problem.** Split task (CR-71, D-47) gives each artist who works in parallel on a shot or asset their own task of the same type. Nothing records that the parts belong together:
+- **On the task page,** a part does not say which task it came from, and the main task does not list its parts. A lead who opens the main task cannot see who is doing which part, or how many parts are approved, without searching the Tasks list by code.
+- **On the shot and asset lists,** the badge groups tasks by task type. Every task without a type falls into one "No type" badge, so two unrelated typeless tasks, each split in parts, show as one status.
+- **The link is only a naming habit:** a part's code is `<task code>_<PART>` (`splitTask.ts`, `partCode`). A code can be edited, and the server knows nothing of it.
+
+**Evidence** (read in the code, 2026-12-09):
+- `Task` (`apps/production/models/task.py`) has no field that names another task. `dependencies` is free JSON that no rule reads.
+- The Split dialog (`frontend/src/modules/production/work/TaskDialogs.tsx`, `splitRows`) creates the parts with `POST tasks/bulk-create/` (`atomic`), copying the task's shot or asset, type, department, team, reviewer, vendor, priority and due date. The rows go through the task create serializer, as a single create does.
+- `TaskTypeStatusSelector.for_entities` (`apps/production/selectors/task.py`) groups by `task_type_id`; tasks with none share the key `None`, shown as "No type" (`typeStatus.tsx`).
+
+**Change.**
+1. **`Task.split_from`:** a nullable link to another task (`related_name="parts"`, `on_delete=SET_NULL`), migration `production.0022`. A part names its main task. One level only: a task that is a part has no parts.
+2. **Writing it:** `split_from` (a task id) is accepted by a single create, by `bulk-create` (the Split dialog) and by an update, which may also clear it (`null`). It is refused (**400** on `split_from`) unless the named task:
+   - is one the caller can open (the single routes' narrowing; otherwise the same 400, which names nothing);
+   - is live, in the same project, on the same shot, asset or sequence, and of the same task type (or both have none);
+   - is not itself a part, and is not the task being written.
+
+   A task that has parts cannot become a part.
+3. **Reading it:** every task response carries `split_from_id` and `split_from_code` (null when it is not a part) and `parts_count` (live parts the caller can open). `GET tasks/?split_from=<id>` lists a task's parts.
+4. **Badges on the shot and asset lists (Q-78-1):** tasks with a type keep one badge per type, as today. **Tasks without a type get one badge per main task:** a typeless task and its parts share a badge named after the main task's title. Each entry of `GET tasks/type-status/` adds `group_task_id` (null for a typed group); `task_type_id` stays null for these.
+5. **What a part does not change:** a part keeps its own status, hours, versions, retake and approval (D-47). Archiving, restoring or deleting the main task does not touch its parts, and a part whose main task is permanently deleted loses the link. The roll-ups (RP-3, CR-76) are unchanged.
+6. **Existing splits (Q-78-2):** the migration links a task to another as its part when its code is the other's code followed by `_` and more, and both are live, in the same project, on the same shot, asset or sequence, and of the same task type. When several tasks could be the main task, the longest code wins. A task that would then have parts and be a part stays unlinked.
+7. **Frontend:**
+   - the Split dialog sends `split_from`;
+   - a part's task page says "Part of <code>", linked to the main task;
+   - the main task's page lists its parts (code, artist, status, hours) with "2 of 3 approved";
+   - the badges show a typeless main task's title instead of "No type".
+8. Docs: decision D-54, contracts from C-108. No setting or permission code. `apps/core/tests/test_bootstrap.py`'s per-app migration limit is raised by one.
+
+**Questions.**
+- **Q-78-1. What do tasks without a type show on the shot and asset lists?** A (recommended): **one badge per main task**, named after its title, so each typeless task and its parts have their own status. B: **keep one "No type" badge** and only link the parts; the page of each task still shows its parts.
+- **Q-78-2. Are splits made before this change linked?** A (recommended): **yes, by the migration**, using the code the Split dialog gave them (point 6). B: **no**; only new splits are linked, and an older part is linked by hand by setting `split_from` on it.
+
+**Why not in the frontend.** The browser could guess the parts from their codes, as point 6 does once. But a code can be renamed, the Tasks list would need every task of a shot to find them, the badges come from the server, and nothing would stop a part from naming a task of another shot. The link has to be stored and checked where tasks are written.
+
+**Tests.**
+- A split made through `bulk-create` links every part, and the main task's `parts_count` and `?split_from=` list them.
+- Each refusal of point 2: a task of another shot, project or type, an archived or deleted task, a part, the task itself, a task with parts becoming a part, and a task the caller cannot open (the same 400). Clearing the link by update works.
+- `type-status`: typed tasks unchanged; typeless tasks give one entry per main task with `group_task_id`; a part the caller cannot open is not counted.
+- Archiving the main task leaves its parts live; a permanent delete clears the link.
+- The migration on a copy of each case: a plain part, two candidates (the longest code wins), another type, another shot, a code that only looks alike, a chain left unlinked.
+- Then all of `apps/production`, captured samples, the frontend gates, mutation checks and a live run that splits a task and opens the main task's parts.
+
+**Risk.** Low to medium. One new nullable column and index; every existing response gains three fields; the only behaviour change is the typeless badge (Q-78-1). The migration only sets the new column.
