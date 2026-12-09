@@ -110,6 +110,50 @@ const TaskVersions: React.FC<{ taskId: string }> = ({ taskId }) => {
   );
 };
 
+/** CR-78: a main task's parts (the tasks split from it), with how many are approved. */
+const TaskParts: React.FC<{ taskId: string }> = ({ taskId }) => {
+  const list = usePaginatedList({ queryKey: [...tasksApi.keys.lists(), 'parts', taskId], fetchPage: tasksApi.list, filters: { split_from: taskId }, ordering: 'code' });
+  const approved = list.rows.filter((part) => part.status === 'Approved').length;
+  return (
+    <section aria-label="Parts" className="space-y-2">
+      <h2 className="text-sm font-semibold text-slate-200">
+        Parts
+        {list.rows.length > 0 && <span className="ml-2 text-xs font-normal text-slate-400">{`${approved} of ${list.count} approved`}</span>}
+      </h2>
+      <QueryBoundary isLoading={list.isLoading} error={list.rows.length === 0 ? list.error : null} onRetry={() => void list.refetch()} entityName="parts" isEmpty={list.rows.length === 0} empty={{ title: 'No parts you can open', description: 'The tasks split from this one show here.' }}>
+        <div className="table-scroll">
+          <table aria-label="Parts of this task" className="w-full text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>
+                <th className="py-1 pr-3">Task</th>
+                <th className="py-1 pr-3">Artist</th>
+                <th className="py-1 pr-3">Status</th>
+                <th className="py-1">Hours</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {list.rows.map((part) => (
+                <tr key={part.id}>
+                  <td className="py-1.5 pr-3">
+                    <Link to={`/tasks/${part.id}`} className="text-cyan-300 hover:underline">
+                      {part.code}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 pr-3">{part.assignee_name || '—'}</td>
+                  <td className="py-1.5 pr-3">
+                    <StatusBadge status={part.status} />
+                  </td>
+                  <td className="py-1.5">{`${formatHours(part.logged_hours)} of ${formatHours(part.estimated_hours)}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </QueryBoundary>
+    </section>
+  );
+};
+
 export const TaskWorkspace: React.FC = () => {
   const { taskId = '' } = useParams();
   const canUpdate = useCan('task.update');
@@ -138,6 +182,14 @@ export const TaskWorkspace: React.FC = () => {
                 <p className="text-xs text-slate-400 mt-1">
                   {row.project_code} · <TaskLink task={row} />
                 </p>
+                {row.split_from_id && (
+                  <p className="text-xs text-slate-400 mt-1">
+                    Part of{' '}
+                    <Link to={`/tasks/${row.split_from_id}`} className="text-cyan-300 hover:underline">
+                      {row.split_from_code}
+                    </Link>
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <StatusMenu entity="task" status={row.status} name={row.code} canChange={canUpdate && !row.is_archived} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />
@@ -148,7 +200,7 @@ export const TaskWorkspace: React.FC = () => {
                     Reopen
                   </Button>
                 )}
-                {canCreate && canUpdate && row.status !== 'Approved' && !row.is_archived && (
+                {canCreate && canUpdate && row.status !== 'Approved' && !row.is_archived && !row.split_from_id && (
                   <Button size="sm" variant="outline" onClick={() => setDialog('split')}>
                     Split task
                   </Button>
@@ -177,6 +229,7 @@ export const TaskWorkspace: React.FC = () => {
               <Fact label="Awaiting approval">{formatHours(row.pending_hours)}</Fact>
             </dl>
             {row.description && <p className="text-sm text-slate-300 whitespace-pre-wrap">{row.description}</p>}
+            {row.parts_count > 0 && <TaskParts taskId={row.id} />}
 
             <div role="tablist" aria-label="Task sections" className="flex gap-1 border-b border-slate-800">
               {tabs.map((t) => (

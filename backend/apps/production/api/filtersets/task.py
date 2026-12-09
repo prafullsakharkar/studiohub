@@ -31,6 +31,8 @@ class TaskFilterSet(BaseFilterSet):
     # RP-24 (C-RP-58): read as assignee_id is; a task's answer already serves its reviewer.
     reviewer_id = django_filters.CharFilter(method="filter_reviewer")
     vendor_id = django_filters.CharFilter(field_name="vendor_id", lookup_expr="iexact")
+    # CR-78: the parts of a task (its id); a malformed id matches none.
+    split_from = django_filters.CharFilter(method="filter_split_from")
     # Accepted but not yet scoped: no Show model exists (see the Show epic).
     # Declared explicitly so the param documents intent and survives any
     # future strictness change instead of silently vanishing.
@@ -39,8 +41,16 @@ class TaskFilterSet(BaseFilterSet):
 
     class Meta:
         model = Task
-        fields = ["status", "priority", "project", "project_id", "entity_type", "entity_id", "department", "team", "team_id", "assignee", "assignee_id", "reviewer_id", "vendor_id", "show_id", "is_archived"]
+        fields = ["status", "priority", "project", "project_id", "entity_type", "entity_id", "department", "team", "team_id", "assignee", "assignee_id", "reviewer_id", "vendor_id", "split_from", "show_id", "is_archived"]
 
+
+    def filter_split_from(self, queryset, name, value):
+        if not value:
+            return queryset
+        try:
+            return queryset.filter(split_from_id=uuid.UUID(str(value).strip()))
+        except ValueError:
+            return queryset.none()
 
     def filter_project(self, queryset, name, value):
         if not value:

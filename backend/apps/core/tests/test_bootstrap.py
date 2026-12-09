@@ -371,7 +371,8 @@ class TestFreshInitialMigrations:
             # its 0019 resolves each project's client and adds the vendors its tasks and members name
             # (CR-60), data on tables deployed databases already hold; its 0020 the archive batch of
             # eleven tables deployed databases already hold (CR-68); its 0021 a project's default reviewers
-            # (CR-75), a new table.
+            # (CR-75), a new table; its 0022 the task a split part came from, on the tasks table, linking
+            # the parts already split by their codes (CR-78).
             # notifications' 0002 adds the review kinds and preferences (RP-11), its 0003 the delivery,
             # publishing and milestone kinds (RP-13, WP 13.3), on a table deployed databases already hold;
             # its 0004 the kind for a task's reviewer (RP-19, WP 19.1). core's 0003 adds the record a
@@ -382,7 +383,7 @@ class TestFreshInitialMigrations:
                 "deliveries": 3,
                 "identity": 6,
                 "notifications": 4,
-                "production": 21,
+                "production": 22,
             }.get(app, 2)
             assert len(names) <= limit, (app, names)
 

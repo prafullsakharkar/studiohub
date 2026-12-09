@@ -45,7 +45,8 @@ const TONE: Record<string, string> = {
 
 /**
  * One badge per task type on a shot or asset (CR-71): several Animation tasks show as one Animation status, worked
- * out by the server from the tasks the caller can open. Nothing without `task.view`.
+ * out by the server from the tasks the caller can open. A task without a type and its parts share a badge named after
+ * it (CR-78). Nothing without `task.view`.
  */
 export const TypeStatusBadges: React.FC<{ type: EntityType; id: string; empty?: React.ReactNode }> = ({ type, id, empty = null }) => {
   const canView = useCan('task.view');
@@ -54,9 +55,9 @@ export const TypeStatusBadges: React.FC<{ type: EntityType; id: string; empty?: 
   return (
     <ul aria-label="Status by task type" className="flex flex-wrap gap-1">
       {query.data.map((t) => {
-        const name = t.task_type_name ?? 'No type';
+        const name = t.task_type_name ?? t.group_name ?? 'No type';
         return (
-          <li key={t.task_type_id ?? 'none'} title={`${name}: ${t.status}, ${t.approved} of ${t.total} approved`} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] ${TONE[t.status] ?? 'border-slate-700 bg-slate-900 text-slate-400'}`}>
+          <li key={t.task_type_id ?? t.group_task_id ?? 'none'} title={`${name}: ${t.status}, ${t.approved} of ${t.total} approved`} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] ${TONE[t.status] ?? 'border-slate-700 bg-slate-900 text-slate-400'}`}>
             {name}: {t.status}
             {t.total > 1 && ` ${t.approved}/${t.total}`}
           </li>

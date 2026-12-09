@@ -288,6 +288,10 @@ export interface Task {
   task_type_id: string | null;
   task_type_code: string;
   task_type_name: string;
+  /** CR-78: the task this one was split from (null when it is not a part), and its live parts the caller can open. */
+  split_from_id: string | null;
+  split_from_code: string | null;
+  parts_count: number;
   department: string;
   department_id: string;
   team_id: string | null;
@@ -321,6 +325,8 @@ export interface TaskInput {
   entity_type?: string;
   entity_id?: string;
   task_type_id?: string | null;
+  /** CR-78: a task id (same project, shot, asset or sequence and type, not itself a part), or null to clear it. */
+  split_from?: string | null;
   assignee?: string | null;
   reviewer?: string | null;
   team?: string | null;
@@ -346,11 +352,16 @@ export interface BulkAssignResult {
   results: Array<{ id: string; status: string }>;
 }
 
-/** The status of all of a shot's or asset's tasks of one type (CR-71); the type fields are null for tasks without a type. */
+/**
+ * The status of all of a shot's or asset's tasks of one type (CR-71). Tasks without a type are grouped by the task they
+ * were split from (CR-78): the type fields are null, and `group_task_id` / `group_name` name that main task.
+ */
 export interface TaskTypeStatus {
   task_type_id: string | null;
   task_type_code: string | null;
   task_type_name: string | null;
+  group_task_id: string | null;
+  group_name: string | null;
   status: string;
   total: number;
   approved: number;

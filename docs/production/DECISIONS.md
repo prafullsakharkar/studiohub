@@ -483,3 +483,14 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-77-1 = A, Q
 * **The task moves when the version is made** (Q-77-1), as for a movie whose copy is still being made. For a sequence the answer carries the opened upload row in `review_media_job`, and the assignee sends the frames and completes it on that row's routes, which they may already use as the version's artist. The ready-to-review notice (RP-19) waits for the copy, as before.
 * **A sequence that stops part way:** the version stays in Pending Review with a row still taking frames. The submit dialog counts it as unfinished: the next submit cancels the row and puts the chosen source on the same version. Left alone, the row is swept to failed after 24 hours (`STALE_UPLOADING`), and it is still unfinished.
 * **Studio storage for everyone who may submit** (Q-77-2). The project's folder stays hidden from those who may not change the project (Q-RP-86). Project responses say nothing to them about a folder, so the dialog offers the tab to everyone who may submit. On a project without one, the server's 400 says "This project has no review folder on studio storage."
+
+## D-54 The parts of a split task point to the task they came from (CR-78)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-78-1 = A, Q-78-2 = A). Extends D-47.
+
+* **`Task.split_from`:** a part names its main task. One level only: a part has no parts, and a task with parts cannot become a part. A part and its main task share their project, their shot, asset or sequence, and their task type (or both have none). A task with parts keeps its shot, asset or sequence and its type; a part is checked against its main task again when either changes.
+* **Who sets it:** single create, `bulk-create` (the Split dialog) and a single update, which also clears it. `bulk-update` does not take it. A task the caller cannot open reads as "Unknown task.", as other references do.
+* **What a part keeps:** its own status, hours, versions, retake and approval (D-47). Archiving, restoring or reopening the main task does not touch its parts, and the roll-ups (RP-3, D-52) are unchanged. A permanent delete of the main task (D-44) leaves its parts without the link.
+* **What responses show:** `split_from_id`, `split_from_code` and `parts_count`, the live parts the caller can open, counted in one subquery on lists.
+* **Badges (Q-78-1):** tasks with a type keep one badge per type. Tasks without one are grouped by their main task: a typeless task and its parts share a badge named after it, so unrelated typeless tasks no longer share one status.
+* **Splits made before (Q-78-2):** migration `production.0022` linked a live task to another as its part when its code is the other's followed by `_` and more, in the same project, on the same shot, asset or sequence, and of the same type; the longest code wins, and a task that would have parts and be a part stays unlinked.
