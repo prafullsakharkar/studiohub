@@ -486,6 +486,17 @@ class TestMigration:
 
         assert migration.plan_links(rows) == {}
 
+    def test_a_numbered_code_is_not_a_part(self):
+        rows = [
+            self._row(1, "MUS_TREATY_TEXTURING"),
+            self._row(2, "MUS_TREATY_TEXTURING_2"),
+            self._row(3, "MUS_TREATY_TEXTURING_3"),
+            self._row(4, "MUS_TREATY_TEXTURING_2_FG"),
+            self._row(5, "MUS_TREATY_TEXTURING_V2"),
+        ]
+
+        assert migration.plan_links(rows) == {4: 2, 5: 1}
+
     def test_the_migration_links_live_tasks(self, project, shot, comp):
         main = _task(project, f"{project.code}_COMP", shot=shot, task_type=comp)
         part = _task(project, f"{main.code}_FG", shot=shot, task_type=comp)

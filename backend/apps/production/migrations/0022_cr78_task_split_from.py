@@ -14,7 +14,9 @@ def plan_links(rows):
     part of another when its code is the other's code followed by ``_`` and more (case ignored), and
     both are in the same project, on the same shot, asset or sequence, and of the same task type. When
     several tasks could be the main task, the longest code wins. A task that would then have parts
-    and be a part stays unlinked (one level only). Returns ``{part id: main id}``.
+    and be a part stays unlinked (one level only). A suffix of digits only (``_2``) is left alone: an
+    import numbers a second task of one type on the same shot or asset that way, and the Split dialog
+    names a part after its name. Returns ``{part id: main id}``.
     """
     groups = defaultdict(list)
     for task_id, code, *place in rows:
@@ -28,6 +30,7 @@ def plan_links(rows):
                 if (
                     other_id == task_id
                     or not code.startswith(f"{other_code}_")
+                    or code[len(other_code) + 1 :].isdigit()
                     or len(code) == len(other_code) + 1
                 ):
                     continue
