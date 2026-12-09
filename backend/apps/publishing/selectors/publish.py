@@ -19,8 +19,8 @@ class PublishSelector(BaseSelector):
 
     @classmethod
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[PublishItem]:
-        qs = cls.model.objects.select_related(
-            "project",
+        qs = ProductionBaseSelector.without_deleted_projects(  # CR-74
+            cls.model.objects.select_related("project")
         )
 
         # The caller's projects only (404 on anything else). Platform admins see every job,

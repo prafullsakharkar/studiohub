@@ -88,7 +88,9 @@ class PublishedFileSelector(BaseSelector):
     @classmethod
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[PublishedFile]:
         qs = cls.with_link_counts(
-            PublishedFile.objects.select_related("storage_root", "file_type", "version")
+            ProductionBaseSelector.without_deleted_projects(  # CR-74
+                PublishedFile.objects.select_related("storage_root", "file_type", "version")
+            )
         )
         visible = ProductionBaseSelector.visible_project_ids(request) if request else []
         if visible is not None:  # None: platform admin, nothing narrows
