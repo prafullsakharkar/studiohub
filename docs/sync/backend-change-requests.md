@@ -2176,6 +2176,8 @@ Without step 1, there is no version, the task stays where it was, no default rev
 
 **Two additions to point 4 and point 2:** each `type-status` entry also carries `group_name`, the main task's title, so the badge can be named without a second request. And a task with parts whose type or shot, asset or sequence changes is refused (400 on `task_type_id` or `entity_id`), and a part is checked against its main task again when its own change; otherwise an edit could undo what point 2 checks.
 
+**Amended after the merge (owner, 2026-12-09):** point 6 leaves a code whose suffix is digits only (`_2`) unlinked. The ATOM import numbers a second task of one type on the same asset that way, and the first version linked 267 such tasks on the development database (cleared there by hand).
+
 Asked for by the owner on 2026-12-09 ("next", after the v4.41.0 release), from a known limit of CR-71: "Nothing links the parts of a split to each other: the badge groups by task type, so tasks without a type share one badge."
 
 **Problem.** Split task (CR-71, D-47) gives each artist who works in parallel on a shot or asset their own task of the same type. Nothing records that the parts belong together:
