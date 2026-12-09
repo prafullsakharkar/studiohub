@@ -80,6 +80,7 @@ describe('projects list', () => {
     await screen.findByRole('link', { name: project.name });
 
     fireEvent.click(screen.getByRole('button', { name: `Archive ${project.name}` }));
+    expect(within(await screen.findByRole('dialog')).getByText(/the people booked on it are free again/)).toBeTruthy(); // CR-80
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     expect(path(calls.find((c) => c.method === 'DELETE')!)).toBe(`/api/v1/projects/${PID}/`);

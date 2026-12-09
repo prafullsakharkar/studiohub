@@ -83,6 +83,7 @@ import { ProjectWorkflowTab } from './project-tabs/ProjectWorkflowTab';
 import { ProjectTimelogsTab } from './project-tabs/ProjectTimelogsTab';
 import { ProjectCalendarTab } from './project-tabs/ProjectCalendarTab';
 import { SELECTED } from '@/shared/utils/kitStyles';
+import { PROJECT_ARCHIVE_NOTE } from '@/modules/production/structure/configs';
 
 export type ProjectTabId =
   | 'overview'
@@ -357,7 +358,7 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
         danger: true,
         dividerBefore: true,
         permission: 'project.archive',
-        confirm: { title: `Archive ${project.code}?`, message: `${project.name} is hidden from the project lists and can be restored from the archived view.`, confirmText: 'Archive Project', variant: 'warning' },
+        confirm: { title: `Archive ${project.code}?`, message: `${project.name} is hidden from the project lists and can be restored from the archived view. ${PROJECT_ARCHIVE_NOTE}`, confirmText: 'Archive Project', variant: 'warning' },
         onClick: handleArchive,
       },
     ];

@@ -2225,7 +2225,9 @@ Asked for by the owner on 2026-12-09 ("next", after the v4.41.0 release), from a
 
 **Risk.** Low to medium. One new nullable column and index; every existing response gains three fields; the only behaviour change is the typeless badge (Q-78-1). The migration only sets the new column.
 
-### CR-80: deleting a project frees the people booked on it (**feature**, **PROPOSED**)
+### CR-80: deleting a project frees the people booked on it (**feature**, **APPLIED**)
+
+**Applied** on `feature/release-deleted-project-bookings` (2026-12-09), approved by the owner with the recommended answers (Q-80-1 = A, Q-80-2 = A). D-56, C-112; `docs/sync/backend-cr-80-verification.md`. Built as proposed, with two differences: the scheduling migration limit of `test_bootstrap.py` needed no change (the default allows two), and the `DELETE` route already went through `ProjectService`, so the hook sits in `ProjectService.after_delete` and `after_restore` alone.
 
 Asked for by the owner on 2026-12-09 ("next", after CR-79), from Q-74-2 of CR-74: "Bookings of a deleted project's tasks in capacity … better as its own CR."
 

@@ -569,3 +569,11 @@ No migration, setting or permission code.
 | C-110 | `GET tasks/type-status/` | One entry per task type; every task without a type in one entry with the type fields null. | Each entry adds `group_task_id` and `group_name`: null for a typed entry; for tasks without a type, one entry per main task (a typeless task and its parts), named after it. Typed entries first, by name, then the typeless ones by name. |
 
 Migration `production.0022` (the column, and the links of the parts split before it). No setting or permission code.
+
+## CR-80: deleting a project frees the people booked on it (D-56)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-112 | `DELETE projects/{id}/`, `POST projects/{id}/archive/`; `POST projects/{id}/restore/`, `POST production/archive/restore/` and `…/purge/` with `type: "project"` | The project's bookings stayed live: they counted in `scheduling/capacity/`, `scheduling/overbooking/` and the resource weeks, and a booking in their time was refused with 409 `booking_overlap`. | A delete takes out of `scheduling/schedules/` (and every capacity figure) the project's bookings that end after it, by task or event; their time can be booked. A restore brings them back, except one whose time is now taken (it stays out). The purge's counts add `scheduling.ResourceSchedule` for the bookings it deletes. Responses of the routes themselves are unchanged. |
+
+Migration `scheduling.0002` (the column). No setting or permission code.

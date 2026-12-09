@@ -1,0 +1,401 @@
+{
+ "book_other_tomorrow": {
+  "body": {
+   "created_at": "2026-12-09T16:54:12.403850Z",
+   "end_time": "2026-12-10T17:00:00Z",
+   "event": null,
+   "id": "aedd1fd9-10a2-4804-a993-9f735705d6bc",
+   "notes": "",
+   "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+   "resource_code": "RES-ANA",
+   "resource_name": "Ana Comp",
+   "start_time": "2026-12-10T09:00:00Z",
+   "status": "Booked",
+   "task": "8d63cc3d-abbf-490d-868e-6fe5288462c7",
+   "task_title": "ALT_ROTO",
+   "updated_at": "2026-12-09T16:54:12.403857Z"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c30ef5ed-5efe-4f39-9045-68abaf2a065c"
+  },
+  "request": {
+   "body": {
+    "end_time": "2026-12-10T17:00:00+00:00",
+    "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+    "start_time": "2026-12-10T09:00:00+00:00",
+    "status": "Booked",
+    "task": "8d63cc3d-abbf-490d-868e-6fe5288462c7"
+   },
+   "method": "POST",
+   "path": "/api/v1/scheduling/schedules/"
+  },
+  "status": 201
+ },
+ "book_other_tomorrow_409": {
+  "body": {
+   "detail": "This resource is already taken by booking 4c300b47-5ad5-42f9-8560-368206515a5f (2026-12-10 09:00 to 2026-12-10 17:00 UTC, Booked).",
+   "error": {
+    "code": "booking_overlap",
+    "request_id": "7d140c94-da1a-4d75-b53b-9c0f245a156b"
+   }
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "7d140c94-da1a-4d75-b53b-9c0f245a156b"
+  },
+  "request": {
+   "body": {
+    "end_time": "2026-12-10T17:00:00+00:00",
+    "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+    "start_time": "2026-12-10T09:00:00+00:00",
+    "status": "Booked",
+    "task": "8d63cc3d-abbf-490d-868e-6fe5288462c7"
+   },
+   "method": "POST",
+   "path": "/api/v1/scheduling/schedules/"
+  },
+  "status": 409
+ },
+ "book_show_later": {
+  "body": {
+   "created_at": "2026-12-09T16:54:12.291207Z",
+   "end_time": "2026-12-11T17:00:00Z",
+   "event": null,
+   "id": "5bb905c3-d87e-4d67-843c-9c83415e5c40",
+   "notes": "",
+   "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+   "resource_code": "RES-ANA",
+   "resource_name": "Ana Comp",
+   "start_time": "2026-12-11T09:00:00Z",
+   "status": "Booked",
+   "task": "6428b102-e342-49cf-a923-a967a845561c",
+   "task_title": "BKG_LIGHT",
+   "updated_at": "2026-12-09T16:54:12.291214Z"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "58d969d5-446f-4059-a9c9-9e0349ceb96c"
+  },
+  "request": {
+   "body": {
+    "end_time": "2026-12-11T17:00:00+00:00",
+    "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+    "start_time": "2026-12-11T09:00:00+00:00",
+    "status": "Booked",
+    "task": "6428b102-e342-49cf-a923-a967a845561c"
+   },
+   "method": "POST",
+   "path": "/api/v1/scheduling/schedules/"
+  },
+  "status": 201
+ },
+ "book_show_tomorrow": {
+  "body": {
+   "created_at": "2026-12-09T16:54:12.272069Z",
+   "end_time": "2026-12-10T17:00:00Z",
+   "event": null,
+   "id": "4c300b47-5ad5-42f9-8560-368206515a5f",
+   "notes": "",
+   "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+   "resource_code": "RES-ANA",
+   "resource_name": "Ana Comp",
+   "start_time": "2026-12-10T09:00:00Z",
+   "status": "Booked",
+   "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9",
+   "task_title": "BKG_COMP",
+   "updated_at": "2026-12-09T16:54:12.272076Z"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "6d3f3304-8b4e-4282-bf58-85abe64a1af4"
+  },
+  "request": {
+   "body": {
+    "end_time": "2026-12-10T17:00:00+00:00",
+    "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+    "start_time": "2026-12-10T09:00:00+00:00",
+    "status": "Booked",
+    "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9"
+   },
+   "method": "POST",
+   "path": "/api/v1/scheduling/schedules/"
+  },
+  "status": 201
+ },
+ "book_show_yesterday": {
+  "body": {
+   "created_at": "2026-12-09T16:54:12.309335Z",
+   "end_time": "2026-12-08T17:00:00Z",
+   "event": null,
+   "id": "5c88e70c-ecf7-48c1-9774-b1b680674ca2",
+   "notes": "",
+   "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+   "resource_code": "RES-ANA",
+   "resource_name": "Ana Comp",
+   "start_time": "2026-12-08T09:00:00Z",
+   "status": "Booked",
+   "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9",
+   "task_title": "BKG_COMP",
+   "updated_at": "2026-12-09T16:54:12.309341Z"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "ce453512-f6ac-4c08-9629-52c45b06273e"
+  },
+  "request": {
+   "body": {
+    "end_time": "2026-12-08T17:00:00+00:00",
+    "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+    "start_time": "2026-12-08T09:00:00+00:00",
+    "status": "Booked",
+    "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9"
+   },
+   "method": "POST",
+   "path": "/api/v1/scheduling/schedules/"
+  },
+  "status": 201
+ },
+ "delete_show": {
+  "body": {
+   "_len": 0,
+   "_non_json": null
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "X-Request-ID": "cf0d04c5-6308-482d-abfd-1614d3633471"
+  },
+  "request": {
+   "body": null,
+   "method": "DELETE",
+   "path": "/api/v1/projects/790036e4-10a1-44da-94ad-ff7fd08b3e7a/"
+  },
+  "status": 204
+ },
+ "restore_show": {
+  "body": {
+   "approve_task_on_version_approval": false,
+   "approved_shots": 0,
+   "aspect_ratio": "2.39:1",
+   "budget_usd": "0.00",
+   "client_contact_id": "",
+   "client_contact_name": "",
+   "client_id": "",
+   "client_name": "",
+   "code": "BKG",
+   "color_space": "ACEScg",
+   "coordinator_id": null,
+   "coordinator_name": "",
+   "created_at": "2026-12-09T16:54:12.094728Z",
+   "delivery_date": null,
+   "description": "",
+   "fps": "24.000",
+   "id": "790036e4-10a1-44da-94ad-ff7fd08b3e7a",
+   "in_progress_shots": 0,
+   "name": "Bkg",
+   "project_code": "BKG",
+   "resolution": "4096x2160 (4K DCI)",
+   "review_burn_ins": false,
+   "review_downloads": "internal",
+   "review_grades": false,
+   "review_look": "",
+   "review_slate_note": "",
+   "review_slates": false,
+   "review_source_folder": "",
+   "review_source_root": "",
+   "review_view": "",
+   "start_date": null,
+   "status": "In Progress",
+   "supervisor_id": null,
+   "supervisor_name": "",
+   "thumbnail_url": "",
+   "total_assets": 0,
+   "total_shots": 0,
+   "type": "Feature Film",
+   "updated_at": "2026-12-09T16:54:12.094739Z",
+   "uuid": "790036e4-10a1-44da-94ad-ff7fd08b3e7a",
+   "vendor_ids": [],
+   "vendor_names": [],
+   "vendor_team_ids": [],
+   "workflow_type": "standard"
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "124ae48c-8a1d-4d88-98c6-1c2f3fc0b93e"
+  },
+  "request": {
+   "body": null,
+   "method": "POST",
+   "path": "/api/v1/projects/790036e4-10a1-44da-94ad-ff7fd08b3e7a/restore/"
+  },
+  "status": 200
+ },
+ "schedules_after_delete": {
+  "body": {
+   "_bare_list": true,
+   "_len": 1,
+   "items": [
+    {
+     "created_at": "2026-12-09T16:54:12.309335Z",
+     "end_time": "2026-12-08T17:00:00Z",
+     "event": null,
+     "id": "5c88e70c-ecf7-48c1-9774-b1b680674ca2",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-08T09:00:00Z",
+     "status": "Booked",
+     "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9",
+     "task_title": "BKG_COMP",
+     "updated_at": "2026-12-09T16:54:12.309341Z"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "e45db675-b10a-4b82-bdac-1be72351dfd8"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/scheduling/schedules/?resource=1a64ad8c-62f3-46fc-8737-432e6bb46683&ordering=start_time"
+  },
+  "status": 200
+ },
+ "schedules_after_restore": {
+  "body": {
+   "_bare_list": true,
+   "_len": 3,
+   "items": [
+    {
+     "created_at": "2026-12-09T16:54:12.309335Z",
+     "end_time": "2026-12-08T17:00:00Z",
+     "event": null,
+     "id": "5c88e70c-ecf7-48c1-9774-b1b680674ca2",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-08T09:00:00Z",
+     "status": "Booked",
+     "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9",
+     "task_title": "BKG_COMP",
+     "updated_at": "2026-12-09T16:54:12.309341Z"
+    },
+    {
+     "created_at": "2026-12-09T16:54:12.403850Z",
+     "end_time": "2026-12-10T17:00:00Z",
+     "event": null,
+     "id": "aedd1fd9-10a2-4804-a993-9f735705d6bc",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-10T09:00:00Z",
+     "status": "Booked",
+     "task": "8d63cc3d-abbf-490d-868e-6fe5288462c7",
+     "task_title": "ALT_ROTO",
+     "updated_at": "2026-12-09T16:54:12.403857Z"
+    },
+    {
+     "created_at": "2026-12-09T16:54:12.291207Z",
+     "end_time": "2026-12-11T17:00:00Z",
+     "event": null,
+     "id": "5bb905c3-d87e-4d67-843c-9c83415e5c40",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-11T09:00:00Z",
+     "status": "Booked",
+     "task": "6428b102-e342-49cf-a923-a967a845561c",
+     "task_title": "BKG_LIGHT",
+     "updated_at": "2026-12-09T16:54:12.291214Z"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "2366f0e3-f53e-44a1-8cc9-e879acd86546"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/scheduling/schedules/?resource=1a64ad8c-62f3-46fc-8737-432e6bb46683&ordering=start_time"
+  },
+  "status": 200
+ },
+ "schedules_before": {
+  "body": {
+   "_bare_list": true,
+   "_len": 3,
+   "items": [
+    {
+     "created_at": "2026-12-09T16:54:12.309335Z",
+     "end_time": "2026-12-08T17:00:00Z",
+     "event": null,
+     "id": "5c88e70c-ecf7-48c1-9774-b1b680674ca2",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-08T09:00:00Z",
+     "status": "Booked",
+     "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9",
+     "task_title": "BKG_COMP",
+     "updated_at": "2026-12-09T16:54:12.309341Z"
+    },
+    {
+     "created_at": "2026-12-09T16:54:12.272069Z",
+     "end_time": "2026-12-10T17:00:00Z",
+     "event": null,
+     "id": "4c300b47-5ad5-42f9-8560-368206515a5f",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-10T09:00:00Z",
+     "status": "Booked",
+     "task": "72d5872f-4c69-498e-b711-8e0d5fc05fb9",
+     "task_title": "BKG_COMP",
+     "updated_at": "2026-12-09T16:54:12.272076Z"
+    },
+    {
+     "created_at": "2026-12-09T16:54:12.291207Z",
+     "end_time": "2026-12-11T17:00:00Z",
+     "event": null,
+     "id": "5bb905c3-d87e-4d67-843c-9c83415e5c40",
+     "notes": "",
+     "resource": "1a64ad8c-62f3-46fc-8737-432e6bb46683",
+     "resource_code": "RES-ANA",
+     "resource_name": "Ana Comp",
+     "start_time": "2026-12-11T09:00:00Z",
+     "status": "Booked",
+     "task": "6428b102-e342-49cf-a923-a967a845561c",
+     "task_title": "BKG_LIGHT",
+     "updated_at": "2026-12-09T16:54:12.291214Z"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "0b74efa9-1888-4f04-aeb7-7e5d0e949b18"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/scheduling/schedules/?resource=1a64ad8c-62f3-46fc-8737-432e6bb46683&ordering=start_time"
+  },
+  "status": 200
+ }
+}
