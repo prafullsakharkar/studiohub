@@ -2267,3 +2267,43 @@ Asked for by the owner on 2026-12-09 ("next", after CR-78), from a known limit o
 - Then all of `apps/production` and `apps/notifications`, captured samples, the frontend gates, mutation checks and a live run: retake with a note, submit again, approve, and the note is Closed on the board and gone from My Work.
 
 **Risk.** Low. No schema change; the one behaviour change is that approving closes notes that stayed open before. A note closed by mistake is reopened on the board, as today.
+
+### CR-80: deleting a project frees the people booked on it (**feature**, **APPLIED**)
+
+**Applied** on `feature/release-deleted-project-bookings` (2026-12-09), approved by the owner with the recommended answers (Q-80-1 = A, Q-80-2 = A). D-56, C-112; `docs/sync/backend-cr-80-verification.md`. Built as proposed, with two differences: the scheduling migration limit of `test_bootstrap.py` needed no change (the default allows two), and the `DELETE` route already went through `ProjectService`, so the hook sits in `ProjectService.after_delete` and `after_restore` alone.
+
+Asked for by the owner on 2026-12-09 ("next", after CR-79), from Q-74-2 of CR-74: "Bookings of a deleted project's tasks in capacity … better as its own CR."
+
+**Problem.** When a show is cancelled and its project deleted, the people booked on it stay booked:
+- **Capacity and overbooking** still count those bookings (D-50, Q-74-2 = A). A department looks full that is not, and a member who is not an administrator sees the hours as "Booked on another project", a project nobody can open any more.
+- **Nobody else can be booked in that time.** A resource holds one live booking at a time: `BookingService` refuses an overlap with 409 `booking_overlap`, and so does the database constraint `scheduling_booking_no_overlap`. So hiding the bookings where capacity is read would not free anyone: the figures would say free and the booking would still be refused.
+
+**Evidence** (read in the code, 2026-12-09):
+- `ResourceSchedule` (`apps/scheduling/models`) links a booking to a project only through its `task` or its `event` (both `SET_NULL`). The capacity, resource week and overbooking selectors (`selectors/capacity.py`, `_slots_in`) read every live booking, whatever its project.
+- The overlap rule: `BookingService.book`/`update` (`services/booking.py`, `find_overlap`) and the PostgreSQL exclusion constraint on live Booked, Blocked and Overbooked rows (`is_deleted=False`). A constraint cannot look at another table, so it cannot leave out a deleted project's bookings.
+- Production reaches Scheduling only through `apps.core.providers` (X-05): `scheduling.project_milestones`, `scheduling.capacity`. Domain events are dispatched after commit (`core/events/bus.py`), so they cannot keep both writes in one transaction.
+- A project is deleted by `DELETE projects/{id}/`, its `archive` action or bulk archive, and comes back by `restore`, bulk restore or Settings → Archived items (D-44). Its other records are hidden on read and nothing is written on them (D-49, D-50).
+
+**Change.**
+1. **Deleting a project releases its bookings** (Q-80-1): every live booking whose task or event belongs to the project and that **ends after the moment of the delete** is soft-deleted, in the same transaction as the project, and tagged with the project in a new nullable column `ResourceSchedule.released_with_project` (UUID, indexed; migration `scheduling.0002`). Bookings that ended before stay: that time was spent, and capacity of past weeks does not change. A booking that has started is released whole.
+2. **Restoring the project brings them back** (Q-80-2): each booking tagged with the project returns, unless its time was taken in the meantime; such a booking stays released and keeps its tag. The restore itself never fails because of a booking. The bookings left out are logged (`project_bookings_not_restored`, with their ids); they stay in the audit log and can be booked again by hand.
+3. **One way in:** Production calls a new provider, `scheduling.project_bookings` (`release(project, at)`, `restore(project)`), from one function that every delete and restore route of a project goes through, so no route can forget it. A permanent delete of a project (D-44 purge) removes its released bookings with it.
+4. **What follows by itself:** capacity, resource weeks, overbooking alerts and the Schedule screens read live bookings only, so the released ones leave every figure and the time can be booked again. The audit log keeps the soft delete.
+5. **Not changed:** a booking with neither task nor event (studio-wide), time logs (D-49), and bookings of a task archived on its own (D-44 does not touch bookings; out of scope here).
+6. **Frontend:** the project delete confirmation says "Bookings from now on are released, so the people booked on it are free again." The Schedule views need no change.
+7. Docs: decision D-56, contracts from C-112 (numbered after CR-79). `apps/core/tests/test_bootstrap.py`'s scheduling migration limit is raised by one. No setting or permission code.
+
+**Questions.**
+- **Q-80-1. Which bookings does deleting a project release?** A (recommended): **those that end after the delete**, whole; past ones stay, so past weeks keep their figures. B: **all of them**, past ones too; past weeks' utilization drops. C: **none, they only stop counting** in capacity. Not recommended: the overlap rule still refuses new bookings in that time.
+- **Q-80-2. A restored project's booking whose time was taken meanwhile?** A (recommended): **it stays released**, the rest come back, and the restore succeeds. B: **the restore is refused** (409) until the clash is resolved, listing the bookings in the way.
+
+**Why not in the frontend.** The Schedule screens could hide the bookings, but capacity is computed on the server, and the overlap rule there and in the database would still refuse the next booking. The bookings have to be released where they are stored, in the same transaction as the delete.
+
+**Tests.**
+- Each delete route (`DELETE`, `archive`, bulk archive) releases the project's future bookings, by task and by event, and leaves past ones, other projects' and studio-wide bookings live; capacity and overbooking drop them; the freed time can be booked.
+- Each restore route (`restore`, bulk restore, Archived items) brings them back; one whose time was taken stays released and is logged; a booking released on its own before the delete is not brought back.
+- A failure in the release rolls the delete back (one transaction).
+- Purge removes the released bookings.
+- The migration on its own; then all of `apps/scheduling`, `apps/production`, the deleted-project suites (CR-73, CR-74), captured samples, the frontend gates, mutation checks and a live run: book a person on a project, delete the project, book them on another project in the same time.
+
+**Risk.** Medium. One new column; deleting and restoring a project now writes to Scheduling in the same transaction. A restore can leave bookings released when their time was taken, which is reported but not undone.

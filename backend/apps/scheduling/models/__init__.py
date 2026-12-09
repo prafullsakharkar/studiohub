@@ -385,6 +385,9 @@ class ResourceSchedule(EntityModel):
         blank=True,
         help_text="Slot notes",
     )
+    # CR-80 (D-56): the deleted project whose delete released this booking; its restore brings
+    # back the bookings that carry its id, unless their time was taken meanwhile.
+    released_with_project = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
     
     # Notes can be hidden from other callers (D-21), so the change log does not copy them.
     audit_exclude_fields = ("notes",)

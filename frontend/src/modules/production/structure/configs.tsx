@@ -12,6 +12,9 @@ const opts = (values: readonly string[]) => values.map((v) => ({ value: v, label
 const MANAGE_PROJECT = 'project.update';
 
 // ---------------------------------------------------------------- projects
+/** CR-80: what archiving a project does to the people booked on it. */
+export const PROJECT_ARCHIVE_NOTE = 'Its bookings from now on are released, so the people booked on it are free again. Restoring it brings them back, unless their time was booked meanwhile.';
+
 export const projectsListConfig: DirectoryListConfig<Project> = {
   title: 'Projects',
   noun: 'project',
@@ -20,6 +23,7 @@ export const projectsListConfig: DirectoryListConfig<Project> = {
   fetchPage: projectsApi.list,
   remove: projectsApi.archive,
   deleteLabel: 'Archive',
+  deleteNote: PROJECT_ARCHIVE_NOTE,
   archived: { fetchPage: projectsApi.archived, restore: projectsApi.restore },
   rowName: (p) => p.name,
   defaultOrdering: 'name',

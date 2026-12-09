@@ -105,6 +105,7 @@ describe('project workspace', () => {
     await openMore();
     fireEvent.click(await screen.findByRole('menuitem', { name: /Archive/ }));
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(await screen.findByText(/the people booked on it are free again/)).toBeTruthy(); // CR-80
     fireEvent.click(await screen.findByRole('button', { name: 'Archive Project' }));
     await waitFor(() => expect(screen.getByText('at /projects')).toBeTruthy());
     const del = calls.find((c) => c.method === 'DELETE');
