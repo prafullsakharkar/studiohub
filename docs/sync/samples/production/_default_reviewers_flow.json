@@ -1,0 +1,556 @@
+{
+ "apply": {
+  "body": {
+   "by_reviewer": [
+    {
+     "reviewer": {
+      "id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+      "name": "user@example.test"
+     },
+     "tasks": 1
+    },
+    {
+     "reviewer": {
+      "id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "name": "user@example.test"
+     },
+     "tasks": 1
+    }
+   ],
+   "dry_run": false,
+   "left_empty": 0,
+   "updated": 2
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "6bbf6f86-023c-496a-bfb3-ff631ca6fb33"
+  },
+  "request": {
+   "body": {},
+   "method": "POST",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/apply/"
+  },
+  "status": 200
+ },
+ "apply_dry_run": {
+  "body": {
+   "by_reviewer": [
+    {
+     "reviewer": {
+      "id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+      "name": "user@example.test"
+     },
+     "tasks": 1
+    },
+    {
+     "reviewer": {
+      "id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "name": "user@example.test"
+     },
+     "tasks": 1
+    }
+   ],
+   "dry_run": true,
+   "left_empty": 0,
+   "updated": 2
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "9bdec6eb-8e2f-4d6e-8d06-b6f95d3cb7f0"
+  },
+  "request": {
+   "body": {
+    "dry_run": true
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/apply/"
+  },
+  "status": 200
+ },
+ "apply_nothing_dry_run": {
+  "body": {
+   "by_reviewer": [],
+   "dry_run": true,
+   "left_empty": 2,
+   "updated": 0
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "0d5f152e-6cd2-45cf-80eb-d5ba44c37e24"
+  },
+  "request": {
+   "body": {
+    "dry_run": true
+   },
+   "method": "POST",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/apply/"
+  },
+  "status": 200
+ },
+ "artist_put_403": {
+  "body": {
+   "detail": "You do not have permission to perform this action.",
+   "error": {
+    "code": "permission_denied",
+    "request_id": "a0e8be83-6ea8-4949-9215-ce79c660ddff"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "a0e8be83-6ea8-4949-9215-ce79c660ddff"
+  },
+  "request": {
+   "body": {
+    "rules": [
+     {
+      "reviewer_id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446"
+     },
+     {
+      "reviewer_id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+      "task_type_id": null
+     }
+    ]
+   },
+   "method": "PUT",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/"
+  },
+  "status": 403
+ },
+ "duplicate_put_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "384471f6-8044-4899-9adf-7c89ae33fb70"
+   },
+   "rules": {
+    "1": [
+     "A second rule for the same task type."
+    ]
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "384471f6-8044-4899-9adf-7c89ae33fb70"
+  },
+  "request": {
+   "body": {
+    "rules": [
+     {
+      "reviewer_id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446"
+     },
+     {
+      "reviewer_id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446"
+     }
+    ]
+   },
+   "method": "PUT",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/"
+  },
+  "status": 400
+ },
+ "empty": {
+  "body": {
+   "rules": [],
+   "supervisor": null
+  },
+  "headers": {
+   "Allow": "GET, PUT, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "498e4a75-8428-4e4e-b036-51e0954d3b4b"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/"
+  },
+  "status": 200
+ },
+ "outsider_put_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "25f6a56a-d33b-40ea-80f9-05405aa50ac7"
+   },
+   "rules": {
+    "0": [
+     "Not an active internal member of the project who sees these tasks: a default reviewer needs a membership covering the whole project, or, for\u2026<truncated>"
+    ]
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "25f6a56a-d33b-40ea-80f9-05405aa50ac7"
+  },
+  "request": {
+   "body": {
+    "rules": [
+     {
+      "reviewer_id": "46a83e88-2193-43f5-b3f4-4f89bba453c9",
+      "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446"
+     }
+    ]
+   },
+   "method": "PUT",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/"
+  },
+  "status": 400
+ },
+ "put": {
+  "body": {
+   "rules": [
+    {
+     "id": "49b41460-0463-468f-83d2-3a20c02de940",
+     "reviewer": {
+      "id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "name": "user@example.test"
+     },
+     "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446",
+     "task_type_name": "Compositing"
+    },
+    {
+     "id": "e9c1bcfd-8d94-4391-95cd-be86e132b15c",
+     "reviewer": {
+      "id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+      "name": "user@example.test"
+     },
+     "task_type_id": null,
+     "task_type_name": null
+    }
+   ],
+   "supervisor": null
+  },
+  "headers": {
+   "Allow": "GET, PUT, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4e8165bc-26e8-4c6b-9156-f28d7e3758d0"
+  },
+  "request": {
+   "body": {
+    "rules": [
+     {
+      "reviewer_id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446"
+     },
+     {
+      "reviewer_id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+      "task_type_id": null
+     }
+    ]
+   },
+   "method": "PUT",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/"
+  },
+  "status": 200
+ },
+ "read_by_artist": {
+  "body": {
+   "rules": [
+    {
+     "id": "49b41460-0463-468f-83d2-3a20c02de940",
+     "reviewer": {
+      "id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+      "name": "user@example.test"
+     },
+     "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446",
+     "task_type_name": "Compositing"
+    },
+    {
+     "id": "e9c1bcfd-8d94-4391-95cd-be86e132b15c",
+     "reviewer": {
+      "id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+      "name": "user@example.test"
+     },
+     "task_type_id": null,
+     "task_type_name": null
+    }
+   ],
+   "supervisor": null
+  },
+  "headers": {
+   "Allow": "GET, PUT, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "e2ac6d14-a223-4cff-b247-6ff994d4e1ce"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/projects/70a7ec55-7b0d-46e3-99eb-5a93e4165012/default-reviewers/"
+  },
+  "status": 200
+ },
+ "task_comp_after": {
+  "body": {
+   "assignee": null,
+   "code": "REV_COMP_2",
+   "department": "Comp",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "id": "d07e6fe9-a356-4cd0-87f9-505ac9145d79",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+   "reviewer": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+   "schedule": {},
+   "software": "",
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "REV_COMP_2",
+   "uuid": "d07e6fe9-a356-4cd0-87f9-505ac9145d79",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "f62abb1d-b128-42f3-9081-140cb48b1722"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "entity_type": "Shot",
+    "project": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+    "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446",
+    "title": "REV_COMP_2"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 201
+ },
+ "task_plain_after": {
+  "body": {
+   "assignee": null,
+   "code": "REV_TASK_2",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "id": "1ffaf749-95b9-452b-9c46-1da642240fee",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+   "reviewer": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+   "schedule": {},
+   "software": "",
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "REV_TASK_2",
+   "uuid": "1ffaf749-95b9-452b-9c46-1da642240fee",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "76548caa-ca2c-47ba-b908-1281e7e7eaee"
+  },
+  "request": {
+   "body": {
+    "code": "<redacted>",
+    "entity_type": "Shot",
+    "project": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+    "title": "REV_TASK_2"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 201
+ },
+ "tasks_after": {
+  "body": {
+   "_results_total_in_page": 4,
+   "count": 4,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "a568f588-d85d-49ae-b663-534e9dd650c9",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "REV_COMP_1",
+     "created_at": "2026-12-09T07:04:43.933925Z",
+     "department": "Comp",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "",
+     "entity_id": "",
+     "entity_name": "",
+     "entity_type": "General",
+     "estimated_hours": "0.00",
+     "id": "4ca384fe-2966-4f77-be1d-63eec0d0b31a",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "REV",
+     "project_id": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+     "project_name": "Reviewers",
+     "reviewer_avatar": null,
+     "reviewer_id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+     "reviewer_name": "user@example.test",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": null,
+     "software": "",
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "COMP",
+     "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446",
+     "task_type_name": "Compositing",
+     "team_id": null,
+     "team_name": "",
+     "title": "REV_COMP_1",
+     "updated_at": "2026-12-09T07:04:44.550752Z",
+     "uuid": "4ca384fe-2966-4f77-be1d-63eec0d0b31a",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    },
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": null,
+     "assignee_name": "",
+     "assignee_role": "",
+     "code": "REV_COMP_2",
+     "created_at": "2026-12-09T07:04:44.388124Z",
+     "department": "Comp",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "",
+     "entity_id": "",
+     "entity_name": "",
+     "entity_type": "General",
+     "estimated_hours": "0.00",
+     "id": "d07e6fe9-a356-4cd0-87f9-505ac9145d79",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "REV",
+     "project_id": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+     "project_name": "Reviewers",
+     "reviewer_avatar": null,
+     "reviewer_id": "ce8b2ae0-0018-4cdb-9c15-dd00434b4af5",
+     "reviewer_name": "user@example.test",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": null,
+     "software": "",
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "COMP",
+     "task_type_id": "a1aaa960-2327-491d-a87f-c53dd6636446",
+     "task_type_name": "Compositing",
+     "team_id": null,
+     "team_name": "",
+     "title": "REV_COMP_2",
+     "updated_at": "2026-12-09T07:04:44.388154Z",
+     "uuid": "d07e6fe9-a356-4cd0-87f9-505ac9145d79",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    },
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": null,
+     "assignee_name": "",
+     "assignee_role": "",
+     "code": "REV_TASK_1",
+     "created_at": "2026-12-09T07:04:44.002809Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "",
+     "entity_id": "",
+     "entity_name": "",
+     "entity_type": "General",
+     "estimated_hours": "0.00",
+     "id": "2e03f775-81cb-4441-b614-12d992dbdebf",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "REV",
+     "project_id": "70a7ec55-7b0d-46e3-99eb-5a93e4165012",
+     "project_name": "Reviewers",
+     "reviewer_avatar": null,
+     "reviewer_id": "784030b4-c4ac-4cdf-9db7-dba3116833ce",
+     "reviewer_name": "user@example.test",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": null,
+     "software": "",
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "",
+     "task_type_id": null,
+     "task_type_name": "",
+     "team_id": null,
+     "team_name": "",
+     "title": "REV_TASK_1",
+     "updated_at": "2026-12-09T07:04:44.541946Z",
+     "uuid": "2e03f775-81cb-4441-b614-12d992dbdebf",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "9f376f44-5cad-4b83-b517-f8106322cb6b"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/?project=70a7ec55-7b0d-46e3-99eb-5a93e4165012&page_size=100&ordering=code"
+  },
+  "status": 200
+ }
+}

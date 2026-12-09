@@ -37,6 +37,17 @@ class TaskService(ArchiveCascadeMixin, BulkOperationService):
     @classmethod
     @transaction.atomic
     def create(cls, *, user=None, **validated_data):
+        if validated_data.get("reviewer") is None and validated_data.get("project") is not None:
+            # CR-75: a task without a reviewer gets its project's default; a sent reviewer wins
+            from apps.production.selectors.default_reviewer import ReviewerPicker
+
+            reviewer = ReviewerPicker(validated_data["project"]).pick(
+                task_type=validated_data.get("task_type"),
+                department=validated_data.get("department", ""),
+                assignee=validated_data.get("assignee"),
+            )
+            if reviewer is not None:
+                validated_data["reviewer"] = reviewer
         task = super().create(user=user, **validated_data)
         _publish_assigned(task, None, user)
         return task

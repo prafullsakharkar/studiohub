@@ -16,6 +16,9 @@ import { TaskTimeCell } from './TaskTimeCell';
 import { StatusMenu } from './StatusMenu';
 import { formatHours } from './format';
 import { AssetPicker, MemberSelect, ProjectPicker, ProjectVendorSelect, SequencePicker, ShotPicker, TaskTypePicker } from './pickers';
+
+/** CR-75: an empty reviewer is filled from the project's default reviewers (its Reviewers tab). */
+export const REVIEWER_HINT = 'Left empty, the project’s default reviewer is set when the task is created or its work is submitted.';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 const options = (values: ReadonlyArray<string>) => values.map((value) => ({ value, label: value }));
@@ -170,7 +173,7 @@ export const tasksFormFields: ReadonlyArray<FieldDef> = [
   },
   { kind: 'entity', name: 'task_type_id', rowKey: 'task_type_id', label: 'Task type', render: (p) => <TaskTypePicker label="Task type" value={p.value} onChange={(id) => p.onChange(id ?? '')} error={p.error} /> },
   { kind: 'entity', name: 'assignee', rowKey: 'assignee_id', label: 'Assignee', render: (p) => <MemberSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} label="Assignee" error={p.error} /> },
-  { kind: 'entity', name: 'reviewer', rowKey: 'reviewer_id', label: 'Reviewer', render: (p) => <MemberSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} label="Reviewer" error={p.error} /> },
+  { kind: 'entity', name: 'reviewer', rowKey: 'reviewer_id', label: 'Reviewer', render: (p) => <MemberSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} label="Reviewer" error={p.error} emptyLabel="— Project default —" hint={REVIEWER_HINT} /> },
   // CR-60: outsourced work goes to one of the project's vendors; the server fills the vendor's name and code.
   { kind: 'entity', name: 'vendor_id', label: 'Vendor', textValue: true, render: (p) => <ProjectVendorSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} error={p.error} /> },
   { kind: 'select', name: 'priority', label: 'Priority', options: options(TASK_PRIORITIES), initial: 'Medium' },

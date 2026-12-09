@@ -17,6 +17,7 @@ from apps.production.constants import workflow
 from apps.production.constants.task import TaskStatus
 from apps.production.exceptions import InvalidTransition
 from apps.production.models import Task, Version
+from apps.production.services.default_reviewer import DefaultReviewerService
 from apps.production.services.review_media import ReviewMediaService
 from apps.production.services.status import StatusService
 from apps.production.services.version import VersionService
@@ -46,6 +47,8 @@ class SubmissionService:
                 raise InvalidTransition(
                     {"status": [f"This task is {locked.status}; it takes no new work."]}
                 )
+            # CR-75 (Q-75-2): a task still without a reviewer gets its default, so someone is told
+            DefaultReviewerService.fill(locked, actor=actor)
             version = VersionService.create(
                 user=actor,
                 project=locked.project,

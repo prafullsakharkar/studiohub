@@ -11,6 +11,7 @@ from .project import ProjectAdmin
 from .project_scoped import (
     EditorialCutAdmin,
     EditorialTrackAdmin,
+    ProjectDefaultReviewerAdmin,
     ProjectMembershipAdmin,
     ProjectNoteAdmin,
     ShowAdmin,
@@ -60,6 +61,7 @@ __all__ = [
     "ReviewNoteAdmin",
     "ReviewParticipantAdmin",
     "WorkflowAdmin",
+    "ProjectDefaultReviewerAdmin",
     "ProjectMembershipAdmin",
     "EditorialCutAdmin",
     "EditorialTrackAdmin",
