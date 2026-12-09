@@ -200,6 +200,23 @@ class ProductionBaseSelector(BaseSelector):
             return None
         return list(cls._full_memberships(user).values_list("project_id", flat=True).distinct())
 
+    @staticmethod
+    def _without_deleted_projects(qs):
+        """
+        ``qs`` without the rows of deleted projects (CR-73, D-49).
+
+        Projects themselves are kept, so a deleted one can be listed and restored, and so are time
+        logs with their status history: the hours worked outlive the project. Status history is only
+        read for a record the caller already reached. A row without a project is not touched.
+        """
+        from django.db.models import Q
+
+        fields = {f.name: f for f in qs.model._meta.fields}
+        if qs.model.__name__ in ("Timelog", "StatusHistory") or "project" not in fields:
+            return qs
+        live = Q(project__is_deleted=False)
+        return qs.filter(live | Q(project__isnull=True) if fields["project"].null else live)
+
     @classmethod
     def scope_by_project_membership(cls, qs, *, request):
         """
@@ -213,6 +230,8 @@ class ProductionBaseSelector(BaseSelector):
         - ``Project`` itself → the member project set;
         - ``Show`` → shows of project-wide memberships plus the shows bound
           to show-scoped memberships.
+
+        Nobody, administrators included, sees the records of a deleted project (CR-73).
         """
         from django.db.models import Q
 
@@ -221,6 +240,7 @@ class ProductionBaseSelector(BaseSelector):
         user = getattr(request, "user", None)
         if user is None or not getattr(user, "is_authenticated", False):
             return qs.none()
+        qs = cls._without_deleted_projects(qs)
         if getattr(user, "is_superuser", False):
             return qs
         if cls._has_global_admin_role(user):
