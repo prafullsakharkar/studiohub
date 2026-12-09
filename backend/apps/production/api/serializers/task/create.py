@@ -10,11 +10,13 @@ from apps.production.api.serializers.common import (
     ProjectReferenceMixin,
 )
 from apps.production.api.serializers.task.hours import TaskHoursMixin
+from apps.production.api.serializers.task.split import TaskSplitWriteMixin
 from apps.production.models import Task
 
 
 class TaskCreateSerializer(  # pyright: ignore[reportUnsafeMultipleInheritance]
     TaskHoursMixin,
+    TaskSplitWriteMixin,
     NormalizedCodeMixin,
     LockedFieldsMixin,
     ProjectReferenceMixin,
@@ -68,6 +70,10 @@ class TaskCreateSerializer(  # pyright: ignore[reportUnsafeMultipleInheritance]
             "due_date",
             "estimated_hours",
             "task_type_id",
+            "split_from",
+            "split_from_id",
+            "split_from_code",
+            "parts_count",
             "logged_hours",
             "pending_hours",
         )

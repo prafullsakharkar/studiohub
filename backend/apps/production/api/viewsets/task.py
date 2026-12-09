@@ -106,10 +106,62 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         self._resolve_task_type(data)
         self._resolve_entity(project, data, instance)
         self._resolve_vendor(project, data, instance)
+        self._resolve_split_from(project, data, instance)
         if project is None:
             return
         for field in ("assignee", "reviewer"):
             require_project_member(project, data.get(field), field=field, label="user")
+
+    def _resolve_split_from(self, project, data, instance):
+        """
+        CR-78 (D-54): ``split_from`` (a task id, or null to clear it) becomes the task this one was split
+        from, or a 400 on ``split_from``. A task the caller cannot open reads as unknown. A part whose
+        shot, asset, sequence or type changes is checked again against its main task, and a task with
+        parts keeps its own.
+        """
+        from rest_framework.exceptions import ValidationError
+
+        from apps.production.validators import split
+        from apps.production.validators.references import unknown
+
+        def link_id(name):
+            if name in data:
+                return getattr(data[name], "pk", data[name])
+            return getattr(instance, f"{name}_id", None) if instance is not None else None
+
+        place = (link_id("shot"), link_id("asset"), link_id("sequence"))
+        task_type_id = link_id("task_type")
+        retyped = instance is not None and task_type_id != instance.task_type_id
+        moved = retyped or (instance is not None and place != split.place_of(instance))
+        has_parts = instance is not None and instance.parts.exists()
+        if moved and has_parts:
+            raise ValidationError({"task_type_id" if retyped else "entity_id": [split.PARTS_KEEP_PLACE]})
+        current = instance.split_from if instance is not None and instance.split_from_id is not None else None
+
+        if "split_from" in data:
+            ref = data["split_from"]
+            if ref is None:
+                return
+            if instance is not None and ref == instance.split_from_id and not moved:
+                data.pop("split_from")
+                return
+            main = self.bulk_scope(Task.all_objects.filter(pk=ref)).first()
+            if main is None:
+                raise unknown("split_from", "task")
+        elif moved and current is not None and not current.is_deleted:
+            main = current
+        else:
+            return
+        split.require_split_main(
+            main=main,
+            task_id=instance.pk if instance is not None else None,
+            project_id=getattr(project, "pk", None),
+            place=place,
+            task_type_id=task_type_id,
+            has_parts=has_parts,
+        )
+        if "split_from" in data:
+            data["split_from"] = main
 
     @staticmethod
     def _resolve_vendor(project, data, instance):

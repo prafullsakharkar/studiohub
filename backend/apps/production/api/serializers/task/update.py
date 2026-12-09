@@ -5,11 +5,16 @@ from rest_framework import serializers
 from apps.core.api.serializers.base import BaseWriteSerializer
 from apps.production.api.serializers.common import LockedFieldsMixin, NormalizedCodeMixin
 from apps.production.api.serializers.task.hours import TaskHoursMixin
+from apps.production.api.serializers.task.split import TaskSplitWriteMixin
 from apps.production.models import Task
 
 
 class TaskUpdateSerializer(  # pyright: ignore[reportUnsafeMultipleInheritance]
-    TaskHoursMixin, NormalizedCodeMixin, LockedFieldsMixin, BaseWriteSerializer[Any]
+    TaskHoursMixin,
+    TaskSplitWriteMixin,
+    NormalizedCodeMixin,
+    LockedFieldsMixin,
+    BaseWriteSerializer[Any],
 ):
     locked_fields = {
         "is_archived": "Use the archive and restore actions.",
@@ -51,6 +56,10 @@ class TaskUpdateSerializer(  # pyright: ignore[reportUnsafeMultipleInheritance]
             "due_date",
             "estimated_hours",
             "task_type_id",
+            "split_from",
+            "split_from_id",
+            "split_from_code",
+            "parts_count",
             "logged_hours",
             "pending_hours",
         )

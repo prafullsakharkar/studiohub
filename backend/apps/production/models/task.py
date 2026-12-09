@@ -117,6 +117,16 @@ class Task(EntityModel):
     )
 
     # Denormalized for quick filtering (also in schedule)
+    # CR-78 (D-54): the task this one was split from. One level only: a part has no parts. A part
+    # keeps its own status, hours and versions; archiving the main task leaves it alone.
+    split_from = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="parts",
+    )
+
     due_date = models.DateField(null=True, blank=True)
     estimated_hours = models.DecimalField(max_digits=6, decimal_places=2, default=0)
 
