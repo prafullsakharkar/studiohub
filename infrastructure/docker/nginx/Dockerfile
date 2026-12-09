@@ -5,11 +5,12 @@
 # ---------------------------------------------------------------------------
 # Build the frontend: the same Node major and pnpm version as CI's frontend job.
 
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS frontend
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS frontend
 
 WORKDIR /frontend
 
-RUN corepack enable && corepack prepare pnpm@10.12.1 --activate
+# Node 25 and later ship without corepack: pnpm is installed with npm, exactly as CI does.
+RUN npm install --global pnpm@10.12.1
 
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 
