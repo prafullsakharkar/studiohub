@@ -2046,3 +2046,65 @@ No new permission code or setting. The frontend gets a Reviewers section on the 
 - Then all of `apps/production` and `apps/notifications`, the frontend gates and a browser smoke of the Reviewers section.
 
 **Risk.** A rule can name someone who should not see a vendor's task; only internal members can be rules, and the reviewer of a task already sees it. Applying rules to existing tasks writes many rows at once; the dry run shows the count first.
+
+### CR-76: statuses stay in step: an approved shot can be reopened, and the version menu moves the task (**feature** + **fix**, **PROPOSED**)
+
+Asked for by the owner on 2026-12-09 ("next", after CR-75), from the known limits of CR-71 and CR-72. It revisits **Q-72-2**, which was answered A ("the plain status menu on a version does not move its task").
+
+**Problem.**
+1. **An approved shot cannot be reopened.** The status map lets an approved shot move only to Archived. The only way out is a status override with a reason (`production.override.status`), which the frontend does not offer. When a task on the shot is reopened (CR-71) or sent back as a part of a split task (CR-72), the shot still says Approved while its badge says Retake.
+2. **A plain status change on a version moves only the version.** The Dailies decision (CR-72) moves the version and its task together, but the status menu on the Versions list and the version page sends a `PATCH`. Then:
+   - a **lead** (who holds `version.publish` but not `task.approve`) approves the version from the menu, the task stays in Pending Review, and the version leaves the supervisor's to-review list: the task waits for a review nobody is shown;
+   - **Retake** or **In Progress** from the menu leaves the task in Pending Review, so the artist's My Work does not show it as sent back.
+
+**Evidence** (read in the code, 2026-12-09):
+- `constants/workflow.py`, `_working`: `graph[approved] = frozenset({ARCHIVED})` for shots, tasks and versions. Leaving an approved shot also needs `shot.approve` (`LEAVING`).
+- `TaskService.reopen` (CR-71) and `VersionDecisionService._reopen_part` (CR-72) move an approved task to Retake. Nothing reads the task's shot or asset afterwards. `ShotService.approve_shot` sets `supervisor_approved`, and nothing clears it.
+- The frontend's status table (`api/production/statusFlow.ts`) offers nothing after Approved, and no screen sends `override_reason` for a shot.
+- `VersionWorkspace.tsx` and `versions.tsx`: the menu calls `versionsApi.update(id, {status})`, a `PATCH`. `ProductionEntityViewSet.perform_update` moves only the version. The RP-3 roll-up (`ApprovalRollupService`) approves the task only when the project's switch is on and the approver holds `task.approve`, and nothing moves the task for Retake or In Progress.
+- Seeded roles: `shot.approve` and `version.publish` are held by lead-artist, vfx-supervisor, production-admin, org-admin and platform-admin; `task.approve` by the same roles except lead-artist.
+
+**Change.**
+1. **Reopen a shot.** `POST shots/{id}/reopen/` with a `reason` moves an approved shot to **Retake** (Q-76-1) and clears `supervisor_approved`. It needs `shot.approve`, the code that approves a shot. The reason goes into the shot's status history. Its tasks and versions are not touched. Any other status: 400 "Only an approved shot can be reopened."
+2. **A shot or asset follows its reopened task** (Q-76-2). When a live task leaves Approved for a working status (the task's Reopen, a part sent back by a Dailies decision, an override), its approved shot or asset moves to Retake in the same transaction, with the reason "Task {code} reopened". The task's own history keeps the person and reason. A shot's `supervisor_approved` is cleared. A shot or asset that is not approved is left alone.
+3. **The version menu follows the Dailies rules** (Q-76-3, revisits Q-72-2). A status change by `PATCH` of a version that is in **Pending Review** and is its task's **newest** version is made as the Dailies decision would make it:
+   - Approved: the decision's `approve`. It needs `task.approve` (403 "Approving a version with a task requires task.approve."), separation of duties applies, and the task is approved too.
+   - Retake: the decision's `retake`, without a note (the menu has none); the task moves to Retake. Needs `task.update`, as the decision.
+   - In Progress: `keep_going`; the task moves to In Progress.
+   - Not Started, On Hold or any other move: unchanged.
+
+   Everything else is unchanged: other versions of the task, versions without a task, versions not in Pending Review, and bulk updates. A version's PATCH for other fields is unchanged. The RP-3 roll-up stays for the versions this does not cover.
+4. **Frontend.**
+   - A **Reopen** action on an approved shot (shot page and Shots list), for holders of `shot.approve`, asking for a reason. It is the same dialog as the task's Reopen.
+   - The version status menu shows the server's refusal, which names `task.approve`, as today.
+   - The status table (`statusFlow.ts`) is unchanged: Reopen is an action, as it is for tasks.
+5. Docs: decision D-52 (D-48 amended for Q-72-2), contracts from C-103. No migration, setting or permission code.
+
+**Questions.**
+- **Q-76-1. Which status does a reopened shot go to?** A (recommended): **Retake**, as a reopened task does. The shot says why it is open again. B: **In Progress**.
+- **Q-76-2. Does a shot or asset reopen when one of its tasks is reopened?** A (recommended): **yes, automatically.** The shot can then never say Approved while one of its tasks is open again after approval. B: **no**, a supervisor reopens the shot by hand with point 1.
+- **Q-76-3. Does the version menu move the task, as Dailies does?** A (recommended): **yes**, for a task's newest version in Pending Review only (point 3). A lead can then no longer approve such a version from the menu. They can send it back, as in Dailies. B: **no** (Q-72-2 stays A). The frontend then hides Approved, Retake and In Progress in the menu of such a version and points to the decision buttons, and scripts can still move the version alone.
+
+**Why not in the frontend.**
+- Reopening a shot needs a server move that the status map forbids today (or an override every supervisor would have to hold).
+- Hiding menu entries (Q-76-3 B) still lets a `PATCH` from a script, a bulk update or an older screen move the version alone.
+- The shot following its task must happen in the same transaction as the task's move.
+
+**Tests.**
+- Reopen: needs `shot.approve`, only from Approved, needs a reason, history row, `supervisor_approved` cleared, tasks untouched.
+- Follow:
+  - a task's Reopen, a decision's part sent back and an override each reopen the approved shot, and the asset likewise;
+  - a shot that is not approved is not touched;
+  - an archived task does not reopen anything;
+  - a deleted project is out of reach (CR-73).
+- Menu, for a task's newest version in Pending Review:
+  - Approved by a lead: 403, with nothing changed;
+  - Approved by a supervisor approves the task;
+  - Retake and In Progress move the task;
+  - an older version, a version without a task, and a bulk update are unchanged;
+  - separation of duties applies.
+- Then all of `apps/production` and `apps/notifications`, the frontend gates, mutation checks and a live run of the shot's Reopen.
+
+**Risk.**
+- **Scripts:** a script that `PATCH`es a Pending Review version to Approved with a lead's token is now refused. That is the case Q-76-3 is about, and the refusal names the code.
+- **History:** reopening writes a status-history row on the shot, so the velocity trend (CR-69, tasks only) is unaffected.
