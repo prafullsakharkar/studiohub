@@ -250,6 +250,8 @@ class StatusService:
 
             if StatusFollowService.reopens(entity, from_status=from_status, to_status=to_status):
                 StatusFollowService.task_reopened(actor=actor, task=entity)
+            if StatusFollowService.approves(from_status=from_status, to_status=to_status):
+                StatusFollowService.task_approved(actor=actor, task=entity)
         return entity
 
     @classmethod

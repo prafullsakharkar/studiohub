@@ -2224,3 +2224,86 @@ Asked for by the owner on 2026-12-09 ("next", after the v4.41.0 release), from a
 - Then all of `apps/production`, captured samples, the frontend gates, mutation checks and a live run that splits a task and opens the main task's parts.
 
 **Risk.** Low to medium. One new nullable column and index; every existing response gains three fields; the only behaviour change is the typeless badge (Q-78-1). The migration only sets the new column.
+
+### CR-79: approving a task closes its open notes (**feature**, **APPLIED**)
+
+**Applied** on `feature/close-notes-on-approval` (2026-12-09), approved by the owner with the recommended answers (Q-79-1 = A, Q-79-2 = A, Q-79-3 = A). D-55, C-111; `docs/sync/backend-cr-79-verification.md`.
+
+Asked for by the owner on 2026-12-09 ("next", after CR-78), from a known limit of CR-72: "Old notes stay open until someone closes them."
+
+**Problem.** A note that asks for a change on a task (a retake from Dailies, or a thread written on the Notes board for the task) starts Open and changes only by hand (C-RP-13): its author, the task's assignee or a holder of `note.update` marks it Addressed or Closed. Approving the task leaves every one of its notes open, and so:
+- **My Work** shows the task's open notes as feedback (`feedback.ts`, `status: 'Open'`). When an approved task is reopened (CR-71, CR-76), the notes of every earlier round come back beside the new reason, and the artist cannot tell which ones still apply.
+- **Dailies** shows "Open notes since vN" from the same read, so the reviewer of a reopened task also sees rounds that were approved long ago.
+- **The Notes board** keeps the threads of approved work in its Open column until someone closes each one.
+
+**Evidence** (read in the code, 2026-12-09):
+- `ProjectNote.status` is Open, Addressed or Closed (`models/project_note.py`); the only writer is `ProjectNoteService.set_status`, called by the notes route (C-RP-13). Nothing else changes it.
+- A Dailies decision writes one Supervisor Note per task it moves, with the task set and a link to the version (`VersionDecisionService._note`, CR-72).
+- Every task status change goes through `StatusService.transition_status`: the decision, the version menu (CR-76), `PATCH`, bulk update and bulk status (`api/viewsets/base.py` `_apply_update`, `api/viewsets/task.py`), reopen and restore. CR-76 already follows a task leaving Approved from there (`StatusFollowService`).
+- `set_status` publishes `NoteStatusChanged`, and `NoteStatusHandler` (notifications) sends one notice per thread to its author and to its task's assignee. `ProjectNote` is not in the change log (`audit/signals/change_tracking.py`).
+
+**Change.**
+1. **When a task moves to Approved** from a working status (not from Archived, so a restore changes nothing), every live thread whose `task` is that task and whose status is Open or Addressed becomes **Closed** (Q-79-1), in the same transaction as the move. A thread's `addressed_by` and `addressed_at` stay as they were; `updated_by` is the approver. Replies have no status and are not touched.
+2. **Every way of approving does it,** because the rule sits in `transition_status`, beside CR-76's follow-up: the Dailies decision, the version menu, `PATCH`, bulk update and bulk status. A task that is already Approved closes nothing.
+3. **Which notes (Q-79-2):** every category, client and director notes included. A thread that names the task's version but not the task (written on the Notes board without a task) is not touched: it may be about other work.
+4. **Quietly:** no notice per note, and no `NoteStatusChanged`. The approval already tells the assignee (a task status notice, or the version's for a Dailies decision), and N notes would mean N notices to the same people. The board shows the thread as Closed by its status.
+5. **Reopening (Q-79-3):** sending an approved task back (reopen, a retake by the version menu, a part reopened by a decision) leaves the closed notes closed. The reason given is the new feedback, and My Work already shows it from the task's history.
+6. **Response:** none changes. The decision answers `{version, tasks, note_ids}` as before; the closed notes are read from the notes routes.
+7. **Frontend:** the Approve button of the decision panel says what happens ("Approving closes the task's open notes."), and My Work, Dailies and the Notes board read the notes again after a decision.
+8. Docs: decision D-55, contracts from C-111. No migration, setting or permission code.
+
+**Questions.**
+- **Q-79-1. What happens to a task's open notes when it is approved?** A (recommended): **Closed.** Approval is the check that the notes were dealt with. B: **Addressed, by the approver.** They leave My Work and Dailies but stay in the board's Addressed column until someone closes each. C: **nothing**, as today.
+- **Q-79-2. Client and director notes too?** A (recommended): **yes, every category.** The supervisor approves only once the client's and the director's notes are dealt with, and a client note left open would come back on a reopen like any other. B: **Client Note and Director Feedback stay open** until someone closes them.
+- **Q-79-3. Does reopening an approved task reopen its notes?** A (recommended): **no**; the reopen's reason is the new feedback. B: **yes**, the notes closed by that approval are opened again.
+
+**Why not in the frontend.** The browser could close the notes after its own Approve, one `PATCH` each, but approving by the version menu, a `PATCH`, a bulk update or a script would still leave them open; each `PATCH` would also send a notice; and a failure halfway would leave some closed. The rule has to sit where the task is approved, in one transaction.
+
+**Tests.**
+- Approval by each route (decision, version menu, `PATCH`, bulk status) closes the task's Open and Addressed threads, keeps `addressed_*`, sets `updated_by`, and sends no note notice.
+- Not touched: a Closed thread, a reply, a deleted thread, another task's notes (a part's included), a thread that only links the version, and every note on a restore to Approved.
+- A refused approval (separation of duties, no `task.approve`) closes nothing; a task already Approved closes nothing.
+- Reopening leaves the notes closed.
+- Then all of `apps/production` and `apps/notifications`, captured samples, the frontend gates, mutation checks and a live run: retake with a note, submit again, approve, and the note is Closed on the board and gone from My Work.
+
+**Risk.** Low. No schema change; the one behaviour change is that approving closes notes that stayed open before. A note closed by mistake is reopened on the board, as today.
+
+### CR-80: deleting a project frees the people booked on it (**feature**, **APPLIED**)
+
+**Applied** on `feature/release-deleted-project-bookings` (2026-12-09), approved by the owner with the recommended answers (Q-80-1 = A, Q-80-2 = A). D-56, C-112; `docs/sync/backend-cr-80-verification.md`. Built as proposed, with two differences: the scheduling migration limit of `test_bootstrap.py` needed no change (the default allows two), and the `DELETE` route already went through `ProjectService`, so the hook sits in `ProjectService.after_delete` and `after_restore` alone.
+
+Asked for by the owner on 2026-12-09 ("next", after CR-79), from Q-74-2 of CR-74: "Bookings of a deleted project's tasks in capacity … better as its own CR."
+
+**Problem.** When a show is cancelled and its project deleted, the people booked on it stay booked:
+- **Capacity and overbooking** still count those bookings (D-50, Q-74-2 = A). A department looks full that is not, and a member who is not an administrator sees the hours as "Booked on another project", a project nobody can open any more.
+- **Nobody else can be booked in that time.** A resource holds one live booking at a time: `BookingService` refuses an overlap with 409 `booking_overlap`, and so does the database constraint `scheduling_booking_no_overlap`. So hiding the bookings where capacity is read would not free anyone: the figures would say free and the booking would still be refused.
+
+**Evidence** (read in the code, 2026-12-09):
+- `ResourceSchedule` (`apps/scheduling/models`) links a booking to a project only through its `task` or its `event` (both `SET_NULL`). The capacity, resource week and overbooking selectors (`selectors/capacity.py`, `_slots_in`) read every live booking, whatever its project.
+- The overlap rule: `BookingService.book`/`update` (`services/booking.py`, `find_overlap`) and the PostgreSQL exclusion constraint on live Booked, Blocked and Overbooked rows (`is_deleted=False`). A constraint cannot look at another table, so it cannot leave out a deleted project's bookings.
+- Production reaches Scheduling only through `apps.core.providers` (X-05): `scheduling.project_milestones`, `scheduling.capacity`. Domain events are dispatched after commit (`core/events/bus.py`), so they cannot keep both writes in one transaction.
+- A project is deleted by `DELETE projects/{id}/`, its `archive` action or bulk archive, and comes back by `restore`, bulk restore or Settings → Archived items (D-44). Its other records are hidden on read and nothing is written on them (D-49, D-50).
+
+**Change.**
+1. **Deleting a project releases its bookings** (Q-80-1): every live booking whose task or event belongs to the project and that **ends after the moment of the delete** is soft-deleted, in the same transaction as the project, and tagged with the project in a new nullable column `ResourceSchedule.released_with_project` (UUID, indexed; migration `scheduling.0002`). Bookings that ended before stay: that time was spent, and capacity of past weeks does not change. A booking that has started is released whole.
+2. **Restoring the project brings them back** (Q-80-2): each booking tagged with the project returns, unless its time was taken in the meantime; such a booking stays released and keeps its tag. The restore itself never fails because of a booking. The bookings left out are logged (`project_bookings_not_restored`, with their ids); they stay in the audit log and can be booked again by hand.
+3. **One way in:** Production calls a new provider, `scheduling.project_bookings` (`release(project, at)`, `restore(project)`), from one function that every delete and restore route of a project goes through, so no route can forget it. A permanent delete of a project (D-44 purge) removes its released bookings with it.
+4. **What follows by itself:** capacity, resource weeks, overbooking alerts and the Schedule screens read live bookings only, so the released ones leave every figure and the time can be booked again. The audit log keeps the soft delete.
+5. **Not changed:** a booking with neither task nor event (studio-wide), time logs (D-49), and bookings of a task archived on its own (D-44 does not touch bookings; out of scope here).
+6. **Frontend:** the project delete confirmation says "Bookings from now on are released, so the people booked on it are free again." The Schedule views need no change.
+7. Docs: decision D-56, contracts from C-112 (numbered after CR-79). `apps/core/tests/test_bootstrap.py`'s scheduling migration limit is raised by one. No setting or permission code.
+
+**Questions.**
+- **Q-80-1. Which bookings does deleting a project release?** A (recommended): **those that end after the delete**, whole; past ones stay, so past weeks keep their figures. B: **all of them**, past ones too; past weeks' utilization drops. C: **none, they only stop counting** in capacity. Not recommended: the overlap rule still refuses new bookings in that time.
+- **Q-80-2. A restored project's booking whose time was taken meanwhile?** A (recommended): **it stays released**, the rest come back, and the restore succeeds. B: **the restore is refused** (409) until the clash is resolved, listing the bookings in the way.
+
+**Why not in the frontend.** The Schedule screens could hide the bookings, but capacity is computed on the server, and the overlap rule there and in the database would still refuse the next booking. The bookings have to be released where they are stored, in the same transaction as the delete.
+
+**Tests.**
+- Each delete route (`DELETE`, `archive`, bulk archive) releases the project's future bookings, by task and by event, and leaves past ones, other projects' and studio-wide bookings live; capacity and overbooking drop them; the freed time can be booked.
+- Each restore route (`restore`, bulk restore, Archived items) brings them back; one whose time was taken stays released and is logged; a booking released on its own before the delete is not brought back.
+- A failure in the release rolls the delete back (one transaction).
+- Purge removes the released bookings.
+- The migration on its own; then all of `apps/scheduling`, `apps/production`, the deleted-project suites (CR-73, CR-74), captured samples, the frontend gates, mutation checks and a live run: book a person on a project, delete the project, book them on another project in the same time.
+
+**Risk.** Medium. One new column; deleting and restoring a project now writes to Scheduling in the same transaction. A restore can leave bookings released when their time was taken, which is reported but not undone.

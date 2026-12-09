@@ -162,6 +162,32 @@ describe('a decision', () => {
     expect(names(supervisor, { ...one, status: 'Retake' })).toEqual([]);
   });
 
+  it('says approving closes the task’s open notes, and reads the notes again after the decision (CR-79)', async () => {
+    backend();
+    const hint = /Approving closes the task.s open notes/;
+    const told = (user: User, version = one) => {
+      show(user, <VersionDecision version={version} />);
+      const found = screen.queryByText(hint) !== null;
+      cleanup();
+      return found;
+    };
+    expect([told(supervisor), told(lead), told(supervisor, { ...one, artist_id: supervisor.id }), told(supervisor, two)]).toEqual([true, false, false, false]);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidated = vi.spyOn(client, 'invalidateQueries');
+    render(
+      <QueryClientProvider client={client}>
+        <AuthContext.Provider value={{ user: supervisor, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+          <MemoryRouter>
+            <VersionDecision version={one} />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Approve/ }));
+    await waitFor(() => expect(invalidated.mock.calls.map(([f]) => f?.queryKey)).toContainEqual(['project-notes', one.project_id]));
+  });
+
   it('an older version says the task stays, and offers no parts', async () => {
     backend({ ofTask: [{ ...one, id: 'newer', version_number: 'v002', version_index: 2 }] });
     show(supervisor, <VersionDecision version={one} />);

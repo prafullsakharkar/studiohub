@@ -494,3 +494,22 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-78-1 = A, Q
 * **What responses show:** `split_from_id`, `split_from_code` and `parts_count`, the live parts the caller can open, counted in one subquery on lists.
 * **Badges (Q-78-1):** tasks with a type keep one badge per type. Tasks without one are grouped by their main task: a typeless task and its parts share a badge named after it, so unrelated typeless tasks no longer share one status.
 * **Splits made before (Q-78-2):** migration `production.0022` linked a live task to another as its part when its code is the other's followed by `_` and more, in the same project, on the same shot, asset or sequence, and of the same type; the longest code wins, and a task that would have parts and be a part stays unlinked. A suffix of digits only (`_2`) is not a part: an import numbers a second task of one type on the same shot or asset that way, and the Split dialog names a part after its name.
+
+## D-55 Approving a task closes its open notes (CR-79)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-79-1 = A, Q-79-2 = A, Q-79-3 = A). Extends D-48 and D-52.
+
+* **When:** a task that moves to Approved from a working status closes its notes, in the same transaction as the move. The rule sits in `StatusService.transition_status`, beside D-52's follow-up, so every way of approving does it: the Dailies decision, the version menu, `PATCH`, bulk update and bulk status. A task already Approved, a refused approval and a restore from Archived close nothing.
+* **What (Q-79-1, Q-79-2):** every live thread whose `task` is that task and whose status is Open or Addressed becomes Closed, whatever its category. `addressed_by` and `addressed_at` stay; `updated_by` is the approver. Replies (no status of their own), deleted threads, other tasks' notes (a part's included) and threads that link one of the task's versions without naming the task are left alone.
+* **Quietly:** one `UPDATE`, no `NoteStatusChanged` and so no note notice. The approval's own notice tells the assignee (a task status notice, or the version's for a Dailies decision). Notes are not in the change log, as before.
+* **Reopening (Q-79-3):** sending an approved task back leaves its closed notes closed. The reason given is the new feedback, and My Work shows it from the task's history. A note closed by mistake is reopened on the Notes board.
+
+## D-56 Deleting a project frees the people booked on it (CR-80)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-80-1 = A, Q-80-2 = A). Replaces Q-74-2 of D-50 for bookings.
+
+* **Releasing (Q-80-1):** deleting a project (`DELETE`, its `archive` action) soft-deletes every live booking whose task or event belongs to it and that ends after the delete, whole, in the same transaction, and tags it with the project (`ResourceSchedule.released_with_project`, migration `scheduling.0002`). Bookings that ended before stay, so past weeks keep their figures. Capacity, resource weeks, overbooking and the Schedule screens read live bookings only, so the released ones leave every figure, and the overlap rule (DOM-SCH-04, the exclusion constraint) no longer counts them: the time can be booked again.
+* **Restoring (Q-80-2):** restoring the project (`restore`, Settings → Archived items) brings back each booking it released, unless a live booking now occupies its time or its resource is gone. Such a booking stays released, keeps its tag and is logged (`project_bookings_not_restored`). The restore itself never fails because of a booking. A booking deleted on its own before is not brought back.
+* **A permanent delete** of the project (D-44) deletes the bookings it released; the purge counts them as `scheduling.ResourceSchedule`.
+* **One way in:** `ProjectService.after_delete` and `after_restore` (every delete and restore route of a project goes through `ProjectService`) and the purge call `ProjectLifecycle`, which reaches Scheduling through the provider `scheduling.project_bookings` (X-05), in the caller's transaction. Each booking is saved on its own, so the change log records it.
+* **Not changed:** studio-wide bookings (no task, no event), time logs (D-49), and a task archived on its own (D-44 does not touch bookings).

@@ -263,6 +263,27 @@ class ProjectNoteService:
             )
         return note
 
+    @staticmethod
+    def close_for_approved_task(*, actor, task) -> int:
+        """
+        CR-79 (D-55): the task was just approved, so its live Open and Addressed threads are Closed,
+        in the caller's transaction. ``addressed_*`` stay; replies, other tasks' notes and threads
+        that only link one of its versions are left alone. Quiet: no ``NoteStatusChanged``, since the
+        approval's own notice already tells the assignee. Returns how many threads were closed.
+        """
+        fields: dict[str, Any] = {
+            "status": ProjectNoteStatus.CLOSED,
+            "updated_at": timezone.now(),
+        }
+        if getattr(actor, "is_authenticated", False):
+            fields["updated_by"] = actor
+        return ProjectNote._base_manager.filter(
+            task_id=task.pk,
+            parent__isnull=True,
+            is_deleted=False,
+            status__in=(ProjectNoteStatus.OPEN, ProjectNoteStatus.ADDRESSED),
+        ).update(**fields)
+
     @classmethod
     @transaction.atomic
     def delete_note(cls, *, user, note: ProjectNote, may_delete: bool) -> None:

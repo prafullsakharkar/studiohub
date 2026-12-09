@@ -9,6 +9,9 @@ Registered at startup (``SchedulingConfig.ready``); consumers ask for them by na
   The caller has already checked that the user may see the project.
 * ``scheduling.capacity``: the ``CapacitySelector`` (``resource_week``, ``department_week``,
   ``team_week``), for Masterdata's utilization.
+* ``scheduling.project_bookings`` (CR-80): ``release(project_id, at=, user=)``,
+  ``restore(project_id)`` and ``purge(project_id)``, the bookings a deleted project frees, called by
+  Production in the transaction that deletes, restores or purges the project.
 """
 
 from __future__ import annotations
@@ -18,9 +21,11 @@ from typing import Any
 from apps.core import providers
 from apps.scheduling.models import Milestone
 from apps.scheduling.selectors.capacity import CapacitySelector
+from apps.scheduling.services.project_bookings import ProjectBookingService
 
 PROJECT_MILESTONES = "scheduling.project_milestones"
 CAPACITY = "scheduling.capacity"
+PROJECT_BOOKINGS = "scheduling.project_bookings"
 
 
 class ProjectMilestones:
@@ -40,3 +45,4 @@ class ProjectMilestones:
 def register() -> None:
     providers.register(PROJECT_MILESTONES, ProjectMilestones())
     providers.register(CAPACITY, CapacitySelector)
+    providers.register(PROJECT_BOOKINGS, ProjectBookingService)

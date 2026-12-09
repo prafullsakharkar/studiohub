@@ -127,6 +127,13 @@ class ArchiveAdminService:
             raise ValidationError({"detail": ["Archive it first."]})
         counts: Counter[str] = Counter()
         with transaction.atomic():
+            if kind == "project":
+                # CR-80: the bookings its delete released go with it.
+                from apps.production.services.project import ProjectLifecycle
+
+                released = ProjectLifecycle.purged(instance)
+                if released:
+                    counts["scheduling.ResourceSchedule"] += released
             if kind != "project":
                 models = cascade_models()
                 under = tree(instance, live_only=False)
