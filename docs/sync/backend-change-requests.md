@@ -1992,3 +1992,55 @@ Two causes:
 **Tests.** For each record type: the seeded roles and a superuser, before the delete, after it and after the restore; list and detail; an edit (milestone, delivery) and an action (publish job); a studio-wide row stays; the inbox drops the notification and gets it back; registering a file on a deleted project's version is refused. Then all of `apps/deliveries`, `apps/publishing`, `apps/scheduling`, `apps/notifications` and `apps/production`.
 
 **Risk.** One more join on these lists. A member's `visible_project_ids` gets one join more. Anything that counted a deleted project's deliveries or milestones in a report now leaves them out.
+
+
+### CR-75: a default reviewer per task type (**feature**, **PROPOSED**)
+
+Asked for by the owner on 2026-12-09 ("next", after the v4.39.0 housekeeping), from the known limits of My Work and CR-72.
+
+**Problem.** A task's `reviewer` is optional and nothing fills it. When it is empty:
+- an artist's Submit for review tells nobody (the dialog says so; `docs/sync/my-work-verification.md`);
+- the version is in nobody's Dailies (`docs/sync/backend-cr-72-verification.md`, known limits);
+- someone has to remember to set a reviewer on every task by hand.
+
+A studio usually knows its reviewers up front: comp work goes to the comp supervisor, animation to the animation supervisor. That knowledge has nowhere to live today.
+
+**Evidence** (read in the code, 2026-12-09):
+- `TaskService.create` stores the `reviewer` it is sent and nothing else. Single create, Bulk add (`BulkOperationService._create_items` calls `cls.create`) and task templates all go through it.
+- Applying a task template (`services/task_template.py`, `apply`) never sends a reviewer, so every templated task starts without one.
+- The "ready for you to review" notification goes to the version's task reviewer only (`notifications/events/handlers.py`, `task_reviewer_id`). Dailies lists the versions whose task names the caller as reviewer.
+- `Project.supervisor` exists, but no task reads it.
+
+**Change.**
+1. **A project's default reviewers.** New model `production.ProjectDefaultReviewer`: a project, a task type (empty: every task type without its own rule) and a reviewer. At most one rule per project and task type. Migration `production.0021`.
+2. **Routes:**
+   - `GET projects/{id}/default-reviewers/` lists the rules, for anyone who may open the project.
+   - `PUT projects/{id}/default-reviewers/` replaces them in one request and needs `project.update`. Each reviewer must be an active internal member of the project, and each task type must exist.
+3. **A new task without a reviewer gets one,** in `TaskService.create`, so every create path is covered. The first that fits is used:
+   1. the rule for the task's type;
+   2. the project-wide rule (no task type);
+   3. the project's supervisor (Q-75-1).
+
+   A candidate is skipped when they are the task's assignee (nobody approves their own work, D-47) or are no longer an active member of the project. A reviewer sent with the task always wins.
+4. **Submitting fills it too** (Q-75-2). `tasks/{id}/submit/`, on a task that still has no reviewer, sets one the same way and stores it. The existing notification and Dailies then work unchanged.
+5. **Existing tasks** (Q-75-3). `POST projects/{id}/default-reviewers/apply/` with `dry_run` sets a reviewer on the project's live tasks that have none and are not yet approved or done, and answers how many tasks got which reviewer. It needs `project.update`.
+6. **A rule changes nothing by itself:** tasks keep the reviewer they have, and only the apply route fills empty ones.
+
+No new permission code or setting. The frontend gets a Reviewers section on the project page (task type → reviewer, with a preview of the apply), and the task forms show who the default reviewer will be.
+
+**Questions.**
+- **Q-75-1. With no rule, fall back to the project's supervisor?** A (recommended): yes. A project with a supervisor then needs no setup at all. B: no, only rules count.
+- **Q-75-2. Fill an empty reviewer when work is submitted?** A (recommended): yes, so tasks created before the rules existed, or created when no reviewer fitted, still reach someone. B: only when the task is created.
+- **Q-75-3. A route to fill the empty reviewers of existing tasks?** A (recommended): yes, with a dry run, run by hand from the Reviewers section. B: no; existing tasks wait for a submit (Q-75-2) or a manual edit.
+
+**Why not in the frontend.** The forms could pre-fill a reviewer, but Bulk add, task templates and every other client would still create tasks without one, and nothing could fill them when work is submitted.
+
+**Tests.**
+- Each create path (single, Bulk add, template) with a type rule, a project-wide rule, the supervisor and nothing.
+- An explicit reviewer wins; the assignee and a former member are skipped.
+- The routes: permissions, a non-member reviewer refused, replacement, an unknown task type.
+- Submit fills and notifies. The apply route: dry run, approved and done tasks left alone, counts.
+- A deleted project is out of reach (CR-73).
+- Then all of `apps/production` and `apps/notifications`, the frontend gates and a browser smoke of the Reviewers section.
+
+**Risk.** A rule can name someone who should not see a vendor's task; only internal members can be rules, and the reviewer of a task already sees it. Applying rules to existing tasks writes many rows at once; the dry run shows the count first.
