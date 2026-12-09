@@ -2225,7 +2225,9 @@ Asked for by the owner on 2026-12-09 ("next", after the v4.41.0 release), from a
 
 **Risk.** Low to medium. One new nullable column and index; every existing response gains three fields; the only behaviour change is the typeless badge (Q-78-1). The migration only sets the new column.
 
-### CR-79: approving a task closes its open notes (**feature**, **PROPOSED**)
+### CR-79: approving a task closes its open notes (**feature**, **APPLIED**)
+
+**Applied** on `feature/close-notes-on-approval` (2026-12-09), approved by the owner with the recommended answers (Q-79-1 = A, Q-79-2 = A, Q-79-3 = A). D-55, C-111; `docs/sync/backend-cr-79-verification.md`.
 
 Asked for by the owner on 2026-12-09 ("next", after CR-78), from a known limit of CR-72: "Old notes stay open until someone closes them."
 

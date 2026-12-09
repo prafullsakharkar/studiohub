@@ -494,3 +494,12 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-78-1 = A, Q
 * **What responses show:** `split_from_id`, `split_from_code` and `parts_count`, the live parts the caller can open, counted in one subquery on lists.
 * **Badges (Q-78-1):** tasks with a type keep one badge per type. Tasks without one are grouped by their main task: a typeless task and its parts share a badge named after it, so unrelated typeless tasks no longer share one status.
 * **Splits made before (Q-78-2):** migration `production.0022` linked a live task to another as its part when its code is the other's followed by `_` and more, in the same project, on the same shot, asset or sequence, and of the same type; the longest code wins, and a task that would have parts and be a part stays unlinked. A suffix of digits only (`_2`) is not a part: an import numbers a second task of one type on the same shot or asset that way, and the Split dialog names a part after its name.
+
+## D-55 Approving a task closes its open notes (CR-79)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-79-1 = A, Q-79-2 = A, Q-79-3 = A). Extends D-48 and D-52.
+
+* **When:** a task that moves to Approved from a working status closes its notes, in the same transaction as the move. The rule sits in `StatusService.transition_status`, beside D-52's follow-up, so every way of approving does it: the Dailies decision, the version menu, `PATCH`, bulk update and bulk status. A task already Approved, a refused approval and a restore from Archived close nothing.
+* **What (Q-79-1, Q-79-2):** every live thread whose `task` is that task and whose status is Open or Addressed becomes Closed, whatever its category. `addressed_by` and `addressed_at` stay; `updated_by` is the approver. Replies (no status of their own), deleted threads, other tasks' notes (a part's included) and threads that link one of the task's versions without naming the task are left alone.
+* **Quietly:** one `UPDATE`, no `NoteStatusChanged` and so no note notice. The approval's own notice tells the assignee (a task status notice, or the version's for a Dailies decision). Notes are not in the change log, as before.
+* **Reopening (Q-79-3):** sending an approved task back leaves its closed notes closed. The reason given is the new feedback, and My Work shows it from the task's history. A note closed by mistake is reopened on the Notes board.

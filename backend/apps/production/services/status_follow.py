@@ -8,6 +8,9 @@ names the person and the reason; the parent's says which task reopened it. A sho
 ``supervisor_approved`` is cleared. A parent that is not approved is left alone.
 
 Called by ``StatusService.transition_status`` for every task move, so no caller can forget it.
+
+CR-79 (Q-79-1 = A, D-55): a task that moves to ``Approved`` from a working status closes its open
+notes in the same transaction. A restore (from ``Archived``) closes nothing.
 """
 
 from __future__ import annotations
@@ -30,6 +33,18 @@ class StatusFollowService:
     def reopens(task: Any, *, from_status: str, to_status: str) -> bool:
         """Whether this move of ``task`` reopens approved work."""
         return from_status == workflow.APPROVED and to_status not in NOT_WORKING
+
+    @staticmethod
+    def approves(*, from_status: str, to_status: str) -> bool:
+        """Whether this move of a task approves work (not a restore, not a move it already made)."""
+        return to_status == workflow.APPROVED and from_status not in NOT_WORKING
+
+    @staticmethod
+    def task_approved(*, actor: Any, task: Any) -> int:
+        """Close the open notes of the approved ``task``; return how many."""
+        from apps.production.services.project_note import ProjectNoteService
+
+        return ProjectNoteService.close_for_approved_task(actor=actor, task=task)
 
     @classmethod
     def task_reopened(cls, *, actor: Any, task: Any) -> list[Any]:

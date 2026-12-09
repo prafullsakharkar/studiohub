@@ -11,6 +11,7 @@ import { tasksApi } from '@/api/production/work';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
+import { noteKeys } from '@/modules/production/notes/NoteBoard';
 import { newestVersionQuery } from '@/modules/production/work/newestVersion';
 import { Button } from '@/shared/components/Button';
 import { decisionKey } from './decisionKeys';
@@ -95,7 +96,8 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
     } finally {
       busy.current = false;
       setSending(false);
-      for (const queryKey of [versionsApi.keys.all, tasksApi.keys.all, auditKeys.all]) void queryClient.invalidateQueries({ queryKey });
+      // Approving the task also closes its open notes (CR-79).
+      for (const queryKey of [versionsApi.keys.all, tasksApi.keys.all, auditKeys.all, noteKeys.project(version.project_id)]) void queryClient.invalidateQueries({ queryKey });
     }
   };
 
@@ -169,6 +171,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
         )}
         {keys && canNote && <span className="text-[11px] text-slate-500">Ctrl+Enter in the note sends a retake</span>}
         {mayApprove && own && <span className="text-xs text-slate-500">You made this version, so someone else approves it.</span>}
+        {canApprove && version.task_id && <span className="text-xs text-slate-500">Approving closes the task's open notes.</span>}
       </div>
       {error && (
         <p role="alert" className="text-xs text-rose-300">
