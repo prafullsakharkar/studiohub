@@ -8,7 +8,8 @@ An event is visible when its ``visibility`` allows it:
   view the schedule (an event has no team of its own to narrow it further);
 * ``Organization`` and ``Public``: everyone who may view the schedule.
 
-Its creator always sees it, and platform admins see everything. Tasks and projects behind a
+Its creator always sees it, and platform admins see everything, except the events of a deleted
+project, which nobody sees (CR-74). Tasks and projects behind a
 booking follow project membership. ``ViewerScope`` is built once per request and answers
 both the SQL side (a filtered queryset) and the per-row side (a single event or task).
 """
@@ -47,10 +48,13 @@ class ViewerScope:
     # -- events --------------------------------------------------------------
 
     def filter_events(self, queryset: QuerySet[Any]) -> QuerySet[Any]:
+        from apps.production.selectors.base import ProductionBaseSelector
         from apps.scheduling.models import CalendarEvent
 
         if self.user is None:
             return queryset.none()
+        # A deleted project's events are gone for everyone, whatever their visibility (CR-74).
+        queryset = ProductionBaseSelector.without_deleted_projects(queryset)
         if self.is_admin:
             return queryset
         return queryset.filter(
@@ -69,6 +73,8 @@ class ViewerScope:
         from apps.scheduling.models import CalendarEvent
 
         if self.user is None:
+            return False
+        if event.project_id is not None and event.project.is_deleted:  # CR-74
             return False
         if self.is_admin or event.created_by_id == self.user.pk:
             return True

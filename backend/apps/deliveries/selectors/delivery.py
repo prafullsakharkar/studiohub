@@ -29,6 +29,7 @@ class DeliverySelector(BaseSelector):
             "client",
             "destination",
         ).prefetch_related("versions__files")
+        qs = ProductionBaseSelector.without_deleted_projects(qs)  # CR-74
 
         visible = ProductionBaseSelector.visible_project_ids(request) if request is not None else []
         if visible is not None:  # None: platform admin, nothing narrows

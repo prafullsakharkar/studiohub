@@ -18,5 +18,5 @@ No migration, setting, dependency or permission code, and no frontend change. Re
 
 ## Known limits
 
-- Deliveries and milestones of a deleted project are still listed, and a milestone can still be changed, by members and administrators (probed on the pytest test database, 2026-12-08). Published files read the same `visible_project_ids`, so they should behave the same; that was not probed.
+- Fixed by CR-74 (`backend-cr-74-verification.md`): deliveries and milestones of a deleted project are still listed, and a milestone can still be changed, by members and administrators (probed on the pytest test database, 2026-12-08). Published files read the same `visible_project_ids`, so they should behave the same; that was not probed.
 - Existing time logs stay; new time cannot be logged on a deleted project's tasks, because the task is looked up through the same selector (read in the code, `serializers/timelog/create.py`).

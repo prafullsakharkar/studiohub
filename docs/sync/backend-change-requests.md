@@ -1939,7 +1939,9 @@ Asked for by the owner on 2026-12-08 ("next fix"), after My Work was seen listin
 **Risk.** One more join on every production query. A studio that works in projects it has deleted would lose sight of that work until the project is restored.
 
 
-### CR-74: a deleted project's deliveries, files and schedules leave the lists (**fix**, **PROPOSED**)
+### CR-74: a deleted project's deliveries, files and schedules leave the lists (**fix**, **APPLIED**)
+
+Approved by the owner on 2026-12-09 ("go as per recommandation": Q-74-1 = A, Q-74-2 = A). Applied on `fix/deleted-project-leftovers`: `docs/sync/backend-cr-74-verification.md`. Found while testing it and fixed with it: `VersionSelector.resolve_visible` reached a deleted project's version, so a superuser could still register a file on it.
 
 Asked for by the owner on 2026-12-09 ("write CR-74"), after CR-73 left these records out of its reach (CR-73, "Not in this CR").
 
