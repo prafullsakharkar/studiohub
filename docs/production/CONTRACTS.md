@@ -528,3 +528,15 @@ No migration or permission code. nginx's large-upload location also covers `task
 | C-98 | `deliveries/`, `scheduling/milestones/`, `publishing/` (jobs), `publishing/files/`, `publishing/path-templates/`, `task-templates/`, `scheduling/events/`, and their detail, edit and action routes; the inbox | Records of a deleted project were listed, opened and changed, by members and administrators. | They are not listed and answer **404**, for administrators too, until the project is restored; their notifications leave the inbox. Registering a file or creating a job on a deleted project's version is **400** `version_id`. |
 
 No migration, setting or permission code.
+
+## CR-75: a default reviewer per task type (D-51)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-99 | `GET projects/{id}/default-reviewers/` | Did not exist. | `{rules: [{id, task_type_id, task_type_name, reviewer: {id, name}}], supervisor: {id, name} \| null}` for anyone who may open the project (`project.view`); `task_type_id` null is the rule for every other type; `supervisor` is the project's supervisor only when they would fit. **404** for an external (vendor, client) member and on a deleted project. |
+| C-100 | `PUT projects/{id}/default-reviewers/` | Did not exist. | Body `{rules: [{task_type_id: id or code or null, reviewer_id}]}`, at most 200; replaces every rule and answers as C-99. Needs `project.update` (**403**). A refused rule is **400** `rules: {index: [message]}` (unknown task type, a second rule for one type, a reviewer who does not fit) and nothing changes. |
+| C-101 | `POST projects/{id}/default-reviewers/apply/` | Did not exist. | Body `{dry_run: bool}` (default false). Fills the empty reviewer of the project's live tasks that are not approved or archived; answers `{dry_run, updated, left_empty, by_reviewer: [{reviewer: {id, name}, tasks}]}`. Needs `project.update`. |
+| C-102 | `POST tasks/`, Bulk add, applying a task template; `POST tasks/{id}/submit/` | A task's `reviewer` stayed empty unless sent. | An empty reviewer is filled from C-99's rules, then the supervisor; the assignee is never their own reviewer. A sent reviewer wins. |
+
+Migration `production.0021`. No setting or permission code.
+

@@ -11,6 +11,12 @@ from rest_framework.response import Response
 from apps.core.api.pagination import StandardPagination
 from apps.identity.models import Role
 from apps.production.api.filtersets.project import ProjectFilterSet
+from apps.production.api.serializers.default_reviewer import (
+    DefaultReviewersAppliedSerializer,
+    DefaultReviewersApplySerializer,
+    DefaultReviewersSerializer,
+    DefaultReviewersWriteSerializer,
+)
 from apps.production.api.serializers.grade import (
     GradeImportRequestSerializer,
     GradeImportSerializer,
@@ -32,9 +38,11 @@ from apps.production.models import Episode, Shot
 from apps.production.permissions.checks import has_permission_code
 from apps.production.selectors.base import ProductionBaseSelector
 from apps.production.selectors.dashboard import ProjectDashboardSelector
+from apps.production.selectors.default_reviewer import DefaultReviewerSelector, ReviewerPicker
 from apps.production.selectors.delivery_figures import delivery_figures
 from apps.production.selectors.project import ProjectSelector
 from apps.production.selectors.review_media import ReviewMediaSelector
+from apps.production.services.default_reviewer import DefaultReviewerService
 from apps.production.services.grade_export import GradeExportService
 from apps.production.services.grade_import import GradeImportService
 from apps.production.services.project import ProjectService
@@ -73,6 +81,10 @@ class ProjectViewSet(ProductionEntityViewSet):  # pyright: ignore[reportMissingT
         "review_copies": (ProjectPermissions.VIEW,),
         "remake_review_copies": (ProjectPermissions.UPDATE,),
         "keep_review_copies": (ProjectPermissions.UPDATE,),
+        # CR-75: anyone who opens the project reads its default reviewers; changing or applying them edits it
+        "default_reviewers": (ProjectPermissions.VIEW,),
+        "set_default_reviewers": (ProjectPermissions.UPDATE,),
+        "apply_default_reviewers": (ProjectPermissions.UPDATE,),
         # RP-20 (C-RP-54): grades are the shots', so importing them needs the shot write
         "import_grades": (ShotPermissions.UPDATE,),
         # RP-27 (C-RP-62, Q-RP-123): the grades of the shots the caller reads
@@ -207,6 +219,48 @@ class ProjectViewSet(ProductionEntityViewSet):  # pyright: ignore[reportMissingT
             actor=request.user, project=instance, ids=body.validated_data["review_media_ids"]
         )
         return Response(ReviewCopiesKeptSerializer(kept).data)
+
+    def _default_reviewers(self, project):
+        picker = ReviewerPicker(project)
+        return Response(
+            DefaultReviewersSerializer((DefaultReviewerSelector.rules(project), picker.supervisor())).data
+        )
+
+    @extend_schema(request=None, responses={200: DefaultReviewersSerializer})
+    @action(detail=True, methods=["get"], url_path="default-reviewers")
+    def default_reviewers(self, request, *args, **kwargs):
+        """The project's default reviewers and the supervisor who stands in (CR-75, C-99)."""
+        instance = self.get_object()
+        self._require_full_access(instance)
+        return self._default_reviewers(instance)
+
+    @extend_schema(request=DefaultReviewersWriteSerializer, responses={200: DefaultReviewersSerializer})
+    @default_reviewers.mapping.put
+    def set_default_reviewers(self, request, *args, **kwargs):
+        """Replace the project's default reviewers in one request (CR-75, C-100)."""
+        instance = self.get_object()
+        self._require_full_access(instance)
+        body = DefaultReviewersWriteSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        DefaultReviewerService.replace(
+            actor=request.user, project=instance, rules=body.validated_data["rules"]
+        )
+        return self._default_reviewers(instance)
+
+    @extend_schema(
+        request=DefaultReviewersApplySerializer, responses={200: DefaultReviewersAppliedSerializer}
+    )
+    @action(detail=True, methods=["post"], url_path="default-reviewers/apply")
+    def apply_default_reviewers(self, request, *args, **kwargs):
+        """Fill the empty reviewer of the project's open tasks; ``dry_run`` counts (CR-75, C-101)."""
+        instance = self.get_object()
+        self._require_full_access(instance)
+        body = DefaultReviewersApplySerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        result = DefaultReviewerService.apply(
+            actor=request.user, project=instance, dry_run=body.validated_data["dry_run"]
+        )
+        return Response(DefaultReviewersAppliedSerializer(result).data)
 
     @extend_schema(
         request={"multipart/form-data": GradeImportRequestSerializer},

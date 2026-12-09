@@ -4,7 +4,7 @@
  * compiled. The tests then compare these lists with the captured responses, so the type, this list and the
  * real backend must all agree.
  */
-import type { EditorialTrack, Episode, NoteLink, NoteMention, Project, ProjectCounts, ProjectMember, ProjectNote, ProjectNoteThread, Sequence, Show } from './structure';
+import type { DefaultReviewerRule, DefaultReviewers, DefaultReviewersApplied, EditorialTrack, Episode, NoteLink, NoteMention, Project, ProjectCounts, ProjectMember, ProjectNote, ProjectNoteThread, ReviewerRef, Sequence, Show } from './structure';
 
 export const PROJECT_KEYS: Record<keyof Project, true> = { approved_shots: true, approve_task_on_version_approval: true, aspect_ratio: true, budget_usd: true, client_contact_id: true, client_contact_name: true, client_id: true, client_name: true, code: true, color_space: true, coordinator_id: true, coordinator_name: true, created_at: true, delivery_date: true, description: true, fps: true, id: true, in_progress_shots: true, name: true, project_code: true, resolution: true, review_burn_ins: true, review_grades: true, review_downloads: true, review_look: true, review_slate_note: true, review_slates: true, review_source_folder: true, review_source_root: true, review_view: true, start_date: true, status: true, supervisor_id: true, supervisor_name: true, thumbnail_url: true, total_assets: true, total_shots: true, type: true, updated_at: true, uuid: true, vendor_ids: true, vendor_names: true, vendor_team_ids: true, workflow_type: true };
 export const SHOW_KEYS: Record<keyof Show, true> = { code: true, created_at: true, delivery_date: true, description: true, id: true, is_primary: true, name: true, project_code: true, project_id: true, season: true, start_date: true, status: true, thumbnail_url: true, type: true, updated_at: true, uuid: true };
@@ -17,3 +17,7 @@ export const NOTEMENTION_KEYS: Record<keyof NoteMention, true> = { id: true, nam
 export const PROJECTNOTETHREAD_KEYS: Record<keyof ProjectNoteThread, true> = { ...PROJECTNOTE_KEYS, replies: true };
 export const NOTELINK_KEYS: Record<keyof NoteLink, true> = { code: true, entity_id: true, entity_type: true, name: true };
 export const COUNT_KEYS: Record<keyof ProjectCounts, true> = { approved_shots: true, assets: true, completed_tasks: true, deliveries: true, editorial: true, in_progress_shots: true, notes: true, reviews: true, sequences: true, shots: true, tasks: true, versions: true };
+export const REVIEWERREF_KEYS: Record<keyof ReviewerRef, true> = { id: true, name: true };
+export const DEFAULTREVIEWERRULE_KEYS: Record<keyof DefaultReviewerRule, true> = { id: true, reviewer: true, task_type_id: true, task_type_name: true };
+export const DEFAULTREVIEWERS_KEYS: Record<keyof DefaultReviewers, true> = { rules: true, supervisor: true };
+export const DEFAULTREVIEWERSAPPLIED_KEYS: Record<keyof DefaultReviewersApplied, true> = { by_reviewer: true, dry_run: true, left_empty: true, updated: true };
