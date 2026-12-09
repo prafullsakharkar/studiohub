@@ -5,36 +5,36 @@
    "tasks": [
     {
      "code": "DAY_SH010_ANIM",
-     "id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "moved": true,
      "status": "Approved"
     }
    ],
    "version": {
-    "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+    "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
     "artist_name": "user@example.test",
     "asset_id": null,
     "changelog": "",
     "code": "DAY_SH010_V002",
     "color_space": "ACEScg",
-    "created_at": "2026-12-08T17:12:27.559091Z",
+    "created_at": "2026-12-09T16:17:57.500105Z",
     "department": "",
     "end_frame": null,
     "entity_code": "DAY_SH010",
-    "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+    "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
     "entity_name": "Landing",
     "entity_type": "Shot",
     "file_path": "",
     "file_size_mb": "0.00",
     "fps": "24.000",
     "frame_range": "",
-    "id": "a673c87c-77db-461c-8657-27124cdd7572",
+    "id": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
     "is_archived": false,
     "is_hero": false,
     "is_published": false,
     "notes": "Heavier",
     "project_code": "DAY",
-    "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+    "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
     "published_at": null,
     "published_by_id": null,
     "publishing_info": {},
@@ -44,7 +44,7 @@
      "attempts": 0,
      "color_space": "",
      "created_by": {
-      "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+      "id": "2c9d8230-7742-4365-8134-3d71f504a026",
       "name": "user@example.test"
      },
      "download_url": null,
@@ -54,13 +54,13 @@
      "filmstrip_url": null,
      "finished_at": null,
      "frames_until": null,
-     "id": "f4eaa2bf-7a7a-46ac-887e-e297372a5552",
+     "id": "6cb779a8-2ba1-4f92-8a50-67005668dce5",
      "kind": "still",
      "links_expire_at": null,
      "probe": null,
      "proxy_url": null,
      "published_file_id": null,
-     "queued_at": "2026-12-08T17:12:27.583753Z",
+     "queued_at": "2026-12-09T16:17:57.517544Z",
      "remake_of": null,
      "sequence": null,
      "source": "upload",
@@ -70,19 +70,19 @@
      "status": "queued",
      "storage_readable": false,
      "thumbnail_url": null,
-     "version_id": "a673c87c-77db-461c-8657-27124cdd7572"
+     "version_id": "d583a1e4-7918-41c0-b12c-ba8e288ee835"
     },
-    "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+    "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
     "source_file_url": "",
     "start_frame": null,
     "status": "Approved",
     "tags": [],
     "task_code": "DAY_SH010_ANIM",
-    "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+    "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
     "task_title": "Animation",
     "thumbnail_url": "",
-    "updated_at": "2026-12-08T17:12:27.923347Z",
-    "uuid": "a673c87c-77db-461c-8657-27124cdd7572",
+    "updated_at": "2026-12-09T16:17:57.943569Z",
+    "uuid": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
     "version_index": 2,
     "version_number": "v002",
     "video_url": ""
@@ -91,14 +91,14 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "b908abb9-ac3c-4b0b-9524-d79982003d93"
+   "X-Request-ID": "77674668-ce25-4188-857f-75b14409d1d5"
   },
   "request": {
    "body": {
     "decision": "approve"
    },
    "method": "POST",
-   "path": "/api/v1/versions/a673c87c-77db-461c-8657-27124cdd7572/decision/"
+   "path": "/api/v1/versions/d583a1e4-7918-41c0-b12c-ba8e288ee835/decision/"
   },
   "status": 200
  },
@@ -107,20 +107,20 @@
    "detail": "This version is Retake, not waiting for review.",
    "error": {
     "code": "status_conflict",
-    "request_id": "878e668d-3ff6-4aa8-b8c0-e40dbe31b903"
+    "request_id": "4428f0eb-c93b-49a8-8880-7820a86030fd"
    }
   },
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "878e668d-3ff6-4aa8-b8c0-e40dbe31b903"
+   "X-Request-ID": "4428f0eb-c93b-49a8-8880-7820a86030fd"
   },
   "request": {
    "body": {
     "decision": "approve"
    },
    "method": "POST",
-   "path": "/api/v1/versions/d16e7227-74e6-404a-ba87-553da1a77a1e/decision/"
+   "path": "/api/v1/versions/f9ece94e-f60e-4e65-9c32-50771bd1152f/decision/"
   },
   "status": 409
  },
@@ -129,20 +129,20 @@
    "detail": "Approving a version with a task requires task.approve.",
    "error": {
     "code": "transition_not_permitted",
-    "request_id": "ac15d395-85e0-495d-884b-a71da90401f8"
+    "request_id": "a828208d-da32-41a3-8f0f-450c81f7bfb8"
    }
   },
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "ac15d395-85e0-495d-884b-a71da90401f8"
+   "X-Request-ID": "a828208d-da32-41a3-8f0f-450c81f7bfb8"
   },
   "request": {
    "body": {
     "decision": "approve"
    },
    "method": "POST",
-   "path": "/api/v1/versions/d16e7227-74e6-404a-ba87-553da1a77a1e/decision/"
+   "path": "/api/v1/versions/f9ece94e-f60e-4e65-9c32-50771bd1152f/decision/"
   },
   "status": 403
  },
@@ -150,11 +150,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-08T17:12:25.913564+00:00",
+   "created_at": "2026-12-09T16:17:55.293329+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "user@example.test",
-   "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+   "id": "2c9d8230-7742-4365-8134-3d71f504a026",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -193,9 +193,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "846ba85d-c477-49bd-82e4-5dd6a040b2f3",
+     "id": "3b944865-29ab-4473-94de-3e02af0547e2",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "role": "Artist",
      "roles": [
       "Artist"
@@ -204,17 +204,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "user_id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "vendor_id": ""
     }
    ],
    "role": "Artist",
-   "updated_at": "2026-12-08T17:12:25.914327+00:00"
+   "updated_at": "2026-12-09T16:17:55.294172+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "65ccbf6b-a764-4713-94cc-c4a79c97ff9e"
+   "X-Request-ID": "664cba05-d713-4f4f-aed8-b5fb1eb2fdc7"
   },
   "request": {
    "body": null,
@@ -227,11 +227,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-08T17:12:25.898161+00:00",
+   "created_at": "2026-12-09T16:17:55.276065+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "user@example.test",
-   "id": "0252db34-5649-40ee-b0d7-8a60b230e4b6",
+   "id": "09d84598-8fe1-4243-800b-e41eda9087df",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -288,9 +288,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "7eca0350-1ffd-46e3-a324-0cdc7a17bce3",
+     "id": "95bc183e-6577-4e33-8124-aabad349e899",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "role": "Lead",
      "roles": [
       "Lead"
@@ -299,17 +299,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "0252db34-5649-40ee-b0d7-8a60b230e4b6",
+     "user_id": "09d84598-8fe1-4243-800b-e41eda9087df",
      "vendor_id": ""
     }
    ],
    "role": "Lead Artist",
-   "updated_at": "2026-12-08T17:12:25.898956+00:00"
+   "updated_at": "2026-12-09T16:17:55.276824+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "e4e5b6ee-159e-4d97-af79-7bcdd32549d2"
+   "X-Request-ID": "d83bd20d-88a5-48fa-9979-b0662321a3d5"
   },
   "request": {
    "body": null,
@@ -322,11 +322,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-08T17:12:25.877021+00:00",
+   "created_at": "2026-12-09T16:17:55.256488+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "user@example.test",
-   "id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+   "id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -435,9 +435,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "770bcb2c-737f-4905-9fdf-11ac914aa774",
+     "id": "3c9bf2f0-ff51-418a-87f1-5939e84f15e0",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "role": "Supervisor",
      "roles": [
       "Supervisor"
@@ -446,17 +446,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "user_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "vendor_id": ""
     }
    ],
    "role": "VFX Supervisor",
-   "updated_at": "2026-12-08T17:12:25.877805+00:00"
+   "updated_at": "2026-12-09T16:17:55.257236+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "853ab165-e7f9-492d-8b70-28d4e0699daf"
+   "X-Request-ID": "cd78ccf6-855d-4c06-9c46-9b951a42096d"
   },
   "request": {
    "body": null,
@@ -476,22 +476,22 @@
      "addressed_at": null,
      "addressed_by": "",
      "author_avatar": "",
-     "author_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "author_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "author_name": "user@example.test",
      "author_role": "Supervisor",
      "body": "More weight on impact",
      "category": "Supervisor Note",
-     "created_at": "2026-12-08T17:12:27.323527Z",
+     "created_at": "2026-12-09T16:17:57.224019Z",
      "entity_code": "DAY_SH010_V001",
-     "entity_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "entity_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "entity_name": "",
      "entity_type": "Version",
      "frame_number": 1042,
-     "id": "936cafa5-baef-4cc0-92c0-cca34781e4de",
+     "id": "62fdebc0-a3ac-4281-9b0e-5054a98130b9",
      "links": [
       {
        "code": "DAY_SH010_V001",
-       "entity_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+       "entity_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
        "entity_type": "Version",
        "name": ""
       }
@@ -500,27 +500,27 @@
      "parent_id": null,
      "priority": "Medium",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "reply_count": 0,
      "status": "Open",
      "subject": "Retake: DAY_SH010_V001",
      "tags": [],
      "task_code": "DAY_SH010_ANIM",
-     "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "timecode_ref": "",
-     "updated_at": "2026-12-08T17:12:27.323539Z"
+     "updated_at": "2026-12-09T16:17:57.224030Z"
     }
    ]
   },
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "559bfdbf-0486-4ea5-8d92-9eaa1f9b4d9c"
+   "X-Request-ID": "3abe77ec-79e2-4361-92b1-7c58803ccc9d"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/organizations/projects/031a9bb6-8076-4880-b8b0-b2c47e272012/notes/?task_id=b2c2ddfd-4a33-4b58-90d7-8c2447c741fd&status=Open"
+   "path": "/api/organizations/projects/1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7/notes/?task_id=c165f9c2-fd54-4787-b59f-fa73eddf42ad&status=Open"
   },
   "status": 200
  },
@@ -535,22 +535,22 @@
      "addressed_at": null,
      "addressed_by": "",
      "author_avatar": "",
-     "author_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "author_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "author_name": "user@example.test",
      "author_role": "Supervisor",
      "body": "More weight on impact",
      "category": "Supervisor Note",
-     "created_at": "2026-12-08T17:12:27.336588Z",
+     "created_at": "2026-12-09T16:17:57.237018Z",
      "entity_code": "DAY_SH010_V001",
-     "entity_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "entity_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "entity_name": "",
      "entity_type": "Version",
      "frame_number": 1042,
-     "id": "ac6fbf59-cf7a-4f1a-9d04-5bd9784a59c9",
+     "id": "d761ca95-9b80-42a8-8c50-a70218127964",
      "links": [
       {
        "code": "DAY_SH010_V001",
-       "entity_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+       "entity_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
        "entity_type": "Version",
        "name": ""
       }
@@ -559,36 +559,36 @@
      "parent_id": null,
      "priority": "Medium",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "reply_count": 0,
      "status": "Open",
      "subject": "Retake: DAY_SH010_V001",
      "tags": [],
      "task_code": "DAY_SH010_ANIM_DRAGON",
-     "task_id": "1ffd12ce-15df-44b7-99b0-da881b433b86",
+     "task_id": "1461ea62-c2c9-4fc2-895d-4a5ae1d8d9d9",
      "timecode_ref": "",
-     "updated_at": "2026-12-08T17:12:27.336599Z"
+     "updated_at": "2026-12-09T16:17:57.237033Z"
     },
     {
      "addressed_at": null,
      "addressed_by": "",
      "author_avatar": "",
-     "author_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "author_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "author_name": "user@example.test",
      "author_role": "Supervisor",
      "body": "More weight on impact",
      "category": "Supervisor Note",
-     "created_at": "2026-12-08T17:12:27.323527Z",
+     "created_at": "2026-12-09T16:17:57.224019Z",
      "entity_code": "DAY_SH010_V001",
-     "entity_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "entity_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "entity_name": "",
      "entity_type": "Version",
      "frame_number": 1042,
-     "id": "936cafa5-baef-4cc0-92c0-cca34781e4de",
+     "id": "62fdebc0-a3ac-4281-9b0e-5054a98130b9",
      "links": [
       {
        "code": "DAY_SH010_V001",
-       "entity_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+       "entity_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
        "entity_type": "Version",
        "name": ""
       }
@@ -597,27 +597,27 @@
      "parent_id": null,
      "priority": "Medium",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "reply_count": 0,
      "status": "Open",
      "subject": "Retake: DAY_SH010_V001",
      "tags": [],
      "task_code": "DAY_SH010_ANIM",
-     "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "timecode_ref": "",
-     "updated_at": "2026-12-08T17:12:27.323539Z"
+     "updated_at": "2026-12-09T16:17:57.224030Z"
     }
    ]
   },
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "8b14e357-783a-4840-bcbe-75cd6e718baf"
+   "X-Request-ID": "9993d552-7af5-4fcb-9fca-13066d87f6b6"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/organizations/projects/031a9bb6-8076-4880-b8b0-b2c47e272012/notes/?entity_type=Version&entity_id=d16e7227-74e6-404a-ba87-553da1a77a1e&s\u2026<truncated>"
+   "path": "/api/organizations/projects/1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7/notes/?entity_type=Version&entity_id=f9ece94e-f60e-4e65-9c32-50771bd1152f&s\u2026<truncated>"
   },
   "status": 200
  },
@@ -626,42 +626,42 @@
    "activity": [],
    "client_only": false,
    "code": "DAY_MON",
-   "created_at": "2026-12-08T17:12:27.772015Z",
+   "created_at": "2026-12-09T16:17:57.777219Z",
    "description": "",
    "entries": [
     {
-     "id": "c8111b0e-7584-4dcb-a14c-08d0a3d57656",
+     "id": "19f6ada8-4c50-425d-aa8e-ec42da16baa8",
      "item_order": 1,
      "legacy_id": "",
-     "version_id": "a673c87c-77db-461c-8657-27124cdd7572",
+     "version_id": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
      "version_number": "v002"
     },
     {
-     "id": "ba0612ea-61ee-40d5-ae21-160a34a7cbd7",
+     "id": "7c3fefe0-146a-48dd-94a1-706c73c50b10",
      "item_order": 2,
      "legacy_id": "",
-     "version_id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "version_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "version_number": "v001"
     }
    ],
-   "id": "40c3e368-3132-48d1-a068-ac4ae026fb92",
+   "id": "968c942e-1abe-47fa-9f7e-ff2cd3af93ef",
    "is_archived": false,
    "name": "Monday",
-   "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+   "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
    "share_settings": {},
    "status": "Active",
-   "updated_at": "2026-12-08T17:12:27.772022Z",
-   "uuid": "40c3e368-3132-48d1-a068-ac4ae026fb92"
+   "updated_at": "2026-12-09T16:17:57.777228Z",
+   "uuid": "968c942e-1abe-47fa-9f7e-ff2cd3af93ef"
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "340116bd-3645-4560-9172-8e02306baa35"
+   "X-Request-ID": "c50f4cd3-198d-4b20-966b-80420a7e7aa8"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/playlists/40c3e368-3132-48d1-a068-ac4ae026fb92/"
+   "path": "/api/v1/playlists/968c942e-1abe-47fa-9f7e-ff2cd3af93ef/"
   },
   "status": 200
  },
@@ -673,30 +673,30 @@
    "previous": null,
    "results": [
     {
-     "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "artist_name": "user@example.test",
      "asset_id": null,
      "changelog": "",
      "code": "DAY_SH010_V001",
      "color_space": "ACEScg",
-     "created_at": "2026-12-08T17:12:26.962853Z",
+     "created_at": "2026-12-09T16:17:56.722108Z",
      "department": "",
      "end_frame": null,
      "entity_code": "DAY_SH010",
-     "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "entity_name": "Landing",
      "entity_type": "Shot",
      "file_path": "",
      "file_size_mb": "0.00",
      "fps": "24.000",
      "frame_range": "",
-     "id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "is_archived": false,
      "is_hero": false,
      "is_published": false,
      "notes": "Softer landing",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "published_at": null,
      "published_by_id": null,
      "publishing_info": {},
@@ -706,7 +706,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-       "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+       "id": "2c9d8230-7742-4365-8134-3d71f504a026",
        "name": "user@example.test"
       },
       "download_url": null,
@@ -716,13 +716,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "934ac81a-a13c-4a96-af7a-dc83165d2a1e",
+      "id": "c72fe4e7-553a-4aaf-8554-bf52f4059d36",
       "kind": "still",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-08T17:12:26.981032Z",
+      "queued_at": "2026-12-09T16:17:56.743620Z",
       "remake_of": null,
       "sequence": null,
       "source": "upload",
@@ -732,19 +732,19 @@
       "status": "queued",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "d16e7227-74e6-404a-ba87-553da1a77a1e"
+      "version_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f"
      },
-     "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "source_file_url": "",
      "start_frame": null,
      "status": "Pending Review",
      "tags": [],
      "task_code": "DAY_SH010_ANIM",
-     "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "task_title": "Animation",
      "thumbnail_url": "",
-     "updated_at": "2026-12-08T17:12:26.962863Z",
-     "uuid": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "updated_at": "2026-12-09T16:17:56.722119Z",
+     "uuid": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "version_index": 1,
      "version_number": "v001",
      "video_url": ""
@@ -754,7 +754,7 @@
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "337d1ee8-f5f6-42e0-8120-8ddb0141ab98"
+   "X-Request-ID": "174d1497-ca16-4def-a0b8-513eeb541d3e"
   },
   "request": {
    "body": null,
@@ -766,48 +766,48 @@
  "retake": {
   "body": {
    "note_ids": [
-    "936cafa5-baef-4cc0-92c0-cca34781e4de",
-    "ac6fbf59-cf7a-4f1a-9d04-5bd9784a59c9"
+    "62fdebc0-a3ac-4281-9b0e-5054a98130b9",
+    "d761ca95-9b80-42a8-8c50-a70218127964"
    ],
    "tasks": [
     {
      "code": "DAY_SH010_ANIM",
-     "id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "moved": true,
      "status": "Retake"
     },
     {
      "code": "DAY_SH010_ANIM_DRAGON",
-     "id": "1ffd12ce-15df-44b7-99b0-da881b433b86",
+     "id": "1461ea62-c2c9-4fc2-895d-4a5ae1d8d9d9",
      "moved": true,
      "status": "Retake"
     }
    ],
    "version": {
-    "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+    "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
     "artist_name": "user@example.test",
     "asset_id": null,
     "changelog": "",
     "code": "DAY_SH010_V001",
     "color_space": "ACEScg",
-    "created_at": "2026-12-08T17:12:26.962853Z",
+    "created_at": "2026-12-09T16:17:56.722108Z",
     "department": "",
     "end_frame": null,
     "entity_code": "DAY_SH010",
-    "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+    "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
     "entity_name": "Landing",
     "entity_type": "Shot",
     "file_path": "",
     "file_size_mb": "0.00",
     "fps": "24.000",
     "frame_range": "",
-    "id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+    "id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
     "is_archived": false,
     "is_hero": false,
     "is_published": false,
     "notes": "Softer landing",
     "project_code": "DAY",
-    "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+    "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
     "published_at": null,
     "published_by_id": null,
     "publishing_info": {},
@@ -817,7 +817,7 @@
      "attempts": 0,
      "color_space": "",
      "created_by": {
-      "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+      "id": "2c9d8230-7742-4365-8134-3d71f504a026",
       "name": "user@example.test"
      },
      "download_url": null,
@@ -827,13 +827,13 @@
      "filmstrip_url": null,
      "finished_at": null,
      "frames_until": null,
-     "id": "934ac81a-a13c-4a96-af7a-dc83165d2a1e",
+     "id": "c72fe4e7-553a-4aaf-8554-bf52f4059d36",
      "kind": "still",
      "links_expire_at": null,
      "probe": null,
      "proxy_url": null,
      "published_file_id": null,
-     "queued_at": "2026-12-08T17:12:26.981032Z",
+     "queued_at": "2026-12-09T16:17:56.743620Z",
      "remake_of": null,
      "sequence": null,
      "source": "upload",
@@ -843,19 +843,19 @@
      "status": "queued",
      "storage_readable": false,
      "thumbnail_url": null,
-     "version_id": "d16e7227-74e6-404a-ba87-553da1a77a1e"
+     "version_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f"
     },
-    "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+    "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
     "source_file_url": "",
     "start_frame": null,
     "status": "Retake",
     "tags": [],
     "task_code": "DAY_SH010_ANIM",
-    "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+    "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
     "task_title": "Animation",
     "thumbnail_url": "",
-    "updated_at": "2026-12-08T17:12:27.291902Z",
-    "uuid": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+    "updated_at": "2026-12-09T16:17:57.190758Z",
+    "uuid": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
     "version_index": 1,
     "version_number": "v001",
     "video_url": ""
@@ -864,7 +864,7 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "4896f13c-da20-4f4f-8ebf-e40f645dfb71"
+   "X-Request-ID": "473765f5-b57b-4278-abd1-7afa28d1b438"
   },
   "request": {
    "body": {
@@ -872,11 +872,11 @@
     "frame_number": 1042,
     "note": "More weight on impact",
     "parts": [
-     "1ffd12ce-15df-44b7-99b0-da881b433b86"
+     "1461ea62-c2c9-4fc2-895d-4a5ae1d8d9d9"
     ]
    },
    "method": "POST",
-   "path": "/api/v1/versions/d16e7227-74e6-404a-ba87-553da1a77a1e/decision/"
+   "path": "/api/v1/versions/f9ece94e-f60e-4e65-9c32-50771bd1152f/decision/"
   },
   "status": 200
  },
@@ -884,7 +884,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "1cd18488-474e-42f8-b844-33b80c0811ff"
+    "request_id": "79439529-18ea-46ca-81b4-aa337de4995b"
    },
    "note": [
     "Say what to fix."
@@ -893,43 +893,43 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "1cd18488-474e-42f8-b844-33b80c0811ff"
+   "X-Request-ID": "79439529-18ea-46ca-81b4-aa337de4995b"
   },
   "request": {
    "body": {
     "decision": "retake"
    },
    "method": "POST",
-   "path": "/api/v1/versions/d16e7227-74e6-404a-ba87-553da1a77a1e/decision/"
+   "path": "/api/v1/versions/f9ece94e-f60e-4e65-9c32-50771bd1152f/decision/"
   },
   "status": 400
  },
  "submit_202": {
   "body": {
-   "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+   "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
    "artist_name": "user@example.test",
    "asset_id": null,
    "changelog": "",
    "code": "DAY_SH010_V001",
    "color_space": "ACEScg",
-   "created_at": "2026-12-08T17:12:26.962853Z",
+   "created_at": "2026-12-09T16:17:56.722108Z",
    "department": "",
    "end_frame": null,
    "entity_code": "DAY_SH010",
-   "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+   "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
    "entity_name": "Landing",
    "entity_type": "Shot",
    "file_path": "",
    "file_size_mb": "0.00",
    "fps": "24.000",
    "frame_range": "",
-   "id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+   "id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
    "is_archived": false,
    "is_hero": false,
    "is_published": false,
    "notes": "Softer landing",
    "project_code": "DAY",
-   "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+   "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
    "published_at": null,
    "published_by_id": null,
    "publishing_info": {},
@@ -939,7 +939,7 @@
     "attempts": 0,
     "color_space": "",
     "created_by": {
-     "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "name": "user@example.test"
     },
     "download_url": null,
@@ -949,13 +949,13 @@
     "filmstrip_url": null,
     "finished_at": null,
     "frames_until": null,
-    "id": "934ac81a-a13c-4a96-af7a-dc83165d2a1e",
+    "id": "c72fe4e7-553a-4aaf-8554-bf52f4059d36",
     "kind": "still",
     "links_expire_at": null,
     "probe": null,
     "proxy_url": null,
     "published_file_id": null,
-    "queued_at": "2026-12-08T17:12:26.981032Z",
+    "queued_at": "2026-12-09T16:17:56.743620Z",
     "remake_of": null,
     "sequence": null,
     "source": "upload",
@@ -965,19 +965,19 @@
     "status": "queued",
     "storage_readable": false,
     "thumbnail_url": null,
-    "version_id": "d16e7227-74e6-404a-ba87-553da1a77a1e"
+    "version_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f"
    },
-   "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+   "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
    "source_file_url": "",
    "start_frame": null,
    "status": "Pending Review",
    "tags": [],
    "task_code": "DAY_SH010_ANIM",
-   "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+   "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
    "task_title": "Animation",
    "thumbnail_url": "",
-   "updated_at": "2026-12-08T17:12:26.962863Z",
-   "uuid": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+   "updated_at": "2026-12-09T16:17:56.722119Z",
+   "uuid": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
    "version_index": 1,
    "version_number": "v001",
    "video_url": ""
@@ -986,30 +986,30 @@
  },
  "submit_again_202": {
   "body": {
-   "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+   "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
    "artist_name": "user@example.test",
    "asset_id": null,
    "changelog": "",
    "code": "DAY_SH010_V002",
    "color_space": "ACEScg",
-   "created_at": "2026-12-08T17:12:27.559091Z",
+   "created_at": "2026-12-09T16:17:57.500105Z",
    "department": "",
    "end_frame": null,
    "entity_code": "DAY_SH010",
-   "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+   "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
    "entity_name": "Landing",
    "entity_type": "Shot",
    "file_path": "",
    "file_size_mb": "0.00",
    "fps": "24.000",
    "frame_range": "",
-   "id": "a673c87c-77db-461c-8657-27124cdd7572",
+   "id": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
    "is_archived": false,
    "is_hero": false,
    "is_published": false,
    "notes": "Heavier",
    "project_code": "DAY",
-   "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+   "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
    "published_at": null,
    "published_by_id": null,
    "publishing_info": {},
@@ -1019,7 +1019,7 @@
     "attempts": 0,
     "color_space": "",
     "created_by": {
-     "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "name": "user@example.test"
     },
     "download_url": null,
@@ -1029,13 +1029,13 @@
     "filmstrip_url": null,
     "finished_at": null,
     "frames_until": null,
-    "id": "f4eaa2bf-7a7a-46ac-887e-e297372a5552",
+    "id": "6cb779a8-2ba1-4f92-8a50-67005668dce5",
     "kind": "still",
     "links_expire_at": null,
     "probe": null,
     "proxy_url": null,
     "published_file_id": null,
-    "queued_at": "2026-12-08T17:12:27.583753Z",
+    "queued_at": "2026-12-09T16:17:57.517544Z",
     "remake_of": null,
     "sequence": null,
     "source": "upload",
@@ -1045,19 +1045,19 @@
     "status": "queued",
     "storage_readable": false,
     "thumbnail_url": null,
-    "version_id": "a673c87c-77db-461c-8657-27124cdd7572"
+    "version_id": "d583a1e4-7918-41c0-b12c-ba8e288ee835"
    },
-   "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+   "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
    "source_file_url": "",
    "start_frame": null,
    "status": "Pending Review",
    "tags": [],
    "task_code": "DAY_SH010_ANIM",
-   "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+   "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
    "task_title": "Animation",
    "thumbnail_url": "",
-   "updated_at": "2026-12-08T17:12:27.559117Z",
-   "uuid": "a673c87c-77db-461c-8657-27124cdd7572",
+   "updated_at": "2026-12-09T16:17:57.500115Z",
+   "uuid": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
    "version_index": 2,
    "version_number": "v002",
    "video_url": ""
@@ -1068,7 +1068,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "5f4b373d-ec14-460d-b30d-3ce41464df98"
+    "request_id": "64237630-7db8-46a7-990f-0c6a6a9c4c19"
    },
    "file": [
     "Upload a movie or a still: avi, jpeg, jpg, m4v, mkv, mov, mp4, mxf, png, tif, tiff, webm."
@@ -1082,26 +1082,26 @@
    "_len": 2,
    "items": [
     {
-     "actor_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "actor_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "actor_name": "user@example.test",
-     "changed_at": "2026-12-08T17:12:27.306336Z",
+     "changed_at": "2026-12-09T16:17:57.205229Z",
      "entity_code": "DAY_SH010_ANIM",
-     "entity_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "entity_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "entity_type": "Task",
      "from_status": "Pending Review",
-     "id": "45f8f4bb-0040-419e-bb17-8a724515fdc3",
+     "id": "e180682c-be1c-4475-8bed-2dde429efb19",
      "reason": "More weight on impact",
      "to_status": "Retake"
     },
     {
-     "actor_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "actor_id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "actor_name": "user@example.test",
-     "changed_at": "2026-12-08T17:12:26.974247Z",
+     "changed_at": "2026-12-09T16:17:56.735645Z",
      "entity_code": "DAY_SH010_ANIM",
-     "entity_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "entity_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "entity_type": "Task",
      "from_status": "In Progress",
-     "id": "dea8046b-363c-456b-b0b7-ffd6c76a4ac8",
+     "id": "5b29f11f-aef5-4934-8ac0-c67e5c7ffb5f",
      "reason": "",
      "to_status": "Pending Review"
     }
@@ -1110,12 +1110,12 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "20d0c83f-96c6-467a-8f45-5a5c6626991c"
+   "X-Request-ID": "d93f27ce-c9e3-40e8-aa9b-295b1f3c914d"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/tasks/b2c2ddfd-4a33-4b58-90d7-8c2447c741fd/status-history/"
+   "path": "/api/v1/tasks/c165f9c2-fd54-4787-b59f-fa73eddf42ad/status-history/"
   },
   "status": 200
  },
@@ -1129,36 +1129,39 @@
     {
      "asset_id": null,
      "assignee_avatar": null,
-     "assignee_id": "0252db34-5649-40ee-b0d7-8a60b230e4b6",
+     "assignee_id": "09d84598-8fe1-4243-800b-e41eda9087df",
      "assignee_name": "user@example.test",
      "assignee_role": "",
      "code": "DAY_SH010_ANIM_DRAGON",
-     "created_at": "2026-12-08T17:12:26.576930Z",
+     "created_at": "2026-12-09T16:17:55.941495Z",
      "department": "",
      "department_id": "",
      "dependencies": {},
      "description": "",
      "due_date": null,
      "entity_code": "DAY_SH010",
-     "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "entity_name": "Landing",
      "entity_type": "Shot",
      "estimated_hours": "0.00",
-     "id": "1ffd12ce-15df-44b7-99b0-da881b433b86",
+     "id": "1461ea62-c2c9-4fc2-895d-4a5ae1d8d9d9",
      "is_archived": false,
      "logged_hours": "0.00",
+     "parts_count": 0,
      "pending_hours": "0.00",
      "priority": "Medium",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "project_name": "Dailies",
      "reviewer_avatar": null,
-     "reviewer_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "reviewer_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "reviewer_name": "user@example.test",
      "schedule": {},
      "sequence_id": null,
-     "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "software": "",
+     "split_from_code": null,
+     "split_from_id": null,
      "status": "In Progress",
      "tags": [],
      "task_type_code": "",
@@ -1167,8 +1170,8 @@
      "team_id": null,
      "team_name": "",
      "title": "Animation Dragon",
-     "updated_at": "2026-12-08T17:12:26.576939Z",
-     "uuid": "1ffd12ce-15df-44b7-99b0-da881b433b86",
+     "updated_at": "2026-12-09T16:17:55.941502Z",
+     "uuid": "1461ea62-c2c9-4fc2-895d-4a5ae1d8d9d9",
      "vendor_code": "",
      "vendor_id": "",
      "vendor_name": "",
@@ -1177,36 +1180,39 @@
     {
      "asset_id": null,
      "assignee_avatar": null,
-     "assignee_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "assignee_id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "assignee_name": "user@example.test",
      "assignee_role": "",
      "code": "DAY_SH010_ANIM",
-     "created_at": "2026-12-08T17:12:26.545105Z",
+     "created_at": "2026-12-09T16:17:55.901640Z",
      "department": "",
      "department_id": "",
      "dependencies": {},
      "description": "",
      "due_date": null,
      "entity_code": "DAY_SH010",
-     "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "entity_name": "Landing",
      "entity_type": "Shot",
      "estimated_hours": "0.00",
-     "id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "is_archived": false,
      "logged_hours": "0.00",
+     "parts_count": 0,
      "pending_hours": "0.00",
      "priority": "Medium",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "project_name": "Dailies",
      "reviewer_avatar": null,
-     "reviewer_id": "8f02dd5d-3b98-4788-89cc-cee07073c754",
+     "reviewer_id": "5683757c-15a2-4aea-bf5f-5e7712d45c80",
      "reviewer_name": "user@example.test",
      "schedule": {},
      "sequence_id": null,
-     "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "software": "",
+     "split_from_code": null,
+     "split_from_id": null,
      "status": "Pending Review",
      "tags": [],
      "task_type_code": "",
@@ -1215,8 +1221,8 @@
      "team_id": null,
      "team_name": "",
      "title": "Animation",
-     "updated_at": "2026-12-08T17:12:26.971337Z",
-     "uuid": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "updated_at": "2026-12-09T16:17:56.732416Z",
+     "uuid": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "vendor_code": "",
      "vendor_id": "",
      "vendor_name": "",
@@ -1227,12 +1233,12 @@
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "848cd458-9916-4ddf-aefd-46521d98502f"
+   "X-Request-ID": "f55e6423-be3b-4af8-8124-6ed7421b97e1"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/tasks/?shot_id=0280c890-8048-4069-89aa-6f538b97580e&page_size=100"
+   "path": "/api/v1/tasks/?shot_id=32aa16f3-f3d9-487f-9279-8fb32fae50d8&page_size=100"
   },
   "status": 200
  },
@@ -1244,30 +1250,30 @@
    "previous": null,
    "results": [
     {
-     "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "artist_name": "user@example.test",
      "asset_id": null,
      "changelog": "",
      "code": "DAY_SH010_V002",
      "color_space": "ACEScg",
-     "created_at": "2026-12-08T17:12:27.559091Z",
+     "created_at": "2026-12-09T16:17:57.500105Z",
      "department": "",
      "end_frame": null,
      "entity_code": "DAY_SH010",
-     "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "entity_name": "Landing",
      "entity_type": "Shot",
      "file_path": "",
      "file_size_mb": "0.00",
      "fps": "24.000",
      "frame_range": "",
-     "id": "a673c87c-77db-461c-8657-27124cdd7572",
+     "id": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
      "is_archived": false,
      "is_hero": false,
      "is_published": false,
      "notes": "Heavier",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "published_at": null,
      "published_by_id": null,
      "publishing_info": {},
@@ -1277,7 +1283,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-       "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+       "id": "2c9d8230-7742-4365-8134-3d71f504a026",
        "name": "user@example.test"
       },
       "download_url": null,
@@ -1287,13 +1293,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "f4eaa2bf-7a7a-46ac-887e-e297372a5552",
+      "id": "6cb779a8-2ba1-4f92-8a50-67005668dce5",
       "kind": "still",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-08T17:12:27.583753Z",
+      "queued_at": "2026-12-09T16:17:57.517544Z",
       "remake_of": null,
       "sequence": null,
       "source": "upload",
@@ -1303,48 +1309,48 @@
       "status": "queued",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "a673c87c-77db-461c-8657-27124cdd7572"
+      "version_id": "d583a1e4-7918-41c0-b12c-ba8e288ee835"
      },
-     "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "source_file_url": "",
      "start_frame": null,
      "status": "Pending Review",
      "tags": [],
      "task_code": "DAY_SH010_ANIM",
-     "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "task_title": "Animation",
      "thumbnail_url": "",
-     "updated_at": "2026-12-08T17:12:27.559117Z",
-     "uuid": "a673c87c-77db-461c-8657-27124cdd7572",
+     "updated_at": "2026-12-09T16:17:57.500115Z",
+     "uuid": "d583a1e4-7918-41c0-b12c-ba8e288ee835",
      "version_index": 2,
      "version_number": "v002",
      "video_url": ""
     },
     {
-     "artist_id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+     "artist_id": "2c9d8230-7742-4365-8134-3d71f504a026",
      "artist_name": "user@example.test",
      "asset_id": null,
      "changelog": "",
      "code": "DAY_SH010_V001",
      "color_space": "ACEScg",
-     "created_at": "2026-12-08T17:12:26.962853Z",
+     "created_at": "2026-12-09T16:17:56.722108Z",
      "department": "",
      "end_frame": null,
      "entity_code": "DAY_SH010",
-     "entity_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "entity_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "entity_name": "Landing",
      "entity_type": "Shot",
      "file_path": "",
      "file_size_mb": "0.00",
      "fps": "24.000",
      "frame_range": "",
-     "id": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "id": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "is_archived": false,
      "is_hero": false,
      "is_published": false,
      "notes": "Softer landing",
      "project_code": "DAY",
-     "project_id": "031a9bb6-8076-4880-b8b0-b2c47e272012",
+     "project_id": "1fe1fa71-95f7-4839-bed2-0cdaa2cc3ba7",
      "published_at": null,
      "published_by_id": null,
      "publishing_info": {},
@@ -1354,7 +1360,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-       "id": "36ab5554-87e3-4dc4-815d-7889e19aecb3",
+       "id": "2c9d8230-7742-4365-8134-3d71f504a026",
        "name": "user@example.test"
       },
       "download_url": null,
@@ -1364,13 +1370,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "934ac81a-a13c-4a96-af7a-dc83165d2a1e",
+      "id": "c72fe4e7-553a-4aaf-8554-bf52f4059d36",
       "kind": "still",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-08T17:12:26.981032Z",
+      "queued_at": "2026-12-09T16:17:56.743620Z",
       "remake_of": null,
       "sequence": null,
       "source": "upload",
@@ -1380,19 +1386,19 @@
       "status": "queued",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "d16e7227-74e6-404a-ba87-553da1a77a1e"
+      "version_id": "f9ece94e-f60e-4e65-9c32-50771bd1152f"
      },
-     "shot_id": "0280c890-8048-4069-89aa-6f538b97580e",
+     "shot_id": "32aa16f3-f3d9-487f-9279-8fb32fae50d8",
      "source_file_url": "",
      "start_frame": null,
      "status": "Retake",
      "tags": [],
      "task_code": "DAY_SH010_ANIM",
-     "task_id": "b2c2ddfd-4a33-4b58-90d7-8c2447c741fd",
+     "task_id": "c165f9c2-fd54-4787-b59f-fa73eddf42ad",
      "task_title": "Animation",
      "thumbnail_url": "",
-     "updated_at": "2026-12-08T17:12:27.291902Z",
-     "uuid": "d16e7227-74e6-404a-ba87-553da1a77a1e",
+     "updated_at": "2026-12-09T16:17:57.190758Z",
+     "uuid": "f9ece94e-f60e-4e65-9c32-50771bd1152f",
      "version_index": 1,
      "version_number": "v001",
      "video_url": ""
@@ -1402,12 +1408,12 @@
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "465994f5-db9c-4a8c-bc6c-72797671d659"
+   "X-Request-ID": "701b7206-aae1-48e4-92fa-ca406087e5b5"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/versions/?task_id=b2c2ddfd-4a33-4b58-90d7-8c2447c741fd&ordering=-created_at"
+   "path": "/api/v1/versions/?task_id=c165f9c2-fd54-4787-b59f-fa73eddf42ad&ordering=-created_at"
   },
   "status": 200
  }

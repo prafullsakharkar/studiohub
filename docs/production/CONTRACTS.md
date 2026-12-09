@@ -569,3 +569,11 @@ No migration, setting or permission code.
 | C-110 | `GET tasks/type-status/` | One entry per task type; every task without a type in one entry with the type fields null. | Each entry adds `group_task_id` and `group_name`: null for a typed entry; for tasks without a type, one entry per main task (a typeless task and its parts), named after it. Typed entries first, by name, then the typeless ones by name. |
 
 Migration `production.0022` (the column, and the links of the parts split before it). No setting or permission code.
+
+## CR-79: approving a task closes its open notes (D-55)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-111 | Every route that moves a task to Approved: `POST versions/{id}/decision/` (`approve`), `PATCH versions/{id}/` (the version menu, C-105), `PATCH`/`PUT tasks/{id}/`, `POST tasks/bulk-update/`, `POST tasks/bulk-status/` | The task's notes kept their status. | The task's live threads (`GET …/notes/?task_id=<id>`) that were Open or Addressed answer `status: "Closed"`, with `addressed_by`/`addressed_at` unchanged. No `note_status` notice is sent for them. Responses of the routes themselves are unchanged. A restore to Approved and a task already Approved change no note. |
+
+No migration, setting or permission code.
