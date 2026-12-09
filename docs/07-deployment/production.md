@@ -306,7 +306,7 @@ Large migrations should be carefully planned to minimize downtime.
 
 # Static Assets
 
-The web application is built into the nginx image (`infrastructure/docker/nginx/Dockerfile`): a Node 24 stage runs
+The web application is built into the nginx image (`infrastructure/docker/nginx/Dockerfile`): a Node 26 stage runs
 `pnpm install --frozen-lockfile` and `vite build` with pnpm 10.12.1 (the versions CI's frontend job uses), and nginx serves
 the result. One origin carries the application and the API, so the browser needs no CORS and the app calls the API with
 relative URLs (`VITE_API_URL` is left empty in the image). Rebuild the nginx image whenever `frontend/` changes.
