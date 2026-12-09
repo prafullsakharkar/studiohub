@@ -30,18 +30,20 @@ Branch `feature/split-task-parts` (from `develop` 5633f70a). Approved by the own
 - `type-status` entries also carry `group_name`, so the badge needs no second request.
 - A task with parts cannot change its type or its shot, asset or sequence (400 on `task_type_id` or `entity_id`), and a part is checked against its main task again when its own change. Otherwise an edit could undo what point 2 checks.
 
-Both are recorded in the CR entry, D-54 and C-108/C-110.
+- **After the merge (2026-12-09):** the migration leaves a code whose suffix is digits only (`_2`, `_3`) unlinked. On the development database the first version linked 267 tasks of the ATOM-imported MUS project, all `<code>_2` (one `_3`): the import (`scripts/atom/run.py`) numbers a second ATOM step of the same type on one asset that way, and the Split dialog names a part after its name, never a bare number. Those 267 links were cleared on the development database (a Django shell update of the links whose suffix was digits only in MUS, after checking no other link existed: 267 cleared, 0 left); another deployment runs the corrected migration. A part someone named only with a number (`2`) before this change stays unlinked; set its `split_from` by hand.
+
+The first two are recorded in the CR entry, D-54 and C-108/C-110; the third in the CR entry and D-54.
 
 ## Tests
 
 **Backend**
-- `apps/production/tests/test_cr78_split_parts.py` (25 tests):
+- `apps/production/tests/test_cr78_split_parts.py` (26 tests):
   - **linking:** a split through `bulk-create` links every part, and the main task's `parts_count`, the list and `?split_from=` show them. A single create answers the link. Refused: a malformed or unknown id; another shot, type or project; a General task of another project; an archived main task; a part; the task itself; a task with parts becoming a part; and a task the caller cannot open (the same "Unknown task."). An update links and clears, and an unrelated edit keeps the link. A part and its main task keep their shot and type. `bulk-update` cannot set the field.
   - **archive and delete:** archiving the main task leaves its parts live and linked; an archived part is not counted; a permanent delete (D-44) clears the link.
   - **counting:** a vendor member counts only the parts they can open, in the list, the detail and an update's answer; the list's query count does not grow with parts.
   - **badges:** each typeless main task has its own entry, named after it; a part whose main task the caller cannot see keeps its main task's name.
-  - **migration:** parts by code (case ignored); the longest code wins; a chain stays one level; another type, shot or project, a code that only looks alike, a bare `_`, and an empty code are not linked; the migration function links live tasks only.
-- `apps/production`, `apps/notifications` and `apps/core/tests/test_bootstrap.py`: **2,819 passed** (before the last two tests and a refactor for basedpyright). After them, the task suites (CR-71 to CR-78, task entities, templates and bulk authorization): **281 passed**.
+  - **migration:** parts by code (case ignored); the longest code wins; a chain stays one level; another type, shot or project, a code that only looks alike, a bare `_`, a numbered code (`_2`), and an empty code are not linked; the migration function links live tasks only.
+- `apps/production`, `apps/notifications` and `apps/core/tests/test_bootstrap.py`: **2,819 passed** (before the last two tests and a refactor for basedpyright). After them, the task suites (CR-71 to CR-78, task entities, templates and bulk authorization): **281 passed**. After the numbered-code fix, `test_cr78_split_parts.py`: **26 passed**; removing the digit check fails the new test.
 - **Mutation-checked:** 17 changes, 16 caught. The first run left two uncaught: the project check, which a General task now isolates, and the scoped count in an answer. The second survives as equivalent: every route that answers an existing task reads it through the annotated list query, so the fallback count only runs for a new task, which has no parts. It stays scoped as a safeguard.
 - ruff check is clean, and the new files are formatted, as is `serializers/task/update.py`, which was clean at HEAD. basedpyright reports no error in the changed files.
 
