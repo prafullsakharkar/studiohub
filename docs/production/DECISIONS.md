@@ -447,3 +447,16 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-74-1 = A, Q
 * **Capacity is unchanged** (Q-74-2 = A): bookings on a deleted project's tasks still count. A member who is not an administrator sees them as "Booked on another project".
 * **The audit log keeps them:** it asks `visible_project_ids(include_deleted=True)`.
 * **Nothing is written on the records:** restoring the project brings all of them back.
+
+## D-51 A default reviewer per task type (CR-75)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-75-1 = A, Q-75-2 = A, Q-75-3 = A).
+
+* **A project keeps its default reviewers** in `production.ProjectDefaultReviewer`: a task type (empty: every task type without a rule of its own) and a reviewer, at most one rule per project and task type (two partial unique constraints, because a NULL type never collides in SQL). Migration `production.0021`.
+* **Only someone who sees the tasks can be a default.** An active internal member: no vendor, no client, not bound to a show. A project-wide rule and the supervisor fallback need a membership covering the whole project; a task type's rule also accepts a member of the task's department, or, when the task has none, of the type's department. A rule is checked when saved (against the type's department) and again for each task, so a department member is not the default for a task of another department. An inactive account never fits.
+* **A new task without a reviewer gets one,** in `TaskService.create`, so single create, Bulk add and task templates are all covered: the rule for its type, then the project-wide rule, then the project's supervisor (Q-75-1). A candidate who is the task's assignee is skipped (D-47). A reviewer sent with the task always wins.
+* **Submitting fills it too** (Q-75-2): `tasks/{id}/submit/` on a task with no reviewer sets one the same way, under the task's lock, before the version is made, so the ready-to-review notice and Dailies reach that person.
+* **Filling existing tasks is asked for** (Q-75-3): `POST projects/{id}/default-reviewers/apply/` fills the empty reviewer of the project's live tasks that are not approved or archived, with a dry run that only counts. A reviewer set meanwhile by someone else stays. It is recorded as one bulk batch.
+* **A rule changes nothing by itself:** tasks keep the reviewer they have.
+* **The rules are replaced, not archived:** `PUT` deletes the old rows and writes the new ones in one transaction (at most 200), and refuses all of them when one is wrong.
+

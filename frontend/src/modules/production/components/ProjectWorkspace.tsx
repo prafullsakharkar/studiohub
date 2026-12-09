@@ -52,7 +52,7 @@ import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { isProjectTabAllowed, PROJECT_TAB_PERMISSIONS } from '@/core/permissions/routePermissionsRegistry';
 import { evaluateUserPermission } from '@/core/permissions/rbac';
 import { PermissionButton } from '@/core/permissions/PermissionComponents';
-import { ShieldAlert, ChevronLeft } from 'lucide-react';
+import { ShieldAlert, ChevronLeft, UserCheck } from 'lucide-react';
 import { ScrollableTabs } from '@/shared/components/tabs/ScrollableTabs';
 
 // Project Workspace Tabs
@@ -60,6 +60,7 @@ import { ProjectOverviewTab } from './project-tabs/ProjectOverviewTab';
 import { ProjectEditorialTab } from './project-tabs/ProjectEditorialTab';
 import { ProjectEpisodesTab } from './project-tabs/ProjectEpisodesTab';
 import { ProjectMembersTab } from './project-tabs/ProjectMembersTab';
+import { ProjectReviewersTab } from './project-tabs/ProjectReviewersTab';
 import { ProjectShowsTab } from './project-tabs/ProjectShowsTab';
 import { ProjectSequencesTab } from './project-tabs/ProjectSequencesTab';
 import { ProjectShotsTab } from './project-tabs/ProjectShotsTab';
@@ -96,6 +97,7 @@ export type ProjectTabId =
   | 'versions'
   | 'reviews'
   | 'notes'
+  | 'reviewers'
   | 'deliveries'
   | 'schedule'
   | 'resources'
@@ -150,6 +152,7 @@ export const PROJECT_WORKSPACE_SECTIONS: ProjectWorkspaceSectionDef[] = [
       { id: 'reviews', label: 'Reviews', icon: PlaySquare },
       { id: 'playlists', label: 'Playlists', icon: PlaySquare },
       { id: 'notes', label: 'Notes', icon: MessageSquare },
+      { id: 'reviewers', label: 'Reviewers', icon: UserCheck },
     ],
   },
   {
@@ -768,6 +771,7 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
             {activeTab === 'reviews' && (
               <ProjectReviewsTab project={project} onNavigateTab={handleNavigateTabWithContext} />
             )}
+            {activeTab === 'reviewers' && <ProjectReviewersTab project={project} />}
             {activeTab === 'notes' && (
               <ProjectNotesTab project={project} onNavigateTab={handleNavigateTabWithContext} />
             )}

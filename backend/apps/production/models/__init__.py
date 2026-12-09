@@ -1,5 +1,6 @@
 from .asset import Asset
 from .automation import AutomationAuditLog, AutomationRule
+from .default_reviewer import ProjectDefaultReviewer
 from .editorial import EditorialCut, EditorialTrack
 from .episode import Episode
 from .media import Media
@@ -33,6 +34,7 @@ __all__ = [
     "AutomationAuditLog",
     "AutomationRule",
     "Project",
+    "ProjectDefaultReviewer",
     "Sequence",
     "Shot",
     "ShotAsset",

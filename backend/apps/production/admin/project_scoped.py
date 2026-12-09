@@ -5,6 +5,7 @@ from apps.production.admin.mixins import NoHardDeleteMixin
 from apps.production.models import (
     EditorialCut,
     EditorialTrack,
+    ProjectDefaultReviewer,
     ProjectMembership,
     ProjectNote,
     ProjectNoteLink,
@@ -28,6 +29,19 @@ class ProjectMembershipAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
         "scope",
         "role",
     )
+
+
+@admin.register(ProjectDefaultReviewer)
+class ProjectDefaultReviewerAdmin(StudioHubModelAdmin):
+    """CR-75: a rule is replaced, not archived, so it is deleted for real (no NoHardDeleteMixin)."""
+
+    list_display = (
+        "project",
+        "task_type",
+        "reviewer",
+    )
+
+    list_select_related = ("project", "task_type", "reviewer")
 
 
 @admin.register(EditorialCut)

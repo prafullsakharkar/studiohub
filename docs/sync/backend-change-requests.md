@@ -1994,7 +1994,9 @@ Two causes:
 **Risk.** One more join on these lists. A member's `visible_project_ids` gets one join more. Anything that counted a deleted project's deliveries or milestones in a report now leaves them out.
 
 
-### CR-75: a default reviewer per task type (**feature**, **PROPOSED**)
+### CR-75: a default reviewer per task type (**feature**, **APPLIED**)
+
+**Applied** on `feature/default-reviewer` (2026-12-09), approved by the owner with the recommended answers (Q-75-1 = A, Q-75-2 = A, Q-75-3 = A). D-51, C-99 to C-101; `docs/sync/backend-cr-75-verification.md`.
 
 Asked for by the owner on 2026-12-09 ("next", after the v4.39.0 housekeeping), from the known limits of My Work and CR-72.
 

@@ -409,6 +409,35 @@ export interface ProjectCounts {
 
 const V1 = '/api/v1';
 
+/** A person as the default-reviewer routes name them (CR-75). */
+export interface ReviewerRef {
+  id: string;
+  name: string;
+}
+/** One of a project's default reviewers: a task type (`null`: every type without its own rule) and who reviews it. */
+export interface DefaultReviewerRule {
+  id: string;
+  task_type_id: string | null;
+  task_type_name: string | null;
+  reviewer: ReviewerRef;
+}
+/** `GET projects/{id}/default-reviewers/` (C-99): the rules, and the supervisor who stands in when none fits (Q-75-1), if they may. */
+export interface DefaultReviewers {
+  rules: DefaultReviewerRule[];
+  supervisor: ReviewerRef | null;
+}
+export interface DefaultReviewerRuleInput {
+  task_type_id: string | null;
+  reviewer_id: string;
+}
+/** `POST projects/{id}/default-reviewers/apply/` (C-101): what was (or, with `dry_run`, would be) filled. */
+export interface DefaultReviewersApplied {
+  dry_run: boolean;
+  updated: number;
+  left_empty: number;
+  by_reviewer: Array<{ reviewer: ReviewerRef; tasks: number }>;
+}
+
 export const projectsApi = {
   ...resourceApi<Project, ProjectInput>('projects', `${V1}/projects/`),
   /** Archive = `DELETE` (204). `POST {id}/archive/` does the same since CR-13 was applied; DELETE needs no body. */
@@ -416,6 +445,12 @@ export const projectsApi = {
   restore: (id: string) => apiClient.post<Project>(`${V1}/projects/${id}/restore/`, {}),
   archived: listFetcher<Project>(`${V1}/projects/archived/`),
   statistics: (id: string, signal?: AbortSignal) => apiClient.get<ProjectCounts>(`${V1}/projects/${id}/statistics/`, { signal }),
+  /** CR-75 (C-99): read by anyone who opens the project; an external member gets 404. */
+  defaultReviewers: (id: string, signal?: AbortSignal) => apiClient.get<DefaultReviewers>(`${V1}/projects/${id}/default-reviewers/`, { signal }),
+  /** CR-75 (C-100): replaces every rule at once (`project.update`); a refused rule is a 400 `rules: {index: [message]}` and nothing changes. */
+  setDefaultReviewers: (id: string, rules: DefaultReviewerRuleInput[]) => apiClient.put<DefaultReviewers>(`${V1}/projects/${id}/default-reviewers/`, { rules }),
+  /** CR-75 (C-101): fills the empty reviewer of the project's open tasks; `dryRun` only counts. */
+  applyDefaultReviewers: (id: string, dryRun: boolean) => apiClient.post<DefaultReviewersApplied>(`${V1}/projects/${id}/default-reviewers/apply/`, { dry_run: dryRun }),
 };
 
 export const showsApi = resourceApi<Show, ShowInput>('shows', `${V1}/shows/`);

@@ -50,13 +50,17 @@ export interface MemberSelectProps {
   required?: boolean;
   /** The caller, offered even when they may not list the project's members. */
   self?: { user_id: string; label: string };
+  /** What choosing nobody is called (default "— Unassigned —"). */
+  emptyLabel?: string;
+  /** A line under the field. */
+  hint?: string;
 }
 
 /**
  * Assignees and reviewers must be members of the task's project (the server answers 400 "Unknown user."
  * otherwise), so they are picked from the project's members and the value is the member's USER id.
  */
-export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, onChange, label, error, required, self }) => {
+export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, onChange, label, error, required, self, emptyLabel = '— Unassigned —', hint }) => {
   const members = useQuery({
     queryKey: ['project-members', projectId],
     queryFn: ({ signal }) => projectScopedApi.members(projectId as string, signal),
@@ -77,11 +81,12 @@ export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, on
         onChange={onChange}
         className="flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 disabled:opacity-50"
         options={[
-          { value: '', label: projectId ? '— Unassigned —' : 'Choose a project first' },
+          { value: '', label: projectId ? emptyLabel : 'Choose a project first' },
           ...(self && !members.data?.results.some((m) => m.user_id === self.user_id) ? [{ value: self.user_id, label: self.label }] : []),
           ...(members.data?.results ?? []).map((m) => ({ value: m.user_id, label: `${m.name || m.email} (${m.role})` })),
         ]}
       />
+      {hint && !error && <p className="text-[11px] text-slate-500">{hint}</p>}
       {error && <p className="text-[11px] text-rose-400">{error}</p>}
     </div>
   );
