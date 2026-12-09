@@ -34,7 +34,7 @@
     "http-proxy-middleware": "^4.2.2",
     "ky": "^2.2.0",
     "lucide-react": "^1.83.0",
-    "motion": "^14.14.0",
+    "motion": "^15.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
