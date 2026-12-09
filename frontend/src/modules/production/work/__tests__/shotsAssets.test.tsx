@@ -132,6 +132,37 @@ describe('shots list', () => {
     expect(path(calls.find((c) => c.method === 'POST')!)).toBe(`/api/v1/shots/${shot.id}/rename-code/`);
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ code: 'SH0015' });
   });
+
+  it('Reopen is offered on an approved shot to holders of shot.approve, and asks for the reason (CR-76)', async () => {
+    const approved = { ...flow.shots_list.body, results: [{ ...shot, status: 'Approved' }] };
+    mockFetch(() => ({ status: 200, body: approved }));
+    // shot.update without shot.approve: the list's other row actions show, Reopen does not
+    const editor = { ...lead, permissions: [...lead.permissions.filter((code) => code !== 'shot.approve'), 'production.code.rename'] } as User;
+    renderAt('/shots', editor, route());
+    await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
+    expect(screen.getByRole('button', { name: `Rename code ${shot.code}` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: `Reopen ${shot.code}` })).toBeNull();
+    cleanup();
+
+    const { calls } = mockFetch((c) => (c.method === 'POST' ? { status: 200, body: { ...shot, status: 'Retake' } } : { status: 200, body: approved }));
+    renderAt('/shots', lead, route());
+    await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
+    fireEvent.click(screen.getByRole('button', { name: `Reopen ${shot.code}` }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Softer landing' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reopen' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(path(calls.find((c) => c.method === 'POST')!)).toBe(`/api/v1/shots/${shot.id}/reopen/`);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ reason: 'Softer landing' });
+  });
+
+  it('Reopen is not offered on a shot that is not approved', async () => {
+    mockFetch(() => reply(flow.shots_list));
+    renderAt('/shots', lead, route());
+    await screen.findByRole('link', { name: `${shot.code} · ${shot.name}` });
+    expect(shot.status).not.toBe('Approved');
+    expect(screen.queryByRole('button', { name: `Reopen ${shot.code}` })).toBeNull();
+  });
 });
 
 describe('assets list', () => {

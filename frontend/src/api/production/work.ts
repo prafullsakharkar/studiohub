@@ -170,6 +170,8 @@ export const shotsApi = {
   ...archivable<Shot, ShotInput>('shots', `${V1}/shots/`),
   /** Only from Pending Review, and needs `shot.approve`; any other state is 400 `invalid_transition`. */
   approve: (id: string) => apiClient.post<Shot>(`${V1}/shots/${id}/approve/`, {}),
+  /** An approved shot goes back to Retake; needs `shot.approve` and a reason (CR-76). Its tasks are not touched. */
+  reopen: (id: string, reason: string) => apiClient.post<Shot>(`${V1}/shots/${id}/reopen/`, { reason }),
   /** Needs `production.code.rename`. */
   renameCode: (id: string, code: string) => apiClient.post<Shot>(`${V1}/shots/${id}/rename-code/`, { code }),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/shots/${id}/status-history/`, { signal }),

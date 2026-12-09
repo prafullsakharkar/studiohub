@@ -176,7 +176,12 @@ class TestRollup:
         shot = ShotFactory.create(project=project, code=f"{project.code}_SH")
         task = _task(project, shot=shot)
         version = VersionFactory.create(
-            project=project, shot=shot, task=task, status="Pending Review"
+            project=project, shot=shot, task=task, status="Pending Review", version_index=1
+        )
+        # An older version: on the task's newest, the menu is the Dailies decision (CR-76), and a
+        # lead's approval is refused there (test_cr76_status_sync.py).
+        VersionFactory.create(
+            project=project, shot=shot, task=task, status="In Progress", version_index=2
         )
 
         with django_capture_on_commit_callbacks(execute=True):

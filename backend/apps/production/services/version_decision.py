@@ -41,6 +41,8 @@ OUTCOME = {
     KEEP_GOING: TaskStatus.IN_PROGRESS.value,
 }
 LABEL = {APPROVE: "Approved", RETAKE: "Retake", KEEP_GOING: "Keep going"}
+#: a version status chosen from the menu -> the decision it is made as (CR-76, Q-76-3 = A)
+MENU_DECISIONS = {status: decision for decision, status in OUTCOME.items()}
 
 NOT_WAITING = "This version is {status}, not waiting for review."
 TASK_OUT_OF_REACH = "You cannot open this version's task, so you cannot decide on it."
@@ -116,6 +118,22 @@ class VersionDecisionService:
             for task in [own, *parts]:
                 notes.append(cls._note(actor, locked, task, decision, note, frame_number))
         return Decision(locked, moved, notes)
+
+    @staticmethod
+    def menu_decision(version: Version, to_status: Any) -> str | None:
+        """
+        The decision a status change of ``version`` to ``to_status`` is made as (CR-76): only for a
+        version in Pending Review that is its task's newest, and only to Approved, Retake or
+        In Progress. ``None``: an ordinary status change.
+        """
+        decision = MENU_DECISIONS.get(to_status)
+        if decision is None or version.status != TaskStatus.PENDING_REVIEW:
+            return None
+        task_id = version.task_id  # pyright: ignore[reportAttributeAccessIssue]
+        if not task_id:
+            return None
+        newer = Version.objects.filter(task_id=task_id, version_index__gt=version.version_index)
+        return None if newer.exists() else decision
 
     # -- tasks ------------------------------------------------------------
 

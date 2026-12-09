@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -136,6 +137,33 @@ class VersionViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
                     }
                 )
         super().perform_update(serializer)
+
+    def _apply_update(self, instance, data, *, allow_override=True):
+        """
+        A status change from the menu on a task's newest version waiting for review is the Dailies
+        decision (CR-76, Q-76-3 = A, D-52): the task moves with it and approving needs
+        ``task.approve``. Every other update is unchanged. ``allow_override`` is False only for a bulk
+        item, which keeps moving the version alone.
+        """
+        decision = (
+            VersionDecisionService.menu_decision(instance, data.get("status"))
+            if allow_override
+            else None
+        )
+        if decision is None:
+            return super()._apply_update(instance, data, allow_override=allow_override)
+        rest = {key: value for key, value in data.items() if key != "status"}
+        with transaction.atomic():
+            result = VersionDecisionService.decide(
+                actor=self.request.user,
+                version=instance,
+                decision=decision,
+                can=self.can,
+                reachable=ProductionBaseSelector.scope_by_project_membership(
+                    Task.objects.all(), request=self.request
+                ),
+            )
+            return self.service_class.update(result.version, user=self.request.user, **rest)
 
     @extend_schema(request=PublishVersionSerializer)
     @action(detail=True, methods=["post"], url_path="publish")

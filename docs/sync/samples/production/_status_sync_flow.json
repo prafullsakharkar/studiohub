@@ -1,0 +1,547 @@
+{
+ "menu_approve": {
+  "body": {
+   "code": "SYN_SH010_ANIM_V001",
+   "department": "",
+   "entity_code": "SYN_SH010",
+   "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "is_archived": false,
+   "is_hero": false,
+   "is_published": false,
+   "notes": "",
+   "publishing_info": {},
+   "status": "Approved",
+   "tags": [],
+   "thumbnail_url": "",
+   "version_number": "v001",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "6603c19b-7826-4d84-a855-665c4243bf84"
+  },
+  "request": {
+   "body": {
+    "status": "Approved"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/versions/a993eb23-9f97-444c-9f7d-83b3668af5d6/"
+  },
+  "status": 200
+ },
+ "menu_lead_approves_403": {
+  "body": {
+   "detail": "Approving a version with a task requires task.approve.",
+   "error": {
+    "code": "transition_not_permitted",
+    "request_id": "d9f67eb5-9786-46ac-9395-07826d987586"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "d9f67eb5-9786-46ac-9395-07826d987586"
+  },
+  "request": {
+   "body": {
+    "status": "Approved"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/versions/a993eb23-9f97-444c-9f7d-83b3668af5d6/"
+  },
+  "status": 403
+ },
+ "menu_retake": {
+  "body": {
+   "code": "SYN_SH010_ANIM_V001",
+   "department": "",
+   "entity_code": "SYN_SH010",
+   "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "is_archived": false,
+   "is_hero": false,
+   "is_published": false,
+   "notes": "",
+   "publishing_info": {},
+   "status": "Retake",
+   "tags": [],
+   "thumbnail_url": "",
+   "version_number": "v001",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "ba948d22-7f0a-4a19-a548-0e8f790f6832"
+  },
+  "request": {
+   "body": {
+    "status": "Retake"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/versions/a993eb23-9f97-444c-9f7d-83b3668af5d6/"
+  },
+  "status": 200
+ },
+ "reopen": {
+  "body": {
+   "assigned_artist_id": null,
+   "assigned_artist_name": "",
+   "client_approved": false,
+   "code": "SYN_SH010",
+   "created_at": "2026-12-09T09:01:55.737652Z",
+   "current_version": "",
+   "current_version_id": null,
+   "description": "",
+   "episode_id": null,
+   "frame_count": 100,
+   "frame_in": 1001,
+   "frame_out": 1100,
+   "grade": null,
+   "grade_source": "",
+   "grade_updated_at": null,
+   "handle_frames": 8,
+   "id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "name": "Landing",
+   "pipeline": {
+    "animation": "Approved",
+    "comp": "Approved",
+    "fx": "Approved",
+    "layout": "Approved",
+    "lighting": "Approved"
+   },
+   "project_code": "SYN",
+   "project_id": "90f01e5d-9841-4a92-a5ba-9009af827341",
+   "sequence_code": "SYN_SQ010",
+   "sequence_id": "bc1b483f-dd1d-49b6-aea9-4d7720cde487",
+   "show_id": null,
+   "status": "Retake",
+   "supervisor_approved": false,
+   "thumbnail_url": "",
+   "updated_at": "2026-12-09T09:01:56.076236Z",
+   "uuid": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "3af587b0-b3ae-4376-909d-67d699a01a3c"
+  },
+  "request": {
+   "body": {
+    "reason": "Client wants a softer landing"
+   },
+   "method": "POST",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/reopen/"
+  },
+  "status": 200
+ },
+ "reopen_by_artist_403": {
+  "body": {
+   "detail": "You do not have permission to perform this action.",
+   "error": {
+    "code": "permission_denied",
+    "request_id": "1bf56fe3-01a2-41d6-bbf3-96a09267b11d"
+   }
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1bf56fe3-01a2-41d6-bbf3-96a09267b11d"
+  },
+  "request": {
+   "body": {
+    "reason": "x"
+   },
+   "method": "POST",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/reopen/"
+  },
+  "status": 403
+ },
+ "reopen_not_approved_400": {
+  "body": {
+   "error": {
+    "code": "invalid_transition",
+    "request_id": "08598546-710e-400e-a1ec-307ad21bd26d"
+   },
+   "status": [
+    "Only an approved shot can be reopened."
+   ]
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "08598546-710e-400e-a1ec-307ad21bd26d"
+  },
+  "request": {
+   "body": {
+    "reason": "x"
+   },
+   "method": "POST",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/reopen/"
+  },
+  "status": 400
+ },
+ "reopen_without_reason_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "20d4b389-151f-4d19-8b90-2f95082802ac"
+   },
+   "reason": [
+    "This field may not be blank."
+   ]
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "20d4b389-151f-4d19-8b90-2f95082802ac"
+  },
+  "request": {
+   "body": {
+    "reason": ""
+   },
+   "method": "POST",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/reopen/"
+  },
+  "status": 400
+ },
+ "shot_after_task_reopen": {
+  "body": {
+   "assigned_artist_id": null,
+   "assigned_artist_name": "",
+   "client_approved": false,
+   "code": "SYN_SH010",
+   "created_at": "2026-12-09T09:01:55.737652Z",
+   "current_version": "",
+   "current_version_id": null,
+   "description": "",
+   "episode_id": null,
+   "frame_count": 100,
+   "frame_in": 1001,
+   "frame_out": 1100,
+   "grade": null,
+   "grade_source": "",
+   "grade_updated_at": null,
+   "handle_frames": 8,
+   "id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "name": "Landing",
+   "pipeline": {
+    "animation": "Approved",
+    "comp": "Approved",
+    "fx": "Approved",
+    "layout": "Approved",
+    "lighting": "Approved"
+   },
+   "project_code": "SYN",
+   "project_id": "90f01e5d-9841-4a92-a5ba-9009af827341",
+   "sequence_code": "SYN_SQ010",
+   "sequence_id": "bc1b483f-dd1d-49b6-aea9-4d7720cde487",
+   "show_id": null,
+   "status": "Retake",
+   "supervisor_approved": false,
+   "thumbnail_url": "",
+   "updated_at": "2026-12-09T09:01:56.284284Z",
+   "uuid": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "2afa469f-83ef-40dc-8cc7-c7e2d8a3c4ff"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/"
+  },
+  "status": 200
+ },
+ "shot_history_after_reopen": {
+  "body": {
+   "_bare_list": true,
+   "_len": 2,
+   "items": [
+    {
+     "actor_id": "82112b6c-49ab-4a59-b20c-b15c94436bdd",
+     "actor_name": "user@example.test",
+     "changed_at": "2026-12-09T09:01:56.073175Z",
+     "entity_code": "SYN_SH010",
+     "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+     "entity_type": "Shot",
+     "from_status": "Approved",
+     "id": "f33b02c0-3528-4f80-9c6a-ac73ca5b1e5f",
+     "reason": "Client wants a softer landing",
+     "to_status": "Retake"
+    },
+    {
+     "actor_id": "82112b6c-49ab-4a59-b20c-b15c94436bdd",
+     "actor_name": "user@example.test",
+     "changed_at": "2026-12-09T09:01:56.000368Z",
+     "entity_code": "SYN_SH010",
+     "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+     "entity_type": "Shot",
+     "from_status": "Pending Review",
+     "id": "cbb742b7-bcb4-4976-a03b-a7e8d7ffcd71",
+     "reason": "",
+     "to_status": "Approved"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "f951cc72-b961-4ca7-9c24-cc79fa9f70ff"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/status-history/"
+  },
+  "status": 200
+ },
+ "shot_history_after_task_reopen": {
+  "body": {
+   "_bare_list": true,
+   "_len": 4,
+   "items": [
+    {
+     "actor_id": "82112b6c-49ab-4a59-b20c-b15c94436bdd",
+     "actor_name": "user@example.test",
+     "changed_at": "2026-12-09T09:01:56.279879Z",
+     "entity_code": "SYN_SH010",
+     "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+     "entity_type": "Shot",
+     "from_status": "Approved",
+     "id": "7faef57f-e661-433d-be1d-ff11693a7fb3",
+     "reason": "Task SYN_SH010_COMP reopened",
+     "to_status": "Retake"
+    },
+    {
+     "actor_id": "82112b6c-49ab-4a59-b20c-b15c94436bdd",
+     "actor_name": "user@example.test",
+     "changed_at": "2026-12-09T09:01:56.204904Z",
+     "entity_code": "SYN_SH010",
+     "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+     "entity_type": "Shot",
+     "from_status": "Pending Review",
+     "id": "defceb2f-7638-46a4-9a27-378959ae7b58",
+     "reason": "",
+     "to_status": "Approved"
+    },
+    {
+     "actor_id": "82112b6c-49ab-4a59-b20c-b15c94436bdd",
+     "actor_name": "user@example.test",
+     "changed_at": "2026-12-09T09:01:56.073175Z",
+     "entity_code": "SYN_SH010",
+     "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+     "entity_type": "Shot",
+     "from_status": "Approved",
+     "id": "f33b02c0-3528-4f80-9c6a-ac73ca5b1e5f",
+     "reason": "Client wants a softer landing",
+     "to_status": "Retake"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "390b2358-1d25-41d2-94be-b53a427d1c2e"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/shots/d3fde5d9-5465-4916-ba2d-a41cfa4a581c/status-history/"
+  },
+  "status": 200
+ },
+ "task_after_menu_approve": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "0ed60c4f-41b2-4c61-9989-208adf39a96e",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SYN_SH010_ANIM",
+   "created_at": "2026-12-09T09:01:56.389490Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SYN_SH010",
+   "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "d182041b-1a4c-4d11-b401-d3440d61529f",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SYN",
+   "project_id": "90f01e5d-9841-4a92-a5ba-9009af827341",
+   "project_name": "Sync",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "software": "",
+   "status": "Approved",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "SYN_SH010_ANIM",
+   "updated_at": "2026-12-09T09:01:56.753220Z",
+   "uuid": "d182041b-1a4c-4d11-b401-d3440d61529f",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "fe617e99-7b0a-4db2-bc50-f609aa8c83d0"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/d182041b-1a4c-4d11-b401-d3440d61529f/"
+  },
+  "status": 200
+ },
+ "task_after_menu_retake": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "0ed60c4f-41b2-4c61-9989-208adf39a96e",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SYN_SH010_ANIM",
+   "created_at": "2026-12-09T09:01:56.389490Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SYN_SH010",
+   "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "d182041b-1a4c-4d11-b401-d3440d61529f",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SYN",
+   "project_id": "90f01e5d-9841-4a92-a5ba-9009af827341",
+   "project_name": "Sync",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "software": "",
+   "status": "Retake",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "SYN_SH010_ANIM",
+   "updated_at": "2026-12-09T09:01:56.583474Z",
+   "uuid": "d182041b-1a4c-4d11-b401-d3440d61529f",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "33bc0195-afb9-4f41-94c6-6c78299a95e9"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/d182041b-1a4c-4d11-b401-d3440d61529f/"
+  },
+  "status": 200
+ },
+ "task_reopen": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "0ed60c4f-41b2-4c61-9989-208adf39a96e",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SYN_SH010_COMP",
+   "created_at": "2026-12-09T09:01:56.160357Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SYN_SH010",
+   "entity_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "7b58786e-a900-4d88-a726-55e6a946bd1d",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SYN",
+   "project_id": "90f01e5d-9841-4a92-a5ba-9009af827341",
+   "project_name": "Sync",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "d3fde5d9-5465-4916-ba2d-a41cfa4a581c",
+   "software": "",
+   "status": "Retake",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "SYN_SH010_COMP",
+   "updated_at": "2026-12-09T09:01:56.264325Z",
+   "uuid": "7b58786e-a900-4d88-a726-55e6a946bd1d",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "d60656c2-46c4-4a3f-8406-a49ebb8ae395"
+  },
+  "request": {
+   "body": {
+    "reason": "Edge flicker"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/7b58786e-a900-4d88-a726-55e6a946bd1d/reopen/"
+  },
+  "status": 200
+ }
+}

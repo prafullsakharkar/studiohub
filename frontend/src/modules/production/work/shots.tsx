@@ -32,6 +32,9 @@ const ShotSequenceField: React.FC<{ projectId: string; value: string; onChange: 
 const options = (values: ReadonlyArray<string>) => values.map((value) => ({ value, label: value }));
 
 /** Moves a shot to a status. Approved is its own action (`shot.approve`, only from Pending Review); anything else is a PATCH. */
+/** What reopening an approved shot does (CR-76), said wherever it is offered. */
+export const REOPEN_SHOT_NOTE = 'The shot goes back to Retake. Its tasks and versions keep their status.';
+
 export const moveShot = (shot: Pick<Shot, 'id'>, next: string) => (next === 'Approved' ? shotsApi.approve(shot.id) : shotsApi.update(shot.id, { status: next }));
 
 const bulkShotActions: ReadonlyArray<BulkAction> = [
@@ -50,6 +53,7 @@ export function useShotsListConfig(scope?: { projectId: string }): DirectoryList
   const canUpdate = useCan('shot.update');
   const canViewTasks = useCan('task.view');
   const canRename = useCan('production.code.rename');
+  const canApprove = useCan('shot.approve');
   const episodic = useEpisodicProjectIds();
   return {
     title: 'Shots',
@@ -97,8 +101,10 @@ export function useShotsListConfig(scope?: { projectId: string }): DirectoryList
       { header: 'Frame out', value: (r) => r.frame_out },
       { header: 'Status', value: (r) => r.status },
     ],
-    rowActions: (row): RowAction[] =>
-      canRename ? [{ label: 'Rename code', confirm: `Rename ${row.code}. Use this once versions exist: the code is in published file names, and the server rewrites it everywhere.`, askText: { label: 'New code', required: true }, run: (_date, code) => shotsApi.renameCode(row.id, code as string) }] : [],
+    rowActions: (row): RowAction[] => [
+      ...(canApprove && row.status === 'Approved' ? [{ label: 'Reopen', confirm: REOPEN_SHOT_NOTE, askText: { label: 'Reason', required: true }, run: (_date: unknown, reason: unknown) => shotsApi.reopen(row.id, String(reason).trim()) }] : []),
+      ...(canRename ? [{ label: 'Rename code', confirm: `Rename ${row.code}. Use this once versions exist: the code is in published file names, and the server rewrites it everywhere.`, askText: { label: 'New code', required: true }, run: (_date: unknown, code: unknown) => shotsApi.renameCode(row.id, code as string) }] : []),
+    ],
     bulk: { actions: [...bulkShotActions, editFieldsAction(shotBulkSpec, episodic)] },
   };
 }

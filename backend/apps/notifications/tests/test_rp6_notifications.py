@@ -515,6 +515,17 @@ class TestTasks:
     def test_the_roll_up_tells_the_assignee_that_the_task_was_approved(self, project, run, work):
         project.approve_task_on_version_approval = True
         project.save(update_fields=["approve_task_on_version_approval"])
+        # An older version: on the task's newest, the menu is the Dailies decision (CR-76), which
+        # sends one notice per person (below).
+        VersionFactory.create(
+            project=project,
+            shot=work["shot"],
+            task=work["task"],
+            artist=work["artist"],
+            code="RPSIX_SH010_V002",
+            status="In Progress",
+            version_index=work["version"].version_index + 1,
+        )
 
         resp = run(
             _api(_user(project, (*LEAD, "task.approve"))).patch,  # CR-71: the roll-up needs it
@@ -531,6 +542,25 @@ class TestTasks:
             )
         }
         assert rows == {("version_status", "Approved"), ("task_status", "Approved")}
+
+    def test_the_menu_on_the_newest_version_sends_one_notice_like_dailies(self, project, run, work):
+        """CR-76: the task moves with the version, and the artist is told once."""
+        resp = run(
+            _api(_user(project, (*LEAD, "task.approve"))).patch,
+            f"/api/v1/versions/{work['version'].id}/",
+            {"status": "Approved"},
+            format="json",
+        )
+
+        assert resp.status_code == 200, resp.content
+        work["task"].refresh_from_db()
+        assert work["task"].status == "Approved"
+        rows = list(
+            Notification.objects.filter(recipient=work["artist"]).values_list(
+                "kind", "data__to_status"
+            )
+        )
+        assert rows == [("version_status", "Approved")]
 
 
 class TestVersions:
