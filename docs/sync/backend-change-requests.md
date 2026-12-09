@@ -2111,7 +2111,11 @@ Asked for by the owner on 2026-12-09 ("next", after CR-75), from the known limit
 - **Scripts:** a script that `PATCH`es a Pending Review version to Approved with a lead's token is now refused. That is the case Q-76-3 is about, and the refusal names the code.
 - **History:** reopening writes a status-history row on the shot, so the velocity trend (CR-69, tasks only) is unaffected.
 
-### CR-77: submit an image sequence or a render on studio storage for review (**feature**, **PROPOSED**)
+### CR-77: submit an image sequence or a render on studio storage for review (**feature**, **APPLIED**)
+
+**Applied** on `feature/submit-sequences` (2026-12-09), approved by the owner with the recommended answers (Q-77-1 = A, Q-77-2 = A). D-53, C-106 and C-107; `docs/sync/backend-cr-77-verification.md`.
+
+**One deviation from point 3 and Q-77-2:** the dialog offers "On studio storage" to everyone who may submit, **whether or not the project has a review folder**. Project responses leave both folder fields out for whoever may not change the project (Q-RP-86), so the dialog cannot tell. On a project without a folder, the server's 400 says so. Showing the tab only where a folder exists would need a boolean such as `has_review_folder` on the project, which is not part of this CR.
 
 Asked for by the owner on 2026-12-09 ("next", after the v4.40.0 release), from a known limit of CR-72: "One file per submit. Image sequences and renders on studio storage are still added on the version's page."
 
