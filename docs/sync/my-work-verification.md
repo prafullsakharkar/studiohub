@@ -17,6 +17,8 @@ Branch `feature/my-work` (from local `develop` 0981a950, which holds CR-71). Cho
 
 ## Known limits
 
+CR-72 (`docs/sync/backend-cr-72-verification.md`) closed the first and the last of these.
+
 - The version must exist before its movie can be sent. If the upload fails and the artist gives up, a version without a movie stays in the reviewer's queue until they submit again. Closing that gap needs a backend route that does both at once. With `REVIEW_MEDIA_ENABLED` off, every first submit ends this way.
 - One file per submit. Image sequences and renders on studio storage are still added on the version's page.
 - A task without a reviewer tells nobody; the dialog says so.

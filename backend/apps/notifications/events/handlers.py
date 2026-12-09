@@ -48,6 +48,8 @@ class NoteCreatedHandler(_Handler):
     """A thread was started: its task's assignee, the artists of its linked versions, the mentioned."""
 
     def notify(self, payload):
+        if payload.get("quiet"):
+            return
         task = NotificationSources.task(payload.get("task_id")) if payload.get("task_id") else None
         versions = [
             link["entity_id"]
@@ -155,6 +157,8 @@ class StatusChangedHandler(_Handler):
     """
 
     def notify(self, payload):
+        if payload.get("quiet"):
+            return
         entity_type = payload.get("entity_type")
         if entity_type == "Review":
             _review_decision(

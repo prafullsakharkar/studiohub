@@ -121,7 +121,7 @@ class ProjectNoteService:
     @classmethod
     @transaction.atomic
     def create_note(
-        cls, *, user, project, links: list[ResolvedLink], task=None, mentions=(), **fields
+        cls, *, user, project, links: list[ResolvedLink], task=None, mentions=(), notify=True, **fields
     ) -> ProjectNote:
         """A new thread (C-RP-07): always ``Open``; links, mirror and author come from the server."""
         note = ProjectNote.objects.create(
@@ -146,6 +146,7 @@ class ProjectNoteService:
                     for lk in links
                 ],
                 mention_ids=mention_ids,
+                quiet=not notify,
             )
         )
         return note

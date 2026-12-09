@@ -197,6 +197,7 @@ class StatusService:
         override_reason: str | None = None,
         enforce: bool = True,
         strict: bool = False,
+        notify: bool = True,
     ) -> Any:
         """
         Move ``entity`` to ``to_status``; return it.
@@ -207,7 +208,8 @@ class StatusService:
         no-op, or with ``strict`` a ``StatusConflict`` (409), which is what an
         action such as "approve" wants when someone else approved first.
         ``enforce=False`` skips every check for system moves (archive/restore
-        bookkeeping) and still writes history.
+        bookkeeping) and still writes history. ``notify=False`` writes it without telling anyone:
+        another notice of the same action already does (CR-72).
         """
         locked = type(entity)._base_manager.select_for_update().get(pk=entity.pk)
         from_status = locked.status
@@ -241,6 +243,7 @@ class StatusService:
             to_status=to_status,
             reason=(override_reason or reason) if override_kind else reason,
             override_kind=override_kind,
+            notify=notify,
         )
         return entity
 
@@ -291,6 +294,7 @@ class StatusService:
         to_status: str,
         reason: str,
         override_kind: str = "",
+        notify: bool = True,
     ) -> None:
         project_id = getattr(entity, "project_id", None)
         if project_id is None:
@@ -333,5 +337,6 @@ class StatusService:
                 actor_id=str(actor_id) if actor_id else None,
                 reason=reason or "",
                 override_kind=override_kind,
+                quiet=not notify,
             )
         )

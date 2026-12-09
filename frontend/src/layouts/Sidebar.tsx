@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Film,
   Clapperboard,
+  Projector,
   Box,
   CheckSquare,
   Clock,
@@ -263,6 +264,13 @@ export const Sidebar: React.FC = () => {
           icon: Send,
           pagePermission: 'page.project.deliveries',
           permissions: ['delivery.view'],
+        },
+        {
+          id: 'dailies',
+          to: '/dailies',
+          label: 'Dailies',
+          icon: Projector,
+          permissions: ['version.view', 'version.update'],
         },
         {
           id: 'reviews',

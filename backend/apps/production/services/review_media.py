@@ -363,6 +363,13 @@ def _check_upload(upload: Any) -> detect.Container:
 class ReviewMediaService:
     # ------------------------------------------------------------------ request side
 
+    @staticmethod
+    def check_upload(upload: Any, color_space: str = "") -> None:
+        """Raise what ``upload`` would for this file, before a version exists for it (CR-72)."""
+        _require_enabled()
+        validate_upload_colour(color_space)
+        _check_upload(upload)
+
     @classmethod
     def upload(
         cls, *, actor: Any, version: Version, upload: Any, color_space: str = ""

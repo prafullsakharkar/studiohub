@@ -411,3 +411,27 @@ Approved by the owner on 2026-12-08, with both recommended answers (Q-71-1 = A, 
 * **A task's restore returns its former status,** as D-03 says; it used to set In Progress, which let anyone with `task.update` reopen an approved task. Artists may still archive and restore tasks.
 * **One status per task type** is worked out on each request from the tasks the caller can open; nothing is stored.
 * **Not covered:** a shot has the same dead end after Approved; a version's Retake does not move its task.
+
+## D-48 One decision per version in dailies, and submitting in one request (CR-72)
+
+Approved by the owner on 2026-12-08, with the three recommended answers (Q-72-1 to Q-72-3 = A).
+
+* **Three decisions on a version in Pending Review:** approve, retake, keep going. Each moves the version and its task together, or nothing. The first of two at once wins; the second is a 409.
+* **Who:** `version.update` (and `task.update` when the version has a task) sends work back, so leads do; approving also needs `version.publish` and, with a task, `task.approve`. Separation of duties applies to the version and the task. The override codes are not read here.
+* **A retake needs a note.** It is kept as an open project note, and as the reason in the task's status history, which an artist who cannot read project notes can still open. It is never a reason in the version's history, because client members read that.
+* **The newest version speaks for the task.** A retake or keep going on an older one changes that version alone. Any submitted version can be approved, and that approves the task whatever `approve_task_on_version_approval` says. An approved task is not sent back, except when it is named as a part.
+* **Parts:** a retake may send back other tasks of the same shot or asset and task type. An approved part needs `task.approve`.
+* **One notice per person.** The task's move and the note are quiet; the version's notice and each part's are sent.
+* **The plain status menu and `PATCH` do not move the task** (the RP-3 roll-up stays).
+* **Submitting** (`tasks/{id}/submit/`) is for the task's assignee. The version, its file and the task's move are one transaction.
+* **Not covered:** client review decisions, a decision on a whole review session, sequences in Submit, closing old notes, reopening an approved shot.
+
+## D-49 A deleted project's records go with it (CR-73)
+
+Approved by the owner on 2026-12-08, with the recommended answer (Q-73-1 = A).
+
+* **Nobody sees them, administrators included.** `ProductionBaseSelector.scope_by_project_membership` leaves out rows whose project is deleted, so every production route answers as if they did not exist.
+* **Nothing is written on them.** Restoring the project brings all of them back as they were. This is unlike D-44, where archiving a record archives what is under it.
+* **Time logs stay,** with their status history: the hours worked outlive the project.
+* **Archived items (D-44)** does not use this selector and still shows what was archived in such a project.
+* **Not covered:** deliveries, published files and schedules, which decide access through `visible_project_ids`.
