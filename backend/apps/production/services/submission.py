@@ -1,9 +1,12 @@
 """
-Submitting a task's work for review in one request (CR-72, D-48).
+Submitting a task's work for review in one request (CR-72, D-48; CR-77, D-53).
 
 The version, the task's move to Pending Review and the review media row are one transaction: a
 refused or broken upload leaves no version behind and the task where it was. The file is stored
 last, so nothing can fail after it but the commit itself.
+
+The source is an uploaded file, a sequence whose frames follow on the opened row's routes (C-RP-31),
+or a render in the project's review folder (C-RP-48), with the rules of the version's page.
 """
 
 from __future__ import annotations
@@ -32,13 +35,22 @@ class SubmissionService:
         *,
         actor: Any,
         task: Task,
-        upload: Any,
+        upload: Any = None,
+        sequence: dict[str, Any] | None = None,
+        storage: dict[str, Any] | None = None,
         notes: str = "",
         color_space: str = "",
         version_fields: dict[str, Any] | None = None,
     ) -> Version:
-        """The new version, in Pending Review with ``actor`` as its artist."""
-        ReviewMediaService.check_upload(upload, color_space)  # before anything is locked
+        """The new version, in Pending Review with ``actor`` as its artist.
+
+        Exactly one of ``upload``, ``sequence`` (``name``, ``extension``, ``first_frame``,
+        ``last_frame``) and ``storage`` (``path`` and, for a frame pattern, the frames).
+        """
+        if [upload is not None, sequence is not None, storage is not None].count(True) != 1:
+            raise ValueError("submit takes exactly one source")
+        if upload is not None:
+            ReviewMediaService.check_upload(upload, color_space)  # before anything is locked
         with transaction.atomic():
             locked = Task.objects.select_for_update().get(pk=task.pk)
             if locked.assignee_id != actor.pk:  # pyright: ignore[reportAttributeAccessIssue]
@@ -61,7 +73,16 @@ class SubmissionService:
             StatusService.transition_status(
                 actor=actor, entity=locked, to_status=TaskStatus.PENDING_REVIEW.value
             )
-            ReviewMediaService.upload(
-                actor=actor, version=version, upload=upload, color_space=color_space
-            )
+            if sequence is not None:
+                ReviewMediaService.open_sequence(
+                    actor=actor, version=version, color_space=color_space, **sequence
+                )
+            elif storage is not None:
+                ReviewMediaService.open_from_path(
+                    actor=actor, version=version, color_space=color_space, **storage
+                )
+            else:
+                ReviewMediaService.upload(
+                    actor=actor, version=version, upload=upload, color_space=color_space
+                )
         return version

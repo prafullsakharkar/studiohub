@@ -358,18 +358,31 @@ export interface TaskTypeStatus {
 /** Most ids one `tasks/type-status/` request may carry. */
 export const TYPE_STATUS_MAX_IDS = 100;
 
+/** What one submit sends (CR-77): a movie or still, an image sequence whose frames follow, or a render in the project's review folder. */
+export type SubmitSource =
+  | { file: File }
+  | { sequence: { name: string; extension: string; first_frame: number; last_frame: number } }
+  | { storage: { path: string; first_frame?: number; last_frame?: number } };
+
 export const tasksApi = {
   ...archivable<Task, TaskInput>('tasks', `${V1}/tasks/`),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/tasks/${id}/status-history/`, { signal }),
   /** An approved task goes back to Retake; needs `task.approve` and a reason (CR-71). */
   reopen: (id: string, reason: string) => apiClient.post<Task>(`${V1}/tasks/${id}/reopen/`, { reason }),
   /**
-   * The assignee's movie or still as a new version, with the task, to Pending Review (CR-72). 202 with the version; a
-   * refused file (400 on `file`) or switched-off review media (409) leaves nothing behind.
+   * The assignee's work as a new version, with the task, to Pending Review (CR-72, CR-77). 202 with the version; a
+   * refused source (400 on its field) or switched-off review media (409) leaves nothing behind. A sequence answers with
+   * its upload row in `review_media_job` (`uploading`): its frames follow on `reviewMediaApi.sendFrames`, then `complete`.
    */
-  submit: (id: string, file: File, notes = '') => {
+  submit: (id: string, source: SubmitSource, notes = '') => {
     const form = new FormData();
-    form.append('file', file);
+    if ('file' in source) form.append('file', source.file);
+    else if ('sequence' in source) for (const [field, value] of Object.entries(source.sequence)) form.append(field, String(value));
+    else {
+      form.append('path', source.storage.path);
+      if (source.storage.first_frame !== undefined) form.append('first_frame', String(source.storage.first_frame));
+      if (source.storage.last_frame !== undefined) form.append('last_frame', String(source.storage.last_frame));
+    }
     if (notes) form.append('notes', notes);
     return apiClient.upload<Version>(`${V1}/tasks/${id}/submit/`, form, { timeout: UPLOAD_TIMEOUT_MS });
   },
