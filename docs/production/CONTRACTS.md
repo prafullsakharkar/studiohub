@@ -550,3 +550,12 @@ Migration `production.0021`. No setting or permission code.
 
 No migration, setting or permission code.
 
+
+## CR-77: submit a sequence or a render on studio storage (D-53)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-106 | `POST tasks/{id}/submit/` (multipart or JSON) | `file` required (400 on `file` without it). | Exactly one source: `file`; or `name`, `extension`, `first_frame`, `last_frame` (a sequence); or `path` with `first_frame` and `last_frame` for a frame pattern (a render in the project's review folder). None or more than one: **400** `detail` "Give a file, a sequence, or a path in the project's review folder."; a file with a frame range: **400** on `first_frame`; a sequence missing a field: **400** on each missing field. `notes` and `color_space` apply to all three. **202** the version (detail) in Pending Review, with the task moved and an empty reviewer filled (C-97/CR-75). For a sequence, `review_media_job` is the opened row (`kind` `sequence`, `status` `uploading`): its frames go to `POST review-media/{id}/frames/` and `POST review-media/{id}/complete/` (C-RP-31). A refused sequence or path is a **400** on the field the version page's route names, with nothing made. |
+| C-107 | `POST tasks/{id}/submit/` `{path, first_frame?, last_frame?}` | Not offered. | The copy is queued from the render in the project's review folder (C-RP-48): `review_media_job` has `source` `storage_path` and `status` `queued`. No answer names a directory. A project without a review folder: **400** on `path`. |
+
+No migration, setting or permission code.

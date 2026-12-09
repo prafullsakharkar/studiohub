@@ -86,6 +86,8 @@ const Submitted: React.FC<{ version: Version; me?: string }> = ({ version, me })
     ? 'making the review copy…'
     : version.review_media_job?.status === 'failed'
       ? 'the movie could not be read, submit it again'
+      : version.review_media_job?.status === 'uploading'
+        ? 'not every frame arrived, submit it again'
       : isUnfinished(version, me)
         ? 'no movie yet, submit it again'
         : formatDateTime(version.created_at);

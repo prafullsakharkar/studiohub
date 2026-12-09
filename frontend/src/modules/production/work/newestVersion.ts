@@ -9,10 +9,11 @@ export const newestVersionQuery = (taskId: string) => ({
 });
 
 /**
- * A version of `me` that was submitted and whose movie never arrived or could not be read: the next submit finishes it
- * instead of making another one.
+ * A version of `me` that was submitted and whose movie never arrived, could not be read, or whose frames stopped
+ * before the last (CR-77): the next submit finishes it instead of making another one.
  */
 export function isUnfinished(version: Version | null | undefined, me: string | undefined): boolean {
   if (!version || !me || version.artist_id !== me || version.status !== 'Pending Review') return false;
-  return !version.review_media && !version.video_url && (!version.review_media_job || version.review_media_job.status === 'failed');
+  const job = version.review_media_job;
+  return !version.review_media && !version.video_url && (!job || job.status === 'failed' || job.status === 'uploading');
 }

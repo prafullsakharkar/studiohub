@@ -350,7 +350,11 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
     )
     @action(detail=True, methods=["post"], url_path="submit")
     def submit(self, request, *args, **kwargs):
-        """The assignee's movie or still as a new version, with the task, to review (CR-72, 202)."""
+        """The assignee's work as a new version, with the task, to review (CR-72, CR-77, 202).
+
+        The source is a movie or still, a sequence whose frames follow on the row in
+        ``review_media_job``, or a render in the project's review folder.
+        """
         task = self.get_object()
         if not settings.REVIEW_MEDIA_ENABLED:
             raise ReviewMediaDisabled()  # before the body is read
@@ -359,7 +363,21 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         version = SubmissionService.submit(
             actor=request.user,
             task=task,
-            upload=body["file"],
+            upload=body.get("file"),
+            sequence=(
+                {f: body[f] for f in ("name", "extension", "first_frame", "last_frame")}
+                if "name" in body
+                else None
+            ),
+            storage=(
+                {
+                    "path": body["path"],
+                    "first_frame": body.get("first_frame"),
+                    "last_frame": body.get("last_frame"),
+                }
+                if "path" in body
+                else None
+            ),
             notes=body["notes"],
             color_space=body.get("color_space", ""),
             version_fields=self._with_default_show(Version, task.project, {}),

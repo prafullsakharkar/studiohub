@@ -2110,3 +2110,62 @@ Asked for by the owner on 2026-12-09 ("next", after CR-75), from the known limit
 **Risk.**
 - **Scripts:** a script that `PATCH`es a Pending Review version to Approved with a lead's token is now refused. That is the case Q-76-3 is about, and the refusal names the code.
 - **History:** reopening writes a status-history row on the shot, so the velocity trend (CR-69, tasks only) is unaffected.
+
+### CR-77: submit an image sequence or a render on studio storage for review (**feature**, **APPLIED**)
+
+**Applied** on `feature/submit-sequences` (2026-12-09), approved by the owner with the recommended answers (Q-77-1 = A, Q-77-2 = A). D-53, C-106 and C-107; `docs/sync/backend-cr-77-verification.md`.
+
+**One deviation from point 3 and Q-77-2:** the dialog offers "On studio storage" to everyone who may submit, **whether or not the project has a review folder**. Project responses leave both folder fields out for whoever may not change the project (Q-RP-86), so the dialog cannot tell. On a project without a folder, the server's 400 says so. Showing the tab only where a folder exists would need a boolean such as `has_review_folder` on the project, which is not part of this CR.
+
+Asked for by the owner on 2026-12-09 ("next", after the v4.40.0 release), from a known limit of CR-72: "One file per submit. Image sequences and renders on studio storage are still added on the version's page."
+
+**Problem.** Submit for review (`POST tasks/{id}/submit/`, CR-72) takes one uploaded movie or still. Comp, lighting and FX artists usually deliver an **EXR or DPX sequence**, or a render that is already in the project's review folder on studio storage. Today they must:
+1. submit something else (or nothing; submit needs a file);
+2. open the version's page and add the sequence there.
+
+Without step 1, there is no version, the task stays where it was, no default reviewer is filled (CR-75) and the reviewer is not told. My Work and Dailies were built around one step, and these artists cannot use it.
+
+**Evidence** (read in the code, 2026-12-09):
+- `TaskSubmitSerializer` extends `ReviewMediaUploadSerializer`: `file` is required. `SubmissionService.submit` calls `ReviewMediaService.check_upload` and `upload` only.
+- The version page already has the two other sources:
+  - `POST versions/{id}/review-media/sequence/` (`ReviewMediaService.open_sequence`, C-RP-31) opens an `uploading` row. The frames follow in parts on `POST review-media/{id}/frames/`, and `POST review-media/{id}/complete/` queues the copy.
+  - `POST versions/{id}/review-media/from-storage/` (`open_from_path`, RP-18, C-RP-48) reads a render from the project's review folder: a movie, or a frame pattern with a range.
+- All three routes need `require_manage_review_media`: `version.update`, or being the version's artist with `version.create`. The assignee who submits is the new version's artist and holds `version.create` (submit needs it), so they may already send the frames and complete the sequence.
+- An abandoned sequence (no part for 24 h, `STALE_UPLOADING`) is swept to failed. The submit dialog's existing rule (`isUnfinished`: the assignee's Pending Review version with no copy and a failed or missing job) then offers to finish the same version on the next submit.
+- The frontend already plans a folder of frames (`sequenceFrames.ts`, `planSequence`) and sends parts (`ReviewMoviePanel.tsx`).
+
+**Change.**
+1. **`POST tasks/{id}/submit/` takes exactly one source** (multipart, as today; the same version, task move, default reviewer and checks as CR-72):
+   - `file`: as today;
+   - **a sequence:** `name`, `extension`, `first_frame`, `last_frame`. These are the fields of `review-media/sequence/`, with its rules and refusals. The version is made, the task moves to Pending Review, and the `uploading` row is opened in the same transaction. The answer (202, the version) carries the row in `review_media_job`, and the browser sends the frames to its `frames/` and `complete/` routes, as on the version's page;
+   - **a render on studio storage:** `path`, with `first_frame` and `last_frame` for a frame pattern. These are the fields of `review-media/from-storage/`, with its rules: the path is relative to the project's review folder, and every refusal is a 400 on one field that never names a directory.
+
+   No source, or more than one: 400 "Give a file, a sequence, or a path in the project's review folder." `color_space` and `notes` apply to all three. A refusal leaves no version and the task where it was, as today.
+2. **The task moves when the version is made** (Q-77-1), as for a movie whose copy is still being made. The ready-to-review notice (RP-19) still waits for the copy. A sequence whose frames never all arrive is swept after 24 hours, and the next submit finishes the same version (`isUnfinished`, unchanged).
+3. **Frontend: the Submit for review dialog** offers three tabs:
+   - **File:** as today.
+   - **Image sequence:** pick a folder of frames, checked by `planSequence`. Progress shows "Sending frames 1–50 of 240…", then complete.
+   - **On studio storage:** a path relative to the review folder, with the frame range for a pattern, as on the version page (Q-77-2).
+
+   An unfinished version is finished from the same dialog, by any of the three sources.
+4. Docs: decision D-53, contracts from C-106. No migration, setting or permission code.
+
+**Questions.**
+- **Q-77-1. When does the task move to Pending Review for a sequence?** A (recommended): **when the version is made**, as for a movie; frames that never arrive are swept and the next submit finishes the same version. B: **when the sequence is completed**. The task stays where it is until the last frame is in. This needs a link from the upload row back to the submit, and a reviewer fill and task move inside `complete`.
+- **Q-77-2. Who sees the "On studio storage" tab?** A (recommended): **everyone who may submit**, but only when the project has a review folder. The folder itself stays hidden from those who may not change the project (Q-RP-86); they type the path relative to it, as on the version page. B: **only those who see the folder** (`project.update`). Most artists then cannot use it.
+
+**Why not in the frontend.** The browser could already make a version, open the sequence, send the frames and then move the task, in four requests. But:
+- it is not one transaction: a failure between steps leaves a version without a task move, or a task in Pending Review without a version;
+- the default reviewer fill (CR-75) and the assignee and status checks run only in submit;
+- moving the task needs a status change the artist would have to make separately, and that change does not fill the reviewer.
+
+**Tests.**
+- Each of the three sources makes one version, moves the task and fills the reviewer.
+- The sequence answer carries the uploading row, and the artist can send its frames and complete it.
+- From storage queues the copy, and a path outside the folder is a 400 that names no directory.
+- No source, or two sources: 400, with nothing made. A refused sequence or path (bad name, bad range, no review folder) leaves no version and the task unmoved.
+- Not the assignee: 403. An approved task: 400.
+- `REVIEW_MEDIA_ENABLED=false`: refused before the body is read.
+- Then all of `apps/production` and `apps/notifications`, captured samples, the frontend gates, mutation checks and a live run that submits a small sequence.
+
+**Risk.** Low: `file` alone behaves as today. The new fields are the version page's, with its rules and limits (`REVIEW_MEDIA_MAX_FRAMES`, the frame-name rules, the review folder's path checks).

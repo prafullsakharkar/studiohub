@@ -235,10 +235,48 @@ class ReviewMediaUploadSerializer(serializers.Serializer[Any]):
     color_space = serializers.CharField(max_length=100, required=False, allow_blank=True)
 
 
-class TaskSubmitSerializer(ReviewMediaUploadSerializer):
-    """``POST tasks/{id}/submit/`` (CR-72): the upload and the new version's notes."""
+NO_SOURCE = "Give a file, a sequence, or a path in the project's review folder."
 
+
+class TaskSubmitSerializer(serializers.Serializer[Any]):
+    """``POST tasks/{id}/submit/`` (CR-72, CR-77): exactly one source and the new version's notes.
+
+    The source is an uploaded ``file``; a sequence (``name``, ``extension``, ``first_frame``,
+    ``last_frame``) whose frames follow on the upload row's routes; or a ``path`` in the project's
+    review folder (``first_frame`` and ``last_frame`` for a frame pattern). The rules of each are the
+    service's, as on the version's page (C-RP-31, C-RP-48).
+    """
+
+    file = serializers.FileField(allow_empty_file=True, use_url=False, required=False)
+    name = serializers.CharField(
+        max_length=frames.NAME_MAX_LENGTH, trim_whitespace=False, required=False
+    )
+    extension = serializers.CharField(max_length=10, required=False)
+    path = serializers.CharField(max_length=1024, trim_whitespace=False, required=False)
+    first_frame = serializers.IntegerField(required=False, allow_null=True)
+    last_frame = serializers.IntegerField(required=False, allow_null=True)
+    color_space = serializers.CharField(max_length=100, required=False, allow_blank=True)
     notes = serializers.CharField(required=False, allow_blank=True, default="", max_length=5000)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        sequence = "name" in attrs or "extension" in attrs
+        given = ["file" in attrs, sequence, "path" in attrs]
+        if given.count(True) != 1:
+            raise serializers.ValidationError({"detail": [NO_SOURCE]})
+        frames_given = attrs.get("first_frame") is not None or attrs.get("last_frame") is not None
+        if "file" in attrs and frames_given:
+            raise serializers.ValidationError({"first_frame": ["A file takes no frame range."]})
+        if sequence:
+            missing = [
+                field
+                for field in ("name", "extension", "first_frame", "last_frame")
+                if attrs.get(field) is None
+            ]
+            if missing:
+                raise serializers.ValidationError(
+                    {field: ["A sequence needs this field."] for field in missing}
+                )
+        return attrs
 
 
 class ReviewMediaSequenceOpenSerializer(serializers.Serializer[Any]):

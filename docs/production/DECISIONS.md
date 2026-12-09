@@ -474,3 +474,12 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-76-1 = A, Q
   The version's other fields in the same `PATCH` are saved after it. Everything else moves the version alone, as before: another status, an older version, a version not waiting for review, a version without a task, a bulk update. The RP-3 roll-up and its switch now apply only to those.
 * **Overrides on that path:** the decision path takes no `override_reason`, so a holder of `production.sod.override` can no longer approve their own work on such a version through the menu. That approval follows the decision's separation of duties.
 
+
+## D-53 Submit a sequence or a render on studio storage (CR-77)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-77-1 = A, Q-77-2 = A). Extends D-48.
+
+* **One request, three sources.** `POST tasks/{id}/submit/` takes exactly one of: an uploaded movie or still (`file`, as before); an image sequence (`name`, `extension`, `first_frame`, `last_frame`); or a render in the project's review folder (`path`, with the range for a frame pattern). None or more than one is a 400. Each source has the rules and refusals of the version page's route for it (C-RP-31, C-RP-48), and a refusal leaves no version and the task where it was.
+* **The task moves when the version is made** (Q-77-1), as for a movie whose copy is still being made. For a sequence the answer carries the opened upload row in `review_media_job`, and the assignee sends the frames and completes it on that row's routes, which they may already use as the version's artist. The ready-to-review notice (RP-19) waits for the copy, as before.
+* **A sequence that stops part way:** the version stays in Pending Review with a row still taking frames. The submit dialog counts it as unfinished: the next submit cancels the row and puts the chosen source on the same version. Left alone, the row is swept to failed after 24 hours (`STALE_UPLOADING`), and it is still unfinished.
+* **Studio storage for everyone who may submit** (Q-77-2). The project's folder stays hidden from those who may not change the project (Q-RP-86). Project responses say nothing to them about a folder, so the dialog offers the tab to everyone who may submit. On a project without one, the server's 400 says "This project has no review folder on studio storage."

@@ -23,6 +23,8 @@ type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_submit_review_flow.json');
 // docs/sync/tools/test_capture_dailies.py
 const dailies = loadSample<Record<string, Captured>>('production/_dailies_flow.json');
+// docs/sync/tools/test_capture_submit_sources.py (CR-77)
+const sources = loadSample<Record<string, Captured>>('production/_submit_sources_flow.json');
 const artist = flow.me_artist.body as User;
 const supervisor = flow.me_supervisor.body as User;
 const working = (flow.mine_in_progress.body.results as Task[]).find((t) => t.code === 'SUB_SH010_ANIM') as Task;
@@ -112,6 +114,15 @@ describe('My Work', () => {
     expect(within(fix).getByText(/frame 1042/)).toBeTruthy();
     expect(within(fix).getByText('Landing: More weight on impact')).toBeTruthy();
     expect(within(fix).getByRole('link', { name: 'Watch v001' })).toBeTruthy();
+  });
+
+  it('a waiting version whose frames stopped says so and offers Submit again (CR-77)', async () => {
+    const stopped = { ...(sources.newest_while_uploading.body as { results: Version[] }).results[0], artist_id: artist.id };
+    backend({ 'Pending Review': [waiting] }, stopped);
+    show(artist, <MyWorkPage />);
+    const sent = await screen.findByRole('region', { name: 'Waiting for review' });
+    expect(await within(sent).findByText(/not every frame arrived, submit it again/)).toBeTruthy();
+    expect(within(sent).getByRole('button', { name: `Submit ${waiting.code} for review` })).toBeTruthy();
   });
 
   it('a version sent back while its task still waits is work to fix', async () => {
@@ -237,6 +248,112 @@ describe('Submit for review', () => {
     expect(sends(calls)).toEqual([]);
   });
 
+  describe('an image sequence or a render on studio storage (CR-77)', () => {
+    const made = sources.submit_sequence_202.body as Version;
+    const row = made.review_media_job?.id as string;
+    const frame = (n: number) => new File(['x'], `sub_sh010_comp_v001.${n}.exr`);
+    const tab = (dialog: ReturnType<typeof within>, name: string) => fireEvent.click(dialog.getByRole('tab', { name }));
+    const go = async (dialog: ReturnType<typeof within>) => {
+      const button = dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement;
+      await waitFor(() => expect(button.disabled).toBe(false));
+      fireEvent.click(button);
+    };
+
+    it('sends the sequence with the submit, then its frames on the row it opened, then completes it', async () => {
+      const { calls } = backend({}, undefined, server([sources.submit_sequence_202, sources.frames, sources.complete]));
+      const dialog = await open(working);
+      tab(dialog, 'Image sequence');
+      fireEvent.change(dialog.getByLabelText('Folder of frames'), { target: { files: [frame(1003), frame(1001), frame(1002), new File(['x'], '.DS_Store')] } });
+      expect(dialog.getByText(/frames 1001–1003 · 3 frames/)).toBeTruthy();
+      fireEvent.change(dialog.getByLabelText('Note'), { target: { value: 'Comp v1' } });
+      const append = vi.spyOn(FormData.prototype, 'append');
+      await go(dialog);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(sends(calls)).toEqual([SUBMIT, `POST /api/v1/review-media/${row}/frames/`, `POST /api/v1/review-media/${row}/complete/`]);
+      expect(append.mock.calls.slice(0, 5)).toEqual([['name', 'sub_sh010_comp_v001'], ['extension', 'exr'], ['first_frame', '1001'], ['last_frame', '1003'], ['notes', 'Comp v1']]);
+      expect(append.mock.calls.slice(5).map(([, f]) => (f as File).name)).toEqual(['sub_sh010_comp_v001.1001.exr', 'sub_sh010_comp_v001.1002.exr', 'sub_sh010_comp_v001.1003.exr']);
+      append.mockRestore();
+    });
+
+    it('refuses a folder with a missing frame before anything is sent', async () => {
+      const { calls } = backend({});
+      const dialog = await open(working);
+      tab(dialog, 'Image sequence');
+      fireEvent.change(dialog.getByLabelText('Frames'), { target: { files: [frame(1001), frame(1003)] } });
+      expect(dialog.getByRole('alert').textContent).toMatch(/1 frame is missing between 1001 and 1003/);
+      expect((dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement).disabled).toBe(true);
+      expect(sends(calls)).toEqual([]);
+    });
+
+    it('says the version was made when the frames stop, and the next submit starts them again on it', async () => {
+      const first = backend({}, undefined, server([sources.submit_sequence_202, sources.frames_again_400]));
+      let dialog = await open(working);
+      tab(dialog, 'Image sequence');
+      fireEvent.change(dialog.getByLabelText('Frames'), { target: { files: [frame(1001), frame(1002), frame(1003)] } });
+      await go(dialog);
+      expect((await dialog.findByRole('alert')).textContent).toMatch(/^v001 was made, but not every frame arrived: .*already sent.* Submit again to send them\.$/);
+      expect(sends(first.calls)).toEqual([SUBMIT, `POST /api/v1/review-media/${row}/frames/`]);
+      cleanup();
+
+      // the captured version, made by this file's artist (another capture, another id)
+      const waiting = { ...(sources.newest_while_uploading.body as { results: Version[] }).results[0], artist_id: artist.id };
+      const again = sources.open_sequence_on_version.body as { id: string };
+      const second = backend({}, waiting, server([sources.cancel_upload, sources.open_sequence_on_version, sources.frames, sources.complete, flow.task_to_review]));
+      dialog = await open({ ...working, status: 'In Progress' });
+      expect(await dialog.findByText(/v001 has no movie yet/)).toBeTruthy();
+      tab(dialog, 'Image sequence');
+      fireEvent.change(dialog.getByLabelText('Frames'), { target: { files: [frame(1001), frame(1002), frame(1003)] } });
+      await go(dialog);
+      await waitFor(() =>
+        expect(sends(second.calls)).toEqual([
+          `DELETE /api/v1/review-media/${row}/`,
+          `POST /api/v1/versions/${waiting.id}/review-media/sequence/`,
+          `POST /api/v1/review-media/${again.id}/frames/`,
+          `POST /api/v1/review-media/${again.id}/complete/`,
+          MOVE,
+        ])
+      );
+    });
+
+    it('puts a render on studio storage on a version whose movie never worked', async () => {
+      // docs/sync/tools/test_capture_review_folder.py: a movie read from the project's review folder
+      const folder = loadSample<Record<string, Captured>>('production/_review_folder_flow.json');
+      const empty = first('newest_without_movie');
+      const { calls } = backend({}, empty, server([folder.from_storage_movie_202, flow.task_to_review]));
+      const dialog = await open(working);
+      expect(await dialog.findByText(/v001 has no movie yet/)).toBeTruthy();
+      tab(dialog, 'On studio storage');
+      fireEvent.change(dialog.getByLabelText("Path in the project's review folder"), { target: { value: 'sh010/comp/v003/sh010_comp_v003.mov' } });
+      await go(dialog);
+      await waitFor(() => expect(sends(calls)).toEqual([`POST /api/v1/versions/${empty.id}/review-media/from-storage/`, MOVE]));
+      expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ path: 'sh010/comp/v003/sh010_comp_v003.mov' });
+    });
+
+    it('sends a render on studio storage by its path and range, and shows the server’s refusal', async () => {
+      const { calls } = backend({}, undefined, server([sources.submit_path_outside_folder_400, sources.submit_storage_202]));
+      const dialog = await open(working);
+      tab(dialog, 'On studio storage');
+      const path = dialog.getByLabelText("Path in the project's review folder");
+      fireEvent.change(path, { target: { value: '../other/sh010.mov' } });
+      expect(dialog.queryByLabelText('First frame')).toBeNull();
+      await go(dialog);
+      expect((await dialog.findByRole('alert')).textContent).toMatch(/'\.' or '\.\.' segments/);
+
+      fireEvent.change(path, { target: { value: ' sh010/light/sh010_light_v001.%04d.exr ' } });
+      fireEvent.change(dialog.getByLabelText('First frame'), { target: { value: '1001' } });
+      const append = vi.spyOn(FormData.prototype, 'append');
+      fireEvent.change(dialog.getByLabelText('Last frame'), { target: { value: '1000' } });
+      await go(dialog);
+      expect((await dialog.findByRole('alert')).textContent).toMatch(/runs from the first frame up to the last/);
+      fireEvent.change(dialog.getByLabelText('Last frame'), { target: { value: '1048' } });
+      await go(dialog);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(sends(calls)).toEqual([SUBMIT, SUBMIT]);
+      expect(append.mock.calls).toEqual([['path', 'sh010/light/sh010_light_v001.%04d.exr'], ['first_frame', '1001'], ['last_frame', '1048']]);
+      append.mockRestore();
+    });
+  });
+
   it('is offered to the assignee only, until the task is approved', () => {
     mockFetch(() => page());
     show(supervisor, <SubmitReviewButton task={working} />);
@@ -253,5 +370,8 @@ describe('Submit for review', () => {
     expect(isUnfinished({ ...empty, status: 'Not Started' }, artist.id)).toBe(false);
     expect(isUnfinished(first('newest_with_job'), artist.id)).toBe(false);
     expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'failed' } }, artist.id)).toBe(true);
+    // CR-77: frames that stopped before the last
+    expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'uploading' } }, artist.id)).toBe(true);
+    expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'queued' } }, artist.id)).toBe(false);
   });
 });
