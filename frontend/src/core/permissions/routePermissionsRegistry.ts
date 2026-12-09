@@ -15,6 +15,11 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'My Work',
     permissions: ['task.view'],
   },
+  '/dailies': {
+    path: '/dailies',
+    name: 'Dailies',
+    permissions: ['version.view', 'version.update'],
+  },
   '/workspace': {
     path: '/workspace',
     name: 'Workspace',

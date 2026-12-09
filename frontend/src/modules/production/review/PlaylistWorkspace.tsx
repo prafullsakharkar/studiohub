@@ -57,6 +57,7 @@ export const PlaylistWorkspace: React.FC = () => {
   const { playlistId = '' } = useParams();
   const queryClient = useQueryClient();
   const canEdit = useCan('playlist.update');
+  const canDecide = useCan(['version.view', 'version.update']);
   const [versionId, setVersionId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const query = useQuery({ queryKey: playlistsApi.keys.detail(playlistId), queryFn: ({ signal }) => playlistsApi.get(playlistId, signal), enabled: Boolean(playlistId) });
@@ -97,6 +98,13 @@ export const PlaylistWorkspace: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 {playlist.client_only && <Badge variant="info">Client only</Badge>}
                 {playlist.share_settings.is_public && <Badge variant="success">Marked shared{playlist.share_settings.require_passcode ? ' · passcode' : ''}</Badge>}
+                {canDecide && entries.some((e) => e.version_id) && (
+                  <Link to={`/dailies?playlist=${playlist.id}`}>
+                    <Button size="sm" variant="primary">
+                      Play in Dailies
+                    </Button>
+                  </Link>
+                )}
                 {canEdit && (
                   <>
                     <Button size="sm" variant="outline" onClick={() => setSharing(true)}>

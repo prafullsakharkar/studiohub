@@ -41,6 +41,17 @@ export function fromNotes(notes: ProjectNote[], me: string): FeedbackItem[] {
   return notes.filter((n) => n.author_id !== me).map((n) => ({ id: n.id, who: n.author_name, text: [n.subject, n.body].filter(Boolean).join(': '), frame: n.frame_number, at: n.created_at }));
 }
 
+/**
+ * A decision's note is also the reason in the task's history, and is copied to every part it sends back (CR-72): each
+ * text is shown once, with its frame.
+ */
+export function distinct(items: FeedbackItem[]): FeedbackItem[] {
+  const kept = new Map<string, FeedbackItem>();
+  for (const item of items) kept.set(`${item.who}|${item.frame}|${item.text}`, item);
+  const rows = [...kept.values()];
+  return rows.filter((item) => !rows.some((other) => other !== item && other.who === item.who && other.text.endsWith(`: ${item.text}`)));
+}
+
 export interface FeedbackSources {
   me: string;
   version: Pick<Version, 'id'> | null;
@@ -59,9 +70,8 @@ export async function loadFeedback(task: Pick<Task, 'id' | 'project_id'>, { me, 
     notes ? notesPage({ task_id: task.id, status: 'Open' }, signal).then((page) => fromNotes(page.results, me)) : [],
     version && notes ? notesPage({ entity_type: 'Version', entity_id: version.id, status: 'Open' }, signal).then((page) => fromNotes(page.results, me)) : [],
   ]);
-  const found = new Map(parts.flatMap((p) => (p.status === 'fulfilled' ? p.value : [])).map((item) => [item.id, item]));
   return {
-    items: [...found.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
+    items: distinct(parts.flatMap((p) => (p.status === 'fulfilled' ? p.value : []))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
     incomplete: parts.some((p) => p.status === 'rejected'),
   };
 }

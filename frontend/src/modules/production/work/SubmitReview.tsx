@@ -17,9 +17,8 @@ import { isUnfinished, newestVersionQuery } from './newestVersion';
 const accepted = (file: File) => REVIEW_MEDIA_ACCEPT.split(',').some((extension) => file.name.toLowerCase().endsWith(extension));
 
 /**
- * One step from a task to its reviewer: a version of the caller's own that starts in Pending Review, its movie or still,
- * then the task to Pending Review. The version has to exist before its movie can be sent, so a failed upload leaves it
- * without one; trying again, now or later, finishes that version.
+ * One step from a task to its reviewer (`POST tasks/{id}/submit/`, CR-72): the version, its movie or still and the
+ * task's move, or nothing. A movie the server took and later could not read is replaced on the same version.
  */
 const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ task, onClose }) => {
   const queryClient = useQueryClient();
@@ -27,10 +26,9 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
   const newest = useQuery(newestVersionQuery(task.id));
   const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState('');
-  const [made, setMade] = useState<{ id: string; version_number: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const unfinished = made ?? (isUnfinished(newest.data, user?.id) ? newest.data : null);
+  const unfinished = newest.data && isUnfinished(newest.data, user?.id) ? newest.data : null;
 
   const choose = (chosen: File | undefined) => {
     if (!chosen || sending) return;
@@ -44,10 +42,9 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
     setSending(true);
     setError(null);
     try {
-      const version = unfinished ?? (await versionsApi.create({ project: task.project_id, task: task.id, artist: user.id, status: 'Pending Review', notes: notes.trim() }));
-      setMade(version);
-      await reviewMediaApi.upload(version.id, file);
-      if (task.status !== 'Pending Review') {
+      const version = unfinished ?? (await tasksApi.submit(task.id, file, notes.trim()));
+      if (unfinished) await reviewMediaApi.upload(unfinished.id, file);
+      if (unfinished && task.status !== 'Pending Review') {
         try {
           await tasksApi.update(task.id, { status: 'Pending Review' });
         } catch (e) {

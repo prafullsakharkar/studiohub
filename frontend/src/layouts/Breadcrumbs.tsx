@@ -9,6 +9,7 @@ export const Breadcrumbs: React.FC = () => {
   const routeNameMap: Record<string, string> = {
     dashboard: 'Studio Home',
     'my-work': 'My Work',
+    dailies: 'Dailies',
     projects: 'Productions',
     episodes: 'Episodes',
     sequences: 'Sequences',

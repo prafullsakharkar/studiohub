@@ -8,6 +8,7 @@ import type { DirectoryFormConfig, DirectoryListConfig, FieldDef, RowAction } fr
 import { Badge } from '@/shared/components/Badge';
 import { StatusMenu } from '@/modules/production/work/StatusMenu';
 import { AssetPicker, ProjectPicker, ShotPicker, TaskPicker } from '@/modules/production/work/pickers';
+import { ArtistSelect } from './ArtistSelect';
 import { VersionTaskCell } from './VersionTaskCell';
 
 const options = (values: ReadonlyArray<string>) => values.map((value) => ({ value, label: value }));
@@ -112,6 +113,7 @@ export const versionsFormFields: ReadonlyArray<FieldDef> = [
   { kind: 'entity', name: 'task', rowKey: 'task_id', label: 'Task', render: (p) => <TaskPicker label="Task" value={p.value} onChange={(id) => p.onChange(id ?? '')} filters={{ project_id: String(p.values.project ?? '') }} disabled={!p.values.project} error={p.error} /> },
   { kind: 'text', name: 'code', label: 'Code', maxLength: 50, hint: 'Leave empty to derive it from the shot or asset and the department.' },
   { kind: 'text', name: 'department', label: 'Department', maxLength: 100 },
+  { kind: 'entity', name: 'artist', rowKey: 'artist_id', label: 'Artist', onlyOnCreate: true, render: (p) => <ArtistSelect projectId={String(p.values.project ?? '')} value={p.value} onChange={p.onChange} error={p.error} /> },
   { kind: 'textarea', name: 'notes', label: 'Notes' },
   { kind: 'textarea', name: 'changelog', label: 'Changelog' },
   { kind: 'text', name: 'resolution', label: 'Resolution', maxLength: 50 },
@@ -129,5 +131,5 @@ export const versionsFormConfig: DirectoryFormConfig<Version> = {
   get: versionsApi.get,
   create: (input) => versionsApi.create(input as never),
   update: (id, patch) => versionsApi.update(id, patch as never),
-  immutableOnEdit: ['project', 'shot', 'asset', 'task'],
+  immutableOnEdit: ['project', 'shot', 'asset', 'task', 'artist'],
 };

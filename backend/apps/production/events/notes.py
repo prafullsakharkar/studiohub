@@ -15,7 +15,8 @@ class NoteCreated(DomainEvent):
     A thread was started.
 
     Payload: ``note_id``, ``thread_id`` (the same), ``project_id``, ``author_id``, ``task_id``,
-    ``links`` (``{entity_type, entity_id}`` items), ``mention_ids`` (RP-6).
+    ``links`` (``{entity_type, entity_id}`` items), ``mention_ids`` (RP-6), ``quiet`` (nobody is
+    notified of this note, CR-72).
     """
 
 

@@ -13,7 +13,7 @@ import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
-import { fromHistory, fromReviews } from '../feedback';
+import { distinct, fromHistory, fromReviews } from '../feedback';
 import { MyWorkPage } from '../MyWorkPage';
 import { isUnfinished } from '../newestVersion';
 import { SubmitReviewButton } from '../SubmitReview';
@@ -21,6 +21,8 @@ import { SubmitReviewButton } from '../SubmitReview';
 // docs/sync/tools/test_capture_submit_review.py
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_submit_review_flow.json');
+// docs/sync/tools/test_capture_dailies.py
+const dailies = loadSample<Record<string, Captured>>('production/_dailies_flow.json');
 const artist = flow.me_artist.body as User;
 const supervisor = flow.me_supervisor.body as User;
 const working = (flow.mine_in_progress.body.results as Task[]).find((t) => t.code === 'SUB_SH010_ANIM') as Task;
@@ -165,19 +167,24 @@ describe('what counts as feedback', () => {
   });
 });
 
+describe('the same note from several places', () => {
+  const item = (id: string, text: string, who = 'Sam') => ({ id, who, text, frame: null, at: '2026-12-08T10:00:00Z' });
+
+  it('is shown once: a decision’s note over the reason in the history, and over its copies on other parts', () => {
+    const rows = [item('history', 'More weight'), item('note', 'Retake: SH010: More weight'), item('copy', 'Retake: SH010: More weight')];
+    expect(distinct(rows).map((r) => r.text)).toEqual(['Retake: SH010: More weight']);
+    expect(distinct([item('a', 'More weight'), item('b', 'Retake: SH010: More weight', 'Ana')])).toHaveLength(2);
+  });
+});
+
 describe('Submit for review', () => {
   const movie = new File(['x'], 'landing.MOV');
   const sends = (calls: MockCall[]) => calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${url(c).pathname}`);
-  const made = flow.submit_version.body.id as string;
-  const CREATE = 'POST /api/v1/versions/';
-  const UPLOAD = `POST /api/v1/versions/${made}/review-media/`;
+  const SUBMIT = `POST /api/v1/tasks/${working.id}/submit/`;
+  const UPLOAD = `POST /api/v1/versions/${first('newest_without_movie').id}/review-media/`;
   const MOVE = `PATCH /api/v1/tasks/${working.id}/`;
 
-  const server = (uploads: Captured[]) => (c: MockCall) => {
-    if (c.method === 'GET') return undefined;
-    if (url(c).pathname.endsWith('/review-media/')) return reply(uploads.shift() as Captured);
-    return reply(c.method === 'PATCH' ? flow.task_to_review : flow.submit_version);
-  };
+  const server = (answers: Captured[]) => (c: MockCall) => (c.method === 'GET' ? undefined : reply(answers.shift() as Captured));
   async function open(task: Task) {
     show(artist, <SubmitReviewButton task={task} />);
     fireEvent.click(screen.getByRole('button', { name: `Submit ${task.code} for review` }));
@@ -190,31 +197,31 @@ describe('Submit for review', () => {
     fireEvent.click(button);
   }
 
-  it('makes the caller’s version, sends the movie, then moves the task', async () => {
-    const { calls } = backend({}, undefined, server([flow.upload_202]));
+  it('sends the movie and the note in one request', async () => {
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
     const dialog = await open(working);
     expect((dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(dialog.getByLabelText('Note'), { target: { value: ' Softer landing ' } });
+    const append = vi.spyOn(FormData.prototype, 'append');
     await submit(dialog);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(sends(calls)).toEqual([CREATE, UPLOAD, MOVE]);
-    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ project: working.project_id, task: working.id, artist: artist.id, status: 'Pending Review', notes: 'Softer landing' });
-    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Pending Review' });
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(append.mock.calls).toEqual([['file', movie], ['notes', 'Softer landing']]);
+    append.mockRestore();
   });
 
-  it('a refused movie leaves the task alone, and the next try finishes the same version', async () => {
-    const { calls } = backend({}, undefined, server([flow.upload_refused_400, flow.upload_202]));
+  it('a refused movie can be tried again: nothing was made', async () => {
+    const { calls } = backend({}, undefined, server([dailies.submit_refused_400, dailies.submit_202]));
     const dialog = await open(working);
     await submit(dialog);
     expect((await dialog.findByRole('alert')).textContent).toMatch(/Upload a movie or a still/);
-    expect(sends(calls)).toEqual([CREATE, UPLOAD]);
     await submit(dialog);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(sends(calls)).toEqual([CREATE, UPLOAD, UPLOAD, MOVE]);
+    expect(sends(calls)).toEqual([SUBMIT, SUBMIT]);
   });
 
-  it('finishes a version left without its movie earlier', async () => {
-    const { calls } = backend({}, first('newest_without_movie'), server([flow.upload_202]));
+  it('puts a new movie on a version whose movie never worked', async () => {
+    const { calls } = backend({}, first('newest_without_movie'), server([flow.upload_202, flow.task_to_review]));
     const dialog = await open(working);
     expect(await dialog.findByText(/v001 has no movie yet/)).toBeTruthy();
     await submit(dialog);

@@ -43,6 +43,7 @@ test('My Work: an artist submits, a supervisor sends it back, the artist reads w
     await dialog.getByRole('button', { name: 'Submit for review' }).click();
     await expect(dialog).toBeHidden();
     await expect(section('Waiting for review')).toBeVisible();
+    await expect(section('Waiting for review').getByRole('link', { name: 'v001' })).toBeVisible(); // the version has loaded
     await expect(section('Waiting for review').getByText(/making the review copy/)).toBeHidden({ timeout: 60_000 });
     await page.screenshot({ path: `${SHOTS}/waiting.png` });
 

@@ -235,6 +235,12 @@ class ReviewMediaUploadSerializer(serializers.Serializer[Any]):
     color_space = serializers.CharField(max_length=100, required=False, allow_blank=True)
 
 
+class TaskSubmitSerializer(ReviewMediaUploadSerializer):
+    """``POST tasks/{id}/submit/`` (CR-72): the upload and the new version's notes."""
+
+    notes = serializers.CharField(required=False, allow_blank=True, default="", max_length=5000)
+
+
 class ReviewMediaSequenceOpenSerializer(serializers.Serializer[Any]):
     """``POST versions/{id}/review-media/sequence/`` (C-RP-31); the rules are the service's."""
 

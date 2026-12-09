@@ -362,7 +362,7 @@ export function versionThumbnail(version: Pick<Version, 'review_media' | 'thumbn
 }
 
 /** A generous ceiling for one upload (the client's default is 30 seconds; a 2 GB movie takes minutes). */
-const UPLOAD_TIMEOUT_MS = 60 * 60 * 1000;
+export const UPLOAD_TIMEOUT_MS = 60 * 60 * 1000;
 
 /** What a file picker offers; the server decides (by the first bytes and the extension) and answers 400 on `file`. */
 export const REVIEW_MEDIA_ACCEPT = '.mov,.mp4,.m4v,.mkv,.webm,.mxf,.avi,.jpg,.jpeg,.png,.tif,.tiff';
@@ -467,6 +467,22 @@ export interface VersionInput {
   status?: string;
 }
 
+export type Decision = 'approve' | 'retake' | 'keep_going';
+export interface DecisionInput {
+  decision: Decision;
+  /** Required for a retake; kept as an open note on the version and its task (needs `note.create`). */
+  note?: string;
+  frame_number?: number;
+  /** Retake only: up to 20 other tasks of the same shot or asset and task type, sent back too. */
+  parts?: string[];
+}
+export interface DecisionResult {
+  version: Version;
+  /** `moved: false`: left as it was (an older version's task, an approved one). */
+  tasks: Array<{ id: string; code: string; status: string; moved: boolean }>;
+  note_ids: string[];
+}
+
 export const versionsApi = {
   ...resourceApi<Version, VersionInput>('versions', `${V1}/versions/`),
   /** Versions have no bulk routes. Archiving a published version is a 400: unpublish first. */
@@ -481,6 +497,8 @@ export const versionsApi = {
   /** An existing playlist (`playlist_id`) or a new one (`playlist_name`); answers the version. */
   addToPlaylist: (id: string, target: { playlist_id?: string; playlist_name?: string }) => apiClient.post<Version>(`${V1}/versions/${id}/add-to-playlist/`, target),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/versions/${id}/status-history/`, { signal }),
+  /** The version, its task and the note in one step (CR-72); 409 when the version is not in Pending Review any more. */
+  decide: (id: string, input: DecisionInput) => apiClient.post<DecisionResult>(`${V1}/versions/${id}/decision/`, input),
 };
 
 // ----------------------------------------------------------------------------------------------- reviews

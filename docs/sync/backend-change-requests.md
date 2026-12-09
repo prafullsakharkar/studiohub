@@ -1825,3 +1825,78 @@ Requested by the owner on 2026-12-08: "what is the best way of handling if 2 or 
 - A reopened task that is approved again counts again in the Velocity Trend, in its new week (CR-69's rule).
 
 **Applied** as proposed. Settled while building it: the split sends one all-or-nothing batch and no dry run, because a code that already exists fails such a batch; the frontend's permission map listed `task.approve` as a code with no backend, and that entry is gone. Decision D-47, contracts C-89 to C-93 (`docs/production/`), C-RP-15 amended. Verification: `docs/sync/backend-cr-71-verification.md`.
+
+### CR-72: one decision per version in dailies, and submitting work in one request (**feature** + **fix**, **APPLIED**)
+
+Approved by the owner on 2026-12-08 with Q-72-1, Q-72-2 and Q-72-3 = A. Applied on `feature/dailies`: `docs/sync/backend-cr-72-verification.md`. Two additions while building: sending a task back also needs `task.update`, and the note is the reason in the task's status history.
+
+Asked for by the owner on 2026-12-08 ("write the changes"), after "how dailies will happen for assignees and how the task status will switch after approve or reject". It follows CR-71 (who approves a task, splitting a task) and My Work (`docs/sync/my-work-verification.md`).
+
+**Problem.**
+1. In dailies one answer takes three edits: the version's status, the task's status and a note. When one is forgotten, the version and its task disagree.
+2. A lead who approves a version takes it out of the supervisor's queue while its task still waits for the supervisor.
+3. Submit for review needs three requests. When the upload is refused or the connection drops, the reviewer's queue keeps a version with nothing to watch.
+4. After a split (CR-71) the supervisor watches the assembled shot. Sending back only the dragon means finding that task and writing the note there.
+
+**Evidence** (`develop` 5edb8ab4).
+
+| Fact | Where |
+|---|---|
+| A supervisor moves a version to Retake; its task stays in Pending Review | `e2e/live/my-work.smoke.spec.ts`, real backend, 2026-12-08 |
+| `versions/?to_review=mine` lists only versions in Pending Review, so a version a lead approved is gone from it; the lead lacks `task.approve`, so the task does not move | `filtersets/version.py` `filter_to_review`, `services/approval_rollup.py` |
+| A refused upload (400) leaves the version in Pending Review without a movie | `samples/production/_submit_review_flow.json`: `submit_version`, `upload_refused_400`, `newest_without_movie` |
+| An artist cannot correct that version (403) | same file, `version_update_by_artist_403` |
+| No screen plays a list of versions and takes a decision on each | `modules/production/review/` (`PlaylistWorkspace.tsx` has no player) |
+
+**Change** (backend; no migration, setting, dependency or permission code).
+
+1. **The decision.** `POST /api/v1/versions/{id}/decision/` `{"decision": "retake", "note": "More weight on impact", "frame_number": 1042, "parts": ["<task id>"]}`. All of it happens, or none.
+
+   | Decision | Version | Its task | Note | Needs |
+   |---|---|---|---|---|
+   | `approve` | Approved | Approved | optional | `version.update`, `version.publish`, and `task.approve` when it has a task (Q-72-1) |
+   | `retake` | Retake | Retake | **required** | `version.update` |
+   | `keep_going` | In Progress | In Progress | optional | `version.update` |
+
+   - The version must be in Pending Review, else 409: someone decided first, or it was never submitted.
+   - **Only the newest version of a task sends the task back** (`retake`, `keep_going`). An older one changes itself alone.
+   - `approve` works on any submitted version: the supervisor may prefer v002 to v003. It approves the task whatever the project's `approve_task_on_version_approval` says, because the approval is explicit.
+   - A task that is already Approved is left alone by `retake` and `keep_going`; reopening it stays its own action (CR-71).
+   - Separation of duties applies to `approve`, for the version and for the task.
+   - A version without a task: only the version moves.
+   - Answer: `{"version": …, "tasks": [{"id", "code", "status", "moved"}], "note_ids": […]}`.
+2. **The note** becomes an open project note by the decider (category Supervisor Note), linked to the version and naming the task, with the frame. My Work already shows those, and replies work as today. A caller who sends a note also needs `note.create`.
+3. **Sending back parts.** `parts` (only with `retake`, at most 20) names other tasks of the same shot or asset and the same task type. Each goes to Retake and gets its own copy of the note. A part that is already Approved is reopened, which needs `task.approve`. A task that does not belong is a 400 and nothing changes. The version's own task goes to Retake too: its artist assembles the shot again.
+4. **One notice per person.** A decision tells the version's artist and the task's assignee once, with the version's notice. The task's move and the note send none of their own; each part's assignee gets one for their task.
+5. **Submit in one request.** `POST /api/v1/tasks/{id}/submit/`, multipart: `file` (required), `notes`, `color_space`.
+   - Checks the file first, then creates the version (the caller as artist, Pending Review), moves the task to Pending Review and queues the review copy, in one transaction. A refused or broken upload leaves nothing behind, and the task where it was.
+   - For the task's assignee, with `version.create` and `task.update` (403 otherwise). An Approved task is a 400. 409 `review_media_disabled` before anything is made.
+   - Answers 202 with the version.
+6. Existing routes are unchanged: a `PATCH` of a version's status moves only the version, plus the RP-3 roll-up (Q-72-2).
+7. Docs: decision D-48; contracts from C-94.
+
+**Frontend.**
+- **Dailies** (`/dailies`, sidebar, for holders of `version.update`): plays the versions waiting for my review, or a playlist, one after another. Approve, Retake and Keep going have a button and a key each; a note takes the frame on screen. After a decision the next version opens. The artist's submit note and the last round's notes show beside the picture. On a split task, Retake offers the other parts.
+- The same three buttons on a version's page while it is in Pending Review.
+- Submit for review uses the new request. A movie the server later cannot read is still finished on the same version.
+- The New version form fills in the caller as artist, so their movie upload works.
+
+**Not in this CR.** Client review decisions, decisions on a whole review session (they stay as they are), image sequences in Submit for review, closing old notes automatically, and reopening an approved shot.
+
+**Questions.**
+
+| ID | Question | Options | Recommended |
+|---|---|---|---|
+| Q-72-1 | What may a lead do in dailies? | A: Retake and Keep going. Approve is for supervisors and production admins, so a version a lead likes stays in the supervisor's queue. B: leads approve too; the version is approved, the task waits, and the version has left the supervisor's queue (problem 2). | **A** |
+| Q-72-2 | Should the plain status menu on a version also move its task? | A: no. Scripts and existing screens keep working as they do, and My Work already catches a version sent back alone. B: yes, moving the newest version to Retake always moves the task. | **A** |
+| Q-72-3 | Does Retake need a note? | A: yes, always. B: no, for rooms where everything is said out loud. | **A** |
+
+**Tests** (backend, targeted): each decision with the seeded roles; note required; not in Pending Review is 409, and two at once give one decision; newest and older versions; no task; an Approved task; separation of duties; parts (another shot, another type, another project, an Approved part with and without `task.approve`, all or none); notes and their links; one notice per person; vendor and show members out of reach. Submit: refused file, broken upload and switched-off media leave no version, file or status change; not the assignee; an Approved task; numbering under concurrency. Frontend: the Dailies screen and Submit against captured responses, and a browser run of submit, retake, submit again, approve. Mutation-check the permissions, the newest-version rule and the rollback.
+
+**Frontend workaround.** Three requests in a row, as Submit for review does now. When the second fails, the first stays: that is problem 3. The one-notice rule cannot be done from the browser.
+
+**Risk.**
+- Low for existing use: both routes are new, and no existing answer changes.
+- Submit holds its transaction open while the received file is written to disk, as the upload does today; the task's row is locked for that long.
+- `keep_going` gives a version the status In Progress, which the version list then shows.
+

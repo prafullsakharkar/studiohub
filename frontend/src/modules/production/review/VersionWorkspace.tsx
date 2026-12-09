@@ -22,6 +22,7 @@ import { StatusHistory } from '@/modules/production/work/StatusHistory';
 import { StatusMenu } from '@/modules/production/work/StatusMenu';
 import { PlaylistPicker } from './pickers';
 import { VersionCompareTab, VersionPlaylistsTab, VersionPublishingTab } from './VersionExtras';
+import { VersionDecision } from './VersionDecision';
 import { VersionMediaTab } from './VersionMedia';
 import { versionActions, versionBadges } from './versions';
 import { formatDateTime } from '@/core/locale/studioLocale';
@@ -221,6 +222,8 @@ export const VersionWorkspace: React.FC = () => {
                 )}
               </div>
             </div>
+
+            <VersionDecision key={v.id} version={v} />
 
             <div role="tablist" aria-label="Version sections" className="flex gap-1 border-b border-slate-800">
               {TABS.map((t) => (
