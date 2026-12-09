@@ -72,7 +72,10 @@ def _version(project, code, task: Task | None = None, shot=None) -> Version:
 
 
 def _work(project, task_status="In Progress", code="V1") -> tuple[Version, Task]:
-    """A shot, its task (made by an artist) and a version of it waiting for review."""
+    """
+    A shot, its task (made by an artist) and an older version of it waiting for review. The task's
+    newest version is the Dailies decision when its status changes (CR-76); the roll-up covers the rest.
+    """
     shot = ShotFactory.create(project=project, code=f"{project.code}_S_{code}")
     task = TaskFactory.create(
         project=project,
@@ -81,7 +84,16 @@ def _work(project, task_status="In Progress", code="V1") -> tuple[Version, Task]
         status=task_status,
         assignee=UserFactory.create(),
     )
-    return _version(project, code, task, shot), task
+    version = _version(project, code, task, shot)
+    VersionFactory.create(
+        project=project,
+        shot=shot,
+        task=task,
+        code=f"{project.code}_{code}_NEXT",
+        status="In Progress",
+        version_index=version.version_index + 1,
+    )
+    return version, task
 
 
 def _approve(api, version, capture):
@@ -242,7 +254,7 @@ class TestRollUp:
             task=task,
             code="RPTHREE_V2",
             status="Pending Review",
-            version_index=older.version_index + 1,
+            version_index=older.version_index + 2,  # _work made the one in between
         )
 
         _approve(_api(_user(project, *APPROVER)), older, django_capture_on_commit_callbacks)

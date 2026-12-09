@@ -26,6 +26,8 @@ const params = (c: MockCall) => Object.fromEntries(new URL(c.url).searchParams);
 const page = (results: unknown[]) => ({ count: results.length, next: null, previous: null, results });
 // RP-2: the Notes tab reads the threads that link the shot (C-RP-09), captured in production/_notes_flow.json.
 const notesFlow = loadSample<Record<string, Captured>>('production/_notes_flow.json');
+// CR-76: reopening an approved shot, captured in production/_status_sync_flow.json.
+const syncFlow = loadSample<Record<string, Captured>>('production/_status_sync_flow.json');
 
 const Where: React.FC = () => {
   const location = useLocation();
@@ -67,6 +69,7 @@ describe('shot workspace', () => {
     const p = path(c);
     if (p === `/api/v1/shots/${shot.id}/`) return c.method === 'PATCH' ? { body: { ...detail, ...(c.body as object) } } : { body: detail };
     if (p === `/api/v1/shots/${shot.id}/approve/`) return { body: flow.shot_approve.body };
+    if (p === `/api/v1/shots/${shot.id}/reopen/`) return { body: syncFlow.reopen.body };
     if (p === `/api/v1/shots/${shot.id}/archive/`) return { body: flow.shot_archive.body };
     if (p === `/api/organizations/projects/${ids.project}/members/`) return { body: structure.members_get.body };
     if (p === `/api/organizations/projects/${ids.project}/notes/`) {
@@ -103,6 +106,27 @@ describe('shot workspace', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: /Approve Shot/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(calls.some((c) => path(c) === `/api/v1/shots/${shot.id}/approve/` && c.method === 'POST')).toBe(true));
+  });
+
+  it('offers Reopen only on an approved shot, and sends the reason given (CR-76)', async () => {
+    mockFetch(server);
+    mount();
+    await openMore();
+    expect(screen.queryByRole('menuitem', { name: /Reopen Shot/ })).toBeNull();
+    cleanup();
+
+    detail = { ...flow.shot_detail.body, status: 'Approved' };
+    const { calls } = mockFetch(server);
+    mount();
+    await openMore();
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Reopen Shot/ }));
+    const dialog = await screen.findByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: 'Reopen shot' });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: ' Softer landing ' } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(calls.find((c) => path(c) === `/api/v1/shots/${shot.id}/reopen/`)?.body).toEqual({ reason: 'Softer landing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('archives with the archive route (there is no permanent delete) and returns to the shot list', async () => {

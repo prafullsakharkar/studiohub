@@ -76,6 +76,12 @@ class TaskReopenSerializer(StrictSerializer):
     reason = serializers.CharField(max_length=500)
 
 
+class ShotReopenSerializer(StrictSerializer):
+    """``POST shots/{id}/reopen/`` (CR-76): why the approved shot is open again."""
+
+    reason = serializers.CharField(max_length=500)
+
+
 class TaskTypeStatusQuerySerializer(serializers.Serializer):  # type: ignore[type-arg]  # pyright: ignore[reportMissingTypeArgument]
     """The query of ``GET tasks/type-status/`` (CR-71); ``entity_ids`` is comma-separated."""
 

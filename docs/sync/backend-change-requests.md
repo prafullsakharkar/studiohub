@@ -2047,7 +2047,9 @@ No new permission code or setting. The frontend gets a Reviewers section on the 
 
 **Risk.** A rule can name someone who should not see a vendor's task; only internal members can be rules, and the reviewer of a task already sees it. Applying rules to existing tasks writes many rows at once; the dry run shows the count first.
 
-### CR-76: statuses stay in step: an approved shot can be reopened, and the version menu moves the task (**feature** + **fix**, **PROPOSED**)
+### CR-76: statuses stay in step: an approved shot can be reopened, and the version menu moves the task (**feature** + **fix**, **APPLIED**)
+
+**Applied** on `feature/status-sync` (2026-12-09), approved by the owner with the recommended answers (Q-76-1 = A, Q-76-2 = A, Q-76-3 = A). D-52 (D-48 amended), C-103 to C-105; `docs/sync/backend-cr-76-verification.md`.
 
 Asked for by the owner on 2026-12-09 ("next", after CR-75), from the known limits of CR-71 and CR-72. It revisits **Q-72-2**, which was answered A ("the plain status menu on a version does not move its task").
 

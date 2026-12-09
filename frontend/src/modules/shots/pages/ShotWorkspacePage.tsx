@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, AlertCircle, Archive, CheckCircle2, CheckSquare, ChevronLeft, Clapperboard, Clock, Copy, Edit, FileText, GitBranch, HardDrive, Layers, LayoutGrid, Film, Paperclip, Plus, UserCheck } from 'lucide-react';
+import { Activity, AlertCircle, Archive, CheckCircle2, CheckSquare, ChevronLeft, Clapperboard, Clock, Copy, Edit, FileText, GitBranch, HardDrive, Layers, LayoutGrid, Film, Paperclip, Plus, RotateCcw, UserCheck } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { SmartImg } from '@/components/ui/SmartImg';
 import { notify } from '@/core/notifications/notify';
 import { AssignArtistDialog } from '@/modules/production/work/AssignArtistDialog';
+import { ReopenShotDialog } from '@/modules/production/work/ReopenShotDialog';
 import { EntityNotesTab } from '@/modules/production/work/EntityNotes';
 import { EntityTasksPanel, ShotAssetsPanel, WorkHistoryPanel } from '@/modules/production/work/panels';
 import { EntityMediaTab, EntityReviewsTab, EntityVersionsTab } from '@/modules/production/review/EntityRecords';
@@ -38,6 +39,7 @@ export const ShotWorkspacePage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [assigning, setAssigning] = useState(false);
+  const [reopening, setReopening] = useState(false);
 
   const shotId = params.shotId || params.id || '';
   const tab = params.tab || searchParams.get('tab') || 'overview';
@@ -86,6 +88,15 @@ export const ShotWorkspacePage: React.FC = () => {
         visible: shot.status === 'Pending Review',
         confirm: { title: `Approve ${shot.code}?`, message: 'The shot is approved by the supervisor.', confirmText: 'Approve', variant: 'primary' },
         onClick: () => attempt(async () => { await shotsApi.approve(shot.id); await refresh(); notify.success(`${shot.code} approved.`); }),
+      },
+      {
+        // CR-76: an approved shot goes back to Retake with a reason (the status menu offers nothing after Approved).
+        id: 'reopen-shot',
+        label: 'Reopen Shot',
+        icon: <RotateCcw className="w-3.5 h-3.5 text-amber-400" />,
+        permission: 'shot.approve',
+        visible: shot.status === 'Approved',
+        onClick: () => setReopening(true),
       },
       { id: 'copy-shot-code', label: 'Copy Shot Code', icon: <Copy className="w-3.5 h-3.5" />, onClick: () => { void navigator.clipboard.writeText(shot.code); notify.info(`Shot code ${shot.code} copied.`); } },
       { id: 'copy-frame-range', label: 'Copy Frame Range', icon: <Clock className="w-3.5 h-3.5" />, onClick: () => { const text = `${shot.frame_in}-${shot.frame_out} (${shot.frame_count} frames)`; void navigator.clipboard.writeText(text); notify.info(`Frame range ${text} copied.`); } },
@@ -173,6 +184,7 @@ export const ShotWorkspacePage: React.FC = () => {
       {tab === 'attachments' && <RecordAttachments target={{ type: 'Shot', id: shot.id }} />}
       {tab === 'history' && <WorkHistoryPanel targetType="Shot" id={shot.id} />}
       {assigning && <AssignArtistDialog target={{ id: shot.id, code: shot.code, projectId: shot.project_id, assignedArtistId: shot.assigned_artist_id }} save={(userId) => shotsApi.update(shot.id, { assigned_artist: userId })} queryKey={shotsApi.keys.all} onClose={() => setAssigning(false)} />}
+      {reopening && <ReopenShotDialog shot={shot} onClose={() => setReopening(false)} />}
     </WorkspaceShell>
   );
 };
