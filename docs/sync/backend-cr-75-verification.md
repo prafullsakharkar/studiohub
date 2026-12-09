@@ -11,7 +11,7 @@ Branch `feature/default-reviewer` (from `develop` 8d93c8f2). Approved by the own
 ## What changed
 
 **Backend**
-- Model `ProjectDefaultReviewer` (project, task type or none, reviewer), with one rule per project and task type, and one project-wide rule. Registered in the admin, without `NoHardDeleteMixin`: rules are replaced, not archived.
+- Model `ProjectDefaultReviewer` (project, task type or none, reviewer), with one rule per project and task type, and one project-wide rule. Registered in the admin with `NoHardDeleteMixin`, like every production admin. Rules are replaced, and deleted, by the service only.
 - `selectors/default_reviewer.py`:
   - `ReviewerPicker` reads a project's rules once and checks who fits: an active account with an active internal membership (no vendor, no client, no show) covering the whole project, or, for a type's rule, the task's department (or the type's when the task has none).
   - `pick` tries the type's rule, then the project-wide rule, then the supervisor, and skips the assignee.
@@ -47,7 +47,8 @@ Branch `feature/default-reviewer` (from `develop` 8d93c8f2). Approved by the own
   - the routes: read, replace, a type named by its code, refusals with nothing changed, the supervisor shown only when they fit, 404 for external members and on a deleted project;
   - apply: dry run, then fill; closed tasks left alone; permissions;
   - submit fills an empty reviewer, so the version is on that person's to-review list, and keeps an existing one.
-- `apps/production`, `notifications`, `core` and `scheduling`: 3,772 passed and 1 failed, the admin registry test, because the new model had no admin. After adding it, `apps/core/tests/admin`, `test_bootstrap.py` and the CR-75 file: 55 passed.
+- `apps/production`, `notifications`, `core` and `scheduling`: 3,772 passed and 1 failed, the admin registry test, because the new model had no admin.
+- Merged into develop, with the admin added, `apps/production`, `notifications`, `core`, `scheduling`, `deliveries`, `publishing` and `audit` gave 5,265 passed and 1 failed: `test_lifecycle_protection.py`, because the new admin could delete. It now uses `NoHardDeleteMixin`, like every production admin.
 - Mutation-checked: 22 changes, all caught. The first run left "a project-wide rule needs a whole-project member" uncaught, so a test was added for it.
 - `ruff check` clean, `manage.py check` and `makemigrations --check` clean. basedpyright reports no errors in the new files.
 

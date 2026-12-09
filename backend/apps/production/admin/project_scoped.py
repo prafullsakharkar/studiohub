@@ -32,8 +32,8 @@ class ProjectMembershipAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
 
 
 @admin.register(ProjectDefaultReviewer)
-class ProjectDefaultReviewerAdmin(StudioHubModelAdmin):
-    """CR-75: a rule is replaced, not archived, so it is deleted for real (no NoHardDeleteMixin)."""
+class ProjectDefaultReviewerAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
+    """CR-75: rules are replaced through the Reviewers tab; like every production admin, this one deletes nothing."""
 
     list_display = (
         "project",
