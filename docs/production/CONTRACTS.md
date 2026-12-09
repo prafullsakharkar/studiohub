@@ -520,3 +520,11 @@ No migration or permission code. nginx's large-upload location also covers `task
 | ID | Route | Before | After |
 |---|---|---|---|
 | C-97 | Every production list, detail, edit and bulk route, except projects and time logs | Records of a deleted project were listed, opened and changed. | They are not listed and answer **404** (`not_found` in a bulk answer), for administrators too, until the project is restored. |
+
+## CR-74: a deleted project's deliveries, files and schedules (D-50)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-98 | `deliveries/`, `scheduling/milestones/`, `publishing/` (jobs), `publishing/files/`, `publishing/path-templates/`, `task-templates/`, `scheduling/events/`, and their detail, edit and action routes; the inbox | Records of a deleted project were listed, opened and changed, by members and administrators. | They are not listed and answer **404**, for administrators too, until the project is restored; their notifications leave the inbox. Registering a file or creating a job on a deleted project's version is **400** `version_id`. |
+
+No migration, setting or permission code.

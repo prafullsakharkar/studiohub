@@ -123,8 +123,8 @@ class PublishingNotificationSources:
                 .values_list("pk", flat=True)
             )
         # ``PublishedFileSelector``'s project rule, without the list route's query-string filters
-        # (the inbox's own ``project_id`` must not narrow reach)
-        files = PublishedFile.objects.all()
+        # (the inbox's own ``project_id`` must not narrow reach); none of a deleted project (CR-74)
+        files = ProductionBaseSelector.without_deleted_projects(PublishedFile.objects.all())
         visible = ProductionBaseSelector.visible_project_ids(request)
         if visible is not None:  # None: platform admin, nothing narrows
             files = files.filter(project_id__in=visible)

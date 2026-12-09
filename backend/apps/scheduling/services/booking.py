@@ -90,7 +90,7 @@ def find_overlap(
     )
     if exclude is not None:
         queryset = queryset.exclude(pk=exclude)
-    return queryset.select_related("event").order_by("start_time", "id").first()
+    return queryset.select_related("event__project").order_by("start_time", "id").first()
 
 
 def _ensure_free(

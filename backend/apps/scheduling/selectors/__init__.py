@@ -89,7 +89,7 @@ class ResourceScheduleSelector(BaseSelector):
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[Any, Any]:
         queryset = cls.model.objects.select_related(
             "resource",
-            "event",
+            "event__project",  # the event's project: ``sees_event`` asks whether it is deleted (CR-74)
             "task",
         )
         params = getattr(request, "query_params", None)
@@ -204,7 +204,9 @@ class MilestoneSelector(BaseSelector):
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[Any, Any]:
         from apps.production.selectors.base import ProductionBaseSelector
 
-        queryset = cls.model.objects.select_related("project", "completed_by")
+        queryset = ProductionBaseSelector.without_deleted_projects(  # CR-74
+            cls.model.objects.select_related("project", "completed_by")
+        )
         visible = ProductionBaseSelector.visible_project_ids(request) if request is not None else []
         if visible is not None:  # None: platform admin, nothing narrows
             queryset = queryset.filter(project_id__in=visible)

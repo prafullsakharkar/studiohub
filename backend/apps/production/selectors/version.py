@@ -23,15 +23,18 @@ class VersionSelector(ProductionBaseSelector):
         """
         The live version with this id, if the caller may use its project.
 
-        ``None`` for an unknown, malformed, deleted or out-of-reach id alike.
+        ``None`` for an unknown, malformed, deleted or out-of-reach id alike, and for a version of a
+        deleted project (CR-74): no file is registered and no job is started on it.
         """
         try:
             pk = UUID(str(version_id))
         except ValueError:
             return None
         version = Version.objects.select_related("project").filter(pk=pk).first()
-        if version is None or not cls.user_has_project_access(
-            request=request, project=version.project
+        if (
+            version is None
+            or version.project.is_deleted
+            or not cls.user_has_project_access(request=request, project=version.project)
         ):
             return None
         return version

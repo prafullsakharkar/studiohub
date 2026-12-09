@@ -28,10 +28,13 @@ class AuditScope:
     """Which projects' audit rows a caller may read (Audit asks by name; see TPN review TM-012)."""
 
     def visible_project_ids(self, request: Any) -> list[Any] | None:
-        """``None``: every project (platform administrators). Otherwise the caller's internal projects."""
+        """
+        ``None``: every project (platform administrators). Otherwise the caller's internal projects,
+        deleted ones included: the audit log outlives a project (CR-74).
+        """
         from apps.production.selectors.base import ProductionBaseSelector
 
-        return ProductionBaseSelector.visible_project_ids(request)
+        return ProductionBaseSelector.visible_project_ids(request, include_deleted=True)
 
 
 def register() -> None:

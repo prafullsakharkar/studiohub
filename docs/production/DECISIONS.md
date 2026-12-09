@@ -434,4 +434,16 @@ Approved by the owner on 2026-12-08, with the recommended answer (Q-73-1 = A).
 * **Nothing is written on them.** Restoring the project brings all of them back as they were. This is unlike D-44, where archiving a record archives what is under it.
 * **Time logs stay,** with their status history: the hours worked outlive the project.
 * **Archived items (D-44)** does not use this selector and still shows what was archived in such a project.
-* **Not covered:** deliveries, published files and schedules, which decide access through `visible_project_ids`.
+* **Not covered here:** deliveries, published files and schedules, which decide access through `visible_project_ids`; D-50 covers them.
+
+## D-50 A deleted project's deliveries, files and schedules go with it (CR-74)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-74-1 = A, Q-74-2 = A). D-49 for the other apps.
+
+* **`visible_project_ids` leaves out deleted projects.** A member's checks by id (registering and linking files, a path template's project, capacity, the calendar) no longer reach them.
+* **Nobody sees their records, administrators included.** `ProductionBaseSelector.without_deleted_projects` (D-49's filter, now public) is applied by the selectors of deliveries, milestones, publish jobs, published files (and the inbox's file source), path templates, task templates and calendar events. Their detail, edit and action routes answer 404, and their notifications leave the inbox. Studio-wide rows (no project) stay.
+* **No file is registered and no publish job started on a deleted project's version:** `VersionSelector.resolve_visible` answers `None` for it.
+* **Every calendar event of the project goes,** whatever its visibility, for its creator too (Q-74-1 = A).
+* **Capacity is unchanged** (Q-74-2 = A): bookings on a deleted project's tasks still count. A member who is not an administrator sees them as "Booked on another project".
+* **The audit log keeps them:** it asks `visible_project_ids(include_deleted=True)`.
+* **Nothing is written on the records:** restoring the project brings all of them back.

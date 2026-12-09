@@ -17,8 +17,10 @@ class TaskTemplateSelector(BaseSelector):
     @classmethod
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[Any, Any]:
         """Studio-wide templates for everyone; project templates for the project's members."""
-        queryset = TaskTemplate.objects.select_related("project").prefetch_related(
-            Prefetch("items", queryset=TaskTemplateItem.objects.select_related("task_type"))
+        queryset = ProductionBaseSelector.without_deleted_projects(  # CR-74
+            TaskTemplate.objects.select_related("project").prefetch_related(
+                Prefetch("items", queryset=TaskTemplateItem.objects.select_related("task_type"))
+            )
         )
         if request is None:
             return queryset

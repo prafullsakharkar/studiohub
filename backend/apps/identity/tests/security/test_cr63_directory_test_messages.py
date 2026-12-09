@@ -88,10 +88,18 @@ def _expect(body: dict[str, Any], fault: str) -> None:
     assert body == {"ok": False, "reason": fault, "detail": TEST_FAULT_DETAILS[fault]}
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+@pytest.fixture
+def closed_port():
+    """
+    A local port where nothing listens, held for the whole test.
+
+    It is bound but never listened on, so a connection is refused at once, and no other test
+    (under pytest-xdist, another worker's TLS server) can take it meanwhile. A port that was only
+    probed and released could be reused before the connection, which then met that server.
+    """
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        yield held.getsockname()[1]
 
 
 class TestReadingLdap3sText:
@@ -146,8 +154,8 @@ class TestReadingLdap3sText:
 
 
 class TestTheConnectionTestOverTheNetwork:
-    def test_nothing_listening_is_unreachable(self, admin):
-        configure(enabled=False, server_uri=f"ldaps://127.0.0.1:{_free_port()}", timeout_seconds=3)
+    def test_nothing_listening_is_unreachable(self, admin, closed_port):
+        configure(enabled=False, server_uri=f"ldaps://127.0.0.1:{closed_port}", timeout_seconds=3)
 
         _expect(_test(admin), DirectoryFault.UNREACHABLE)
 
@@ -184,8 +192,8 @@ class TestTheConnectionTestOverTheNetwork:
 
         _expect(_test(admin), DirectoryFault.CERTIFICATE_NAME)
 
-    def test_a_failed_test_forgets_the_last_pass(self, admin):
-        configure(enabled=False, server_uri=f"ldaps://127.0.0.1:{_free_port()}", timeout_seconds=3)
+    def test_a_failed_test_forgets_the_last_pass(self, admin, closed_port):
+        configure(enabled=False, server_uri=f"ldaps://127.0.0.1:{closed_port}", timeout_seconds=3)
 
         _test(admin)
 
@@ -304,8 +312,8 @@ class TestTheUserTest:
             "detail": TEST_FAULT_DETAILS[DirectoryFault.BIND_REFUSED],
         }
 
-    def test_nothing_listening_is_named(self, admin):
-        configure(enabled=False, server_uri=f"ldaps://127.0.0.1:{_free_port()}", timeout_seconds=3)
+    def test_nothing_listening_is_named(self, admin, closed_port):
+        configure(enabled=False, server_uri=f"ldaps://127.0.0.1:{closed_port}", timeout_seconds=3)
 
         body = admin.post(TEST_USER, {"username": "jdoe"}, format="json").json()
 

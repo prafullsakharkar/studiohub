@@ -183,10 +183,11 @@ class ProductionBaseSelector(BaseSelector):
         return project_id in cached
 
     @classmethod
-    def visible_project_ids(cls, request) -> list[Any] | None:
+    def visible_project_ids(cls, request, *, include_deleted: bool = False) -> list[Any] | None:
         """
         Ids of the projects in which the caller has full (internal) access, or ``None`` when
-        nothing narrows them (platform admins). Unauthenticated callers belong to none.
+        nothing narrows them (platform admins). Unauthenticated callers belong to none. Deleted
+        projects are left out (CR-74, D-50) unless ``include_deleted``: the audit log keeps them.
 
         An external (vendor/client) membership is deliberately not listed, nor is one narrowed to a
         show or a department: callers use this to filter whole-project records (deliveries, published
@@ -198,12 +199,15 @@ class ProductionBaseSelector(BaseSelector):
             return []
         if cls.is_platform_admin(user):
             return None
-        return list(cls._full_memberships(user).values_list("project_id", flat=True).distinct())
+        memberships = cls._full_memberships(user)
+        if not include_deleted:
+            memberships = memberships.filter(project__is_deleted=False)
+        return list(memberships.values_list("project_id", flat=True).distinct())
 
     @staticmethod
-    def _without_deleted_projects(qs):
+    def without_deleted_projects(qs):
         """
-        ``qs`` without the rows of deleted projects (CR-73, D-49).
+        ``qs`` without the rows of deleted projects (CR-73, D-49; CR-74, D-50 for the other apps).
 
         Projects themselves are kept, so a deleted one can be listed and restored, and so are time
         logs with their status history: the hours worked outlive the project. Status history is only
@@ -240,7 +244,7 @@ class ProductionBaseSelector(BaseSelector):
         user = getattr(request, "user", None)
         if user is None or not getattr(user, "is_authenticated", False):
             return qs.none()
-        qs = cls._without_deleted_projects(qs)
+        qs = cls.without_deleted_projects(qs)
         if getattr(user, "is_superuser", False):
             return qs
         if cls._has_global_admin_role(user):

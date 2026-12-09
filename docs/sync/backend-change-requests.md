@@ -1937,3 +1937,58 @@ Asked for by the owner on 2026-12-08 ("next fix"), after My Work was seen listin
 **Tests.** Each production model with the seeded roles and a superuser, before the delete, after it and after the restore; edit and bulk routes; a row without a project; show, department and vendor members; the Archived items page; time logs as decided; query counts of the lists. Then all of `apps/production` and `apps/notifications`.
 
 **Risk.** One more join on every production query. A studio that works in projects it has deleted would lose sight of that work until the project is restored.
+
+
+### CR-74: a deleted project's deliveries, files and schedules leave the lists (**fix**, **APPLIED**)
+
+Approved by the owner on 2026-12-09 ("go as per recommandation": Q-74-1 = A, Q-74-2 = A). Applied on `fix/deleted-project-leftovers`: `docs/sync/backend-cr-74-verification.md`. Found while testing it and fixed with it: `VersionSelector.resolve_visible` reached a deleted project's version, so a superuser could still register a file on it.
+
+Asked for by the owner on 2026-12-09 ("write CR-74"), after CR-73 left these records out of its reach (CR-73, "Not in this CR").
+
+**Problem.** CR-73 hides a deleted project's production records (tasks, shots, assets, versions, reviews, playlists) from everyone. The other apps decide access on their own, through `ProductionBaseSelector.visible_project_ids`, and none of them looks at `project.is_deleted`. A deleted project's deliveries, milestones, publish jobs, published files, project path templates, project task templates and calendar events stay listed, can be opened, and milestones can still be changed. The inbox keeps notifications about them, because it follows each record's selector.
+
+**Evidence** (a probe on the pytest test database, 2026-12-09: one project with a delivery, a milestone, a publish job, a Team calendar event and a project task template, then `DELETE projects/{id}/` as superuser, 204, `is_deleted` true).
+
+| Asked after the delete | Production admin, member | Superuser |
+|---|---|---|
+| `deliveries/{id}/` | 200 | 200 |
+| `scheduling/milestones/{id}/` | 200 | 200 |
+| `PATCH scheduling/milestones/{id}/` (name) | 200 | 200 |
+| `publishing/{id}/` (publish job) | 200 | 200 |
+| `scheduling/events/{id}/` | 200 | 200 |
+| `task-templates/{id}/` | 200 | 200 |
+
+Published files (`publishing/files/`) and path templates (`publishing/path-templates/`) were not probed with data; they filter on `visible_project_ids` exactly like the publish jobs. Creating a delivery or a milestone on a deleted project is already refused: the project is looked up with `ProjectSelector.resolve_by_lookup`, which skips deleted projects.
+
+Two causes:
+- `visible_project_ids` lists a member's full memberships, which stay active after the delete, so deleted projects are in the list.
+- For platform administrators it answers `None` ("nothing narrows"), and every caller then returns all rows.
+
+**Change** (no migration, setting, dependency or permission code).
+1. `visible_project_ids` leaves out deleted projects. This covers every check by id for members: registering and linking files, choosing a project for a path template, capacity's "Booked on another project", calendar events.
+2. CR-73's `_without_deleted_projects` becomes a public `ProductionBaseSelector.without_deleted_projects(qs)`. The selectors that list whole-project records call it before their membership filter, so administrators lose those rows too:
+   - `DeliverySelector`
+   - `MilestoneSelector`
+   - `PublishSelector` (publish jobs)
+   - `PublishedFileSelector` and the inbox's published-file source
+   - `PathTemplateSelector`
+   - `TaskTemplateSelector`
+   - the calendar's `ViewerScope` (`filter_events`, `sees_event`)
+
+   Studio-wide rows (no project) are not touched.
+3. The detail, edit and action routes already go through these selectors. A deleted project's delivery, milestone, job, file, template or event then answers 404, exactly like an unknown id, and leaves the inbox.
+4. Nothing is written on the records: restoring the project brings all of them back as they were.
+
+**Unchanged.**
+- The audit log keeps every entry of a deleted project; it records what happened, like time logs (D-49).
+- Settings, Archived items is untouched.
+
+**Questions.**
+- **Q-74-1. Calendar events of a deleted project.** A (recommended): every event tied to the project disappears, whatever its visibility. B: Organization and Public events stay visible.
+- **Q-74-2. Bookings of a deleted project's tasks in capacity.** A (recommended): leave them as today in this CR. They keep counting toward a person's booked time, and members who are not administrators see them as "Booked on another project". B: they stop counting. That reaches into every capacity figure and is better as its own CR.
+
+**Why not in the frontend.** The Deliveries, Schedule and Publishing screens could drop such rows, but the detail routes, the edits, the inbox and the page counts would still be wrong.
+
+**Tests.** For each record type: the seeded roles and a superuser, before the delete, after it and after the restore; list and detail; an edit (milestone, delivery) and an action (publish job); a studio-wide row stays; the inbox drops the notification and gets it back; registering a file on a deleted project's version is refused. Then all of `apps/deliveries`, `apps/publishing`, `apps/scheduling`, `apps/notifications` and `apps/production`.
+
+**Risk.** One more join on these lists. A member's `visible_project_ids` gets one join more. Anything that counted a deleted project's deliveries or milestones in a report now leaves them out.

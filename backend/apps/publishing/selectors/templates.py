@@ -24,7 +24,9 @@ class PathTemplateSelector(BaseSelector):
     @classmethod
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[PublishPathTemplate]:
         """Studio templates, and the templates of the projects the caller fully belongs to."""
-        qs = PublishPathTemplate.objects.select_related("project", "file_type", "storage_root")
+        qs = ProductionBaseSelector.without_deleted_projects(  # CR-74
+            PublishPathTemplate.objects.select_related("project", "file_type", "storage_root")
+        )
         visible = ProductionBaseSelector.visible_project_ids(request) if request else []
         if visible is not None:
             qs = qs.filter(Q(project__isnull=True) | Q(project_id__in=visible))
