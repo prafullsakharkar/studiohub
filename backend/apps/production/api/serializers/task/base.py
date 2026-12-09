@@ -4,10 +4,11 @@ from rest_framework import serializers
 
 from apps.core.api.serializers.base import BaseReadSerializer
 from apps.production.api.serializers.task.hours import TaskHoursMixin
+from apps.production.api.serializers.task.split import TaskSplitMixin
 from apps.production.models import Task
 
 
-class TaskSerializer(TaskHoursMixin, BaseReadSerializer[Any]):  # pyright: ignore[reportUnsafeMultipleInheritance]
+class TaskSerializer(TaskHoursMixin, TaskSplitMixin, BaseReadSerializer[Any]):  # pyright: ignore[reportUnsafeMultipleInheritance]
     project_id = serializers.UUIDField(read_only=True)
     project_code = serializers.SerializerMethodField()
     project_name = serializers.SerializerMethodField()
@@ -78,6 +79,9 @@ class TaskSerializer(TaskHoursMixin, BaseReadSerializer[Any]):  # pyright: ignor
             "task_type_id",
             "task_type_code",
             "task_type_name",
+            "split_from_id",
+            "split_from_code",
+            "parts_count",
             "logged_hours",
             "pending_hours",
             "created_at",

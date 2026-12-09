@@ -1,0 +1,857 @@
+{
+ "create_paint_part": {
+  "body": {
+   "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+   "code": "SPL_SH010_PAINT_A",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "entity_name": "SPL_SH010",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "aeb07e59-3df8-4dde-9932-00f5565865ca",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "split_from_code": "SPL_SH010_PAINT",
+   "split_from_id": "5cf6f083-f19f-4e83-b91d-b83ca156630c",
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Paint \u00b7 A",
+   "uuid": "aeb07e59-3df8-4dde-9932-00f5565865ca",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "9bd98cad-ff4d-4a3e-8f33-345223ce28d8"
+  },
+  "request": {
+   "body": {
+    "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+    "code": "<redacted>",
+    "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+    "entity_type": "Shot",
+    "project": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+    "split_from": "5cf6f083-f19f-4e83-b91d-b83ca156630c",
+    "status": "Not Started",
+    "task_type_id": null,
+    "title": "Paint \u00b7 A"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 201
+ },
+ "create_part_on_another_shot_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "4e039ec5-6630-4343-90e7-5d9075d5c28b"
+   },
+   "split_from": [
+    "A part must be in the same project, on the same shot, asset or sequence, and of the same task type as the task it was split from."
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4e039ec5-6630-4343-90e7-5d9075d5c28b"
+  },
+  "request": {
+   "body": {
+    "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+    "code": "<redacted>",
+    "entity_id": "efcd7841-738a-4087-91a0-f41e8b7e208b",
+    "entity_type": "Shot",
+    "project": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+    "split_from": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+    "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+    "title": "Comp \u00b7 X"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 400
+ },
+ "create_part_unknown_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "25d09edc-3109-4754-a68e-a88d91232b8a"
+   },
+   "split_from": [
+    "Unknown task."
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "25d09edc-3109-4754-a68e-a88d91232b8a"
+  },
+  "request": {
+   "body": {
+    "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+    "code": "<redacted>",
+    "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+    "entity_type": "Shot",
+    "project": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+    "split_from": "b90cd09d-3006-4ecd-b11b-5205397f8c4a",
+    "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+    "title": "Comp \u00b7 Y"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/"
+  },
+  "status": 400
+ },
+ "parts_list": {
+  "body": {
+   "_results_total_in_page": 2,
+   "count": 2,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "SPL_SH010_COMP_BG",
+     "created_at": "2026-12-09T13:00:00.810750Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "SPL_SH010",
+     "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+     "entity_name": "SPL_SH010",
+     "entity_type": "Shot",
+     "estimated_hours": "0.00",
+     "id": "bc5f43b6-1679-41b1-8a74-deaa69962cb3",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "parts_count": 0,
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "SPL",
+     "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+     "project_name": "Split",
+     "reviewer_avatar": null,
+     "reviewer_id": null,
+     "reviewer_name": "",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+     "software": "",
+     "split_from_code": "SPL_SH010_COMP",
+     "split_from_id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "comp",
+     "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+     "task_type_name": "Comp",
+     "team_id": null,
+     "team_name": "",
+     "title": "Comp \u00b7 BG",
+     "updated_at": "2026-12-09T13:00:00.810765Z",
+     "uuid": "bc5f43b6-1679-41b1-8a74-deaa69962cb3",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    },
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "SPL_SH010_COMP_FG",
+     "created_at": "2026-12-09T13:00:00.765141Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "SPL_SH010",
+     "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+     "entity_name": "SPL_SH010",
+     "entity_type": "Shot",
+     "estimated_hours": "0.00",
+     "id": "22e36245-c37a-4484-8ada-4a25e547b371",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "parts_count": 0,
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "SPL",
+     "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+     "project_name": "Split",
+     "reviewer_avatar": null,
+     "reviewer_id": null,
+     "reviewer_name": "",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+     "software": "",
+     "split_from_code": "SPL_SH010_COMP",
+     "split_from_id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "comp",
+     "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+     "task_type_name": "Comp",
+     "team_id": null,
+     "team_name": "",
+     "title": "Comp \u00b7 FG",
+     "updated_at": "2026-12-09T13:00:00.765163Z",
+     "uuid": "22e36245-c37a-4484-8ada-4a25e547b371",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c8bffe90-bf07-427c-861e-c8468cedcc7f"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/?split_from=1a19061e-70a6-4956-9ffe-d479f047c63d&ordering=code"
+  },
+  "status": 200
+ },
+ "parts_list_malformed": {
+  "body": {
+   "_results_total_in_page": 0,
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "e5711097-93c9-4598-8a45-e47666084f72"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/?split_from=nope"
+  },
+  "status": 200
+ },
+ "split_bulk_create": {
+  "body": {
+   "_results_total_in_page": 2,
+   "atomic": true,
+   "committed": true,
+   "dry_run": false,
+   "errors": [],
+   "failed": 0,
+   "operation_id": "f3abf70ca5ee4d5597f87f934d5bb115",
+   "partial_success": false,
+   "processed": 2,
+   "results": [
+    {
+     "actionTaken": "created",
+     "code": "SPL_SH010_COMP_FG",
+     "entity": {
+      "asset_id": null,
+      "assignee_avatar": null,
+      "assignee_id": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+      "assignee_name": "user@example.test",
+      "assignee_role": "",
+      "code": "SPL_SH010_COMP_FG",
+      "created_at": "2026-12-09T13:00:00.765141Z",
+      "department": "",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "SPL_SH010",
+      "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+      "entity_name": "SPL_SH010",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "22e36245-c37a-4484-8ada-4a25e547b371",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project_code": "SPL",
+      "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+      "project_name": "Split",
+      "reviewer_avatar": null,
+      "reviewer_id": null,
+      "reviewer_name": "",
+      "schedule": {},
+      "sequence_id": null,
+      "shot_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+      "software": "",
+      "split_from_code": "SPL_SH010_COMP",
+      "split_from_id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+      "status": "Not Started",
+      "tags": [],
+      "task_type_code": "comp",
+      "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+      "task_type_name": "Comp",
+      "team_id": null,
+      "team_name": "",
+      "title": "Comp \u00b7 FG",
+      "updated_at": "2026-12-09T13:00:00.765163Z",
+      "uuid": "22e36245-c37a-4484-8ada-4a25e547b371",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+     },
+     "error": null,
+     "id": "22e36245-c37a-4484-8ada-4a25e547b371",
+     "index": 0,
+     "status": "created",
+     "success": true
+    },
+    {
+     "actionTaken": "created",
+     "code": "SPL_SH010_COMP_BG",
+     "entity": {
+      "asset_id": null,
+      "assignee_avatar": null,
+      "assignee_id": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+      "assignee_name": "user@example.test",
+      "assignee_role": "",
+      "code": "SPL_SH010_COMP_BG",
+      "created_at": "2026-12-09T13:00:00.810750Z",
+      "department": "",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "SPL_SH010",
+      "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+      "entity_name": "SPL_SH010",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "bc5f43b6-1679-41b1-8a74-deaa69962cb3",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project_code": "SPL",
+      "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+      "project_name": "Split",
+      "reviewer_avatar": null,
+      "reviewer_id": null,
+      "reviewer_name": "",
+      "schedule": {},
+      "sequence_id": null,
+      "shot_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+      "software": "",
+      "split_from_code": "SPL_SH010_COMP",
+      "split_from_id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+      "status": "Not Started",
+      "tags": [],
+      "task_type_code": "comp",
+      "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+      "task_type_name": "Comp",
+      "team_id": null,
+      "team_name": "",
+      "title": "Comp \u00b7 BG",
+      "updated_at": "2026-12-09T13:00:00.810765Z",
+      "uuid": "bc5f43b6-1679-41b1-8a74-deaa69962cb3",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+     },
+     "error": null,
+     "id": "bc5f43b6-1679-41b1-8a74-deaa69962cb3",
+     "index": 1,
+     "status": "created",
+     "success": true
+    }
+   ],
+   "successful": 2,
+   "summary": {
+    "createdCount": 2,
+    "duplicateCount": 0,
+    "existingCount": 0,
+    "failedCount": 0,
+    "invalidCount": 0,
+    "newCount": 0,
+    "recoveredCount": 0,
+    "skippedCount": 0,
+    "softDeletedCount": 0,
+    "total": 2,
+    "updatedCount": 0
+   },
+   "timestamp": "2026-12-09T13:00:00.815107+00:00"
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4896fc40-818e-488a-b506-c14a711b101c"
+  },
+  "request": {
+   "body": {
+    "atomic": true,
+    "items": [
+     {
+      "code": "SPL_SH010_COMP_FG",
+      "data": {
+       "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+       "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+       "entity_type": "Shot",
+       "split_from": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+       "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+       "title": "Comp \u00b7 FG"
+      }
+     },
+     {
+      "code": "SPL_SH010_COMP_BG",
+      "data": {
+       "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+       "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+       "entity_type": "Shot",
+       "split_from": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+       "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+       "title": "Comp \u00b7 BG"
+      }
+     }
+    ],
+    "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-create/"
+  },
+  "status": 200
+ },
+ "split_part_of_part_refused": {
+  "body": {
+   "_results_total_in_page": 1,
+   "atomic": true,
+   "committed": false,
+   "dry_run": false,
+   "errors": [
+    {
+     "field": "split_from",
+     "message": "That task is a part of another task. Name the task it was split from.",
+     "row": 0
+    }
+   ],
+   "failed": 1,
+   "operation_id": "6c19a57ad3304b18913855ce38b9748d",
+   "partial_success": false,
+   "processed": 1,
+   "results": [
+    {
+     "actionTaken": "failed",
+     "code": null,
+     "error": {
+      "split_from": [
+       "That task is a part of another task. Name the task it was split from."
+      ]
+     },
+     "id": null,
+     "index": 0,
+     "status": "invalid",
+     "success": false
+    }
+   ],
+   "successful": 0,
+   "summary": {
+    "createdCount": 0,
+    "duplicateCount": 0,
+    "existingCount": 0,
+    "failedCount": 1,
+    "invalidCount": 1,
+    "newCount": 0,
+    "recoveredCount": 0,
+    "skippedCount": 0,
+    "softDeletedCount": 0,
+    "total": 1,
+    "updatedCount": 0
+   },
+   "timestamp": "2026-12-09T13:00:00.892010+00:00"
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "ab99ca7b-da8b-4df7-ac7a-4a48ee6017f5"
+  },
+  "request": {
+   "body": {
+    "atomic": true,
+    "items": [
+     {
+      "code": "SPL_SH010_COMP_FG_A",
+      "data": {
+       "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+       "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+       "entity_type": "Shot",
+       "split_from": "22e36245-c37a-4484-8ada-4a25e547b371",
+       "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+       "title": "Comp \u00b7 FG \u00b7 A"
+      }
+     }
+    ],
+    "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f"
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-create/"
+  },
+  "status": 200
+ },
+ "task_main": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SPL_SH010_COMP",
+   "created_at": "2026-12-09T13:00:00.472470Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "entity_name": "SPL_SH010",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 2,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SPL",
+   "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+   "project_name": "Split",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "In Progress",
+   "tags": [],
+   "task_type_code": "comp",
+   "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+   "task_type_name": "Comp",
+   "team_id": null,
+   "team_name": "",
+   "title": "Comp",
+   "updated_at": "2026-12-09T13:00:00.472479Z",
+   "uuid": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c35165f3-f253-4dd4-9109-15561d5440ec"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/1a19061e-70a6-4956-9ffe-d479f047c63d/"
+  },
+  "status": 200
+ },
+ "task_part": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "SPL_SH010_COMP_FG",
+   "created_at": "2026-12-09T13:00:00.765141Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "entity_name": "SPL_SH010",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "22e36245-c37a-4484-8ada-4a25e547b371",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "SPL",
+   "project_id": "05b1ac84-b747-4221-bdc3-62e51aaa525f",
+   "project_name": "Split",
+   "reviewer_avatar": null,
+   "reviewer_id": null,
+   "reviewer_name": "",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "software": "",
+   "split_from_code": "SPL_SH010_COMP",
+   "split_from_id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+   "status": "Not Started",
+   "tags": [],
+   "task_type_code": "comp",
+   "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+   "task_type_name": "Comp",
+   "team_id": null,
+   "team_name": "",
+   "title": "Comp \u00b7 FG",
+   "updated_at": "2026-12-09T13:00:00.765163Z",
+   "uuid": "22e36245-c37a-4484-8ada-4a25e547b371",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4a6ac41f-9add-4651-b8e6-510d2ba3856c"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/22e36245-c37a-4484-8ada-4a25e547b371/"
+  },
+  "status": 200
+ },
+ "type_status": {
+  "body": {
+   "_results_total_in_page": 2,
+   "results": [
+    {
+     "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+     "types": [
+      {
+       "approved": 0,
+       "group_name": null,
+       "group_task_id": null,
+       "status": "In Progress",
+       "task_type_code": "comp",
+       "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+       "task_type_name": "Comp",
+       "total": 3
+      },
+      {
+       "approved": 0,
+       "group_name": "Paint",
+       "group_task_id": "5cf6f083-f19f-4e83-b91d-b83ca156630c",
+       "status": "In Progress",
+       "task_type_code": null,
+       "task_type_id": null,
+       "task_type_name": null,
+       "total": 2
+      }
+     ]
+    },
+    {
+     "entity_id": "efcd7841-738a-4087-91a0-f41e8b7e208b",
+     "types": [
+      {
+       "approved": 0,
+       "group_name": null,
+       "group_task_id": null,
+       "status": "In Progress",
+       "task_type_code": "comp",
+       "task_type_id": "74a48e7d-ac6d-4b0b-9126-f4a6f0c067d7",
+       "task_type_name": "Comp",
+       "total": 1
+      }
+     ]
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "704d7047-af3a-435b-827b-45b61844f577"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/type-status/?entity_type=Shot&entity_ids=1c0a385b-e6e8-4bdf-acdd-c02c4ad21271,efcd7841-738a-4087-91a0-f41e8b7e208b"
+  },
+  "status": 200
+ },
+ "update_clear": {
+  "body": {
+   "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+   "code": "SPL_SH010_COMP_FG",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "entity_name": "SPL_SH010",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Comp \u00b7 FG",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "39e8faf5-ad5f-49ea-9701-8506ff86ff42"
+  },
+  "request": {
+   "body": {
+    "split_from": null
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/22e36245-c37a-4484-8ada-4a25e547b371/"
+  },
+  "status": 200
+ },
+ "update_link": {
+  "body": {
+   "assignee": "a86481ea-bb72-4e66-9d13-a5d8ddcd042e",
+   "code": "SPL_SH010_COMP_FG",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "SPL_SH010",
+   "entity_id": "1c0a385b-e6e8-4bdf-acdd-c02c4ad21271",
+   "entity_name": "SPL_SH010",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": null,
+   "schedule": {},
+   "software": "",
+   "split_from_code": "SPL_SH010_COMP",
+   "split_from_id": "1a19061e-70a6-4956-9ffe-d479f047c63d",
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Comp \u00b7 FG",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4b73b7d9-d352-4b4d-b001-5a7abab7c833"
+  },
+  "request": {
+   "body": {
+    "split_from": "1a19061e-70a6-4956-9ffe-d479f047c63d"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/22e36245-c37a-4484-8ada-4a25e547b371/"
+  },
+  "status": 200
+ },
+ "update_link_another_shot_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "c7b25ce7-7a04-4589-9abf-bbf60059aba6"
+   },
+   "split_from": [
+    "A part must be in the same project, on the same shot, asset or sequence, and of the same task type as the task it was split from."
+   ]
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c7b25ce7-7a04-4589-9abf-bbf60059aba6"
+  },
+  "request": {
+   "body": {
+    "split_from": "1a19061e-70a6-4956-9ffe-d479f047c63d"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/33f35606-7df5-4966-b530-4efab945cdf4/"
+  },
+  "status": 400
+ },
+ "update_type_with_parts_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "38098883-31d5-4cc2-80eb-0dca430248cd"
+   },
+   "task_type_id": [
+    "This task has parts: it keeps its shot, asset or sequence and its task type."
+   ]
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "38098883-31d5-4cc2-80eb-0dca430248cd"
+  },
+  "request": {
+   "body": {
+    "task_type_id": "a41d1d5c-02b0-484d-84a2-d19808b32c26"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/1a19061e-70a6-4956-9ffe-d479f047c63d/"
+  },
+  "status": 400
+ }
+}

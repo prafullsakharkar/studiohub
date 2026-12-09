@@ -2170,7 +2170,11 @@ Without step 1, there is no version, the task stays where it was, no default rev
 
 **Risk.** Low: `file` alone behaves as today. The new fields are the version page's, with its rules and limits (`REVIEW_MEDIA_MAX_FRAMES`, the frame-name rules, the review folder's path checks).
 
-### CR-78: the parts of a split task point to the task they came from (**feature**, **PROPOSED**)
+### CR-78: the parts of a split task point to the task they came from (**feature**, **APPLIED**)
+
+**Applied** on `feature/split-task-parts` (2026-12-09), approved by the owner with the recommended answers (Q-78-1 = A, Q-78-2 = A). D-54, C-108 to C-110; `docs/sync/backend-cr-78-verification.md`.
+
+**Two additions to point 4 and point 2:** each `type-status` entry also carries `group_name`, the main task's title, so the badge can be named without a second request. And a task with parts whose type or shot, asset or sequence changes is refused (400 on `task_type_id` or `entity_id`), and a part is checked against its main task again when its own change; otherwise an edit could undo what point 2 checks.
 
 Asked for by the owner on 2026-12-09 ("next", after the v4.41.0 release), from a known limit of CR-71: "Nothing links the parts of a split to each other: the badge groups by task type, so tasks without a type share one badge."
 

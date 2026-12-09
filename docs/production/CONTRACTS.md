@@ -559,3 +559,13 @@ No migration, setting or permission code.
 | C-107 | `POST tasks/{id}/submit/` `{path, first_frame?, last_frame?}` | Not offered. | The copy is queued from the render in the project's review folder (C-RP-48): `review_media_job` has `source` `storage_path` and `status` `queued`. No answer names a directory. A project without a review folder: **400** on `path`. |
 
 No migration, setting or permission code.
+
+## CR-78: the parts of a split task (D-54)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-108 | `POST tasks/`, `POST tasks/bulk-create/`, `PATCH`/`PUT tasks/{id}/` `{split_from}` | Not offered. | `split_from`: a task id, or `null` to clear it (update). **400** on `split_from` with "Unknown task." for a malformed id, or a task that does not exist or the caller cannot open; "That task is archived."; "That task is a part of another task. Name the task it was split from."; "A task cannot be a part of itself."; "This task has parts, so it cannot be a part of another task."; or, for another project, shot, asset, sequence or type, "A part must be in the same project, on the same shot, asset or sequence, and of the same task type as the task it was split from." A task with parts whose type or shot, asset or sequence changes: **400** on `task_type_id` or `entity_id`, "This task has parts: it keeps its shot, asset or sequence and its task type." `bulk-update` refuses the field (not bulk updatable). |
+| C-109 | Every task response (list, detail, create, update, `reopen`) | — | Adds `split_from_id` (uuid or null), `split_from_code` (string or null) and `parts_count` (the live parts the caller can open). `GET tasks/?split_from=<id>` lists a task's parts; a malformed id gives none. |
+| C-110 | `GET tasks/type-status/` | One entry per task type; every task without a type in one entry with the type fields null. | Each entry adds `group_task_id` and `group_name`: null for a typed entry; for tasks without a type, one entry per main task (a typeless task and its parts), named after it. Typed entries first, by name, then the typeless ones by name. |
+
+Migration `production.0022` (the column, and the links of the parts split before it). No setting or permission code.

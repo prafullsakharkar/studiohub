@@ -41,7 +41,7 @@ export function splitProblem(task: Pick<Task, 'code'>, parts: ReadonlyArray<Spli
   return null;
 }
 
-/** The parts as `bulk-create` rows: what the task has, with their own name, artist and hours. They start at Not Started. */
+/** The parts as `bulk-create` rows: what the task has, with their own name, artist and hours, linked to it (CR-78). They start at Not Started. */
 export function splitRows(task: Task, parts: ReadonlyArray<SplitPart>): BulkCreateRow[] {
   const { parts: hours } = shareHours(task, parts);
   return parts.map((part, i) => ({
@@ -51,6 +51,8 @@ export function splitRows(task: Task, parts: ReadonlyArray<SplitPart>): BulkCrea
       entity_type: task.entity_type,
       ...(task.entity_type === 'General' ? {} : { entity_id: task.entity_id }),
       task_type_id: task.task_type_id,
+      // CR-78: each part points to the task it was split from.
+      split_from: task.id,
       department: task.department,
       department_id: task.department_id,
       team: task.team_id,
