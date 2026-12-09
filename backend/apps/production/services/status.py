@@ -245,6 +245,11 @@ class StatusService:
             override_kind=override_kind,
             notify=notify,
         )
+        if type(entity).__name__ == "Task":
+            from apps.production.services.status_follow import StatusFollowService
+
+            if StatusFollowService.reopens(entity, from_status=from_status, to_status=to_status):
+                StatusFollowService.task_reopened(actor=actor, task=entity)
         return entity
 
     @classmethod

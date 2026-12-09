@@ -422,7 +422,7 @@ Approved by the owner on 2026-12-08, with the three recommended answers (Q-72-1 
 * **The newest version speaks for the task.** A retake or keep going on an older one changes that version alone. Any submitted version can be approved, and that approves the task whatever `approve_task_on_version_approval` says. An approved task is not sent back, except when it is named as a part.
 * **Parts:** a retake may send back other tasks of the same shot or asset and task type. An approved part needs `task.approve`.
 * **One notice per person.** The task's move and the note are quiet; the version's notice and each part's are sent.
-* **The plain status menu and `PATCH` do not move the task** (the RP-3 roll-up stays).
+* **The plain status menu and `PATCH` do not move the task** (the RP-3 roll-up stays). *Amended by D-52 (CR-76, Q-76-3 = A): on a task's newest version in Pending Review, they are the decision.*
 * **Submitting** (`tasks/{id}/submit/`) is for the task's assignee. The version, its file and the task's move are one transaction.
 * **Not covered:** client review decisions, a decision on a whole review session, sequences in Submit, closing old notes, reopening an approved shot.
 
@@ -459,4 +459,18 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-75-1 = A, Q
 * **Filling existing tasks is asked for** (Q-75-3): `POST projects/{id}/default-reviewers/apply/` fills the empty reviewer of the project's live tasks that are not approved or archived, with a dry run that only counts. A reviewer set meanwhile by someone else stays. It is recorded as one bulk batch.
 * **A rule changes nothing by itself:** tasks keep the reviewer they have.
 * **The rules are replaced, not archived:** `PUT` deletes the old rows and writes the new ones in one transaction (at most 200), and refuses all of them when one is wrong.
+
+## D-52 Statuses stay in step (CR-76)
+
+Approved by the owner on 2026-12-09, with the recommended answers (Q-76-1 = A, Q-76-2 = A, Q-76-3 = A). Amends D-48 for Q-72-2.
+
+* **An approved shot can be reopened:** `POST shots/{id}/reopen/` with a reason, by a holder of `shot.approve` (who may approve a shot, leads included). It goes to **Retake** (Q-76-1), `supervisor_approved` is cleared, and the reason is in its status history. Its tasks and versions are not touched. Only an approved shot (400 otherwise). The status map is unchanged: like a task's Reopen (D-47), this move is made only by the action.
+* **A shot or asset follows its reopened task** (Q-76-2). When a live task leaves Approved for a working status, by any path (the task's Reopen, a part sent back by a Dailies decision, a status override), its approved shot and its approved asset move to Retake in the same transaction, with the reason "Task {code} reopened". A shot's `supervisor_approved` is cleared. A parent that is not approved, and an approved task that is archived, change nothing. `StatusService.transition_status` calls it for every task move, so no caller can leave it out.
+* **The version menu is the Dailies decision for a task's newest version waiting for review** (Q-76-3, revising Q-72-2). A single `PATCH` of such a version's status is made as the decision:
+  * Approved is `approve`: it needs `task.approve` (a lead is refused, 403), nobody approves their own work, and the task is approved too, whatever the project's roll-up switch says.
+  * Retake is `retake`, without a note.
+  * In Progress is `keep_going`.
+
+  The version's other fields in the same `PATCH` are saved after it. Everything else moves the version alone, as before: another status, an older version, a version not waiting for review, a version without a task, a bulk update. The RP-3 roll-up and its switch now apply only to those.
+* **Overrides on that path:** the decision path takes no `override_reason`, so a holder of `production.sod.override` can no longer approve their own work on such a version through the menu. That approval follows the decision's separation of duties.
 

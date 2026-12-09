@@ -2,7 +2,7 @@ import { projectsApi } from '@/api/production/structure';
 import { versionCard } from './versionCard';
 import { reviewMediaRefetchInterval, versionsApi } from '@/api/production/review';
 import type { Version } from '@/api/production/review';
-import { TASK_STATUSES } from '@/api/production/work';
+import { TASK_STATUSES, tasksApi } from '@/api/production/work';
 import { useCan } from '@/core/permissions/useCan';
 import type { DirectoryFormConfig, DirectoryListConfig, FieldDef, RowAction } from '@/modules/directory/types';
 import { Badge } from '@/shared/components/Badge';
@@ -88,7 +88,7 @@ export function useVersionsListConfig(scope?: { projectId: string }): DirectoryL
       {
         header: 'Status',
         sortField: 'status',
-        cell: (row) => <StatusMenu entity="version" status={row.status} name={row.code} canChange={canUpdate && !row.is_published} change={(next) => versionsApi.update(row.id, { status: next })} invalidate={[versionsApi.keys.all]} />,
+        cell: (row) => <StatusMenu entity="version" status={row.status} name={row.code} canChange={canUpdate && !row.is_published} change={(next) => versionsApi.update(row.id, { status: next })} invalidate={[versionsApi.keys.all, tasksApi.keys.all]} />,
       },
     ],
     exportColumns: [

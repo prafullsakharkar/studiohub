@@ -540,3 +540,13 @@ No migration, setting or permission code.
 
 Migration `production.0021`. No setting or permission code.
 
+## CR-76: statuses stay in step (D-52)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-103 | `POST shots/{id}/reopen/` `{reason}` | 404. | **200** the shot (detail), now **Retake**, `supervisor_approved` false; the reason is in its status history. Needs `shot.approve` (**403**). **400** on `status` when the shot is not approved; **400** on `reason` when it is missing or blank (up to 500 characters). Its tasks and versions keep their status. |
+| C-104 | Every move of a task out of Approved to a working status (`tasks/{id}/reopen/`, `versions/{id}/decision/` `parts`, a `PATCH` with `override_reason`) | The task's approved shot or asset stayed Approved. | The approved shot and asset are **Retake** in the same transaction, with a status-history row "Task {code} reopened"; a shot's `supervisor_approved` is false. |
+| C-105 | `PATCH versions/{id}/` `{status}` on a task's newest version in Pending Review, to `Approved`, `Retake` or `In Progress` | The version moved alone (the roll-up approved the task only with the project's switch on and `task.approve`). | Made as C-94's `approve`, `retake` or `keep_going` without a note: the task moves with it. Approving needs `task.approve` (**403** "Approving a version with a task requires task.approve."), and a version one produced is **403**. Sending back needs `task.update`. Answers the version as before. Other versions, statuses and bulk updates are unchanged. |
+
+No migration, setting or permission code.
+

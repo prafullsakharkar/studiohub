@@ -9,6 +9,7 @@ from apps.production.api.filtersets.shot import ShotFilterSet
 from apps.production.api.serializers.actions import (
     AssetLinkUpdateSerializer,
     LinkAssetSerializer,
+    ShotReopenSerializer,
     validated,
 )
 from apps.production.api.serializers.shot.create import ShotCreateSerializer
@@ -73,6 +74,8 @@ class ShotViewSet(
         "partial_update": (ShotPermissions.UPDATE,),
         "destroy": (ShotPermissions.DELETE,),
         "approve": (ShotPermissions.APPROVE,),
+        # Reopening an approved shot is undoing an approval (CR-76).
+        "reopen": (ShotPermissions.APPROVE,),
         "bulk_create": (ShotPermissions.CREATE,),
         "bulk_update": (ShotPermissions.UPDATE,),
         "bulk_archive": (ShotPermissions.DELETE,),
@@ -196,3 +199,11 @@ class ShotViewSet(
             has_explicit=self.can_explicit,
         )
         return Response(ShotDetailSerializer(instance).data)
+
+    @extend_schema(request=ShotReopenSerializer, responses=ShotDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="reopen")
+    def reopen(self, request, *args, **kwargs):
+        """Send an approved shot back to Retake, with a reason (``shot.approve``, CR-76)."""
+        body = validated(ShotReopenSerializer, request.data)
+        shot = ShotService.reopen(actor=request.user, shot=self.get_object(), reason=body["reason"])
+        return Response(ShotDetailSerializer(shot, context=self.get_serializer_context()).data)
