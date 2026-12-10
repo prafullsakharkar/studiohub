@@ -2308,9 +2308,9 @@ Asked for by the owner on 2026-12-09 ("next", after CR-79), from Q-74-2 of CR-74
 
 **Risk.** Medium. One new column; deleting and restoring a project now writes to Scheduling in the same transaction. A restore can leave bookings released when their time was taken, which is reported but not undone.
 
-### CR-81: an artist changes only their own tasks, and never approves or sends back (**fix**, **APPROVED**)
+### CR-81: an artist changes only their own tasks, and never approves or sends back (**fix**, **APPLIED**)
 
-**Approved** by the owner on 2026-12-10 with the recommended answers (Q-81-1 = A, Q-81-2 = A, Q-81-3 = A). Built on `feature/artist-task-limits`.
+**Applied** on `feature/artist-task-limits` (2026-12-10), approved by the owner with the recommended answers (Q-81-1 = A, Q-81-2 = A, Q-81-3 = A). D-57, C-113; `docs/sync/backend-cr-81-verification.md`. Built as proposed, with two differences: archive, restore and the bulk planning routes refuse the whole request (403 `planning_only`), since such a caller may never use them, rather than row by row; and the task form is not cut down to the status for an artist: Edit is hidden, and the status menu on the row and the task page is the way to move it.
 
 Asked for by the owner on 2026-12-10, after the artist timer flow (`docs/sync/artist-timer-verification.md`) found that an artist may move another member's task: "no, also he can not approve or reject status".
 

@@ -132,6 +132,8 @@ export interface DirectoryListConfig<T extends { id: string }> {
   /** Per-row rules: an approved timelog is final, so it offers neither Edit nor Delete. */
   canEdit?: (row: T) => boolean;
   canRemove?: (row: T) => boolean;
+  /** Per-row rule for Restore in the Archived view (tasks: only whoever plans them, CR-81). */
+  canRestore?: (row: T) => boolean;
   exportColumns?: ReadonlyArray<{ header: string; value: (row: T) => unknown }>;
   /** Soft-deleted rows live on their own route: adds an Active / Archived switch, and Restore in the archived view. */
   archived?: { fetchPage: PageFetcher<T>; restore: (id: string) => Promise<unknown> };

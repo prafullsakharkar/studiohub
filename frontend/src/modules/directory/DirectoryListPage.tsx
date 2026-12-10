@@ -149,7 +149,7 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
   /** Restore, the row's own actions, Edit and Delete: the same controls in a table row and on a card. */
   const rowControls = (row: T) => (
     <RowActions>
-      {inArchive && (
+      {inArchive && (config.canRestore?.(row) ?? true) && (
         <RowActionButton label="Restore" aria-label={`Restore ${config.rowName(row)}`} onClick={() => setPendingAction({ label: 'Restore', confirm: `Restore ${config.rowName(row)}?`, run: () => (config.archived as NonNullable<typeof config.archived>).restore(row.id), rowName: config.rowName(row) })} />
       )}
       {!inArchive && config.rowActions?.(row).map((action) => (
