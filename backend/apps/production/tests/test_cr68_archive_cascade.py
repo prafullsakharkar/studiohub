@@ -50,7 +50,7 @@ CODES = (
     "sequence.view", "sequence.update", "sequence.delete",
     "episode.view", "episode.update", "episode.delete",
     "asset.view", "asset.update", "asset.delete",
-    "task.view", "task.update", "task.delete",
+    "task.view", "task.update", "task.create", "task.delete",  # task.create: archive, restore (CR-81)
     "version.view", "version.update", "version.delete",
 )  # fmt: skip
 

@@ -38,6 +38,10 @@ def project():
     return ProjectFactory.create(code="WFLOW1")
 
 
+# Changing tasks that are not one's own needs ``task.create`` too (CR-81).
+TASK_PLANNER = ("task.view", "task.update", "task.create")
+
+
 def _user(project, *codes):
     user = UserFactory.create()
     grant_permissions(user, *codes)
@@ -295,7 +299,7 @@ class TestActions:
 
     def test_archive_and_restore_write_history(self, project):
         task = TaskFactory.create(project=project, code="T1")
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
         client = _client(user)
 
         assert (
@@ -347,7 +351,7 @@ class TestBulkStatus:
         ok = TaskFactory.create(project=project, code="T1")
         fenced = TaskFactory.create(project=project, code="T2", status="Archived")
         missing = "00000000-0000-0000-0000-000000000000"
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         resp = self.post(user, [str(ok.id), str(fenced.id), missing])
 
@@ -363,7 +367,7 @@ class TestBulkStatus:
 
     def test_full_success_is_200(self, project):
         tasks = [TaskFactory.create(project=project, code=f"T{i}") for i in range(3)]
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         resp = self.post(user, [str(task.id) for task in tasks])
 
@@ -374,7 +378,7 @@ class TestBulkStatus:
         # One bad item does not undo the good ones.
         good = TaskFactory.create(project=project, code="T1")
         bad = TaskFactory.create(project=project, code="T2", status="Archived")
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         self.post(user, [str(bad.id), str(good.id)])
 
@@ -384,7 +388,7 @@ class TestBulkStatus:
     def test_another_projects_task_looks_like_a_missing_one(self, project):
         other = ProjectFactory.create(code="WFLOW2")
         foreign = TaskFactory.create(project=other, code="T9")
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         resp = self.post(user, [str(foreign.id), "00000000-0000-0000-0000-000000000000"])
 
@@ -392,7 +396,7 @@ class TestBulkStatus:
         assert errors == [(False, "not_found")] * 2
 
     def test_batch_size_is_limited_and_ids_must_be_given(self, project):
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
         too_many = [f"00000000-0000-0000-0000-{i:012d}" for i in range(101)]
 
         assert self.post(user, too_many).status_code == 400
@@ -401,13 +405,13 @@ class TestBulkStatus:
 
     def test_unknown_status_fails_the_whole_request(self, project):
         task = TaskFactory.create(project=project, code="T1")
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         assert self.post(user, [str(task.id)], "Nonsense").status_code == 400
 
     def test_duplicate_ids_are_applied_once(self, project):
         task = TaskFactory.create(project=project, code="T1")
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         resp = self.post(user, [str(task.id), str(task.id)])
 
@@ -416,7 +420,7 @@ class TestBulkStatus:
 
     def test_bulk_status_follows_the_same_map_as_a_single_update(self, project):
         task = TaskFactory.create(project=project, code="T1", status="Not Started")
-        user = _user(project, "task.view", "task.update")
+        user = _user(project, *TASK_PLANNER)
 
         bulk = self.post(user, [str(task.id)], "Approved")
         single = _client(user).patch(

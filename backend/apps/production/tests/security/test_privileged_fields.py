@@ -255,7 +255,8 @@ class TestTask:
 
     def test_archive_flag_and_logged_hours_are_locked(self, project):
         task = TaskFactory.create(project=project, code="T1")
-        user = _user(project, "task.view", "task.update")
+        # Editing a task that is not one's own needs ``task.create`` (CR-81).
+        user = _user(project, "task.view", "task.update", "task.create")
 
         archived = _patch(user, self.path(task), {"is_archived": True})
         hours = _patch(user, self.path(task), {"logged_hours": "40.00"})
@@ -267,7 +268,8 @@ class TestTask:
 
     def test_echoing_stored_values_is_accepted(self, project):
         task = TaskFactory.create(project=project, code="T1")
-        user = _user(project, "task.view", "task.update")
+        # Editing a task that is not one's own needs ``task.create`` (CR-81).
+        user = _user(project, "task.view", "task.update", "task.create")
 
         resp = _patch(user, self.path(task), {"is_archived": False, "title": "Renamed"})
 
@@ -275,7 +277,8 @@ class TestTask:
 
     def test_archive_action_still_works(self, project):
         task = TaskFactory.create(project=project, code="T1")
-        user = _user(project, "task.view", "task.update")
+        # Editing a task that is not one's own needs ``task.create`` (CR-81).
+        user = _user(project, "task.view", "task.update", "task.create")
 
         assert _post(user, self.path(task) + "archive/", {}).status_code == status.HTTP_200_OK
 

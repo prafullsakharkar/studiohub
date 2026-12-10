@@ -14,6 +14,7 @@ Corrections of those fences need ``production.status.override`` and a reason
 (shot, task, version, review; never a timelog: an approved timelog is corrected
 by editing it, CR-70, or with an adjustment entry, and stays Approved). Separation of duties is in ``SEPARATION``.
 
+Sending a task to Retake needs ``version.update``, like sending its version back (CR-81).
 An approved task also goes back to Retake through its own action, with ``task.approve`` and a
 reason (``TaskService.reopen``, CR-71); the map does not list that move, so an edit cannot make it.
 
@@ -48,6 +49,7 @@ ENTITY_FOR_MODEL = {
 
 ARCHIVED = "Archived"
 APPROVED = "Approved"
+RETAKE = "Retake"
 
 #: entities whose fences ``production.status.override`` may cross
 OVERRIDABLE = frozenset({SHOT, TASK, VERSION, REVIEW})
@@ -96,7 +98,8 @@ TRANSITIONS: dict[str, dict[str, frozenset[str]]] = {
 #: entity -> status -> code needed to move to it
 ENTERING: dict[str, dict[str, str]] = {
     SHOT: {APPROVED: ShotPermissions.APPROVE},
-    TASK: {APPROVED: TaskPermissions.APPROVE},
+    # Sending a task back is a review decision: the right that sends a version back in Dailies (CR-81).
+    TASK: {APPROVED: TaskPermissions.APPROVE, RETAKE: VersionPermissions.UPDATE},
     VERSION: {APPROVED: VersionPermissions.PUBLISH},
     REVIEW: dict.fromkeys(
         ("Approved", "Rejected", "Changes Requested", "Retake"), ReviewPermissions.APPROVE

@@ -1,9 +1,10 @@
 """
-CR-81 evidence: what a seeded artist may do to tasks with ``task.update`` alone, before the change.
+CR-81: what a seeded artist may do to tasks with ``task.update`` alone.
 
-On their own task: send it to Retake, approve it. On another artist's task of the same project: move its status, edit its
-due date, take it over, archive it, move it in bulk. A lead does the same for comparison. Pytest test database only,
-rolled back.
+On their own task: send it to Retake, approve it, change another field, archive it, move it from Retake to In Progress.
+On another artist's task of the same project: move its status, edit its due date, take it over, archive it, move it in
+bulk. A lead does the same for comparison. The first run (before CR-81, commit 4410e439) answered 200 to all but the
+approval; after CR-81 only the artist's own status moves succeed. Pytest test database only, rolled back.
 
     cd backend
     SYNC_SAMPLES_OUT=../docs/sync/samples \
@@ -82,13 +83,31 @@ def test_capture_artist_task_limits(django_user_model):
     call(artist, "artist_other_bulk_status", "POST", f"{t}/bulk-status/", {"task_ids": [theirs_too], "status": "Retake"})
     call(artist, "artist_other_bulk_assign", "POST", f"{t}/bulk-assign/", {"task_ids": [theirs_too], "assignee_id": ids["Artist"]})
     call(artist, "artist_other_archive", "POST", f"{t}/{theirs_too}/archive/", {})
+    # own task, after CR-81: the status only
+    call(artist, "artist_own_due_date_403", "PATCH", f"{t}/{mine}/", {"due_date": "2027-01-15"})
+    call(artist, "artist_own_status_and_title_403", "PATCH", f"{t}/{mine}/", {"status": "Pending Review", "title": "Mine now"})
+    call(artist, "artist_own_archive_403", "POST", f"{t}/{mine}/archive/", {})
+    sent_back = task("LIM_MATTE", ids["Artist"], "Retake")
+    call(artist, "artist_own_retake_to_in_progress", "PATCH", f"{t}/{sent_back}/", {"status": "In Progress"})
+    call(artist, "artist_bulk_status_mixed", "POST", f"{t}/bulk-status/", {"task_ids": [mine, theirs_too], "status": "Pending Review"})
+    call(artist, "artist_bulk_update_mixed", "POST", f"{t}/bulk-update/", {"ids": [sent_back, theirs_too], "changes": {"status": "Pending Review"}, "dry_run": False, "atomic": False})
     # a lead, for comparison
     lead_task = task("LIM_ROTO", ids["Other"], "Pending Review")
     call(lead, "lead_other_waiting_to_retake", "PATCH", f"{t}/{lead_task}/", {"status": "Retake"})
     call(lead, "lead_other_due_date", "PATCH", f"{t}/{lead_task}/", {"due_date": "2027-01-15"})
+    call(lead, "lead_bulk_assign", "POST", f"{t}/bulk-assign/", {"task_ids": [lead_task], "assignee_id": ids["Artist"]})
 
     got = {k: v["status"] for k, v in FLOW.items() if not k.startswith("setup_")}
     print(json.dumps(got, indent=1))
     (OUT / "production").mkdir(parents=True, exist_ok=True)
     kept = {k: v for k, v in FLOW.items() if not k.startswith("setup_")}
     (OUT / "production" / "_artist_task_limits_cr81.json").write_text(json.dumps(redact(kept), indent=1, sort_keys=True))
+    allowed = {"artist_own_to_in_progress", "artist_own_retake_to_in_progress", "lead_other_waiting_to_retake", "lead_other_due_date", "lead_bulk_assign"}
+    partial = {"artist_other_bulk_status", "artist_bulk_status_mixed", "artist_bulk_update_mixed"}
+    for key, status in got.items():
+        if key in allowed:
+            assert status == 200, (key, status)
+        elif key in partial:
+            assert status in (200, 207), (key, status)
+        else:
+            assert status == 403, (key, status)
