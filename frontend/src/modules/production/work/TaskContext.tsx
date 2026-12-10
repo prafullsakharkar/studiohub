@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Copy } from 'lucide-react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
 import { attachmentKeys, attachmentsApi } from '@/api/core/attachments';
@@ -6,9 +7,10 @@ import type { Attachment } from '@/api/core/attachments';
 import { mediaApi, versionsApi } from '@/api/production/review';
 import type { Media, Version } from '@/api/production/review';
 import { shotsApi } from '@/api/production/work';
-import type { Task } from '@/api/production/work';
+import type { Task, TaskDetail, WorkPath } from '@/api/production/work';
 import { SmartImg } from '@/components/ui/SmartImg';
 import { formatDate, formatNumber } from '@/core/locale/studioLocale';
+import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { fetchAllRows } from '@/shared/data/listing';
 
@@ -188,14 +190,71 @@ const Plates: React.FC<{ task: Task; linked: Linked }> = ({ task, linked }) => {
   );
 };
 
+export type System = keyof WorkPath;
+const SYSTEM_LABELS: Record<System, string> = { linux: 'Linux', windows: 'Windows', mac: 'macOS' };
+
+/** The OS this browser runs on, to show its folder first (Linux when it cannot tell: the studio's workstations). */
+export function thisSystem(platform: string = typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent): System {
+  const p = platform.toLowerCase();
+  if (p.includes('win')) return 'windows';
+  if (p.includes('mac') || p.includes('iphone') || p.includes('ipad')) return 'mac';
+  return 'linux';
+}
+
+/** The folders to show: this OS's first, then the others the root names; an OS with no path is left out. */
+export function foldersOf(path: WorkPath, first: System): Array<[System, string]> {
+  const order: System[] = [first, ...(['linux', 'windows', 'mac'] as System[]).filter((s) => s !== first)];
+  return order.filter((s) => path[s] !== '').map((s) => [s, path[s]]);
+}
+
+/** CR-82 (C-114): the folder the task's artist works in, from the project's work folder, with a copy button. */
+const WorkFolder: React.FC<{ path: WorkPath }> = ({ path }) => {
+  const folders = foldersOf(path, thisSystem());
+  if (folders.length === 0) return <Quiet>The project's storage root names no folder for any system.</Quiet>;
+  const copy = (system: System, folder: string) => {
+    if (!navigator.clipboard) return notify.error('Copying is not available in this browser. Select the folder and copy it.');
+    void navigator.clipboard.writeText(folder).then(
+      () => notify.info(`${SYSTEM_LABELS[system]} folder copied.`),
+      () => notify.error('The folder could not be copied. Select it and copy it.')
+    );
+  };
+  return (
+    <ul className="space-y-2">
+      {folders.map(([system, folder], i) => (
+        <li key={system} className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] uppercase tracking-wide text-slate-500">{i === 0 ? `${SYSTEM_LABELS[system]} (this computer)` : SYSTEM_LABELS[system]}</p>
+            <code className={`block break-all font-mono ${i === 0 ? 'text-sm text-slate-100' : 'text-xs text-slate-400'}`}>{folder}</code>
+          </div>
+          <button type="button" onClick={() => copy(system, folder)} aria-label={`Copy the ${SYSTEM_LABELS[system]} folder`} title="Copy" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100">
+            <Copy className="h-3.5 w-3.5" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 /** The task page's "What you need" tab. */
-export const TaskContextPanel: React.FC<{ task: Task }> = ({ task }) => {
+export const TaskContextPanel: React.FC<{ task: Task | TaskDetail }> = ({ task }) => {
   const canShots = useCan('shot.view');
   const canVersions = useCan('version.view');
   const linked = linkedOf(task);
-  if (!linked) return <Quiet>This task is not on a shot or an asset, so there is nothing to gather for it.</Quiet>;
+  const workPath = 'work_path' in task ? task.work_path : null;
+  const folder = workPath && (
+    <Block title="Work folder">
+      <WorkFolder path={workPath} />
+    </Block>
+  );
+  if (!linked)
+    return folder ? (
+      <div className="grid gap-4 lg:grid-cols-2">{folder}</div>
+    ) : (
+      <Quiet>This task is not on a shot or an asset, so there is nothing to gather for it.</Quiet>
+    );
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      {folder}
       {linked === 'Shot' && canShots && (
         <Block title="The shot">
           <Frames shotId={task.entity_id as string} />

@@ -2354,7 +2354,9 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 
 **Risk.** Low to medium. A studio whose custom role relies on `task.update` alone to edit other people's tasks loses that until the role gets `task.create`; the seed has no such role.
 
-### CR-82: a task names the folder its artist works in (**feature**, **PROPOSED**)
+### CR-82: a task names the folder its artist works in (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-82-1 = A, Q-82-2 = A, Q-82-3 = A). Built on `feature/task-context`. **Applied** there (D-58, C-114; `docs/sync/backend-cr-82-verification.md`). Beyond the text above: external (vendor and client) members read neither the project's work folder nor a task's `work_path` (they work on their own storage); one field without the other is refused; a stored root retired later survives other writes, its tasks show no folder; `work_path` is left out of every response but `GET tasks/{id}/` (lists, writes, `reopen`, bulk routes).
 
 **Problem.** An artist who opens a task learns what to do and by when, but not where on studio storage to work. Every studio has a convention (`/mnt/projects/<project>/<sequence>/<shot>/<department>`), and today the artist has to know it or ask. This is the third piece of the artist's "what you need" panel (A3); the plates and the approved upstream versions are already served (Phase 1, frontend only).
 

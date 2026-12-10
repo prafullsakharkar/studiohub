@@ -10,12 +10,12 @@
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "4cb4c5f9-d9f9-4bc2-9168-1a3ca6fe3435"
+   "X-Request-ID": "70e2f3e3-2d01-49ab-9df7-08afdbe2b80d"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/versions/?entity_type=Asset&entity_id=7c5c0e27-7c6b-4662-9963-aa5b9bd78940&status=Approved&ordering=-created_at&page_size=100"
+   "path": "/api/v1/versions/?entity_type=Asset&entity_id=32eaa963-2c52-4207-8fdc-0d290217b77b&status=Approved&ordering=-created_at&page_size=100"
   },
   "status": 200
  },
@@ -27,30 +27,30 @@
    "previous": null,
    "results": [
     {
-     "artist_id": "f7e56738-628d-4cca-bf38-5a1c17ea094e",
+     "artist_id": "cd95f51c-495b-4166-8d04-17530464178f",
      "artist_name": "user@example.test",
      "asset_id": null,
      "changelog": "",
      "code": "CTX_SH0010_V001",
      "color_space": "ACEScg",
-     "created_at": "2026-12-10T09:55:05.954050Z",
+     "created_at": "2026-12-10T10:33:07.565061Z",
      "department": "",
      "end_frame": null,
      "entity_code": "CTX_SH0010",
-     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "entity_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
      "entity_name": "Hero",
      "entity_type": "Shot",
      "file_path": "",
      "file_size_mb": "0.00",
      "fps": "24.000",
      "frame_range": "",
-     "id": "eaeda952-af65-49ba-808e-152544f60249",
+     "id": "6b66ddbf-b050-4104-b958-c20627e33199",
      "is_archived": false,
      "is_hero": false,
      "is_published": false,
      "notes": "anim.png",
      "project_code": "CTX",
-     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
      "published_at": null,
      "published_by_id": null,
      "publishing_info": {},
@@ -60,7 +60,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-       "id": "f7e56738-628d-4cca-bf38-5a1c17ea094e",
+       "id": "cd95f51c-495b-4166-8d04-17530464178f",
        "name": "user@example.test"
       },
       "download_url": null,
@@ -70,13 +70,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "d621ec70-b406-40af-b159-2d8361b3128f",
+      "id": "8fce3b56-8c40-48d5-985e-caf9af5ffa64",
       "kind": "still",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-10T09:55:05.973667Z",
+      "queued_at": "2026-12-10T10:33:07.592925Z",
       "remake_of": null,
       "sequence": null,
       "source": "upload",
@@ -86,19 +86,19 @@
       "status": "queued",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "eaeda952-af65-49ba-808e-152544f60249"
+      "version_id": "6b66ddbf-b050-4104-b958-c20627e33199"
      },
-     "shot_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "shot_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
      "source_file_url": "",
      "start_frame": null,
      "status": "Approved",
      "tags": [],
      "task_code": "CTX_SH0010_ANIM",
-     "task_id": "f984a2d8-8989-4933-be4f-3e2c4d8c1563",
+     "task_id": "bd00d736-fc4c-4775-8d62-ec6764564f4c",
      "task_title": "Animation",
      "thumbnail_url": "",
-     "updated_at": "2026-12-10T09:55:06.103664Z",
-     "uuid": "eaeda952-af65-49ba-808e-152544f60249",
+     "updated_at": "2026-12-10T10:33:07.736836Z",
+     "uuid": "6b66ddbf-b050-4104-b958-c20627e33199",
      "version_index": 1,
      "version_number": "v001",
      "video_url": ""
@@ -108,45 +108,45 @@
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "fb16cafb-ee91-4391-8628-470c03710700"
+   "X-Request-ID": "80d72023-23f2-4ab4-b595-e640646bfb28"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/versions/?entity_type=Shot&entity_id=ee5a4934-3b41-4dae-a32c-44182a3783b1&status=Approved&ordering=-created_at&page_size=100"
+   "path": "/api/v1/versions/?entity_type=Shot&entity_id=ecbaa863-321b-433f-a4c5-c337702c011c&status=Approved&ordering=-created_at&page_size=100"
   },
   "status": 200
  },
  "asset_task": {
   "body": {
-   "asset_id": "7c5c0e27-7c6b-4662-9963-aa5b9bd78940",
+   "asset_id": "32eaa963-2c52-4207-8fdc-0d290217b77b",
    "assignee_avatar": null,
-   "assignee_id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+   "assignee_id": "78878266-2059-49a5-95ac-f83de3837dfb",
    "assignee_name": "user@example.test",
    "assignee_role": "",
    "code": "CTX_DRAGON_LOOK",
-   "created_at": "2026-12-10T09:55:05.703821Z",
+   "created_at": "2026-12-10T10:33:07.295696Z",
    "department": "Lookdev",
    "department_id": "",
    "dependencies": {},
    "description": "",
    "due_date": null,
    "entity_code": "CTX_DRAGON",
-   "entity_id": "7c5c0e27-7c6b-4662-9963-aa5b9bd78940",
+   "entity_id": "32eaa963-2c52-4207-8fdc-0d290217b77b",
    "entity_name": "Dragon",
    "entity_type": "Asset",
    "estimated_hours": "0.00",
-   "id": "61496846-4777-4be2-9473-5cee7001adbe",
+   "id": "e181a702-955f-429e-bd9e-8f9d0c1453e7",
    "is_archived": false,
    "logged_hours": "0.00",
    "parts_count": 0,
    "pending_hours": "0.00",
    "priority": "Medium",
    "project_code": "CTX",
-   "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+   "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
    "project_name": "Context",
    "reviewer_avatar": null,
-   "reviewer_id": "8dacff90-201b-4eed-8c9a-4ff3c0729dee",
+   "reviewer_id": "49386406-0d35-4e48-97c3-ab9d3373d626",
    "reviewer_name": "user@example.test",
    "schedule": {},
    "sequence_id": null,
@@ -162,22 +162,23 @@
    "team_id": null,
    "team_name": "",
    "title": "Look",
-   "updated_at": "2026-12-10T09:55:05.703827Z",
-   "uuid": "61496846-4777-4be2-9473-5cee7001adbe",
+   "updated_at": "2026-12-10T10:33:07.295704Z",
+   "uuid": "e181a702-955f-429e-bd9e-8f9d0c1453e7",
    "vendor_code": "",
    "vendor_id": "",
    "vendor_name": "",
+   "work_path": null,
    "workflow": {}
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "1067dbb1-cee9-41c6-bec9-9a22a277d349"
+   "X-Request-ID": "f90bfacf-ab59-4e62-985f-2bb3167ef669"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/tasks/61496846-4777-4be2-9473-5cee7001adbe/"
+   "path": "/api/v1/tasks/e181a702-955f-429e-bd9e-8f9d0c1453e7/"
   },
   "status": 200
  },
@@ -189,38 +190,38 @@
    "previous": null,
    "results": [
     {
-     "created_at": "2026-12-10T09:55:06.576322Z",
-     "created_by": "38413f24-0d9c-4218-9203-0511ec9224f8",
+     "created_at": "2026-12-10T10:33:08.203044Z",
+     "created_by": "a6a6ea14-9f79-437a-90c1-f04fe354255a",
      "created_by_name": "user@example.test",
      "deleted_by": null,
      "description": "",
-     "download_url": "/api/v1/core/attachments/9369f6e8-f564-48a6-919f-63a365024dc1/download/?token=eyJhIjoiOTM2OWY2ZTgtZjU2NC00OGE2LTkxOWYtNjNhMzY1MDI0ZGMxIiwidS\u2026<truncated>",
-     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "download_url": "/api/v1/core/attachments/4cf34a8b-8dc7-4678-9fd1-3023ac676032/download/?token=eyJhIjoiNGNmMzRhOGItOGRjNy00Njc4LTlmZDEtMzAyM2FjNjc2MDMyIiwidS\u2026<truncated>",
+     "entity_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
      "entity_type": "Shot",
      "expires_at": null,
-     "file": "/api/v1/core/attachments/9369f6e8-f564-48a6-919f-63a365024dc1/download/?token=eyJhIjoiOTM2OWY2ZTgtZjU2NC00OGE2LTkxOWYtNjNhMzY1MDI0ZGMxIiwidS\u2026<truncated>",
+     "file": "/api/v1/core/attachments/4cf34a8b-8dc7-4678-9fd1-3023ac676032/download/?token=eyJhIjoiNGNmMzRhOGItOGRjNy00Njc4LTlmZDEtMzAyM2FjNjc2MDMyIiwidS\u2026<truncated>",
      "file_size": 21,
      "file_type": "document",
-     "id": "9369f6e8-f564-48a6-919f-63a365024dc1",
+     "id": "4cf34a8b-8dc7-4678-9fd1-3023ac676032",
      "is_public": false,
      "mime_type": "application/pdf",
      "name": "lens_grid.pdf",
      "storage_key": "<redacted>",
-     "updated_at": "2026-12-10T09:55:06.576331Z",
-     "updated_by": "38413f24-0d9c-4218-9203-0511ec9224f8",
-     "uuid": "9369f6e8-f564-48a6-919f-63a365024dc1"
+     "updated_at": "2026-12-10T10:33:08.203052Z",
+     "updated_by": "a6a6ea14-9f79-437a-90c1-f04fe354255a",
+     "uuid": "4cf34a8b-8dc7-4678-9fd1-3023ac676032"
     }
    ]
   },
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "3cc78457-6389-4c74-b3f4-984736ec2cfe"
+   "X-Request-ID": "bbeeac3c-8aac-46ab-9881-052aa87c730e"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/core/attachments/?entity_type=Shot&entity_id=ee5a4934-3b41-4dae-a32c-44182a3783b1"
+   "path": "/api/v1/core/attachments/?entity_type=Shot&entity_id=ecbaa863-321b-433f-a4c5-c337702c011c"
   },
   "status": 200
  },
@@ -228,11 +229,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-10T09:55:04.913433+00:00",
+   "created_at": "2026-12-10T10:33:06.496161+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "user@example.test",
-   "id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+   "id": "78878266-2059-49a5-95ac-f83de3837dfb",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -271,9 +272,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "cde1ac20-1227-4f7e-829b-4e11ff8288be",
+     "id": "fba5d486-9d25-470e-bc7a-6bd171b26863",
      "project_code": "CTX",
-     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
      "role": "Artist",
      "roles": [
       "Artist"
@@ -282,17 +283,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+     "user_id": "78878266-2059-49a5-95ac-f83de3837dfb",
      "vendor_id": ""
     }
    ],
    "role": "Artist",
-   "updated_at": "2026-12-10T09:55:04.914261+00:00"
+   "updated_at": "2026-12-10T10:33:06.497021+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "fa6eea9b-a897-4c1e-bb63-839e54cd487d"
+   "X-Request-ID": "79f21ab6-6b9a-40cb-98cc-640d46f67a75"
   },
   "request": {
    "body": null,
@@ -310,12 +311,12 @@
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "2fad7c9c-ded7-4324-8667-555670725091"
+   "X-Request-ID": "57427fba-e25f-4caf-88c1-8f725ed962c3"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/media/?entity_type=Asset&entity_id=7c5c0e27-7c6b-4662-9963-aa5b9bd78940"
+   "path": "/api/v1/media/?entity_type=Asset&entity_id=32eaa963-2c52-4207-8fdc-0d290217b77b"
   },
   "status": 200
  },
@@ -327,58 +328,58 @@
     {
      "category": "Reference",
      "code": "",
-     "created_at": "2026-12-10T09:55:06.548110Z",
-     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "created_at": "2026-12-10T10:33:08.174678Z",
+     "entity_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
      "entity_type": "Shot",
      "file_format": "jpg",
      "file_name": "",
      "file_size_mb": "0.00",
-     "id": "e983501a-bfbc-4dea-b5ca-27e67a677817",
+     "id": "54f9e109-c1cb-4e03-ba00-c5a6dcf61519",
      "media_type": "image",
      "name": "",
      "preview_url": "",
-     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
      "resolution": "",
      "source_url": "https://example.test/ref/hero.jpg",
      "storage_tier": "hot",
      "thumbnail_url": "",
      "title": "",
-     "updated_at": "2026-12-10T09:55:06.548117Z",
-     "uuid": "e983501a-bfbc-4dea-b5ca-27e67a677817"
+     "updated_at": "2026-12-10T10:33:08.174687Z",
+     "uuid": "54f9e109-c1cb-4e03-ba00-c5a6dcf61519"
     },
     {
      "category": "Plate",
      "code": "",
-     "created_at": "2026-12-10T09:55:06.534636Z",
-     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "created_at": "2026-12-10T10:33:08.158891Z",
+     "entity_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
      "entity_type": "Shot",
      "file_format": "exr",
      "file_name": "",
      "file_size_mb": "0.00",
-     "id": "e1733725-777a-4458-9791-a57ecfb8b5b3",
+     "id": "cc4238cb-1e1c-4f62-bf73-8f9057abd74d",
      "media_type": "image_sequence",
      "name": "",
      "preview_url": "https://example.test/plates/ctx_sh0010.mp4",
-     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
      "resolution": "4096x2160",
      "source_url": "https://example.test/plates/ctx_sh0010.exr",
      "storage_tier": "hot",
      "thumbnail_url": "https://example.test/plates/ctx_sh0010.jpg",
      "title": "",
-     "updated_at": "2026-12-10T09:55:06.534643Z",
-     "uuid": "e1733725-777a-4458-9791-a57ecfb8b5b3"
+     "updated_at": "2026-12-10T10:33:08.158898Z",
+     "uuid": "cc4238cb-1e1c-4f62-bf73-8f9057abd74d"
     }
    ]
   },
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "b44d4c75-83f6-4445-9260-9786a40b2f79"
+   "X-Request-ID": "3284f3e4-b560-43c4-9dc8-1bf995523434"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/media/?entity_type=Shot&entity_id=ee5a4934-3b41-4dae-a32c-44182a3783b1"
+   "path": "/api/v1/media/?entity_type=Shot&entity_id=ecbaa863-321b-433f-a4c5-c337702c011c"
   },
   "status": 200
  },
@@ -388,9 +389,9 @@
    "assigned_artist_name": "",
    "client_approved": false,
    "code": "CTX_SH0010",
-   "created_at": "2026-12-10T09:55:05.497728Z",
+   "created_at": "2026-12-10T10:33:07.084085Z",
    "current_version": "v001",
-   "current_version_id": "d42a08a1-0ad3-4d60-a041-d123f298b627",
+   "current_version_id": "e43fc20b-804f-49ed-b598-881e3451db74",
    "description": "",
    "episode_id": null,
    "frame_count": 96,
@@ -400,7 +401,7 @@
    "grade_source": "",
    "grade_updated_at": null,
    "handle_frames": 8,
-   "id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "id": "ecbaa863-321b-433f-a4c5-c337702c011c",
    "name": "Hero",
    "pipeline": {
     "animation": "Not Started",
@@ -410,26 +411,26 @@
     "lighting": "Not Started"
    },
    "project_code": "CTX",
-   "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+   "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
    "sequence_code": "CTX_SQ010",
-   "sequence_id": "db3dd628-63e7-4514-b0a0-9970827e6540",
+   "sequence_id": "15c1d666-be0e-481c-8099-7bcd0423b45e",
    "show_id": null,
    "status": "Not Started",
    "supervisor_approved": false,
    "thumbnail_url": "",
-   "updated_at": "2026-12-10T09:55:05.497735Z",
-   "uuid": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "updated_at": "2026-12-10T10:33:07.084091Z",
+   "uuid": "ecbaa863-321b-433f-a4c5-c337702c011c",
    "video_url": ""
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "e67f3994-0b42-4307-be89-2ff26aadd425"
+   "X-Request-ID": "728afbcc-a4ef-4b58-8264-a9520ce362f9"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/shots/ee5a4934-3b41-4dae-a32c-44182a3783b1/"
+   "path": "/api/v1/shots/ecbaa863-321b-433f-a4c5-c337702c011c/"
   },
   "status": 200
  },
@@ -437,36 +438,36 @@
   "body": {
    "asset_id": null,
    "assignee_avatar": null,
-   "assignee_id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+   "assignee_id": "78878266-2059-49a5-95ac-f83de3837dfb",
    "assignee_name": "user@example.test",
    "assignee_role": "",
    "code": "CTX_SH0010_COMP",
-   "created_at": "2026-12-10T09:55:05.668807Z",
+   "created_at": "2026-12-10T10:33:07.259720Z",
    "department": "Compositing",
    "department_id": "",
    "dependencies": {},
    "description": "",
    "due_date": null,
    "entity_code": "CTX_SH0010",
-   "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "entity_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
    "entity_name": "Hero",
    "entity_type": "Shot",
    "estimated_hours": "0.00",
-   "id": "4029e695-c18c-4429-a380-f9fc91d7f7fa",
+   "id": "e77243e6-1d1f-4921-bf8d-4f69a4f217db",
    "is_archived": false,
    "logged_hours": "0.00",
    "parts_count": 0,
    "pending_hours": "0.00",
    "priority": "Medium",
    "project_code": "CTX",
-   "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+   "project_id": "32c4e88f-1eb6-48ec-95fa-5f3d2027075c",
    "project_name": "Context",
    "reviewer_avatar": null,
-   "reviewer_id": "8dacff90-201b-4eed-8c9a-4ff3c0729dee",
+   "reviewer_id": "49386406-0d35-4e48-97c3-ab9d3373d626",
    "reviewer_name": "user@example.test",
    "schedule": {},
    "sequence_id": null,
-   "shot_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "shot_id": "ecbaa863-321b-433f-a4c5-c337702c011c",
    "software": "",
    "split_from_code": null,
    "split_from_id": null,
@@ -478,22 +479,23 @@
    "team_id": null,
    "team_name": "",
    "title": "Comp",
-   "updated_at": "2026-12-10T09:55:05.668814Z",
-   "uuid": "4029e695-c18c-4429-a380-f9fc91d7f7fa",
+   "updated_at": "2026-12-10T10:33:07.259727Z",
+   "uuid": "e77243e6-1d1f-4921-bf8d-4f69a4f217db",
    "vendor_code": "",
    "vendor_id": "",
    "vendor_name": "",
+   "work_path": null,
    "workflow": {}
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "43330855-3418-486f-8816-d630a32aa093"
+   "X-Request-ID": "89a9d443-1edd-4579-b952-36288a81a077"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/tasks/4029e695-c18c-4429-a380-f9fc91d7f7fa/"
+   "path": "/api/v1/tasks/e77243e6-1d1f-4921-bf8d-4f69a4f217db/"
   },
   "status": 200
  }

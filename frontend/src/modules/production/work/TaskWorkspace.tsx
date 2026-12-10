@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { tasksApi, timelogsApi } from '@/api/production/work';
 import { versionsApi } from '@/api/production/review';
-import type { Task } from '@/api/production/work';
+import type { TaskDetail } from '@/api/production/work';
 import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { EntityHistory } from '@/components/history/EntityHistory';
@@ -171,7 +171,7 @@ export const TaskWorkspace: React.FC = () => {
   const asked = params.get('tab');
   const [tab, setTab] = useState<TabId>(() => (tabs.some((t) => t.id === asked) ? (asked as TabId) : access.canPlan ? 'time' : 'context'));
   const task = useQuery({ queryKey: tasksApi.keys.detail(taskId), queryFn: ({ signal }) => tasksApi.get(taskId, signal), enabled: Boolean(taskId) });
-  const row = task.data as Task | undefined;
+  const row = task.data as TaskDetail | undefined;
 
   return (
     <div className="p-4 sm:p-6 space-y-5 w-full">

@@ -1,5 +1,6 @@
 """
-CR-82 (proposed): what an artist can learn today about where to work on their task.
+CR-82, before it was applied: what an artist could learn about where to work on their task. Kept as the change
+request's evidence (``_work_path_cr82.json``); the capture after the change is ``test_capture_work_folder.py``.
 
 A project with a sequence, a shot and an artist's task on it; a storage root with its three OS paths, and the project's
 review folder set by an administrator. The artist reads the task (no folder in it), the project (the review folder is
@@ -64,7 +65,9 @@ def test_capture_work_path(django_user_model):
     call(artist, "artist_path_templates", "GET", "/api/v1/publishing/path-templates/")
 
     assert detail.status_code == 200
-    assert not [k for k in detail.json() if "path" in k or "folder" in k], "a task names no folder today"
+    # before CR-82 the task named no folder; since, it carries ``work_path``, null while the project has no work folder
+    assert [k for k in detail.json() if "path" in k or "folder" in k] in ([], ["work_path"])
+    assert detail.json().get("work_path") is None
     assert "review_source_folder" not in project.json(), "the review folder is left out for an artist (Q-RP-86)"
 
     out = OUT / "production" / "_work_path_cr82.json"

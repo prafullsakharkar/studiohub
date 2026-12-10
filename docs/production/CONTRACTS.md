@@ -593,3 +593,12 @@ Migration `scheduling.0002` (the column). No setting or permission code.
 | C-113 | `PATCH`/`PUT tasks/{id}/`, `POST tasks/bulk-update/`, `POST tasks/bulk-status/`, `POST tasks/{id}/archive/`, `…/restore/`, `tasks/bulk-archive/`, `tasks/bulk-restore/`, `tasks/bulk-assign/` | With `task.update` alone, any task the caller could open: every field, archive, restore, assign, and Retake. | Without `task.create`: another person's or an unassigned task is 403 `not_your_task` (`bulk-update`: that row's error; `bulk-status`: `not_permitted`); a field other than `status` on one's own task is 403 `status_only` with the fields named; archive, restore, bulk-archive, bulk-restore and bulk-assign are 403 `planning_only`. For everyone, a task's move into Retake needs `version.update` (403 `transition_not_permitted`, or `not_permitted` in `bulk-status`); creating a task in Retake likewise. |
 
 No migration, setting or permission code.
+
+## CR-82: a task names the folder its artist works in (D-58)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-114 | `GET`/`PATCH`/`PUT projects/{id}/`, `GET tasks/{id}/` | A project named no work folder; a task's detail was its list row. | Projects carry `work_root` and `work_folder` (blank = off), read by every member but external ones, written with `project.update`: a root that is not an active storage root, a pattern with an unknown or non-code token or that makes no safe relative folder, or one field without the other, is 400 on that field. `GET tasks/{id}/` adds `work_path` (`{"linux", "windows", "mac"}`, `""` where the root names no path; `null` when off, the root is inactive or gone, a code is missing on the task, or for an external member); lists, writes and bulk routes leave it out. |
+
+One migration (`production.0023`, two blank columns). No setting or permission code.
+

@@ -1,6 +1,6 @@
 # What you need (A3, Phase 1): verification
 
-Branch `feature/task-context` (from `develop` e8c9a39b). Third item of the artist workflow roadmap. Planned and approved by the owner on 2026-12-10. Frontend only: every read already existed. The work-folder path is CR-82, proposed on the same branch (adcbab24) and not built until approved.
+Branch `feature/task-context` (from `develop` e8c9a39b). Third item of the artist workflow roadmap. Planned and approved by the owner on 2026-12-10. Frontend only: every read already existed. The work-folder path is CR-82, proposed on the same branch (adcbab24), approved and applied after this phase (`backend-cr-82-verification.md`): the tab now starts with a Work folder block.
 
 ## What changed
 
@@ -37,5 +37,5 @@ Branch `feature/task-context` (from `develop` e8c9a39b). Third item of the artis
 ## Known limits
 
 - Department-limited artists may not see the upstream work of other departments (Q-82-3).
-- There is no work folder until CR-82.
+- The work folder came with CR-82 (`backend-cr-82-verification.md`).
 - Approved work lists the newest 100 approved versions on the record, then keeps one per task.

@@ -1,3 +1,4 @@
+import { WorkRootSelect } from './WorkRootSelect';
 import { PROJECT_STATUSES, PROJECT_TYPES, PROJECT_WORKFLOWS, REVIEW_DOWNLOADS, TRACK_TYPES, episodesApi, projectsApi, sequencesApi, showsApi, tracksApi } from '@/api/production/structure';
 import type { EditorialTrack, Episode, Project, Sequence, Show } from '@/api/production/structure';
 import { EntityPicker } from '@/components/forms/EntityPicker';
@@ -100,6 +101,10 @@ export const projectsFormConfig: DirectoryFormConfig<Project> = {
     // and written only with project.update, set once the project exists; both blank switches it off.
     { kind: 'text', name: 'review_source_root', label: 'Review folder: storage root', permission: MANAGE_PROJECT, onlyOnEdit: true, hint: 'A storage root the server reads, for example STUDIO.' },
     { kind: 'text', name: 'review_source_folder', label: 'Review folder: folder on the root', permission: MANAGE_PROJECT, onlyOnEdit: true, hint: 'Where the renders lie, for example shows/alpha/renders. Review copies can be read from under it before approval.' },
+    // CR-82 (C-114): where the project's artists work; each task's "What you need" shows its folder. Set once the project
+    // exists, with project.update; both blank switches it off.
+    { kind: 'entity', textValue: true, name: 'work_root', label: 'Work folder: storage root', permission: MANAGE_PROJECT, onlyOnEdit: true, render: (p) => <WorkRootSelect value={p.value} onChange={p.onChange} error={p.error} /> },
+    { kind: 'text', name: 'work_folder', label: 'Work folder: folder on the root', permission: MANAGE_PROJECT, onlyOnEdit: true, maxLength: 512, hint: 'Made of codes: {project}, {episode}, {sequence}, {shot}, {asset}, {asset_type}, {task}, {department}. For example {project}/{sequence}/{shot}/{department}.' },
     // Read and written only with project.view_budget (CR-55): hidden, it is never sent.
     { kind: 'number', name: 'budget_usd', label: 'Budget (USD)', permission: 'project.view_budget' },
   ],
