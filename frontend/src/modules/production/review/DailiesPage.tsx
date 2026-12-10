@@ -43,7 +43,7 @@ async function loadPlaylist(id: string, signal?: AbortSignal): Promise<Reel> {
 }
 
 /** What the artist wrote with this version, and the open notes of the rounds before it, the caller's own included. */
-const Rounds: React.FC<{ version: Version }> = ({ version }) => {
+const Rounds: React.FC<{ version: Version; onFrame?: (frame: number) => void }> = ({ version, onFrame }) => {
   const { user } = useCurrentUser();
   const about = { projectId: version.project_id };
   const canTasks = useCan('task.view', about);
@@ -74,7 +74,18 @@ const Rounds: React.FC<{ version: Version }> = ({ version }) => {
             {data?.items.map((item) => (
               <li key={item.id} className="border-l-2 border-slate-700 pl-2">
                 <p className="whitespace-pre-wrap text-slate-200">{item.text}</p>
-                <p className="text-slate-500">{[item.who, item.frame !== null && `frame ${item.frame}`, formatDateTime(item.at)].filter(Boolean).join(' · ')}</p>
+                <p className="text-slate-500">
+                  {[item.who, item.frame !== null && !onFrame && `frame ${item.frame}`, formatDateTime(item.at)].filter(Boolean).join(' · ')}
+                  {item.frame !== null && onFrame && (
+                    <>
+                      {' · '}
+                      {/* A4: the note was on the round before; see the same frame of this one */}
+                      <button type="button" onClick={() => onFrame(item.frame as number)} className="text-cyan-300 hover:underline" aria-label={`Go to frame ${item.frame}`}>
+                        frame {item.frame}
+                      </button>
+                    </>
+                  )}
+                </p>
               </li>
             ))}
           </ul>
@@ -115,7 +126,7 @@ const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> 
           </div>
           <div className="space-y-4">
             <VersionDecision version={version} keys frame={shown.src ? (frame ?? version.start_frame ?? 1) : null} onNoteFocus={() => player.current?.pause()} onDecided={onDecided} />
-            <Rounds version={version} />
+            <Rounds version={version} onFrame={shown.src ? (f) => player.current?.seekToFrame(f) : undefined} />
           </div>
         </div>
       )}

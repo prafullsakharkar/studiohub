@@ -47,6 +47,8 @@ interface MediaCompareProps {
   /** A side was changed from the toolbar (the parent passes the new source in `a` or `b`). */
   onPick?: (side: 'a' | 'b', id: string) => void;
   initialMode?: CompareMode;
+  /** The frame to open at once both sides have loaded (a note's frame, A4). A new pair is a new compare: the parent remounts it. */
+  initialFrame?: number | null;
   /** The frame being shown, as it changes. */
   onFrameChange?: (frame: number) => void;
   className?: string;
@@ -83,7 +85,7 @@ function sideMedia(source: CompareSource): { url?: string; still: boolean } {
  * Side A drives the clock; B is kept on the same frame. The length is the shorter of the two. Either side may be a
  * still image: it stays put while the other side's video plays, and two stills have no transport.
  */
-export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_FPS, startFrame = 1, label, choices, onPick, initialMode = 'wipe', onFrameChange, className }) => {
+export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_FPS, startFrame = 1, label, choices, onPick, initialMode = 'wipe', initialFrame = null, onFrameChange, className }) => {
   const [swapped, setSwapped] = useState(false);
   const sideA = swapped ? b : a;
   const sideB = swapped ? a : b;
@@ -198,6 +200,13 @@ export const MediaCompare: React.FC<MediaCompareProps> = ({ a, b, fps = DEFAULT_
     },
     [count, fps, startFrame],
   );
+  // The asked frame, once, when the pair's length is known (the frame is clamped to it).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || initialFrame === null || !ready) return;
+    opened.current = true;
+    move(initialFrame);
+  }, [ready, initialFrame, move]);
 
   const playBoth = useCallback(() => {
     const one = videoA.current ?? videoB.current;

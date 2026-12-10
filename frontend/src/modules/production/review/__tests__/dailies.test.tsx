@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
+import { fakeClock } from '@/test/mediaElement';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { ArtistSelect } from '../ArtistSelect';
@@ -87,6 +88,31 @@ describe('Dailies', () => {
     expect(await notes.findByText(/More weight on impact/)).toBeTruthy();
     expect(notes.getAllByRole('listitem')).toHaveLength(1);
     expect(notes.getByText(/frame 1042/)).toBeTruthy();
+  });
+
+  it('a note’s frame takes the player there, to see whether this round fixed it (A4)', async () => {
+    const [captured, before] = flow.versions_of_task.body.results as Version[];
+    const again = { ...captured, video_url: 'https://cdn.example.com/p/again.mp4', start_frame: 1001 } as Version; // the capture has no movie
+    backend({ queue: [again], ofTask: [again, before] });
+    show(supervisor, <DailiesPage />);
+    const notes = within(await screen.findByRole('region', { name: 'Open notes' }));
+    const go = await notes.findByRole('button', { name: 'Go to frame 1042' });
+    const video = screen.getByLabelText(`${again.code} video`) as HTMLVideoElement;
+    fakeClock(video, 10);
+    act(() => {
+      fireEvent.loadedMetadata(video);
+    });
+    fireEvent.click(go);
+    expect(screen.getByLabelText('Current frame').textContent).toBe('1042');
+  });
+
+  it('without a movie to seek, the frame is only said', async () => {
+    const [again, before] = flow.versions_of_task.body.results as Version[];
+    backend({ queue: [again], ofTask: [again, before] });
+    show(supervisor, <DailiesPage />);
+    const notes = within(await screen.findByRole('region', { name: 'Open notes' }));
+    expect(await notes.findByText(/frame 1042/)).toBeTruthy();
+    expect(notes.queryByRole('button', { name: /Go to frame/ })).toBeNull();
   });
 
   it('plays a playlist in its order, and says when some of it cannot be opened', async () => {

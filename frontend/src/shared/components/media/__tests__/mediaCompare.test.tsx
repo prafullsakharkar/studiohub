@@ -38,6 +38,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('opening at a frame (A4)', () => {
+  it('waits for both sides, then shows the asked frame on both, clamped to the shorter', () => {
+    open({ initialFrame: 1030 });
+    const videos = [screen.getByLabelText(`${A.label} video`), screen.getByLabelText(`${B.label} video`)] as HTMLVideoElement[];
+    fakeClock(videos[0], 3);
+    act(() => {
+      fireEvent.loadedMetadata(videos[0]);
+    });
+    expect(frame()).toBe('1001'); // one side still loading
+    fakeClock(videos[1], 2.5);
+    act(() => {
+      fireEvent.loadedMetadata(videos[1]);
+    });
+    expect(frame()).toBe('1030');
+    for (const v of videos) expect(v.currentTime).toBeCloseTo(29.5 / 24);
+    cleanup();
+
+    open({ initialFrame: 2000 });
+    clock();
+    expect(frame()).toBe('1060'); // B is 60 frames
+  });
+});
+
 describe('media compare: the transport', () => {
   it('takes its length from the shorter video and cannot be driven before both have reported theirs', () => {
     open();

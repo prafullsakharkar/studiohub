@@ -23,7 +23,7 @@ const Fact: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
  * The version's own preview in the player, and the media linked to its shot or asset (plates, references, turntables)
  * to put in the same player. A media item has no frame rate or first frame of its own, so it plays at the version's rate from frame 1.
  */
-export const VersionMediaTab: React.FC<{ version: Version }> = ({ version }) => {
+export const VersionMediaTab: React.FC<{ version: Version; initialFrame?: number | null }> = ({ version, initialFrame = null }) => {
   const [chosen, setChosen] = useState<string | null>(null);
   const linked = useQuery({
     queryKey: [...mediaApi.keys.all, 'of', version.entity_type, version.entity_id],
@@ -44,7 +44,7 @@ export const VersionMediaTab: React.FC<{ version: Version }> = ({ version }) => 
   return (
     <div className="space-y-4">
       <ReviewMoviePanel version={version} />
-      <MediaPlayer key={chosen ?? 'own'} label={label} src={src} poster={poster} sourceId={own ? playback.sourceId : undefined} fps={fps} startFrame={own ? (version.start_frame ?? 1) : 1} />
+      <MediaPlayer key={chosen ?? 'own'} label={label} src={src} poster={poster} sourceId={own ? playback.sourceId : undefined} fps={fps} startFrame={own ? (version.start_frame ?? 1) : 1} initialFrame={own ? initialFrame : null} />
       <dl aria-label="Preview details" className="grid gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
         <Fact label="Resolution">{own ? version.resolution || (probe ? `${probe.width}×${probe.height}` : '') : item.resolution}</Fact>
         <Fact label="Frame rate">{String(fps)}</Fact>
