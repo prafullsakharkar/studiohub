@@ -10,6 +10,7 @@ import { DirectoryListPage } from '@/modules/directory/DirectoryListPage';
 import { JobStatusBadge, useFilesListConfig } from '@/modules/publishing';
 import { Badge } from '@/shared/components/Badge';
 import { MediaCompare } from '@/shared/components/media/MediaCompare';
+import { MediaPlayer } from '@/shared/components/media/MediaPlayer';
 import { toFps } from '@/shared/components/media/frameTime';
 import { fetchAllRows } from '@/shared/data/listing';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -95,7 +96,7 @@ export const VersionPublishingTab: React.FC<{ version: Version }> = ({ version }
  * difference, onion skin or flip, on one transport. A is this version and B the newest other one; either side can be
  * switched to any version of the same record from the toolbar.
  */
-export const VersionCompareTab: React.FC<{ version: Version }> = ({ version }) => {
+export const VersionCompareTab: React.FC<{ version: Version; initialFrame?: number | null }> = ({ version, initialFrame = null }) => {
   const [picked, setPicked] = useState<{ a: string; b: string } | null>(null);
   const others = useQuery({
     queryKey: [...versionsApi.keys.all, 'to-compare', version.id],
@@ -105,7 +106,18 @@ export const VersionCompareTab: React.FC<{ version: Version }> = ({ version }) =
   });
   if (others.isLoading) return <p className="text-xs text-slate-500">Loading…</p>;
   const choices = others.data ?? [];
-  if (choices.length === 0) return <Empty>{`There is no other version of ${version.entity_code || 'this record'} to compare with.`}</Empty>;
+  if (choices.length === 0) {
+    const empty = <Empty>{`There is no other version of ${version.entity_code || 'this record'} to compare with.`}</Empty>;
+    if (initialFrame === null) return empty;
+    // Opened at a note's frame (A4): show the version itself there.
+    const shown = versionPlayback(version);
+    return (
+      <div className="space-y-3">
+        {empty}
+        <MediaPlayer label={`${version.code} preview`} src={shown.src} poster={shown.poster} sourceId={shown.sourceId} fps={toFps(shown.fps)} startFrame={version.start_frame ?? 1} initialFrame={initialFrame} />
+      </div>
+    );
+  }
   const all = [version, ...choices];
   const find = (id: string | undefined, fallback: Version) => all.find((v) => v.id === id) ?? fallback;
   const a = find(picked?.a, version);
@@ -126,6 +138,7 @@ export const VersionCompareTab: React.FC<{ version: Version }> = ({ version }) =
       onPick={(side, id) => setPicked({ a: side === 'a' ? id : a.id, b: side === 'b' ? id : b.id })}
       fps={toFps((sa.src ? versionPlayback(a) : versionPlayback(b)).fps)} // a still has no rate: the other side's movie has
       startFrame={a.start_frame ?? 1}
+      initialFrame={initialFrame}
     />
   );
 };

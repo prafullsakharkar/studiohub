@@ -96,6 +96,9 @@ def test_capture_production_rollup(django_user_model, django_capture_on_commit_c
         shot = make("/api/v1/shots/", {"project": pid, "sequence_id": seq["id"], "code": f"{prefix}_SH0010", "name": "Hero walk"})
         task = make("/api/v1/tasks/", {"project": pid, "shot": shot["id"], "title": "Comp", "code": f"{prefix}_T_COMP", "department": "Comp", "assignee": str(artist.id), "status": "In Progress"})
         version = make("/api/v1/versions/", {"project": pid, "shot": shot["id"], "task": task["id"], "code": f"{prefix}_SH0010_comp_v001", "status": "Pending Review"})
+        # since CR-76 a change to the task's newest Pending Review version is the Dailies decision and moves the task
+        # whatever the switch says; with a newer version on the task, approving v001 is the roll-up's case again
+        make("/api/v1/versions/", {"project": pid, "shot": shot["id"], "task": task["id"], "code": f"{prefix}_SH0010_comp_v002", "status": "Pending Review"})
         return task, version
 
     task_on, version_on = work(on, "RPR")

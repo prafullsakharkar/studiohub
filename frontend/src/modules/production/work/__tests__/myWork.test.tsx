@@ -1,17 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Review, Version } from '@/api/production/review';
-import type { Task } from '@/api/production/work';
+import type { Task, TaskRender, TaskRenders } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
 import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
+import { TASKRENDER_KEYS, TASKRENDERS_KEYS } from '@/api/production/workRowKeys';
 import { loadSample } from '@/test/samples';
+import { chooseValue } from '@/test/select';
 import { useTimerStore } from '@/shared/stores/useTimerStore';
 import type { User } from '@/types/identity';
 import { notify } from '@/core/notifications/notify';
@@ -28,6 +30,10 @@ const flow = loadSample<Record<string, Captured>>('production/_submit_review_flo
 const dailies = loadSample<Record<string, Captured>>('production/_dailies_flow.json');
 // docs/sync/tools/test_capture_submit_sources.py (CR-77)
 const sources = loadSample<Record<string, Captured>>('production/_submit_sources_flow.json');
+// CR-84: the renders in a task's folder
+const found = loadSample<Record<string, Captured>>('production/_newest_render_flow.json');
+// CR-85: a day with nothing to say leaves My Work's Today card out
+const quietDay = loadSample<Record<string, Captured>>('notifications/_daily_summary_flow.json');
 const artist = flow.me_artist.body as User;
 const supervisor = flow.me_supervisor.body as User;
 const working = (flow.mine_in_progress.body.results as Task[]).find((t) => t.code === 'SUB_SH010_ANIM') as Task;
@@ -64,6 +70,8 @@ function backend(tasks: Record<string, Task[]>, newest?: Version, extra: (c: Moc
     if (pathname === '/api/v1/reviews/') return reply(flow.reviews_of_version);
     if (pathname.endsWith('/notes/')) return reply(searchParams.has('task_id') ? flow.notes_of_task : flow.notes_of_version);
     if (pathname.endsWith('/status-history/')) return { status: 200, body: flow.task_history.body.items };
+    if (pathname.endsWith('/renders/')) return reply(found.artist_task_renders_no_render_folder);
+    if (pathname === '/api/v1/notifications/summary/') return reply(quietDay.lead_summary_quiet);
     return page();
   });
 }
@@ -114,7 +122,9 @@ describe('My Work', () => {
     show(artist, <MyWorkPage />);
     const fix = await screen.findByRole('region', { name: 'Fix first' });
     expect(await within(fix).findByText('The left foot slides')).toBeTruthy();
-    expect(within(fix).getByText(/frame 1042/)).toBeTruthy();
+    const newest = flow.newest_retake.body.results[0];
+    const at = within(fix).getByRole('link', { name: `Watch frame 1042 of ${newest.code}` });
+    expect(at.getAttribute('href')).toBe(`/versions/${newest.id}?tab=compare&frame=1042`); // A4: beside the version before
     expect(within(fix).getByText('Landing: More weight on impact')).toBeTruthy();
     expect(within(fix).getByRole('link', { name: 'Watch v001' })).toBeTruthy();
   });
@@ -225,21 +235,143 @@ describe('searching and the views of My Work', () => {
     expect(localStorage.getItem('studiohub.listView:/my-work')).toBe('table');
   });
 
-  it('the board shows the tasks in status lanes, and remembers the choice', async () => {
-    backend({ 'In Progress': [working], 'Pending Review': [waiting] });
+  it('a card is the Tasks page’s card: the task, then project, link, priority, due date, hours, status and time, in a grid', async () => {
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    const grid = await screen.findByRole('list', { name: 'Working on' });
+    expect(grid.className).toContain('grid');
+    const card = within(grid).getByRole('listitem', { name: working.code });
+    expect(within(card).getByRole('heading').textContent).toBe(`${working.code} · ${working.title}`);
+    expect(within(card).getAllByRole('term').map((t) => t.textContent)).toEqual(['Project', 'For', 'Priority', 'Due', 'Hours', 'Status', 'Time']);
+    const value = (label: string) => within(card).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
+    expect(value('Priority').textContent).toBe(working.priority);
+    expect(within(value('Status')).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
+    expect(within(card).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+    // A3: the way to what the task's shot holds
+    expect(within(card).getByRole('link', { name: `What you need for ${working.code}` }).getAttribute('href')).toBe(`/tasks/${working.id}?tab=context`);
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    expect(within(screen.getByRole('table', { name: 'Working on' })).getByRole('link', { name: `What you need for ${working.code}` }).getAttribute('href')).toBe(`/tasks/${working.id}?tab=context`);
+  });
+
+  it('sorts like the Tasks page: Sort by and its direction on cards, the headers in the table; every section asks the server', async () => {
+    const { calls } = backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    const orderings = () => [...new Set(calls.filter((c) => url(c).pathname === '/api/v1/tasks/').slice(-4).map((c) => url(c).searchParams.get('ordering')))];
+    expect(orderings()).toEqual(['due_date']); // the default: what is due first
+    chooseValue(screen.getByLabelText('Sort by'), 'priority');
+    await waitFor(() => expect(orderings()).toEqual(['priority']));
+    expect(calls.filter((c) => url(c).searchParams.get('ordering') === 'priority').map((c) => url(c).searchParams.get('status')).sort()).toEqual(['In Progress', 'Not Started', 'Pending Review', 'Retake']);
+    fireEvent.click(screen.getByRole('button', { name: 'Ascending, switch to descending' }));
+    await waitFor(() => expect(orderings()).toEqual(['-priority']));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    expect(screen.queryByLabelText('Sort by')).toBeNull();
+    const header = (name: string) => within(screen.getByRole('table', { name: 'Working on' })).getByRole('columnheader', { name: new RegExp(`^${name}`) });
+    expect(header('Priority').getAttribute('aria-sort')).toBe('descending');
+    fireEvent.click(within(header('Task')).getByRole('button'));
+    await waitFor(() => expect(orderings()).toEqual(['code']));
+    expect(header('Task').getAttribute('aria-sort')).toBe('ascending');
+    fireEvent.click(within(header('Task')).getByRole('button'));
+    await waitFor(() => expect(orderings()).toEqual(['-code']));
+    fireEvent.click(within(header('Task')).getByRole('button'));
+    await waitFor(() => expect(orderings()).toEqual(['due_date'])); // a third click: the default again
+    expect(within(header('Project')).queryByRole('button')).toBeNull();
+  });
+
+  it('the board’s lanes are the sections, with no Approved or Retake lane, and the choice is remembered', async () => {
+    // the captured retake, as another task (the capture moved one task through every status)
+    const retake = { ...flow.mine_retake.body.results[0], id: 'retake-1', code: 'SUB_RETAKE' } as Task;
+    const waits = { ...waiting, id: 'waiting-1', code: 'SUB_WAITING' } as Task; // likewise
+    backend({ Retake: [retake], 'In Progress': [working], 'Pending Review': [waits] });
     show(artist, <MyWorkPage />);
     await screen.findByRole('region', { name: 'Working on' });
     fireEvent.click(screen.getByRole('button', { name: 'Board view' }));
-    expect(within(screen.getByRole('region', { name: 'In Progress' })).getByRole('article', { name: working.code })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Pending Review' })).getByRole('article', { name: waiting.code })).toBeTruthy();
+    const lanes = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    expect(lanes).toEqual(['Fix first', 'Working on', 'Up next', 'Waiting for review']);
+    expect(within(screen.getByRole('region', { name: 'Fix first' })).getByRole('article', { name: retake.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Working on' })).getByRole('article', { name: working.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Waiting for review' })).getByRole('article', { name: waits.code })).toBeTruthy();
+    // Submit for review on the card, as in the other views; a waiting task with a finished version has none
+    expect(within(screen.getByRole('article', { name: working.code })).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+    expect(within(screen.getByRole('article', { name: waits.code })).queryByRole('button', { name: /^Submit / })).toBeNull();
     cleanup();
     backend({ 'In Progress': [working] });
     show(artist, <MyWorkPage />);
-    expect(await screen.findByRole('region', { name: 'Approved' })).toBeTruthy(); // a lane: the board again
+    expect(await screen.findByRole('article', { name: working.code })).toBeTruthy(); // a card: the board again
+    expect(screen.getByRole('button', { name: 'Board view' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('a card dropped on a lane takes its status; nothing is dropped on Fix first', async () => {
+    const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    const drag = (card: HTMLElement, lane: HTMLElement) => {
+      fireEvent.dragStart(card, { dataTransfer: dnd });
+      const over = createEvent.dragOver(lane, { dataTransfer: dnd });
+      fireEvent(lane, over);
+      fireEvent.drop(lane, { dataTransfer: dnd });
+      return over.defaultPrevented;
+    };
+    const { calls } = backend({ 'In Progress': [working] }, undefined, (c) => (c.method === 'PATCH' ? reply(flow.task_to_retake) : undefined));
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    const card = await screen.findByRole('article', { name: working.code });
+    expect(drag(card, screen.getByRole('region', { name: 'Fix first' }))).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    expect(drag(card, screen.getByRole('region', { name: 'Up next' }))).toBe(true);
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Not Started' }));
+    expect(url(calls.find((c) => c.method === 'PATCH') as MockCall).pathname).toBe(`/api/v1/tasks/${working.id}/`);
+  });
+
+  it('a card dropped on Waiting for review opens Submit for review, and nothing moves until it is sent', async () => {
+    const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    const { calls } = backend({ 'In Progress': [working] });
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    const card = await screen.findByRole('article', { name: working.code });
+    fireEvent.dragStart(card, { dataTransfer: dnd });
+    const lane = screen.getByRole('region', { name: 'Waiting for review' });
+    const over = createEvent.dragOver(lane, { dataTransfer: dnd });
+    fireEvent(lane, over);
+    expect(over.defaultPrevented).toBe(true); // it may go there
+    fireEvent.drop(lane, { dataTransfer: dnd });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(new RegExp(working.code))).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.some((c) => c.method !== 'GET')).toBe(false);
+  });
+
+  it('the arrow and the status menu to Pending Review open Submit for review too', async () => {
+    const { calls } = backend({ 'In Progress': [working] });
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    const card = within(await screen.findByRole('article', { name: working.code }));
+    fireEvent.click(card.getByRole('button', { name: `Move ${working.code} to Pending Review` }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    chooseValue(card.getByLabelText(new RegExp(`status of ${working.code}`, 'i')), 'Pending Review');
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('not even a lead who may send work back drops a card on Fix first: My Work is their own work', async () => {
+    const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    const { calls } = backend({ 'Pending Review': [waiting] });
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show({ ...artist, permissions: [...artist.permissions, 'task.create', 'version.update'] } as User, <MyWorkPage />);
+    const card = await screen.findByRole('article', { name: waiting.code });
+    fireEvent.dragStart(card, { dataTransfer: dnd });
+    const lane = screen.getByRole('region', { name: 'Fix first' });
+    const over = createEvent.dragOver(lane, { dataTransfer: dnd });
+    fireEvent(lane, over);
+    expect(over.defaultPrevented).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 
   it('the board says when it shows only some of the tasks', async () => {
-    mockFetch((c) => (url(c).pathname === '/api/v1/tasks/' ? { status: 200, body: { count: url(c).searchParams.get('status') === 'In Progress' ? 80 : 0, next: null, previous: null, results: url(c).searchParams.get('status') === 'In Progress' ? [working] : [] } } : page()));
+    mockFetch((c) => (url(c).pathname === '/api/v1/tasks/' ? { status: 200, body: { count: url(c).searchParams.get('status') === 'In Progress' ? 80 : 0, next: null, previous: null, results: url(c).searchParams.get('status') === 'In Progress' ? [working] : [] } } : url(c).pathname === '/api/v1/notifications/summary/' ? reply(quietDay.lead_summary_quiet) : page()));
     localStorage.setItem('studiohub.listView:/my-work', 'board');
     show(artist, <MyWorkPage />);
     expect(await screen.findByText(/Showing 1 of 80 tasks/)).toBeTruthy();
@@ -443,6 +575,103 @@ describe('Submit for review', () => {
       expect(sends(calls)).toEqual([SUBMIT, SUBMIT]);
       expect(append.mock.calls).toEqual([['path', 'sh010/light/sh010_light_v001.%04d.exr'], ['first_frame', '1001'], ['last_frame', '1048']]);
       append.mockRestore();
+    });
+
+    describe('the newest render on studio storage (CR-84)', () => {
+      const listed = found.artist_task_renders.body as TaskRenders;
+      const [sequence, movie] = listed.renders as [TaskRender, TaskRender];
+      const RENDERS = `/api/v1/tasks/${working.id}/renders/`;
+      const pathField = (dialog: ReturnType<typeof within>) => dialog.getByLabelText("Path in the project's review folder") as HTMLInputElement;
+      const answering = (answer: MockReply, then: (c: MockCall) => MockReply | undefined = () => undefined) => (c: MockCall) => (url(c).pathname === RENDERS ? answer : then(c));
+
+      it('the captured answer has exactly the pinned keys, and the folder is shown only beside the review folder', () => {
+        const sorted = (o: object) => Object.keys(o).sort();
+        expect(sorted(listed)).toEqual(sorted(TASKRENDERS_KEYS));
+        for (const render of listed.renders) expect(sorted(render)).toEqual(sorted(TASKRENDER_KEYS));
+        expect(found.artist_task_renders_no_render_folder.body).toEqual({ available: false, truncated: false, renders: [] });
+        expect(found.producer_render_folder.body.render_folder).toBe('{sequence}/{shot}/{department}');
+        expect(found.artist_project_detail.body).not.toHaveProperty('render_folder');
+        expect(found.producer_render_folder_version_token_400.status).toBe(400);
+        expect(found.other_artist_task_renders_403.body.error.code).toBe('not_your_task');
+      });
+
+      it('opens with the newest render filled in, and the others to pick', async () => {
+        const { calls } = backend({}, undefined, answering(reply(found.artist_task_renders), server([sources.submit_storage_202])));
+        const dialog = await open(working);
+        expect(calls.some((c) => url(c).pathname === RENDERS)).toBe(false); // asked only for the storage tab
+        tab(dialog, 'On studio storage');
+        expect(await dialog.findByText('Your renders, the newest first')).toBeTruthy();
+        await waitFor(() => expect(pathField(dialog).value).toBe(sequence.path));
+        expect((dialog.getByLabelText('First frame') as HTMLInputElement).value).toBe('1001');
+        expect((dialog.getByLabelText('Last frame') as HTMLInputElement).value).toBe('1048');
+        const newest = dialog.getByRole('button', { name: /wrk_sh0010_comp_v002/ });
+        expect(newest.getAttribute('aria-pressed')).toBe('true');
+        expect(newest.textContent).toMatch(/Frames 1.?001–1.?048/);
+
+        const older = dialog.getByRole('button', { name: /wrk_sh0010_comp_v001/ });
+        expect(older.textContent).toMatch(/Movie/);
+        fireEvent.click(older);
+        expect(pathField(dialog).value).toBe(movie.path);
+        expect(older.getAttribute('aria-pressed')).toBe('true');
+        expect(dialog.queryByLabelText('First frame')).toBeNull();
+        const append = vi.spyOn(FormData.prototype, 'append');
+        await go(dialog);
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(sends(calls)).toEqual([SUBMIT]);
+        expect(append.mock.calls).toEqual([['path', movie.path]]);
+        append.mockRestore();
+      });
+
+      it('keeps a path typed before the list arrives', async () => {
+        backend({}, undefined, answering({ ...reply(found.artist_task_renders), delayMs: 150 }));
+        const dialog = await open(working);
+        tab(dialog, 'On studio storage');
+        fireEvent.change(pathField(dialog), { target: { value: 'mine/typed.mov' } });
+        expect(await dialog.findByText('Your renders, the newest first')).toBeTruthy();
+        expect(pathField(dialog).value).toBe('mine/typed.mov');
+      });
+
+      it('fills the newest in once: a cleared path stays cleared', async () => {
+        backend({}, undefined, answering(reply(found.artist_task_renders)));
+        const dialog = await open(working);
+        tab(dialog, 'On studio storage');
+        await waitFor(() => expect(pathField(dialog).value).toBe(sequence.path));
+        fireEvent.change(pathField(dialog), { target: { value: '' } });
+        tab(dialog, 'File');
+        tab(dialog, 'On studio storage');
+        await dialog.findByText('Your renders, the newest first');
+        expect(pathField(dialog).value).toBe('');
+      });
+
+      it('adds nothing without a render folder, and says so when the list is refused', async () => {
+        const { calls } = backend({});
+        const dialog = await open(working);
+        tab(dialog, 'On studio storage');
+        await waitFor(() => expect(calls.some((c) => url(c).pathname === RENDERS)).toBe(true));
+        await waitFor(() => expect(dialog.queryByText('Looking for your renders…')).toBeNull());
+        expect(dialog.queryByText(/Your renders|No render/)).toBeNull();
+        expect(pathField(dialog).value).toBe('');
+        cleanup();
+
+        backend({}, undefined, answering(reply(found.other_artist_task_renders_403)));
+        const refused = await open(working);
+        tab(refused, 'On studio storage');
+        expect(await refused.findByText('Your renders could not be listed. Type the path instead.')).toBeTruthy();
+      });
+
+      it('says when the folder is empty, when frames are missing and when the folder was cut short', async () => {
+        backend({}, undefined, answering({ status: 200, body: { ...listed, renders: [] } }));
+        const empty = await open(working);
+        tab(empty, 'On studio storage');
+        expect(await empty.findByText("No render in this task's folder yet. Type the path, or render first.")).toBeTruthy();
+        cleanup();
+
+        backend({}, undefined, answering({ status: 200, body: { ...listed, truncated: true, renders: [{ ...sequence, frames: 45, missing: 3 }] } }));
+        const gaps = await open(working);
+        tab(gaps, 'On studio storage');
+        expect((await gaps.findByRole('button', { name: /wrk_sh0010_comp_v002/ })).textContent).toMatch(/Frames 1.?001–1.?048, 3 missing/);
+        expect(gaps.getByText(/a render deeper in it is not listed/)).toBeTruthy();
+      });
     });
   });
 

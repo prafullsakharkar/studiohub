@@ -70,6 +70,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.milestone_reminders",
         "schedule": crontab(minute=20),
     },
+    # The daily summary, e-mailed on working days from 08:00 in the studio's time zone, once per person (CR-85).
+    "notifications-daily-summary": {
+        "task": "notifications.daily_summary",
+        "schedule": crontab(minute=25),
+    },
 }
 
 # Review media runs on its own queue, consumed only by the `celery-media` worker, which has ffmpeg.

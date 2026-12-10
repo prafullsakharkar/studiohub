@@ -593,3 +593,36 @@ Migration `scheduling.0002` (the column). No setting or permission code.
 | C-113 | `PATCH`/`PUT tasks/{id}/`, `POST tasks/bulk-update/`, `POST tasks/bulk-status/`, `POST tasks/{id}/archive/`, `…/restore/`, `tasks/bulk-archive/`, `tasks/bulk-restore/`, `tasks/bulk-assign/` | With `task.update` alone, any task the caller could open: every field, archive, restore, assign, and Retake. | Without `task.create`: another person's or an unassigned task is 403 `not_your_task` (`bulk-update`: that row's error; `bulk-status`: `not_permitted`); a field other than `status` on one's own task is 403 `status_only` with the fields named; archive, restore, bulk-archive, bulk-restore and bulk-assign are 403 `planning_only`. For everyone, a task's move into Retake needs `version.update` (403 `transition_not_permitted`, or `not_permitted` in `bulk-status`); creating a task in Retake likewise. |
 
 No migration, setting or permission code.
+
+## CR-82: a task names the folder its artist works in (D-58)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-114 | `GET`/`PATCH`/`PUT projects/{id}/`, `GET tasks/{id}/` | A project named no work folder; a task's detail was its list row. | Projects carry `work_root` and `work_folder` (blank = off), read by every member but external ones, written with `project.update`: a root that is not an active storage root, a pattern with an unknown or non-code token or that makes no safe relative folder, or one field without the other, is 400 on that field. `GET tasks/{id}/` adds `work_path` (`{"linux", "windows", "mac"}`, `""` where the root names no path; `null` when off, the root is inactive or gone, a code is missing on the task, or for an external member); lists, writes and bulk routes leave it out. |
+
+One migration (`production.0023`, two blank columns). No setting or permission code.
+
+## CR-83: sorting by priority puts the most urgent first (D-59)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-115 | `GET tasks/?ordering=priority`, `GET /api/organizations/projects/{id}/notes/?ordering=priority` | Ordered as text: Critical, High, Low, Medium (`-priority` the reverse). | Ordered by urgency: Critical, High, Medium, Low (`-priority` the reverse); another value last; ties follow the next term. Values, filtering and responses unchanged. |
+
+No migration, setting or permission code.
+
+## CR-84: Submit for review finds the newest render on studio storage (D-60)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-116 | `GET`/`PATCH`/`PUT projects/{id}/`, `GET tasks/{id}/renders/` (new) | No route listed a folder on studio storage; the artist typed a render's path. | Projects carry `render_folder` (blank = off), a pattern of codes under the review folder, shown and written with the review folder (`project.update`; 400 on `render_folder` for a token other than a code or an unsafe folder). `GET tasks/{id}/renders/` (assignee with `task.update` and `version.create`; another caller 403 `not_your_task`): `{"available", "truncated", "renders": [{"path", "name", "kind": "movie"\|"still"\|"sequence", "first_frame", "last_frame", "frames", "missing", "modified_at"}]}`, the newest first, at most 10, `path` relative to the review folder (`%0Nd` for a sequence). |
+
+One migration (`production.0024`, one blank column). No setting or permission code.
+
+## CR-85: a daily summary of your work (D-61)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-117 | `GET`/`PUT notifications/preferences/`, `GET notifications/summary/` (new) | Preferences were `{muted_kinds, mutable_kinds}` and a `PUT` replaced `muted_kinds`; nothing was sent outside StudioHub (Q-RP-7). | Preferences add `daily_summary` (false until set); a `PUT` takes `muted_kinds`, `daily_summary` or both, an empty one is 400. `GET notifications/summary/` (any signed-in user, their own): `{"date", "came_back": [{"type": "task"\|"version", "id", "code", "project_code", "status", "at"}], "notes", "due": [{"id", "code", "project_code", "due_date", "status"}], "to_review"}`. Beat `notifications.daily_summary` e-mails it to those who turned it on (D-61). |
+
+One migration (`notifications.0005`, two columns on the preferences table). No setting or permission code; the beat entry is new.
+

@@ -1,4 +1,4 @@
-"""Reading and saving a person's muted kinds (docs/review-pipeline RP-11, C-RP-30)."""
+"""Reading and saving a person's muted kinds (docs/review-pipeline RP-11, C-RP-30) and daily summary (CR-85)."""
 
 from __future__ import annotations
 
@@ -34,6 +34,23 @@ class PreferenceService:
             user=user, defaults={"muted_kinds": ordered, "updated_at": timezone.now()}
         )
         return ordered
+
+    @staticmethod
+    def daily_summary(user: Any) -> bool:
+        """Whether ``user`` turned the daily summary on (CR-85; off without a saved row)."""
+        return bool(
+            NotificationPreference.objects.filter(user=user)
+            .values_list("daily_summary", flat=True)
+            .first()
+        )
+
+    @staticmethod
+    def save_daily_summary(user: Any, on: bool) -> bool:
+        """Turn ``user``'s daily summary on or off; the muted kinds stay."""
+        NotificationPreference.objects.update_or_create(
+            user=user, defaults={"daily_summary": on, "updated_at": timezone.now()}
+        )
+        return on
 
     @staticmethod
     def muting(user_ids: Iterable[Any], kinds: Iterable[str]) -> set[tuple[str, str]]:

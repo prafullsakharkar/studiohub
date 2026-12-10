@@ -24,6 +24,42 @@ const frame = () => screen.getByLabelText('Current frame').textContent;
 const press = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(screen.getByRole('group', { name: 'SH0010_V001' }), { key, ...init });
 
 describe('media player', () => {
+  it('opens at the asked frame once the video has told its length, clamped to it, and only once (A4)', () => {
+    const { video } = load({ initialFrame: 1042 });
+    expect(frame()).toBe('1042');
+    expect(video.currentTime).toBeCloseTo(41.5 / 24);
+    fireEvent.click(screen.getByRole('button', { name: 'Forward 1 frame' }));
+    act(() => {
+      fireEvent.loadedMetadata(video); // a second load (a renewed link) does not send it back
+    });
+    expect(frame()).toBe('1043');
+    cleanup();
+
+    load({ initialFrame: 5000 });
+    expect(frame()).toBe('1072'); // past the end: the last frame
+    cleanup();
+
+    load({ initialFrame: null });
+    expect(frame()).toBe('1001');
+  });
+
+  it('a new source opens at its head, not at the frame asked for the first (A4)', () => {
+    const view = render(<MediaPlayer label="SH0010_V001" src={VIDEO} startFrame={1001} fps={24} initialFrame={1042} />);
+    const first = screen.getByLabelText('SH0010_V001 video') as HTMLVideoElement;
+    fakeClock(first, 3);
+    act(() => {
+      fireEvent.loadedMetadata(first);
+    });
+    expect(frame()).toBe('1042');
+    view.rerender(<MediaPlayer label="SH0010_V001" src="https://cdn.example.com/p/other.mp4" startFrame={1001} fps={24} initialFrame={1042} />);
+    const next = screen.getByLabelText('SH0010_V001 video') as HTMLVideoElement;
+    fakeClock(next, 3);
+    act(() => {
+      fireEvent.loadedMetadata(next);
+    });
+    expect(frame()).toBe('1001');
+  });
+
   it('cannot be driven until the video has told its length, then starts on its first frame', () => {
     render(<MediaPlayer label="SH0010_V001" src={VIDEO} startFrame={1001} fps={24} />);
     expect((screen.getByRole('button', { name: 'Play' }) as HTMLButtonElement).disabled).toBe(true);

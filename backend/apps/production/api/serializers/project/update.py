@@ -8,11 +8,13 @@ from .client import ProjectClientMixin
 from .colour import ProjectColourMixin
 from .review_folder import ProjectReviewFolderMixin, ReviewFolderGatedMixin
 from .vendors import VendorIdsField, VendorNamesField
+from .work_folder import ProjectWorkFolderMixin
 
 
 class ProjectUpdateSerializer(
     ProjectClientMixin,
     ProjectReviewFolderMixin,
+    ProjectWorkFolderMixin,
     ProjectColourMixin,
     BudgetGatedMixin,
     ReviewFolderGatedMixin,
@@ -43,6 +45,9 @@ class ProjectUpdateSerializer(
             "review_slate_note",
             "review_source_root",
             "review_source_folder",
+            "render_folder",
+            "work_root",
+            "work_folder",
             "start_date",
             "delivery_date",
             "thumbnail_url",

@@ -67,6 +67,12 @@ const SecretDialog: React.FC<{ issued: IssuedCredential | null; onClose: () => v
   );
 };
 
+/**
+ * What the Nuke, Maya and Houdini panel calls (`dcc/`, C7): My Work and a task with its work folder (`task.view`),
+ * starting it (`task.update`), its renders and submitting them (`task.update` with `version.create`).
+ */
+export const DCC_PANEL_SCOPES = ['task.update', 'task.view', 'version.create'];
+
 const CreateForm: React.FC<{ kind: CredentialKind; noun: string; onClose: () => void; onIssued: (issued: IssuedCredential) => void }> = ({ kind, noun, onClose, onIssued }) => {
   const { user } = useAuth();
   const held = useMemo(() => [...(user?.permissions ?? [])].sort(), [user?.permissions]);
@@ -75,6 +81,7 @@ const CreateForm: React.FC<{ kind: CredentialKind; noun: string; onClose: () => 
   const [scopeError, setScopeError] = useState<string | null>(null);
   const {
     register,
+    setValue,
     submit,
     serverError,
     clearServerError,
@@ -98,6 +105,14 @@ const CreateForm: React.FC<{ kind: CredentialKind; noun: string; onClose: () => 
   });
 
   const visible = held.filter((code) => code.toLowerCase().includes(filter.trim().toLowerCase()));
+  // A token made for the panel: its name and exactly the codes the panel calls, of those the user holds.
+  const [panelMissing, setPanelMissing] = useState<string[] | null>(null);
+  const forPanel = () => {
+    setValue('name', 'DCC panel', { shouldDirty: true });
+    setScopes(DCC_PANEL_SCOPES.filter((code) => held.includes(code)));
+    setPanelMissing(DCC_PANEL_SCOPES.filter((code) => !held.includes(code)));
+    setScopeError(null);
+  };
 
   return (
     <FormDialog
@@ -120,6 +135,19 @@ const CreateForm: React.FC<{ kind: CredentialKind; noun: string; onClose: () => 
       </Field>
       <fieldset className="space-y-2">
         <legend className="text-xs font-mono text-slate-400">Permissions this {noun} may use (only ones you hold)</legend>
+        {kind === 'tokens' && (
+          <div className="space-y-1">
+            <Button type="button" size="sm" variant="secondary" onClick={forPanel}>
+              Token for the DCC panel
+            </Button>
+            <p className="text-[11px] text-slate-500">Picks what the Nuke, Maya and Houdini panel uses: your tasks and their work folders, starting a task, and submitting its renders for review.</p>
+            {panelMissing && panelMissing.length > 0 && (
+              <p role="alert" className="text-[11px] text-amber-300">
+                You do not hold {panelMissing.join(', ')}, so the panel cannot do everything. Ask an administrator.
+              </p>
+            )}
+          </div>
+        )}
         <input aria-label="Filter permissions" placeholder="Filter…" className={inputClass()} value={filter} onChange={(e) => setFilter(e.target.value)} />
         <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-800 p-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
           {visible.map((code) => (

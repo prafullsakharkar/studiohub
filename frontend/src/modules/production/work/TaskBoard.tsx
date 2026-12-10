@@ -20,8 +20,9 @@ import { formatHours, todayIso } from './format';
 
 /** One column per status a task can rest in; Archived is an action, not a column. */
 export const BOARD_COLUMNS = ['Not Started', 'In Progress', 'Pending Review', 'Retake', 'Approved'] as const;
+type BoardColumn = (typeof BOARD_COLUMNS)[number];
 /** The colour of each lane: its border, and the pill that counts its cards. */
-const LANE_STYLE: Record<(typeof BOARD_COLUMNS)[number], { border: string; pill: string }> = {
+const LANE_STYLE: Record<BoardColumn, { border: string; pill: string }> = {
   'Not Started': { border: 'border-slate-700', pill: 'bg-slate-500/10 text-slate-300' },
   'In Progress': { border: 'border-indigo-500/30', pill: 'bg-indigo-500/10 text-indigo-300' },
   'Pending Review': { border: 'border-amber-500/30', pill: 'bg-amber-500/10 text-amber-300' },
@@ -38,11 +39,20 @@ const EntityIcon: React.FC<{ type: string }> = ({ type }) =>
 
 
 /**
- * Tasks as lanes by status: the Board view of the task list, which supplies the rows (its own search and filters).
- * A card moves by drag and drop, by its arrows or by its status menu, and only to lanes the backend allows from
- * where it is (`statusFlow.ts`); the server still decides, and its refusal is shown.
+ * A lane of the board: its title, its cards, the status a card dropped on it takes (`null`: nothing is dropped
+ * there), and the colour of the status it stands for.
  */
-export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => {
+export type BoardLane = { title: string; tasks: Task[]; status: string | null; tone: BoardColumn };
+
+/**
+ * Tasks as lanes: by status (the Board view of the task list, which supplies the rows, its own search and filters),
+ * or the caller's own `lanes` (My Work's sections). A card moves by drag and drop, by its arrows or by its status
+ * menu, and only to lanes the backend allows from where it is (`statusFlow.ts`); the server still decides, and its
+ * refusal is shown. `footer` adds to each card (My Work's Submit for review). `takeOver` lets the page make a move
+ * itself, by drop, arrow or status menu (My Work: Pending Review opens Submit for review); when it answers true the
+ * board does not change the status.
+ */
+export const TaskBoardLanes: React.FC<{ tasks?: Task[]; lanes?: BoardLane[]; footer?: (task: Task) => React.ReactNode; takeOver?: (task: Task, to: string) => boolean }> = ({ tasks: rows = [], lanes, footer, takeOver }) => {
   const queryClient = useQueryClient();
   const access = useTaskAccess();
   const canApprove = useCan('task.approve');
@@ -52,6 +62,7 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
   const [dragging, setDragging] = useState<Task | null>(null);
 
   const move = async (task: Task, next: string) => {
+    if (takeOver?.(task, next)) return;
     try {
       await tasksApi.update(task.id, { status: next });
       await Promise.all([tasksApi.keys.all, auditKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
@@ -62,24 +73,23 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
 
   return (
     <div className="flex gap-4 items-start overflow-x-auto pb-4 min-w-0">
-      {BOARD_COLUMNS.map((column) => {
-        const cards = rows.filter((t) => t.status === column);
-        const canDrop = Boolean(dragging) && dragging?.status !== column && dragging !== null && mayMove(dragging, column);
-        const lane = LANE_STYLE[column];
+      {(lanes ?? BOARD_COLUMNS.map((column): BoardLane => ({ title: column, tasks: rows.filter((t) => t.status === column), status: column, tone: column }))).map(({ title, tasks: cards, status: target, tone }) => {
+        const canDrop = dragging !== null && target !== null && dragging.status !== target && mayMove(dragging, target);
+        const lane = LANE_STYLE[tone];
         return (
           <section
-            key={column}
-            aria-label={column}
+            key={title}
+            aria-label={title}
             onDragOver={(e) => canDrop && e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              if (dragging && canDrop) void move(dragging, column);
+              if (dragging && target && canDrop) void move(dragging, target);
               setDragging(null);
             }}
             className={`flex w-[280px] min-w-[280px] shrink-0 max-h-[calc(100vh-280px)] flex-col rounded-xl border bg-slate-900/60 shadow-lg ${canDrop ? 'border-cyan-500/60' : lane.border}`}
           >
             <header className="flex shrink-0 items-center justify-between rounded-t-xl border-b border-slate-800/80 bg-slate-900/90 p-3.5">
-              <h2 className="text-xs font-semibold text-slate-200">{column}</h2>
+              <h2 className="text-xs font-semibold text-slate-200">{title}</h2>
               <span className={`rounded-full border border-slate-700 px-2 py-0.5 font-mono text-[11px] font-bold ${lane.pill}`}>{cards.length}</span>
             </header>
             <div className="flex-1 space-y-3 overflow-y-auto p-2.5">
@@ -142,8 +152,9 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
                     </div>
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-slate-700/60 pt-2">
                       <TaskTimeCell task={task} />
-                      <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+                      <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => (takeOver?.(task, next) ? Promise.resolve() : tasksApi.update(task.id, { status: next }))} invalidate={[tasksApi.keys.all]} />
                     </div>
+                    {footer?.(task)}
                   </article>
                 );
               })}

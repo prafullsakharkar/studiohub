@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/core/auth/AuthContext';
@@ -7,9 +7,11 @@ import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
+import { fakeClock } from '@/test/mediaElement';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { VersionCompareTab, VersionPlaylistsTab, VersionPublishingTab } from '../VersionExtras';
+import { frameParam } from '../VersionWorkspace';
 import { chooseValue, optionValues, selectedValue } from '@/test/select';
 
 type Captured = { status: number; body: any };
@@ -137,9 +139,44 @@ describe('version compare tab', () => {
     expect(screen.getByLabelText('SH_V003 video')).toBeTruthy();
   });
 
+  it('opened at a note’s frame, the pair shows it (A4)', async () => {
+    mockFetch(() => bare([mine, older]));
+    mount(<VersionCompareTab version={mine} initialFrame={1012} />);
+    const pair = await screen.findByRole('group', { name: `${mine.code} against SH_V001` });
+    const videos = [within(pair).getByLabelText(`${mine.code} video`), within(pair).getByLabelText('SH_V001 video')] as HTMLVideoElement[];
+    for (const v of videos) {
+      fakeClock(v, 3);
+      act(() => {
+        fireEvent.loadedMetadata(v);
+      });
+    }
+    expect(within(pair).getByLabelText('Current frame').textContent).toBe(String((mine.start_frame ?? 1) + 11));
+  });
+
+  it('opened at a note’s frame with nothing to compare, shows the version itself there (A4)', async () => {
+    mockFetch(() => bare([mine, otherShot]));
+    mount(<VersionCompareTab version={mine} initialFrame={(mine.start_frame ?? 1) + 5} />);
+    expect(await screen.findByText(/no other version of/)).toBeTruthy();
+    const video = screen.getByLabelText(`${mine.code} preview video`) as HTMLVideoElement;
+    fakeClock(video, 3);
+    act(() => {
+      fireEvent.loadedMetadata(video);
+    });
+    expect(screen.getByLabelText('Current frame').textContent).toBe(String((mine.start_frame ?? 1) + 5));
+  });
+
   it('names the version with no preview', async () => {
     mockFetch(() => bare([mine, { ...newer, video_url: '' }]));
     mount(<VersionCompareTab version={mine} />);
     expect(await screen.findByText(/SH_V003 has none linked/)).toBeTruthy();
   });
 });
+
+describe('?frame= on the version page (A4)', () => {
+  it('is a whole frame number, or nothing', () => {
+    expect(frameParam('1042')).toBe(1042);
+    expect(frameParam('0')).toBe(0);
+    for (const bad of [null, '', '-3', '12.5', '1e3', 'abc', '99999999999999999999']) expect(frameParam(bad)).toBeNull();
+  });
+});
+

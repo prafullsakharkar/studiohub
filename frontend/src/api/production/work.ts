@@ -369,14 +369,54 @@ export interface TaskTypeStatus {
 /** Most ids one `tasks/type-status/` request may carry. */
 export const TYPE_STATUS_MAX_IDS = 100;
 
+/** One render in a task's folder (CR-84, C-116); `path` is relative to the review folder, as submit takes it. */
+export interface TaskRender {
+  path: string;
+  name: string;
+  kind: 'movie' | 'still' | 'sequence';
+  /** A sequence's range, its frame count and the frames missing in between; `null` for a movie or still. */
+  first_frame: number | null;
+  last_frame: number | null;
+  frames: number | null;
+  missing: number | null;
+  modified_at: string;
+}
+
+/** `GET tasks/{id}/renders/`: the newest first, at most 10; `available: false` when the project has no folder to read. */
+export interface TaskRenders {
+  available: boolean;
+  /** The folder was larger than the server reads (3 levels, 2,000 entries). */
+  truncated: boolean;
+  renders: TaskRender[];
+}
+
 /** What one submit sends (CR-77): a movie or still, an image sequence whose frames follow, or a render in the project's review folder. */
 export type SubmitSource =
   | { file: File }
   | { sequence: { name: string; extension: string; first_frame: number; last_frame: number } }
   | { storage: { path: string; first_frame?: number; last_frame?: number } };
 
+/** CR-82 (C-114): the folder a task's artist works in, per OS; `""` for an OS its storage root names no path for. */
+export interface WorkPath {
+  linux: string;
+  windows: string;
+  mac: string;
+}
+
+/**
+ * `GET tasks/{id}/` only: a task with its work folder (CR-82). `null` when the project has none, its root was retired,
+ * a code in the pattern is missing on this task, or the caller is a vendor or client member. Lists, writes and the bulk
+ * routes leave it out.
+ */
+export interface TaskDetail extends Task {
+  work_path: WorkPath | null;
+}
+
 export const tasksApi = {
   ...archivable<Task, TaskInput>('tasks', `${V1}/tasks/`),
+  get: (id: string, signal?: AbortSignal) => apiClient.get<TaskDetail>(`${V1}/tasks/${id}/`, { signal }),
+  /** The renders waiting in the task's folder on studio storage (CR-84); only the assignee, with the rights to submit (403 otherwise). */
+  renders: (id: string, signal?: AbortSignal) => apiClient.get<TaskRenders>(`${V1}/tasks/${id}/renders/`, { signal }),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/tasks/${id}/status-history/`, { signal }),
   /** An approved task goes back to Retake; needs `task.approve` and a reason (CR-71). */
   reopen: (id: string, reason: string) => apiClient.post<Task>(`${V1}/tasks/${id}/reopen/`, { reason }),

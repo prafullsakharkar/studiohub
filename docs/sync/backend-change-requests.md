@@ -2353,3 +2353,137 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 - The capture tool above run again (the expected answers flip), the frontend gates, mutation checks and the My Work live smoke.
 
 **Risk.** Low to medium. A studio whose custom role relies on `task.update` alone to edit other people's tasks loses that until the role gets `task.create`; the seed has no such role.
+
+### CR-82: a task names the folder its artist works in (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-82-1 = A, Q-82-2 = A, Q-82-3 = A). Built on `feature/task-context`. **Applied** there (D-58, C-114; `docs/sync/backend-cr-82-verification.md`). Beyond the text above: external (vendor and client) members read neither the project's work folder nor a task's `work_path` (they work on their own storage); one field without the other is refused; a stored root retired later survives other writes, its tasks show no folder; `work_path` is left out of every response but `GET tasks/{id}/` (lists, writes, `reopen`, bulk routes).
+
+**Problem.** An artist who opens a task learns what to do and by when, but not where on studio storage to work. Every studio has a convention (`/mnt/projects/<project>/<sequence>/<shot>/<department>`), and today the artist has to know it or ask. This is the third piece of the artist's "what you need" panel (A3); the plates and the approved upstream versions are already served (Phase 1, frontend only).
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_work_path.py` → `docs/sync/samples/production/_work_path_cr82.json`; a seeded `artist` assigned a Compositing task on shot `WRK_SH0010`):
+- `GET tasks/{id}/` as the artist: 200, and no field names a folder or path.
+- `GET projects/{id}/` as the artist: the review folder (`review_source_root`, `review_source_folder`) is left out (Q-RP-86); the administrator sees it. It is the folder the server reads review renders from, not a work folder.
+- `GET publishing/storage-roots/` as the artist: 200, each root with `linux_path`, `windows_path`, `mac_path`. The roots are readable; nothing says which folder under them belongs to a task.
+- `GET publishing/path-templates/` as the artist: 200, empty. Those templates place *published* files (by file type and role), not a work folder.
+
+**Change.**
+- **`Project`** gains `work_root` (a storage root's code, as `review_source_root`) and `work_folder` (a relative pattern), both blank by default, which means off. Migration `production.0023`. They are set with the rest of the project by holders of `project.update`, and validated on write:
+  - the root must be an active storage root;
+  - the pattern uses the publishing pattern language (`apps/publishing/domain/templates.py`), limited to its code tokens: `{project}`, `{episode}`, `{sequence}`, `{shot}`, `{asset}`, `{asset_type}`, `{task}`, `{department}`;
+  - the pattern must be a safe relative folder (no `..`, no leading `/`), checked as the review folder is.
+- **`GET tasks/{id}/`** adds `work_path`: `{"linux": …, "windows": …, "mac": …}`, the root's three paths joined with the rendered pattern, an empty string for an OS the root has no path for. It is `null` when the project has no work folder, or when the task lacks a value a token needs (for example `{shot}` on an asset task). It is not added to lists, to keep them cheap.
+- Anyone who can open the task reads it, artists included. Unlike the review folder, this is the folder they are meant to use.
+- Production reaches the roots and the pattern language through a provider (as `core.attachment_records`, X-05), not by importing publishing.
+- **Not in scope:** the server does not create, check or list the folder on disk; DCC tools do that.
+
+**Questions.**
+- **Q-82-1. Where does the pattern live?** A (recommended): **per project**, on the project settings form beside the review folder. B: **per project, with a studio-wide default** in Settings that a project may override. That suits studios with one convention, and adds a settings field and a fallback rule.
+- **Q-82-2. One folder per task, or per task type too?** A (recommended): **one pattern per project**; `{department}` and `{task}` tell tasks apart. B: **a pattern per task type** (comp and anim work in different trees), a small table like the default reviewers (CR-75).
+- **Q-82-3. Upstream versions for department-limited artists.** A member limited to one department sees only that department's versions, so a comp artist limited to Comp does not see the approved animation on their shot. A (recommended): **leave visibility as it is** in this CR. B: **also let such a member see the Approved versions on the shots and assets they have a task on**; a visibility change in `internal_scope`, with its own decision.
+
+**Why not in the frontend.** The pattern has to be stored somewhere every artist reads, and set by someone allowed to; the frontend has no such place. The server also fills it from the task's shot, sequence and episode codes, which a list response does not carry.
+
+**Tests.** Pattern validation (unknown token, a width token, `..`, absolute path, inactive root); `work_path` per OS, including a root with only a Linux path; `null` when off and when a token has no value; an artist reads it on their task; the project settings round trip; a project write naming the fields without `project.update` is refused; no change to list responses.
+
+**Risk.** Low: two optional fields, off by default. A path is only as right as the pattern a producer types.
+
+### CR-83: sorting by priority puts the most urgent first (**fix**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-83-1 = A: most urgent first; Q-83-2 = A: tasks and project notes). Built on `feature/board-drop-submit` and **applied** there (D-59, C-115; `docs/sync/backend-cr-83-verification.md`). As proposed; the project activity list, which shares the scoped list code, keeps DRF's ordering.
+
+**Problem.** Sorting tasks by Priority (the Tasks table's Priority column, My Work's Sort by Priority) gives Critical, High, **Low**, Medium: the server orders the text alphabetically. An artist sorting by priority to see what is most urgent finds Low tasks above Medium ones. Project notes carry the same four priorities and the same `ordering=priority`.
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_priority_order.py` → `docs/sync/samples/production/_priority_order_cr83.json`; an artist's four tasks and four project notes, one per priority, made in the order Low, Critical, Medium, High):
+- `GET tasks/?assignee_id=…&ordering=priority` as the artist: Critical, High, Low, Medium; `ordering=-priority`: Medium, Low, High, Critical.
+- `GET /api/organizations/projects/{id}/notes/?ordering=priority`: Critical, High, Low, Medium; `-priority`: Medium, Low, High, Critical.
+- `apps/production/api/viewsets/task.py` lists `priority` in `ordering_fields` (DRF's `OrderingFilter`, a plain `order_by("priority")` on the `CharField`); `api/views/project_notes.py` likewise (`ordering_fields=("created_at", "priority", "status")`). `TaskPriority` (`constants/task.py`) is Critical, High, Medium, Low.
+
+**Change.**
+- `ordering=priority` orders by urgency: **Critical, High, Medium, Low**; `-priority` the reverse. The value stays the same text in requests and responses; only the order changes. A priority outside the four (none can be written today) sorts last.
+- Done with a rank annotation (`Case`/`When` over `TaskPriority`, in its declared order) that the ordering uses in place of the text, in a production ordering backend for the task list and the notes routes; the order within one priority is the route's next term or its default, as now.
+- Not in scope: no model, migration, setting or permission change; filtering by priority is unchanged.
+
+**Questions.**
+- **Q-83-1. Which way is `ordering=priority`?** A (recommended): **most urgent first** (Critical, High, Medium, Low), so the first click on Priority, which today starts with Critical, still does; `-priority` puts Low first. B: least urgent first (Low up to Critical), as a number would sort.
+- **Q-83-2. Which routes?** A (recommended): **the task list and the project notes routes**, the two that order by this vocabulary. B: tasks only.
+
+**Why not in the frontend.** Lists are paginated (My Work and the Tasks table ask the server for one page in order); the frontend cannot sort rows it has not received, and re-sorting a page would disagree with the next one.
+
+**Tests.** Tasks and notes, `priority` and `-priority`, one per priority made out of order; a tie keeps the route's next ordering term; combined with another term (`priority,due_date`); filtering by priority unchanged; an unknown ordering term still ignored.
+
+**Risk.** Low: an order change on two routes, no data change. Anything relying on the alphabetical order (none found in the frontend, which only sends the parameter) would see the new one.
+
+### CR-84: Submit for review finds the newest render on studio storage (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-84-1 = A: a pattern under the review folder; Q-84-2 = A: the latest modification time; Q-84-3 = A: the newest filled in, up to 9 more to pick). Built on `feature/newest-render` and **applied** there (D-60, C-116; `docs/sync/backend-cr-84-verification.md`). As proposed, with these details: a folder reached through a symbolic link is never entered, and a linked file is kept only when it resolves inside the root's mount; another caller's 403 is `not_your_task` with its own sentence; the render folder is trimmed of spaces and slashes as the work folder is.
+
+**Problem.** Submit for review's **On studio storage** tab (CR-77) asks the artist to type the path of their render relative to the project's review folder, and a frame range for a sequence. The artist cannot see that folder (Q-RP-86: only those who may change the project read it), so they type a path they have to know by heart, such as `WRK_SQ010/WRK_SH0010/Compositing/v002/wrk_sh0010_comp_v002.%04d.exr` with 1001 to 1048. A typo is a refusal or the wrong render. The server can read the folder (its root is in `PUBLISHING_STORAGE_MOUNTS`), but no route lists anything.
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_newest_render.py` → `docs/sync/samples/production/_newest_render_cr84.json`; a project whose review folder, root `STUDIO` on a temporary directory, holds under `WRK_SQ010/WRK_SH0010/Compositing` an older movie `v001/wrk_sh0010_comp_v001.mov` and a newer sequence `v002/wrk_sh0010_comp_v002.1001-1048.exr` of the artist's Compositing task):
+- `GET tasks/{id}/` as the artist: 200, nothing about renders.
+- `GET projects/{id}/` as the artist: the review folder is left out (Q-RP-86).
+- `GET publishing/storage-roots/` as the artist: 200, the roots and their OS paths, nothing under them.
+- `GET tasks/{id}/renders/`: 404. The only directory reads on the server are the worker's (`review_media.py`: the frames of an upload, the links it makes); no route lists a folder.
+
+**Change.**
+- **`Project.render_folder`** (blank = off, migration `production.0024`): where under the review folder a task's renders lie, a pattern of codes in the publishing pattern language, checked as CR-82's work folder is (`{project}`, `{episode}`, `{sequence}`, `{shot}`, `{asset}`, `{asset_type}`, `{task}`, `{department}`; no `{version}` or `{frame}`; a safe relative folder), for example `{sequence}/{shot}/{department}`. Set with `project.update` and shown only beside the review folder, to the same people (Q-RP-86).
+- **`GET tasks/{id}/renders/`**, for the task's assignee with the rights to submit (`task.update` and `version.create`, as `POST tasks/{id}/submit/`; another caller 403 `not_your_task`, as submit's). The server fills the pattern with the task's codes and reads that folder and the folders below it, at most 3 levels and 2,000 entries. It keeps what the worker can make a review copy from (movies, stills, and frames of the sequence formats, grouped into one sequence per name pattern with its first and last frame, the count, and the frames missing in between) and answers the newest first, at most 10:
+  `{"renders": [{"path", "name", "kind": "movie" | "still" | "sequence", "first_frame", "last_frame", "frames", "missing", "modified_at"}], "available": true, "truncated": false}`.
+  `path` is relative to the review folder, exactly what submit takes (with `%04d` for a sequence). The folder itself, the root's mount and any server path never appear; a folder that does not exist answers no renders. `available: false` with no renders when review media is off, the project has no review folder or render folder, its root is not read, or a code of the pattern is missing on the task.
+- **Frontend:** the On studio storage tab asks the route when it opens, fills in the newest render's path and range, and offers the others in a list; typing a path stays.
+- Not in scope: nothing is read from the files (no probing), nothing is registered or copied before the artist submits, and nothing happens on its own (Q-RP-85).
+
+**Questions.**
+- **Q-84-1. Where does the server look?** A (recommended): **a pattern per project under the review folder** (`render_folder`, as above). B: search the whole review folder for file names containing the task's or shot's code: no setting, but unbounded on a large show and easily wrong (`SH0010` inside `SH00100`). C: CR-82's work folder: only when its root is one the servers read, and work folders hold scenes and caches as well as renders.
+- **Q-84-2. Which is newest?** A (recommended): **the latest modification time** (a sequence's is its newest frame's). B: the highest version number in the name (`v003`), then the time: closer to how artists name renders, but guessed from names.
+- **Q-84-3. How many are offered?** A (recommended): **the newest filled in, up to 9 more to choose from.** B: the newest only.
+
+**Why not in the frontend.** The browser cannot read studio storage, and the artist may not know the review folder (Q-RP-86); only the server can look, and only it can keep the answer inside the folder.
+
+**Tests.** The pattern's checks and its gating with the review folder; the listing: newest first, movies, stills and sequences (range, count, missing frames), files the worker cannot read left out, the 3-level and 2,000-entry limits (`truncated`), at most 10; a folder that does not exist; `available: false` for each cause; another caller 403; no server path or folder name in any answer, including refusals; a symbolic link leading out of the root is not followed.
+
+**Risk.** Medium: the first request that reads a directory on studio storage. It is bounded (one task's folder, 3 levels, 2,000 entries, no file read), read-only, and keeps the review folder's rule that no directory is named.
+
+### CR-85: a daily summary of your work (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-85-1 = A: an opt-in e-mail; Q-85-2 = A: codes and counts; Q-85-3 = A: working days from 08:00 in the studio's time zone; Q-85-4 = A: the full morning view). Built on `feature/daily-summary` and **applied** there (D-61, C-117; `docs/sync/backend-cr-85-verification.md`). As proposed, with these details:
+- the field is `summary_at`, a time, so it also starts the next window;
+- working days follow the default work calendar (its weekdays and holidays);
+- "due" leaves out Pending Review;
+- a due task carries its `id`;
+- there is no "mail not configured" state; a failed send retries the next hour;
+- the frontend shows the summary as My Work's Today card.
+
+**Problem.** Step B6b of the artist workflow. Desktop notices (B6a) reach a person only while StudioHub is open in a tab. Someone who starts the day without it has no single place that says what happened overnight and what is due. To find out, they open My Work (one request per status, sorted by due date: the task list has no due-date filter), the inbox, and for a reviewer the Dailies queue. Nothing reaches them before they open StudioHub: the inbox is in-app only by decision (Q-RP-7 = A, "no e-mail, so no new outward channel").
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_daily_summary.py` → `docs/sync/samples/notifications/_daily_summary_cr85.json`; the artist's version sent back with a note, a second task due today, the resubmitted version waiting for the supervisor):
+- `GET notifications/?unread=true` as the artist: the version's move to Retake.
+- `GET tasks/?assignee_id=<artist>&status=In Progress&ordering=due_date`: the task due today, found by sorting; there is no due-date filter.
+- `GET versions/?to_review=mine` as the supervisor: the version waiting.
+- `GET notifications/preferences/`: 18 kinds to mute, nothing to turn on, no e-mail.
+- `GET notifications/summary/`: 404.
+- Beat (`config/settings/components/celery.py`) runs the hourly milestone reminders and the purges; no summary. Mail is sent only by identity (password reset, security alerts) through `MAILERS`.
+
+**Change** (with the recommended answers):
+- **`NotificationPreference.daily_summary`** (bool, off) and **`summary_sent_on`** (date, null); migration `notifications.0005`. `GET`/`PUT notifications/preferences/` gain `daily_summary`. Each person turns it on for themselves on the notifications page.
+- **`NotificationSummaryService.build(user, today)`**, read-only, only what the person may open now (the inbox's and the selectors' usual narrowing). It returns `{"came_back": [...], "notes": n, "due": [...], "to_review": n}`:
+  - **came back:** their unread `task_status`/`version_status` rows moved to Retake or Approved since the last summary, or the last 24 hours (code, project code, status).
+  - **notes:** the count of their unread note rows.
+  - **due:** their open tasks (not Approved, Completed or Archived) due by today, overdue first (code, project code, due date).
+  - **to review:** the count of versions waiting for their review (`to_review=mine`).
+- **`GET notifications/summary/`**: that answer for the caller, so the frontend can show the same thing as a "Today" card on My Work.
+- **`notifications.daily_summary`**, beat, hourly. Each run reads the studio's local time (the default work calendar's time zone, as the milestone reminders do). On a working day at 08:00 or later, it sends each person who turned the summary on and has `summary_sent_on` before today one message, then sets `summary_sent_on`. A person with nothing in any section gets nothing. Active, undeleted users only. One person's failure is logged and skipped.
+- **The message** (Q-85-1): an e-mail through `MAILERS`, plain text: subject `StudioHub: 2 back, 1 due today`, one line per item, and a link to My Work (`FRONTEND_BASE_URL`, as the password reset links). The send is skipped when mail is not configured, and the "Today" card still works.
+- D-61 (it amends Q-RP-7 for this one opt-in message) and C-117.
+
+**Questions.**
+- **Q-85-1. How does it reach the person?** A (recommended): **an e-mail they turn on themselves**, off by default. That reverses Q-RP-7 for this one message: it is the only way to reach someone who has not opened StudioHub. B: an inbox row each morning (a `daily_summary` kind), announced by desktop notices when they are on: no outward channel, but it reaches only people already in StudioHub. C: both.
+- **Q-85-2. What does the e-mail name?** A (recommended): **task, version and project codes, statuses, due dates and counts**, never note text, names of people or client names. B: counts and a link only, so nothing about the work leaves the studio.
+- **Q-85-3. When?** A (recommended): **working days (Monday to Friday) from 08:00 in the studio's time zone, nothing when empty.** B: every day at 08:00. C: each person picks the hour (one more field).
+- **Q-85-4. What is in it?** A (recommended): **what came back (Retake, Approved), unread notes, tasks due today or overdue, and versions waiting for your review.** B: only what came back.
+
+**Why not in the frontend.** The frontend can draw a "Today" card from existing routes. But reaching someone who has not opened StudioHub needs the server to send something on a schedule, and only the server knows when the studio's morning is.
+
+**Tests.** The sections, each in the person's reach only (another project's task, a deleted project's, a version they cannot see); the since-last-summary window; overdue first; nothing sent when empty; once per day across hourly runs; weekends; the studio's time zone; off by default and per person; inactive or deleted users; mail not configured; the e-mail's text (codes only, no note text, no people's names); `GET notifications/summary/` for the caller only; the preference round trip.
+
+**Risk.** Medium: the first message StudioHub sends about work, and an amendment of Q-RP-7. It is opt-in per person, has no content beyond codes and counts (Q-85-2 A), goes through the configured mailer, and runs at most once a day per person.

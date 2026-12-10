@@ -523,3 +523,51 @@ Approved by the owner on 2026-12-10, with the recommended answers (Q-81-1 = A, Q
 * **Sending back needs `version.update` (Q-81-3):** entering Retake on a task is fenced in `ENTERING[TASK]` with `version.update`, the right that sends a version back in Dailies (D-48), for every caller and every enforced way in (`PATCH`, `bulk-status`, `bulk-update`, creating a task straight in Retake). The Dailies decision, `reopen` (D-47) and system moves are unchanged. Leaving Retake for a working status stays open.
 * **Seed:** only the artist role loses anything; it already could not approve (D-47).
 * **Frontend:** status menus, board cards and arrows are offered only on tasks the caller may move (`useTaskAccess`), Retake only with `version.update`; Edit, Split, Archive, Restore, Assign and Edit fields only to holders of `task.create`.
+
+## D-58 A task names the folder its artist works in (CR-82)
+
+Approved by the owner on 2026-12-10, with the recommended answers (Q-82-1 = A, Q-82-2 = A, Q-82-3 = A).
+
+* **One pattern per project (Q-82-1, Q-82-2):** `Project.work_root` (a storage root's code) and `Project.work_folder` (a relative pattern in the publishing pattern language, codes only: `{project}`, `{episode}`, `{sequence}`, `{shot}`, `{asset}`, `{asset_type}`, `{task}`, `{department}`), both blank by default, which is off. `{department}` and `{task}` tell a shot's tasks apart; there is no rule per task type. Migration `production.0023`, two blank columns, no data change.
+* **Set with `project.update`:** on `PATCH`/`PUT projects/{id}/`. The root is upper-cased and must be an active storage root when it is written (a stored root that was retired later survives other writes; its tasks then show no folder); the pattern is trimmed of spaces and outer `/`, must use known code tokens only (no `{version}`, `{frame}`, `{ext}`, `{name}`, no width) and make a safe relative folder (no `..`, drive, leading `/`, backslash). One without the other is refused; both blank switches it off. Everyone on the project reads both fields, external (vendor and client) members do not: they work on their own storage.
+* **`work_path` on a task's detail only:** `GET tasks/{id}/` adds `work_path: {"linux", "windows", "mac"}`, the root's path for each OS joined with the filled pattern (`\` on Windows), `""` for an OS the root names no path for. `null` when the project has none, the root is gone or inactive, a code in the pattern is missing on the task (an asset's task under a pattern naming `{shot}`), or the caller is an external member. Lists, writes, `reopen` and the bulk routes leave the key out, so no list pays for it. Anyone who can open the task reads it; it is a name, the server never looks at or makes the folder.
+* **Boundaries:** Production asks Publishing, which owns storage roots and the pattern language, through the provider `publishing.work_paths` (`apps/publishing/providers.py`), never by importing it; the task's codes are filled as `version_values` fills a version's.
+* **Versions are left as they are (Q-82-3).**
+* **Frontend:** the project form's Work folder root (active roots) and folder, on edit, with `project.update`; the task page's What you need starts with a Work folder block, this computer's folder first, the others under it, each with a copy button.
+
+## D-59 Sorting by priority puts the most urgent first (CR-83)
+
+Approved by the owner on 2026-12-10, with the recommended answers (Q-83-1 = A, Q-83-2 = A).
+
+* **Most urgent first (Q-83-1):** `ordering=priority` orders Critical, High, Medium, Low (`TaskPriority`'s declared order); `-priority` the reverse. Before, `priority` was ordered as text: Critical, High, Low, Medium. A value outside the four (none can be written through the API) sorts after them. Requests, responses and filtering still use the text.
+* **Tasks and project notes (Q-83-2):** the task list (`GET tasks/`, so My Work and the Tasks page) and the project notes list (`GET /api/organizations/projects/{id}/notes/`), the two routes that offer `priority` in their ordering fields.
+* **How:** `apps/production/api/filtersets/priority.py` `PriorityOrderingFilter`, DRF's `OrderingFilter` with each allowed `priority` term turned into a `Case`/`When` rank annotation, direction kept; ties follow the request's next term, an unknown term is still dropped. `TaskViewSet.filter_backends` and the project-scoped list machinery (`_entity_list`) use it; the activity list keeps DRF's.
+* No model, migration, setting or permission change; the frontend only sends the parameter.
+
+## D-60 Submit for review finds the newest render on studio storage (CR-84)
+
+Approved by the owner on 2026-12-10, with the recommended answers (Q-84-1 = A, Q-84-2 = A, Q-84-3 = A).
+
+* **Where (Q-84-1):** `Project.render_folder` (blank = off, migration `production.0024`), a pattern of codes under the project's review folder (`{sequence}/{shot}/{department}`), checked as CR-82's work folder pattern is (code tokens only, a safe relative folder; trimmed of spaces and slashes). It is read and written with the review folder, by those who may change the project, and left out for everyone else (Q-RP-86).
+* **The route:** `GET tasks/{id}/renders/`, with `task.update` and `version.create` (submit's rights), and only for the task's assignee (403 `not_your_task` otherwise). The pattern is filled with the task's codes (`publishing.work_paths`), and that folder is read under the root's mount (`resolve_mount`) with the folders below it: at most 3 levels and 2,000 entries, sorted by name, breadth first; `truncated` says a limit was reached. A folder reached through a symbolic link is never entered; a linked file is kept only when it resolves to a regular file inside the mount. No file is opened.
+* **What counts:** what the review worker makes a copy from. Movies and stills by extension (`detect.CONTAINERS`). Numbered frames of the sequence formats (`<stem><. _ -><digits>.<ext>`), grouped per folder, stem, padding and extension into one sequence with `%0Nd`, its first and last frame, the count and the frames missing in between. A numbered movie stays a movie, and an EXR without a number is left out.
+* **Which is newest (Q-84-2):** the latest modification time; a sequence's is its newest frame's, wherever that frame lies. Ties follow the path.
+* **How many (Q-84-3):** at most 10, the newest first. The dialog fills in the newest once, when the storage tab opens and nothing was typed, and offers the rest to pick.
+* **Unavailable:** `available: false` with no renders when review media is off, the project has no review folder or render folder, the folder's root is not read, or a code of the pattern is missing on the task (an asset task under a shot pattern). A folder that does not exist answers `available: true` with no renders.
+* Paths are relative to the review folder, as `POST tasks/{id}/submit/` takes them; the review folder, the mount and any server path never reach a response. Submitting still checks the path itself (CR-77), so the listing grants nothing.
+
+## D-61 A daily summary of your work (CR-85)
+
+Approved by the owner on 2026-12-10, with the recommended answers (Q-85-1 = A, Q-85-2 = A, Q-85-3 = A, Q-85-4 = A). It amends the review pipeline's Q-RP-7 ("in-app only, no e-mail") for this one message, which each person turns on for themselves.
+
+* **How it reaches the person (Q-85-1):** an e-mail, off by default: `NotificationPreference.daily_summary` (migration `notifications.0005`, with `summary_at`), read and written on `GET`/`PUT notifications/preferences/`, the switch "E-mail me a summary on working days" on the notifications page. A `PUT` may now send `muted_kinds`, `daily_summary` or both; what is left out stays, and an empty body is a 400 on `detail`.
+* **What it names (Q-85-2):** task, version and project codes, statuses, due dates and counts; never note text, people's or clients' names. The subject counts (`StudioHub: 1 back, 1 due today`); the text lists one line per item and links to My Work when `FRONTEND_BASE_URL` is set.
+* **When (Q-85-3):** `notifications.daily_summary`, beat, hourly at :25. It sends from 08:00 in the default work calendar's time zone (UTC without one), on that calendar's working days: its worked weekdays (Monday to Friday when it names none), not its non-optional holidays. At most once per person and studio day (`summary_at`). A day with nothing to say sends nothing but counts as made, so it is not asked again that day. Active, undeleted users with an address only. One person's failure is logged and leaves them unmarked, so the next hour tries again; the others go on.
+* **What is in it (Q-85-4):**
+  * **came back:** the person's unread `task_status` and `version_status` rows moved to Retake or Approved, written since the last summary (the last 24 hours for a first one). A Dailies decision is the version's row; the task's own move is quiet (CR-72).
+  * **notes:** the count of unread `note_created`, `note_mention` and `note_reply` rows.
+  * **due:** their tasks due by today still in their hands (Not Started, In Progress, Retake; not Pending Review, which waits on someone else), overdue first.
+  * **to review:** the versions waiting for their review, counted as `GET versions/?to_review=mine` counts them.
+  * Everything is in the person's reach now (the inbox's and the task and version selectors' rules, CR-73 included), at most 20 of each list.
+* **`GET notifications/summary/`** answers the same for the caller, without the since-last-summary window (every unread move that came back), with the studio's `date`; My Work shows it as a **Today** card (hidden when quiet).
+* Details settled while building: `summary_at` (a time, not a date) also marks where the next summary's window starts; a due task carries its `id` so the card links it; "mail not configured" is not a state (every environment has a mailer: development mailpit, tests locmem), so a failed send is what retries.

@@ -1,14 +1,17 @@
 from typing import ClassVar, override
 
 from django.conf import settings
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound
+from rest_framework.filters import SearchFilter
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.api.pagination import StandardPagination
+from apps.production.api.filtersets.priority import PriorityOrderingFilter
 from apps.production.api.filtersets.task import TaskFilterSet
 from apps.production.api.serializers.actions import (
     BulkAssignSerializer,
@@ -22,6 +25,7 @@ from apps.production.api.serializers.review_media import TaskSubmitSerializer
 from apps.production.api.serializers.task.create import TaskCreateSerializer
 from apps.production.api.serializers.task.detail import TaskDetailSerializer
 from apps.production.api.serializers.task.list import TaskListSerializer
+from apps.production.api.serializers.task.renders import TaskRendersSerializer
 from apps.production.api.serializers.task.update import TaskUpdateSerializer
 from apps.production.api.serializers.version.detail import VersionDetailSerializer
 from apps.production.api.viewsets.base import ProductionEntityViewSet
@@ -32,6 +36,7 @@ from apps.production.exceptions import NotYourTask, PlanningOnly, ReviewMediaDis
 from apps.production.models import Task, Version
 from apps.production.selectors.task import TaskSelector, TaskTypeStatusSelector
 from apps.production.selectors.version import VersionReadSelector
+from apps.production.services.render_listing import list_renders
 from apps.production.services.status import StatusService
 from apps.production.services.submission import SubmissionService
 from apps.production.services.task import TaskService
@@ -97,6 +102,8 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         "restore": (TaskPermissions.UPDATE,),
         "reopen": (TaskPermissions.APPROVE,),
         "submit": (TaskPermissions.UPDATE, VersionPermissions.CREATE),
+        # CR-84: the assignee looks for their renders with the rights to submit them
+        "renders": (TaskPermissions.UPDATE, VersionPermissions.CREATE),
         "type_status": (TaskPermissions.VIEW,),
         "archived": (TaskPermissions.VIEW,),
     }
@@ -108,6 +115,8 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
 
     search_fields = ("title", "code", "description")
     ordering_fields = ("title", "code", "created_at", "status", "priority", "due_date")
+    # CR-83 (D-59): ``ordering=priority`` is most urgent first, not alphabetical
+    filter_backends = (DjangoFilterBackend, PriorityOrderingFilter, SearchFilter)
 
     # -- CR-81 (D-57): an artist changes only their own tasks, and only their status --------------
 
@@ -438,6 +447,18 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         body = validated(TaskReopenSerializer, request.data)
         task = TaskService.reopen(actor=request.user, task=self.get_object(), reason=body["reason"])
         return Response(self._detail_data(task))
+
+    @extend_schema(responses=TaskRendersSerializer)
+    @action(detail=True, methods=["get"], url_path="renders")
+    def renders(self, request, *args, **kwargs):
+        """The renders waiting in the task's folder on studio storage, the newest first (CR-84, D-60).
+
+        Only the assignee, who submits them; paths are relative to the review folder, and no directory is named.
+        """
+        task = self.get_object()
+        if task.assignee_id != request.user.pk:
+            raise NotYourTask("Only the task's assignee looks for its renders.")
+        return Response(list_renders(task))
 
     @extend_schema(
         request={"multipart/form-data": TaskSubmitSerializer}, responses={202: VersionDetailSerializer}

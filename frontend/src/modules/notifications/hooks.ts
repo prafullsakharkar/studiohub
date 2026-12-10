@@ -56,6 +56,15 @@ export function useNotificationPreferences(enabled = true) {
   });
 }
 
+/** Turns the daily summary e-mail on or off (CR-85); the switch then shows the server's answer. */
+export function useSaveDailySummary() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => notificationsApi.saveDailySummary(on),
+    onSuccess: (saved: NotificationPreferences) => client.setQueryData(notificationsApi.keys.preferences(), saved),
+  });
+}
+
 /** Saves the muted kinds; the panel then shows the server's answer. */
 export function useSaveNotificationPreferences() {
   const client = useQueryClient();

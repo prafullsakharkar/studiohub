@@ -20,7 +20,7 @@ import {
 import { useCoachMarkStore } from '@/shared/stores/useCoachMarkStore';
 import { useSidebarStore } from '@/shared/stores/useSidebarStore';
 import { useThemeMode } from '@/providers/ThemeProvider';
-import { NotificationBell } from '@/modules/notifications';
+import { DesktopNotices, NotificationBell } from '@/modules/notifications';
 import { KeyboardShortcutsModal } from '@/shared/components/KeyboardShortcutsModal';
 import { useKeyboardNavigation } from '@/shared/hooks/useKeyboardNavigation';
 import { evaluateRouteAccess } from '@/core/permissions/routePermissionsRegistry';
@@ -175,6 +175,8 @@ export const Header: React.FC = () => {
 
           {/* Notifications: the server's inbox (review pipeline RP-6) */}
           <NotificationBell />
+          {/* B6a: desktop notices when the person's work is sent back or approved, if they turned them on */}
+          <DesktopNotices />
 
           {/* User Account Persona Menu */}
           <div ref={userMenuRef} className="relative shrink-0">

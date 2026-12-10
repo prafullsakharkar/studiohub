@@ -41,6 +41,7 @@ from apps.audit.serializers.activity import ActivitySerializer
 from apps.core.api.pagination import StandardPagination
 from apps.core.permissions.base import IsAuthenticatedPermission
 from apps.identity.permissions import HasPermission
+from apps.production.api.filtersets.priority import PriorityOrderingFilter
 from apps.production.api.serializers.asset.list import AssetListSerializer
 from apps.production.api.serializers.editorial import EditorialCutSerializer
 from apps.production.api.serializers.media.list import MediaListSerializer
@@ -249,7 +250,8 @@ class ProjectScopedAPIView(ProjectScopeMixin, APIView):
         )
         qs = DjangoFilterBackend().filter_queryset(self.request, qs, shim)
         qs = SearchFilter().filter_queryset(self.request, qs, shim)
-        qs = OrderingFilter().filter_queryset(self.request, qs, shim)
+        # CR-83 (D-59): an allowed ``priority`` term orders by urgency (the notes list)
+        qs = PriorityOrderingFilter().filter_queryset(self.request, qs, shim)
         paginator = StandardPagination()
         page = paginator.paginate_queryset(qs, self.request, view=self)
         rows = page if page is not None else qs
