@@ -602,3 +602,11 @@ No migration, setting or permission code.
 
 One migration (`production.0023`, two blank columns). No setting or permission code.
 
+## CR-83: sorting by priority puts the most urgent first (D-59)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-115 | `GET tasks/?ordering=priority`, `GET /api/organizations/projects/{id}/notes/?ordering=priority` | Ordered as text: Critical, High, Low, Medium (`-priority` the reverse). | Ordered by urgency: Critical, High, Medium, Low (`-priority` the reverse); another value last; ties follow the next term. Values, filtering and responses unchanged. |
+
+No migration, setting or permission code.
+

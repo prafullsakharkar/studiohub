@@ -1,5 +1,8 @@
 """
-CR-83 (proposed): how tasks and project notes are ordered by priority today.
+CR-83 (D-59, C-115): tasks and project notes ordered by priority, most urgent first.
+
+The capture before the change, kept as the request's evidence, is ``_priority_order_cr83.json`` (alphabetical: Critical,
+High, Low, Medium); this tool now writes ``_priority_order_flow.json``.
 
 An artist's four tasks and four project notes, one of each priority (Critical, High, Medium, Low), made in the order
 Low, Critical, Medium, High; then the artist's task list and the project's notes with ``ordering=priority`` and
@@ -61,12 +64,12 @@ def test_capture_priority_order(django_user_model):
     n_up = call(artist, "notes_by_priority", "GET", f"{notes}?ordering=priority").json()["results"]
     n_down = call(artist, "notes_by_priority_desc", "GET", f"{notes}?ordering=-priority").json()["results"]
 
-    # today: alphabetical, so Low sits between High and Medium
-    assert [t["priority"] for t in up] == ["Critical", "High", "Low", "Medium"]
-    assert [t["priority"] for t in down] == ["Medium", "Low", "High", "Critical"]
-    assert [n["priority"] for n in n_up] == ["Critical", "High", "Low", "Medium"]
-    assert [n["priority"] for n in n_down] == ["Medium", "Low", "High", "Critical"]
+    urgent_first = ["Critical", "High", "Medium", "Low"]
+    assert [t["priority"] for t in up] == urgent_first
+    assert [t["priority"] for t in down] == urgent_first[::-1]
+    assert [n["priority"] for n in n_up] == urgent_first
+    assert [n["priority"] for n in n_down] == urgent_first[::-1]
 
-    out = OUT / "production" / "_priority_order_cr83.json"
+    out = OUT / "production" / "_priority_order_flow.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(redact(FLOW), indent=2, sort_keys=True) + "\n")

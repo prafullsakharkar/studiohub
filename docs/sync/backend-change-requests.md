@@ -2387,7 +2387,9 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 
 **Risk.** Low: two optional fields, off by default. A path is only as right as the pattern a producer types.
 
-### CR-83: sorting by priority puts the most urgent first (**fix**, **PROPOSED**)
+### CR-83: sorting by priority puts the most urgent first (**fix**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-83-1 = A: most urgent first; Q-83-2 = A: tasks and project notes). Built on `feature/board-drop-submit` and **applied** there (D-59, C-115; `docs/sync/backend-cr-83-verification.md`). As proposed; the project activity list, which shares the scoped list code, keeps DRF's ordering.
 
 **Problem.** Sorting tasks by Priority (the Tasks table's Priority column, My Work's Sort by Priority) gives Critical, High, **Low**, Medium: the server orders the text alphabetically. An artist sorting by priority to see what is most urgent finds Low tasks above Medium ones. Project notes carry the same four priorities and the same `ordering=priority`.
 
