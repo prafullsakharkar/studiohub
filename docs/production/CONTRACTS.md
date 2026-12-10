@@ -610,3 +610,11 @@ One migration (`production.0023`, two blank columns). No setting or permission c
 
 No migration, setting or permission code.
 
+## CR-84: Submit for review finds the newest render on studio storage (D-60)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-116 | `GET`/`PATCH`/`PUT projects/{id}/`, `GET tasks/{id}/renders/` (new) | No route listed a folder on studio storage; the artist typed a render's path. | Projects carry `render_folder` (blank = off), a pattern of codes under the review folder, shown and written with the review folder (`project.update`; 400 on `render_folder` for a token other than a code or an unsafe folder). `GET tasks/{id}/renders/` (assignee with `task.update` and `version.create`; another caller 403 `not_your_task`): `{"available", "truncated", "renders": [{"path", "name", "kind": "movie"\|"still"\|"sequence", "first_frame", "last_frame", "frames", "missing", "modified_at"}]}`, the newest first, at most 10, `path` relative to the review folder (`%0Nd` for a sequence). |
+
+One migration (`production.0024`, one blank column). No setting or permission code.
+

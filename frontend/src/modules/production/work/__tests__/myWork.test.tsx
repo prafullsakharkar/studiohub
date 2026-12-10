@@ -4,13 +4,14 @@ import type React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Review, Version } from '@/api/production/review';
-import type { Task } from '@/api/production/work';
+import type { Task, TaskRender, TaskRenders } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
 import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
+import { TASKRENDER_KEYS, TASKRENDERS_KEYS } from '@/api/production/workRowKeys';
 import { loadSample } from '@/test/samples';
 import { chooseValue } from '@/test/select';
 import { useTimerStore } from '@/shared/stores/useTimerStore';
@@ -29,6 +30,8 @@ const flow = loadSample<Record<string, Captured>>('production/_submit_review_flo
 const dailies = loadSample<Record<string, Captured>>('production/_dailies_flow.json');
 // docs/sync/tools/test_capture_submit_sources.py (CR-77)
 const sources = loadSample<Record<string, Captured>>('production/_submit_sources_flow.json');
+// CR-84: the renders in a task's folder
+const found = loadSample<Record<string, Captured>>('production/_newest_render_flow.json');
 const artist = flow.me_artist.body as User;
 const supervisor = flow.me_supervisor.body as User;
 const working = (flow.mine_in_progress.body.results as Task[]).find((t) => t.code === 'SUB_SH010_ANIM') as Task;
@@ -65,6 +68,7 @@ function backend(tasks: Record<string, Task[]>, newest?: Version, extra: (c: Moc
     if (pathname === '/api/v1/reviews/') return reply(flow.reviews_of_version);
     if (pathname.endsWith('/notes/')) return reply(searchParams.has('task_id') ? flow.notes_of_task : flow.notes_of_version);
     if (pathname.endsWith('/status-history/')) return { status: 200, body: flow.task_history.body.items };
+    if (pathname.endsWith('/renders/')) return reply(found.artist_task_renders_no_render_folder);
     return page();
   });
 }
@@ -568,6 +572,103 @@ describe('Submit for review', () => {
       expect(sends(calls)).toEqual([SUBMIT, SUBMIT]);
       expect(append.mock.calls).toEqual([['path', 'sh010/light/sh010_light_v001.%04d.exr'], ['first_frame', '1001'], ['last_frame', '1048']]);
       append.mockRestore();
+    });
+
+    describe('the newest render on studio storage (CR-84)', () => {
+      const listed = found.artist_task_renders.body as TaskRenders;
+      const [sequence, movie] = listed.renders as [TaskRender, TaskRender];
+      const RENDERS = `/api/v1/tasks/${working.id}/renders/`;
+      const pathField = (dialog: ReturnType<typeof within>) => dialog.getByLabelText("Path in the project's review folder") as HTMLInputElement;
+      const answering = (answer: MockReply, then: (c: MockCall) => MockReply | undefined = () => undefined) => (c: MockCall) => (url(c).pathname === RENDERS ? answer : then(c));
+
+      it('the captured answer has exactly the pinned keys, and the folder is shown only beside the review folder', () => {
+        const sorted = (o: object) => Object.keys(o).sort();
+        expect(sorted(listed)).toEqual(sorted(TASKRENDERS_KEYS));
+        for (const render of listed.renders) expect(sorted(render)).toEqual(sorted(TASKRENDER_KEYS));
+        expect(found.artist_task_renders_no_render_folder.body).toEqual({ available: false, truncated: false, renders: [] });
+        expect(found.producer_render_folder.body.render_folder).toBe('{sequence}/{shot}/{department}');
+        expect(found.artist_project_detail.body).not.toHaveProperty('render_folder');
+        expect(found.producer_render_folder_version_token_400.status).toBe(400);
+        expect(found.other_artist_task_renders_403.body.error.code).toBe('not_your_task');
+      });
+
+      it('opens with the newest render filled in, and the others to pick', async () => {
+        const { calls } = backend({}, undefined, answering(reply(found.artist_task_renders), server([sources.submit_storage_202])));
+        const dialog = await open(working);
+        expect(calls.some((c) => url(c).pathname === RENDERS)).toBe(false); // asked only for the storage tab
+        tab(dialog, 'On studio storage');
+        expect(await dialog.findByText('Your renders, the newest first')).toBeTruthy();
+        await waitFor(() => expect(pathField(dialog).value).toBe(sequence.path));
+        expect((dialog.getByLabelText('First frame') as HTMLInputElement).value).toBe('1001');
+        expect((dialog.getByLabelText('Last frame') as HTMLInputElement).value).toBe('1048');
+        const newest = dialog.getByRole('button', { name: /wrk_sh0010_comp_v002/ });
+        expect(newest.getAttribute('aria-pressed')).toBe('true');
+        expect(newest.textContent).toMatch(/Frames 1.?001–1.?048/);
+
+        const older = dialog.getByRole('button', { name: /wrk_sh0010_comp_v001/ });
+        expect(older.textContent).toMatch(/Movie/);
+        fireEvent.click(older);
+        expect(pathField(dialog).value).toBe(movie.path);
+        expect(older.getAttribute('aria-pressed')).toBe('true');
+        expect(dialog.queryByLabelText('First frame')).toBeNull();
+        const append = vi.spyOn(FormData.prototype, 'append');
+        await go(dialog);
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(sends(calls)).toEqual([SUBMIT]);
+        expect(append.mock.calls).toEqual([['path', movie.path]]);
+        append.mockRestore();
+      });
+
+      it('keeps a path typed before the list arrives', async () => {
+        backend({}, undefined, answering({ ...reply(found.artist_task_renders), delayMs: 150 }));
+        const dialog = await open(working);
+        tab(dialog, 'On studio storage');
+        fireEvent.change(pathField(dialog), { target: { value: 'mine/typed.mov' } });
+        expect(await dialog.findByText('Your renders, the newest first')).toBeTruthy();
+        expect(pathField(dialog).value).toBe('mine/typed.mov');
+      });
+
+      it('fills the newest in once: a cleared path stays cleared', async () => {
+        backend({}, undefined, answering(reply(found.artist_task_renders)));
+        const dialog = await open(working);
+        tab(dialog, 'On studio storage');
+        await waitFor(() => expect(pathField(dialog).value).toBe(sequence.path));
+        fireEvent.change(pathField(dialog), { target: { value: '' } });
+        tab(dialog, 'File');
+        tab(dialog, 'On studio storage');
+        await dialog.findByText('Your renders, the newest first');
+        expect(pathField(dialog).value).toBe('');
+      });
+
+      it('adds nothing without a render folder, and says so when the list is refused', async () => {
+        const { calls } = backend({});
+        const dialog = await open(working);
+        tab(dialog, 'On studio storage');
+        await waitFor(() => expect(calls.some((c) => url(c).pathname === RENDERS)).toBe(true));
+        await waitFor(() => expect(dialog.queryByText('Looking for your renders…')).toBeNull());
+        expect(dialog.queryByText(/Your renders|No render/)).toBeNull();
+        expect(pathField(dialog).value).toBe('');
+        cleanup();
+
+        backend({}, undefined, answering(reply(found.other_artist_task_renders_403)));
+        const refused = await open(working);
+        tab(refused, 'On studio storage');
+        expect(await refused.findByText('Your renders could not be listed. Type the path instead.')).toBeTruthy();
+      });
+
+      it('says when the folder is empty, when frames are missing and when the folder was cut short', async () => {
+        backend({}, undefined, answering({ status: 200, body: { ...listed, renders: [] } }));
+        const empty = await open(working);
+        tab(empty, 'On studio storage');
+        expect(await empty.findByText("No render in this task's folder yet. Type the path, or render first.")).toBeTruthy();
+        cleanup();
+
+        backend({}, undefined, answering({ status: 200, body: { ...listed, truncated: true, renders: [{ ...sequence, frames: 45, missing: 3 }] } }));
+        const gaps = await open(working);
+        tab(gaps, 'On studio storage');
+        expect((await gaps.findByRole('button', { name: /wrk_sh0010_comp_v002/ })).textContent).toMatch(/Frames 1.?001–1.?048, 3 missing/);
+        expect(gaps.getByText(/a render deeper in it is not listed/)).toBeTruthy();
+      });
     });
   });
 

@@ -45,6 +45,7 @@ class ProjectUpdateSerializer(
             "review_slate_note",
             "review_source_root",
             "review_source_folder",
+            "render_folder",
             "work_root",
             "work_folder",
             "start_date",

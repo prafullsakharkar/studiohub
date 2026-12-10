@@ -59,6 +59,11 @@ export interface Project {
   review_source_root?: string;
   review_source_folder?: string;
   /**
+   * CR-84 (C-116): where under the review folder a task's renders lie, a pattern of codes (`{sequence}/{shot}/{department}`);
+   * blank = off. Shown with the review folder, to the same people. Submit for review lists the task's folder through it.
+   */
+  render_folder?: string;
+  /**
    * CR-82 (C-114): where on studio storage the project's artists work, a storage root's code and a folder pattern of codes
    * (`{project}/{sequence}/{shot}/{department}`); both blank = off. Everyone on the project reads it; external members do
    * not (they work on their own storage). A task's detail fills it in as `work_path`.
@@ -114,6 +119,8 @@ export interface ProjectInput {
   /** RP-18: the root must be one the server reads; the folder a relative folder on it (400 otherwise). Both blank = off. */
   review_source_root?: string;
   review_source_folder?: string;
+  /** CR-84: a folder of codes only (no `{version}` or `{frame}`) under the review folder; 400 otherwise. Blank = off. Needs `project.update`. */
+  render_folder?: string;
   /** CR-82: an active storage root and a folder of codes only (no `{version}` or `{frame}`), relative; 400 otherwise. Both blank = off. Needs `project.update`. */
   work_root?: string;
   work_folder?: string;

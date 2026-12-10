@@ -20,7 +20,8 @@ const shown = (key: string) => (flow[key].body as Version).review_media as Revie
 const job = (key: string) => (flow[key].body as Version).review_media_job as ReviewMedia;
 const refusal = (key: string) => flow[key].body as Refusal;
 const project = (key: string) => flow[key].body as Project;
-const FOLDER_KEYS = ['review_source_folder', 'review_source_root'];
+// CR-84: the render folder is shown with the review folder, to the same people
+const FOLDER_KEYS = ['render_folder', 'review_source_folder', 'review_source_root'];
 /** The fields a 400 names, without the error envelope every error carries. */
 const fieldsOf = (key: string) => Object.keys(refusal(key)).filter((k) => k !== 'error');
 /** What the server answered, without the requests (which name the paths sent). */

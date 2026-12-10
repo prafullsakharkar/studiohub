@@ -101,6 +101,8 @@ export const projectsFormConfig: DirectoryFormConfig<Project> = {
     // and written only with project.update, set once the project exists; both blank switches it off.
     { kind: 'text', name: 'review_source_root', label: 'Review folder: storage root', permission: MANAGE_PROJECT, onlyOnEdit: true, hint: 'A storage root the server reads, for example STUDIO.' },
     { kind: 'text', name: 'review_source_folder', label: 'Review folder: folder on the root', permission: MANAGE_PROJECT, onlyOnEdit: true, hint: 'Where the renders lie, for example shows/alpha/renders. Review copies can be read from under it before approval.' },
+    // CR-84 (C-116): where under the review folder each task's renders lie, so Submit for review offers the newest.
+    { kind: 'text', name: 'render_folder', label: 'Review folder: renders of a task', permission: MANAGE_PROJECT, onlyOnEdit: true, maxLength: 512, hint: 'Under the review folder, made of codes: {project}, {episode}, {sequence}, {shot}, {asset}, {asset_type}, {task}, {department}. For example {sequence}/{shot}/{department}. Submit for review then offers the task\'s newest render.' },
     // CR-82 (C-114): where the project's artists work; each task's "What you need" shows its folder. Set once the project
     // exists, with project.update; both blank switches it off.
     { kind: 'entity', textValue: true, name: 'work_root', label: 'Work folder: storage root', permission: MANAGE_PROJECT, onlyOnEdit: true, render: (p) => <WorkRootSelect value={p.value} onChange={p.onChange} error={p.error} /> },
