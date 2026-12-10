@@ -2353,3 +2353,34 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 - The capture tool above run again (the expected answers flip), the frontend gates, mutation checks and the My Work live smoke.
 
 **Risk.** Low to medium. A studio whose custom role relies on `task.update` alone to edit other people's tasks loses that until the role gets `task.create`; the seed has no such role.
+
+### CR-82: a task names the folder its artist works in (**feature**, **PROPOSED**)
+
+**Problem.** An artist who opens a task learns what to do and by when, but not where on studio storage to work. Every studio has a convention (`/mnt/projects/<project>/<sequence>/<shot>/<department>`), and today the artist has to know it or ask. This is the third piece of the artist's "what you need" panel (A3); the plates and the approved upstream versions are already served (Phase 1, frontend only).
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_work_path.py` → `docs/sync/samples/production/_work_path_cr82.json`; a seeded `artist` assigned a Compositing task on shot `WRK_SH0010`):
+- `GET tasks/{id}/` as the artist: 200, and no field names a folder or path.
+- `GET projects/{id}/` as the artist: the review folder (`review_source_root`, `review_source_folder`) is left out (Q-RP-86); the administrator sees it. It is the folder the server reads review renders from, not a work folder.
+- `GET publishing/storage-roots/` as the artist: 200, each root with `linux_path`, `windows_path`, `mac_path`. The roots are readable; nothing says which folder under them belongs to a task.
+- `GET publishing/path-templates/` as the artist: 200, empty. Those templates place *published* files (by file type and role), not a work folder.
+
+**Change.**
+- **`Project`** gains `work_root` (a storage root's code, as `review_source_root`) and `work_folder` (a relative pattern), both blank by default, which means off. Migration `production.0023`. They are set with the rest of the project by holders of `project.update`, and validated on write:
+  - the root must be an active storage root;
+  - the pattern uses the publishing pattern language (`apps/publishing/domain/templates.py`), limited to its code tokens: `{project}`, `{episode}`, `{sequence}`, `{shot}`, `{asset}`, `{asset_type}`, `{task}`, `{department}`;
+  - the pattern must be a safe relative folder (no `..`, no leading `/`), checked as the review folder is.
+- **`GET tasks/{id}/`** adds `work_path`: `{"linux": …, "windows": …, "mac": …}`, the root's three paths joined with the rendered pattern, an empty string for an OS the root has no path for. It is `null` when the project has no work folder, or when the task lacks a value a token needs (for example `{shot}` on an asset task). It is not added to lists, to keep them cheap.
+- Anyone who can open the task reads it, artists included. Unlike the review folder, this is the folder they are meant to use.
+- Production reaches the roots and the pattern language through a provider (as `core.attachment_records`, X-05), not by importing publishing.
+- **Not in scope:** the server does not create, check or list the folder on disk; DCC tools do that.
+
+**Questions.**
+- **Q-82-1. Where does the pattern live?** A (recommended): **per project**, on the project settings form beside the review folder. B: **per project, with a studio-wide default** in Settings that a project may override. That suits studios with one convention, and adds a settings field and a fallback rule.
+- **Q-82-2. One folder per task, or per task type too?** A (recommended): **one pattern per project**; `{department}` and `{task}` tell tasks apart. B: **a pattern per task type** (comp and anim work in different trees), a small table like the default reviewers (CR-75).
+- **Q-82-3. Upstream versions for department-limited artists.** A member limited to one department sees only that department's versions, so a comp artist limited to Comp does not see the approved animation on their shot. A (recommended): **leave visibility as it is** in this CR. B: **also let such a member see the Approved versions on the shots and assets they have a task on**; a visibility change in `internal_scope`, with its own decision.
+
+**Why not in the frontend.** The pattern has to be stored somewhere every artist reads, and set by someone allowed to; the frontend has no such place. The server also fills it from the task's shot, sequence and episode codes, which a list response does not carry.
+
+**Tests.** Pattern validation (unknown token, a width token, `..`, absolute path, inactive root); `work_path` per OS, including a root with only a Linux path; `null` when off and when a token has no value; an artist reads it on their task; the project settings round trip; a project write naming the fields without `project.update` is refused; no change to list responses.
+
+**Risk.** Low: two optional fields, off by default. A path is only as right as the pattern a producer types.

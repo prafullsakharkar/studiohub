@@ -1,0 +1,495 @@
+{
+  "admin_project_detail": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "approved_shots": 0,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "WRK",
+      "color_space": "ACEScg",
+      "coordinator_id": null,
+      "coordinator_name": "",
+      "created_at": "2026-12-10T09:44:05.694183Z",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "in_progress_shots": 0,
+      "name": "Work Paths",
+      "project_code": "WRK",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "WRK/review",
+      "review_source_root": "STUDIO",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor_id": null,
+      "supervisor_name": "",
+      "thumbnail_url": "",
+      "total_assets": 0,
+      "total_shots": 0,
+      "type": "Feature Film",
+      "updated_at": "2026-12-10T09:44:05.694194Z",
+      "uuid": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "aa28998b-6761-4202-a8a2-33d25d849624"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/7cf52632-e922-47b5-bf33-7b61a958f193/"
+    },
+    "status": 200
+  },
+  "artist_path_templates": {
+    "body": {
+      "_results_total_in_page": 0,
+      "count": 0,
+      "next": null,
+      "previous": null,
+      "results": []
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "ecb0ff9d-0427-4457-a559-2337432fec6d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/publishing/path-templates/"
+    },
+    "status": 200
+  },
+  "artist_project_detail": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "approved_shots": 0,
+      "aspect_ratio": "2.39:1",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "WRK",
+      "color_space": "ACEScg",
+      "coordinator_id": null,
+      "coordinator_name": "",
+      "created_at": "2026-12-10T09:44:05.694183Z",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "in_progress_shots": 0,
+      "name": "Work Paths",
+      "project_code": "WRK",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor_id": null,
+      "supervisor_name": "",
+      "thumbnail_url": "",
+      "total_assets": 0,
+      "total_shots": 0,
+      "type": "Feature Film",
+      "updated_at": "2026-12-10T09:44:05.694194Z",
+      "uuid": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "2ede211b-bf16-4575-b5b8-c99eb14fd7c0"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/7cf52632-e922-47b5-bf33-7b61a958f193/"
+    },
+    "status": 200
+  },
+  "artist_storage_roots": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "code": "PROJECTS",
+          "created_at": "2026-12-10T09:44:05.872967Z",
+          "id": "4dab1ba1-54a2-4440-99d9-7c9f43249000",
+          "is_active": true,
+          "linux_path": "/mnt/projects",
+          "mac_path": "/Volumes/projects",
+          "name": "Projects",
+          "updated_at": "2026-12-10T09:44:05.872975Z",
+          "windows_path": "P:\\"
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "e5cba974-dbee-4987-b7cc-f46d70893912"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/publishing/storage-roots/"
+    },
+    "status": 200
+  },
+  "artist_task_detail": {
+    "body": {
+      "asset_id": null,
+      "assignee_avatar": null,
+      "assignee_id": "9e20cd1f-83e8-44b5-852c-879013ea5fcd",
+      "assignee_name": "user@example.test",
+      "assignee_role": "",
+      "code": "WRK_SH0010_COMP",
+      "created_at": "2026-12-10T09:44:05.835709Z",
+      "department": "Compositing",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "WRK_SH0010",
+      "entity_id": "87c99e65-7caf-48b2-b62d-40637479248c",
+      "entity_name": "Hero",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "dfdf1669-39fb-4907-9297-d98696fb2d35",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project_code": "WRK",
+      "project_id": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "project_name": "Work Paths",
+      "reviewer_avatar": null,
+      "reviewer_id": null,
+      "reviewer_name": "",
+      "schedule": {},
+      "sequence_id": null,
+      "shot_id": "87c99e65-7caf-48b2-b62d-40637479248c",
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "Not Started",
+      "tags": [],
+      "task_type_code": "",
+      "task_type_id": null,
+      "task_type_name": "",
+      "team_id": null,
+      "team_name": "",
+      "title": "Comp",
+      "updated_at": "2026-12-10T09:44:05.835717Z",
+      "uuid": "dfdf1669-39fb-4907-9297-d98696fb2d35",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "010ebb33-3941-4ea1-a9bb-06b51fe1f1bf"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/dfdf1669-39fb-4907-9297-d98696fb2d35/"
+    },
+    "status": 200
+  },
+  "setup_member": {
+    "body": {
+      "avatar_url": null,
+      "client_id": "",
+      "created_at": "2026-12-10T09:44:05.714668Z",
+      "department": "",
+      "department_id": "",
+      "email": "user@example.test",
+      "id": "0f6c516d-f38a-40c8-b491-4776b73e7071",
+      "name": "user@example.test",
+      "projectId": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "project_code": "WRK",
+      "project_id": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "project_name": "Work Paths",
+      "role": "Artist",
+      "role_id": null,
+      "roles": [
+        "Artist"
+      ],
+      "scope": "PROJECT",
+      "show_code": "",
+      "show_id": null,
+      "status": "active",
+      "team_id": "",
+      "updated_at": "2026-12-10T09:44:05.714676Z",
+      "userId": "9e20cd1f-83e8-44b5-852c-879013ea5fcd",
+      "user_id": "9e20cd1f-83e8-44b5-852c-879013ea5fcd",
+      "vendor_id": ""
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "d84a02bd-fb49-49e4-afa2-d305b24c489d"
+    },
+    "request": {
+      "body": {
+        "role": "Artist",
+        "user_id": "9e20cd1f-83e8-44b5-852c-879013ea5fcd"
+      },
+      "method": "POST",
+      "path": "/api/organizations/projects/7cf52632-e922-47b5-bf33-7b61a958f193/members/"
+    },
+    "status": 201
+  },
+  "setup_project": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "WRK",
+      "color_space": "ACEScg",
+      "coordinator": null,
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "name": "Work Paths",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor": null,
+      "thumbnail_url": "",
+      "type": "Feature Film",
+      "uuid": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "3d7f8f41-c6db-4660-b976-910ca98d339a"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "name": "Work Paths",
+        "workflow_type": "standard"
+      },
+      "method": "POST",
+      "path": "/api/v1/projects/"
+    },
+    "status": 201
+  },
+  "setup_root": {
+    "body": {
+      "code": "PROJECTS",
+      "created_at": "2026-12-10T09:44:05.872967Z",
+      "id": "4dab1ba1-54a2-4440-99d9-7c9f43249000",
+      "is_active": true,
+      "linux_path": "/mnt/projects",
+      "mac_path": "/Volumes/projects",
+      "name": "Projects",
+      "updated_at": "2026-12-10T09:44:05.872975Z",
+      "windows_path": "P:\\"
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b9b9a118-dc88-4fc7-81ad-d0b029a82b5a"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "linux_path": "/mnt/projects",
+        "mac_path": "/Volumes/projects",
+        "name": "Projects",
+        "windows_path": "P:\\"
+      },
+      "method": "POST",
+      "path": "/api/v1/publishing/storage-roots/"
+    },
+    "status": 201
+  },
+  "setup_sequence": {
+    "body": {
+      "code": "WRK_SQ010",
+      "department": "",
+      "description": "",
+      "frame_in": 1001,
+      "frame_out": 1100,
+      "id": "58653192-2913-469d-96ad-c83e7215206d",
+      "metadata": {},
+      "name": "Opening",
+      "project": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "status": "Not Started",
+      "tags": [],
+      "uuid": "58653192-2913-469d-96ad-c83e7215206d"
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c1f6ee1b-e9bc-4385-a954-b080d69622ee"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "name": "Opening",
+        "project": "7cf52632-e922-47b5-bf33-7b61a958f193"
+      },
+      "method": "POST",
+      "path": "/api/v1/sequences/"
+    },
+    "status": 201
+  },
+  "setup_shot": {
+    "body": {
+      "assigned_artist": null,
+      "client_approved": false,
+      "code": "WRK_SH0010",
+      "current_version": "",
+      "current_version_id": null,
+      "description": "",
+      "frame_in": 1001,
+      "frame_out": 1096,
+      "handle_frames": 8,
+      "id": "87c99e65-7caf-48b2-b62d-40637479248c",
+      "name": "Hero",
+      "pipeline": {
+        "animation": "Not Started",
+        "comp": "Not Started",
+        "fx": "Not Started",
+        "layout": "Not Started",
+        "lighting": "Not Started"
+      },
+      "project": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "sequence_code": "WRK_SQ010",
+      "status": "Not Started",
+      "supervisor_approved": false,
+      "thumbnail_url": "",
+      "uuid": "87c99e65-7caf-48b2-b62d-40637479248c",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "648b78e9-8cf2-4804-b8e6-61db74309ca1"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "frame_in": 1001,
+        "frame_out": 1096,
+        "handle_frames": 8,
+        "name": "Hero",
+        "project": "7cf52632-e922-47b5-bf33-7b61a958f193",
+        "sequence_id": "58653192-2913-469d-96ad-c83e7215206d"
+      },
+      "method": "POST",
+      "path": "/api/v1/shots/"
+    },
+    "status": 201
+  },
+  "setup_task": {
+    "body": {
+      "assignee": "9e20cd1f-83e8-44b5-852c-879013ea5fcd",
+      "code": "WRK_SH0010_COMP",
+      "department": "Compositing",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "WRK_SH0010",
+      "entity_id": "87c99e65-7caf-48b2-b62d-40637479248c",
+      "entity_name": "Hero",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "dfdf1669-39fb-4907-9297-d98696fb2d35",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "7cf52632-e922-47b5-bf33-7b61a958f193",
+      "reviewer": null,
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "Not Started",
+      "tags": [],
+      "team": null,
+      "title": "Comp",
+      "uuid": "dfdf1669-39fb-4907-9297-d98696fb2d35",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "89cc2e5e-bb3f-49cd-b3e4-effa5e3297bc"
+    },
+    "request": {
+      "body": {
+        "assignee": "9e20cd1f-83e8-44b5-852c-879013ea5fcd",
+        "code": "<redacted>",
+        "department": "Compositing",
+        "entity_id": "87c99e65-7caf-48b2-b62d-40637479248c",
+        "entity_type": "Shot",
+        "project": "7cf52632-e922-47b5-bf33-7b61a958f193",
+        "status": "Not Started",
+        "title": "Comp"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  }
+}
