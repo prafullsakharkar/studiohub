@@ -1,0 +1,524 @@
+{
+ "artist_other_archive": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "3f2f3764-4985-40dd-b51c-9b05cf6eecc7",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "LIM_FX",
+   "created_at": "2026-12-10T05:03:21.918537Z",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "id": "35fb77ca-02ae-403e-aca0-980ae65e8995",
+   "is_archived": true,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "LIM",
+   "project_id": "6ce37f00-c6b8-4424-bf53-79769fd15bb3",
+   "project_name": "Limits",
+   "reviewer_avatar": null,
+   "reviewer_id": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "reviewer_name": "user@example.test",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": null,
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Archived",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "Animation",
+   "updated_at": "2026-12-10T05:03:22.782696Z",
+   "uuid": "35fb77ca-02ae-403e-aca0-980ae65e8995",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4126b75f-a844-49b5-9ae5-7eb21a3b73c3"
+  },
+  "request": {
+   "body": {},
+   "method": "POST",
+   "path": "/api/v1/tasks/35fb77ca-02ae-403e-aca0-980ae65e8995/archive/"
+  },
+  "status": 200
+ },
+ "artist_other_bulk_assign": {
+  "body": {
+   "_results_total_in_page": 1,
+   "results": [
+    {
+     "id": "35fb77ca-02ae-403e-aca0-980ae65e8995",
+     "status": "updated"
+    }
+   ],
+   "success": true,
+   "updated_count": 1
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "509da631-1ba8-4f3d-83a7-ab6f2a4852c7"
+  },
+  "request": {
+   "body": {
+    "assignee_id": "3f2f3764-4985-40dd-b51c-9b05cf6eecc7",
+    "task_ids": [
+     "35fb77ca-02ae-403e-aca0-980ae65e8995"
+    ]
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-assign/"
+  },
+  "status": 200
+ },
+ "artist_other_bulk_status": {
+  "body": {
+   "_results_total_in_page": 1,
+   "failed_count": 0,
+   "results": [
+    {
+     "error": null,
+     "id": "35fb77ca-02ae-403e-aca0-980ae65e8995",
+     "ok": true
+    }
+   ],
+   "success": true,
+   "updated_count": 1
+  },
+  "headers": {
+   "Allow": "POST, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1ee58adf-91bb-4c83-af3f-ffcc421352b6"
+  },
+  "request": {
+   "body": {
+    "status": "Retake",
+    "task_ids": [
+     "35fb77ca-02ae-403e-aca0-980ae65e8995"
+    ]
+   },
+   "method": "POST",
+   "path": "/api/v1/tasks/bulk-status/"
+  },
+  "status": 200
+ },
+ "artist_other_due_date": {
+  "body": {
+   "assignee": "225ecefc-d695-47a4-83cd-b42632ed5159",
+   "code": "LIM_COMP",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": "2027-01-15",
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "e3e28d97-9efb-4513-b452-ba8247f3b695"
+  },
+  "request": {
+   "body": {
+    "due_date": "2027-01-15"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/20103de6-b76e-410f-9184-22dff23207ad/"
+  },
+  "status": 200
+ },
+ "artist_other_take_over": {
+  "body": {
+   "assignee": "3f2f3764-4985-40dd-b51c-9b05cf6eecc7",
+   "code": "LIM_COMP",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": "2027-01-15",
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "79ba4ab1-fee6-4ffa-8c91-1790c60853ad"
+  },
+  "request": {
+   "body": {
+    "assignee": "3f2f3764-4985-40dd-b51c-9b05cf6eecc7"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/20103de6-b76e-410f-9184-22dff23207ad/"
+  },
+  "status": 200
+ },
+ "artist_other_to_not_started": {
+  "body": {
+   "assignee": "225ecefc-d695-47a4-83cd-b42632ed5159",
+   "code": "LIM_COMP",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Not Started",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "c5bcb8f3-2368-4aec-889a-b943b0e43dbb"
+  },
+  "request": {
+   "body": {
+    "status": "Not Started"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/20103de6-b76e-410f-9184-22dff23207ad/"
+  },
+  "status": 200
+ },
+ "artist_other_waiting_to_retake": {
+  "body": {
+   "assignee": "225ecefc-d695-47a4-83cd-b42632ed5159",
+   "code": "LIM_LIGHT",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Retake",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "5e26d1bb-db7f-4b33-b993-187d8b859abe"
+  },
+  "request": {
+   "body": {
+    "status": "Retake"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/9c1013e0-3458-4a97-ba9e-4496ecfc5c14/"
+  },
+  "status": 200
+ },
+ "artist_own_to_in_progress": {
+  "body": {
+   "assignee": "3f2f3764-4985-40dd-b51c-9b05cf6eecc7",
+   "code": "LIM_ANIM",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "In Progress",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "61041093-b691-4224-b0a4-a0828d597795"
+  },
+  "request": {
+   "body": {
+    "status": "In Progress"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/3b587afc-3135-4577-9135-b09bd4b958b1/"
+  },
+  "status": 200
+ },
+ "artist_own_to_retake": {
+  "body": {
+   "assignee": "3f2f3764-4985-40dd-b51c-9b05cf6eecc7",
+   "code": "LIM_ANIM",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Retake",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "63742ab4-72d0-43e9-85fc-79cce53e22e7"
+  },
+  "request": {
+   "body": {
+    "status": "Retake"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/3b587afc-3135-4577-9135-b09bd4b958b1/"
+  },
+  "status": 200
+ },
+ "artist_own_waiting_to_approved": {
+  "body": {
+   "detail": "Moving a task from 'Pending Review' to 'Approved' requires task.approve.",
+   "error": {
+    "code": "transition_not_permitted",
+    "request_id": "a6affa62-a2c5-4e16-9989-4d3b61d617b3"
+   }
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "a6affa62-a2c5-4e16-9989-4d3b61d617b3"
+  },
+  "request": {
+   "body": {
+    "status": "Approved"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/ab3dfe97-e89f-4cd7-8bba-6491b2b40fd4/"
+  },
+  "status": 403
+ },
+ "lead_other_due_date": {
+  "body": {
+   "assignee": "225ecefc-d695-47a4-83cd-b42632ed5159",
+   "code": "LIM_ROTO",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": "2027-01-15",
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Retake",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "82b4e9bd-b69a-4a27-b8bf-ff1469b48c10"
+  },
+  "request": {
+   "body": {
+    "due_date": "2027-01-15"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/1a8fc22d-eb22-4c61-82f2-6313ca674a42/"
+  },
+  "status": 200
+ },
+ "lead_other_waiting_to_retake": {
+  "body": {
+   "assignee": "225ecefc-d695-47a4-83cd-b42632ed5159",
+   "code": "LIM_ROTO",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "",
+   "entity_id": "",
+   "entity_name": "",
+   "entity_type": "General",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "5db73d4b-4530-4e4f-96c3-e1d5a949aaff",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "Retake",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "d6934c03-128d-40c0-b918-d08b91f886b4"
+  },
+  "request": {
+   "body": {
+    "status": "Retake"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/1a8fc22d-eb22-4c61-82f2-6313ca674a42/"
+  },
+  "status": 200
+ }
+}
