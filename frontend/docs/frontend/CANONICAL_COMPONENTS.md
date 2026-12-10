@@ -79,6 +79,7 @@ Domain behaviour stays in `src/modules/<module>/`.
 | `exportAll` | `shared/data/exportAll` | CSV/JSON export of a whole list |
 | `DirectoryListPage` | `modules/directory/DirectoryListPage` | a list screen from a config (filters, columns, row actions, archive/restore) |
 | `ListViewToggle`, `useListViewMode` | `modules/directory/ListViewToggle`, `modules/directory/listViewMode` | the Table / Card / Board switch and the choice kept per screen in this browser (a screen may start on another view); `DirectoryListPage` and My Work use them |
+| `RecordCard` | `modules/directory/RecordCard` | the card of a Card view: the title, the other values as label and value, extra content, then the controls; `DirectoryListPage` and My Work draw it |
 | `RowActionButton`, `RowActionLink`, `RowActions`, `rowActionIcon` | `shared/components/RowActionButton` | a table row's actions (Edit, Archive, Delete, Revoke …) as round icon buttons; the label is the tooltip and the accessible name; tones `default`, `warning`, `danger`; a label with no icon is a text pill. Every table's action column uses it |
 | `RelatedRecords` | `modules/directory/RelatedRecords` | the records that point at this one, with a server-side count |
 | `EntityHistory` | `components/history/EntityHistory` | the record's audit history |
