@@ -20,6 +20,7 @@ import { loadFeedback } from './feedback';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 import { StatusMenu } from './StatusMenu';
 import { TaskBoardLanes } from './TaskBoard';
+import type { BoardLane } from './TaskBoard';
 import { SubmitReviewButton } from './SubmitReview';
 import { useTaskAccess } from './taskAccess';
 import { TaskLink } from './tasks';
@@ -145,6 +146,23 @@ const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ t
 
 type Group = { title: string; kind: Kind; tasks: Task[]; more: number; versions?: Map<string, Version | null> };
 
+/**
+ * The Board view's lanes are the sections: the status a card dropped there takes, and its colour. Nothing is dropped
+ * on Fix first (sending back is the supervisor's, CR-81); there is no Approved lane, approving is not the artist's.
+ */
+const LANE: Record<Kind, Pick<BoardLane, 'status' | 'tone'>> = {
+  fix: { status: null, tone: 'Retake' },
+  working: { status: 'In Progress', tone: 'In Progress' },
+  next: { status: 'Not Started', tone: 'Not Started' },
+  waiting: { status: 'Pending Review', tone: 'Pending Review' },
+};
+
+/** Submit for review on a board card, as on the card and the table row; a waiting task only when its version needs it again. */
+const BoardSubmit: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
+  const { user } = useCurrentUser();
+  return kind !== 'waiting' || isUnfinished(version, user?.id) ? <SubmitReviewButton task={task} size="xs" /> : null;
+};
+
 const More: React.FC<{ more: number }> = ({ more }) =>
   more > 0 ? (
     <Link to="/tasks" className="text-xs text-cyan-300 hover:underline">
@@ -259,6 +277,7 @@ export const MyWorkPage: React.FC = () => {
     { title: 'Waiting for review', kind: 'waiting', tasks: waiting.filter((task) => !sentBack.includes(task)), more: moreWaiting, versions },
   ];
   const shown = [...retake, ...working, ...next, ...waiting];
+  const kindOf = new Map(groups.flatMap((group) => group.tasks.map((task) => [task.id, group.kind] as const)));
   const hidden = moreRetake + moreWorking + moreNext + moreWaiting;
 
   return (
@@ -285,7 +304,7 @@ export const MyWorkPage: React.FC = () => {
                 Showing {shown.length} of {shown.length + hidden} tasks. Search to narrow them, or see the rest in <Link to="/tasks" className="text-cyan-300 hover:underline">Tasks</Link>.
               </p>
             )}
-            <TaskBoardLanes tasks={shown} />
+            <TaskBoardLanes lanes={groups.map((group) => ({ title: group.title, tasks: group.tasks, ...LANE[group.kind] }))} footer={(task) => <BoardSubmit task={task} kind={kindOf.get(task.id) ?? 'next'} version={versions.get(task.id)} />} />
           </div>
         ) : (
           groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} /> : <Section key={group.kind} group={group} />))

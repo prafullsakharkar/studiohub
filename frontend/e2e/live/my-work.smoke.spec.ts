@@ -117,8 +117,13 @@ test('My Work: the timer starts the task, and the submit logs its time', async (
     await expect(page.getByRole('table', { name: 'Waiting for review' }).getByRole('link', { name: 'SMKTIM_LAYOUT · Layout' })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/my-work-table.png` });
     await page.getByRole('button', { name: 'Board view' }).click();
-    await expect(page.getByRole('region', { name: 'Not Started' }).getByRole('article', { name: 'SMKTIM_LIGHT' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Pending Review' }).getByRole('article', { name: 'SMKTIM_LAYOUT' })).toBeVisible();
+    // the board's lanes are My Work's sections: nothing to approve or send back here
+    await expect(page.getByRole('region', { name: 'Up next' }).getByRole('article', { name: 'SMKTIM_LIGHT' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Waiting for review' }).getByRole('article', { name: 'SMKTIM_LAYOUT' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Approved' })).toHaveCount(0);
+    // a card moves by its arrow, and lands in the next section
+    await page.getByRole('button', { name: 'Move SMKTIM_LIGHT to In Progress' }).click();
+    await expect(page.getByRole('region', { name: 'Working on' }).getByRole('article', { name: 'SMKTIM_LIGHT' })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/my-work-board.png` });
 
     expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
