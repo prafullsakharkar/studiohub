@@ -24,7 +24,7 @@ import { isUnfinished, newestVersionQuery } from './newestVersion';
 import { StatusMenu } from './StatusMenu';
 import { TaskBoardLanes } from './TaskBoard';
 import type { BoardLane } from './TaskBoard';
-import { SubmitReviewButton } from './SubmitReview';
+import { SubmitReviewButton, SubmitReviewDialog } from './SubmitReview';
 import { useTaskAccess } from './taskAccess';
 import { TaskLink } from './tasks';
 import { TaskTimeCell } from './TaskTimeCell';
@@ -328,6 +328,14 @@ export const MyWorkPage: React.FC = () => {
   const [view, setView] = useListViewMode('/my-work', 'cards');
   const [typed, setTyped] = useState('');
   const [ordering, setOrdering] = useState<string | undefined>(undefined);
+  // On the board a task goes to Waiting for review by being submitted, so a version always comes with it: dropping it
+  // there (or its arrow or status menu) opens Submit for review, which moves it once the version is made.
+  const [submitting, setSubmitting] = useState<Task | null>(null);
+  const submitOnWaiting = (task: Task, to: string) => {
+    if (to !== 'Pending Review') return false;
+    setSubmitting(task);
+    return true;
+  };
   const sort = sortOf(ordering);
   // A header click, as on the Tasks table: ascending, descending, then the default order.
   const toggle = (field: string) => setOrdering((current) => (current === field ? `-${field}` : current === `-${field}` ? undefined : field));
@@ -382,7 +390,14 @@ export const MyWorkPage: React.FC = () => {
                 Showing {shown.length} of {shown.length + hidden} tasks. Search to narrow them, or see the rest in <Link to="/tasks" className="text-cyan-300 hover:underline">Tasks</Link>.
               </p>
             )}
-            <TaskBoardLanes lanes={groups.map((group) => ({ title: group.title, tasks: group.tasks, ...LANE[group.kind] }))} footer={(task) => <BoardSubmit task={task} kind={kindOf.get(task.id) ?? 'next'} version={versions.get(task.id)} />} />
+            <>
+              <TaskBoardLanes
+                lanes={groups.map((group) => ({ title: group.title, tasks: group.tasks, ...LANE[group.kind] }))}
+                footer={(task) => <BoardSubmit task={task} kind={kindOf.get(task.id) ?? 'next'} version={versions.get(task.id)} />}
+                takeOver={submitOnWaiting}
+              />
+              {submitting && <SubmitReviewDialog task={submitting} onClose={() => setSubmitting(null)} />}
+            </>
           </div>
         ) : (
           groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} sorting={{ sort, toggle }} /> : <Section key={group.kind} group={group} />))

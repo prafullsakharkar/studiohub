@@ -315,6 +315,40 @@ describe('searching and the views of My Work', () => {
     expect(url(calls.find((c) => c.method === 'PATCH') as MockCall).pathname).toBe(`/api/v1/tasks/${working.id}/`);
   });
 
+  it('a card dropped on Waiting for review opens Submit for review, and nothing moves until it is sent', async () => {
+    const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    const { calls } = backend({ 'In Progress': [working] });
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    const card = await screen.findByRole('article', { name: working.code });
+    fireEvent.dragStart(card, { dataTransfer: dnd });
+    const lane = screen.getByRole('region', { name: 'Waiting for review' });
+    const over = createEvent.dragOver(lane, { dataTransfer: dnd });
+    fireEvent(lane, over);
+    expect(over.defaultPrevented).toBe(true); // it may go there
+    fireEvent.drop(lane, { dataTransfer: dnd });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(new RegExp(working.code))).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls.some((c) => c.method !== 'GET')).toBe(false);
+  });
+
+  it('the arrow and the status menu to Pending Review open Submit for review too', async () => {
+    const { calls } = backend({ 'In Progress': [working] });
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    const card = within(await screen.findByRole('article', { name: working.code }));
+    fireEvent.click(card.getByRole('button', { name: `Move ${working.code} to Pending Review` }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    chooseValue(card.getByLabelText(new RegExp(`status of ${working.code}`, 'i')), 'Pending Review');
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
   it('not even a lead who may send work back drops a card on Fix first: My Work is their own work', async () => {
     const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
     const { calls } = backend({ 'Pending Review': [waiting] });
