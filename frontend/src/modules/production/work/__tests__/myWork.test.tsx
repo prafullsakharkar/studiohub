@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -225,17 +225,61 @@ describe('searching and the views of My Work', () => {
     expect(localStorage.getItem('studiohub.listView:/my-work')).toBe('table');
   });
 
-  it('the board shows the tasks in status lanes, and remembers the choice', async () => {
-    backend({ 'In Progress': [working], 'Pending Review': [waiting] });
+  it('the board’s lanes are the sections, with no Approved or Retake lane, and the choice is remembered', async () => {
+    // the captured retake, as another task (the capture moved one task through every status)
+    const retake = { ...flow.mine_retake.body.results[0], id: 'retake-1', code: 'SUB_RETAKE' } as Task;
+    const waits = { ...waiting, id: 'waiting-1', code: 'SUB_WAITING' } as Task; // likewise
+    backend({ Retake: [retake], 'In Progress': [working], 'Pending Review': [waits] });
     show(artist, <MyWorkPage />);
     await screen.findByRole('region', { name: 'Working on' });
     fireEvent.click(screen.getByRole('button', { name: 'Board view' }));
-    expect(within(screen.getByRole('region', { name: 'In Progress' })).getByRole('article', { name: working.code })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Pending Review' })).getByRole('article', { name: waiting.code })).toBeTruthy();
+    const lanes = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    expect(lanes).toEqual(['Fix first', 'Working on', 'Up next', 'Waiting for review']);
+    expect(within(screen.getByRole('region', { name: 'Fix first' })).getByRole('article', { name: retake.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Working on' })).getByRole('article', { name: working.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Waiting for review' })).getByRole('article', { name: waits.code })).toBeTruthy();
+    // Submit for review on the card, as in the other views; a waiting task with a finished version has none
+    expect(within(screen.getByRole('article', { name: working.code })).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+    expect(within(screen.getByRole('article', { name: waits.code })).queryByRole('button', { name: /^Submit / })).toBeNull();
     cleanup();
     backend({ 'In Progress': [working] });
     show(artist, <MyWorkPage />);
-    expect(await screen.findByRole('region', { name: 'Approved' })).toBeTruthy(); // a lane: the board again
+    expect(await screen.findByRole('article', { name: working.code })).toBeTruthy(); // a card: the board again
+    expect(screen.getByRole('button', { name: 'Board view' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('a card dropped on a lane takes its status; nothing is dropped on Fix first', async () => {
+    const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    const drag = (card: HTMLElement, lane: HTMLElement) => {
+      fireEvent.dragStart(card, { dataTransfer: dnd });
+      const over = createEvent.dragOver(lane, { dataTransfer: dnd });
+      fireEvent(lane, over);
+      fireEvent.drop(lane, { dataTransfer: dnd });
+      return over.defaultPrevented;
+    };
+    const { calls } = backend({ 'In Progress': [working] }, undefined, (c) => (c.method === 'PATCH' ? reply(flow.task_to_retake) : undefined));
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    const card = await screen.findByRole('article', { name: working.code });
+    expect(drag(card, screen.getByRole('region', { name: 'Fix first' }))).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    expect(drag(card, screen.getByRole('region', { name: 'Up next' }))).toBe(true);
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Not Started' }));
+    expect(url(calls.find((c) => c.method === 'PATCH') as MockCall).pathname).toBe(`/api/v1/tasks/${working.id}/`);
+  });
+
+  it('not even a lead who may send work back drops a card on Fix first: My Work is their own work', async () => {
+    const dnd = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    const { calls } = backend({ 'Pending Review': [waiting] });
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show({ ...artist, permissions: [...artist.permissions, 'task.create', 'version.update'] } as User, <MyWorkPage />);
+    const card = await screen.findByRole('article', { name: waiting.code });
+    fireEvent.dragStart(card, { dataTransfer: dnd });
+    const lane = screen.getByRole('region', { name: 'Fix first' });
+    const over = createEvent.dragOver(lane, { dataTransfer: dnd });
+    fireEvent(lane, over);
+    expect(over.defaultPrevented).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 
   it('the board says when it shows only some of the tasks', async () => {

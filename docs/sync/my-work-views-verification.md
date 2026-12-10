@@ -8,7 +8,11 @@ Branch `feature/my-work-views` (from `feature/artist-task-limits` 8c1792c0, so i
 - **Views**, the same switch as the Tasks page:
   - **Card**: the page as it was, and the first view.
   - **Table**: the same sections (Fix first, Working on, Up next, Waiting for review), one row per task with project, link, due date, status menu, timer and Submit for review. A waiting task shows its version instead of the timer.
-  - **Board**: the shown tasks in status lanes (`TaskBoardLanes`, the Tasks page's board, with CR-81's moves). When a section holds more than the 50 tasks it fetches, the board says how many it shows.
+  - **Board**: the same sections as lanes (owner, 2026-12-10: "in kanban view make the same headers like table view … reject and approve is not for artist"), drawn by `TaskBoardLanes`, which now takes `lanes` and a card `footer`.
+    - A card dropped on Working on, Up next or Waiting for review takes In Progress, Not Started or Pending Review, as far as CR-81 and the status flow allow.
+    - Nothing is dropped on Fix first, not even by a lead who holds `version.update`. There is no Approved lane.
+    - Each card has Submit for review, as in the other views.
+    - When a section holds more than the 50 tasks it fetches, the board says how many it shows.
   - The choice is kept per browser (`studiohub.listView:/my-work`).
 - **Shared pieces:**
   - The switch is now one component, `modules/directory/ListViewToggle`, used by `DirectoryListPage` and My Work. It is listed in `docs/frontend/CANONICAL_COMPONENTS.md`.
@@ -19,12 +23,14 @@ Branch `feature/my-work-views` (from `feature/artist-task-limits` 8c1792c0, so i
 - New in `myWork.test.tsx`:
   - the search reaches all four requests, trimmed, and an empty result says so;
   - Card is the first view, and Table keeps the sections, status menu and Submit;
-  - the board shows lanes and is remembered;
+  - the board's lanes are the four sections, with no Approved or Retake lane, Submit on the cards, and the choice remembered;
+  - a drop takes the lane's status, and nothing drops on Fix first, for an artist or for a lead;
   - the board says when it shows only some tasks.
 - New in `listViewMode.test.tsx`: a screen's own first view, a saved choice winning, and a stray saved value.
 - Mutation-checked: 11 changes. One survived at first (a saved "table" was ignored on a screen that starts on cards), and the hook test was added for it.
-- Checks: typecheck, Biome (0 errors), 2,457 tests in 217 files, build. The unreachable check lists only the known `openapiBridge`, `openapiTypeChecks` and `permissionCatalog`.
-- Browser, real backend: `e2e/live/my-work.smoke.spec.ts` now also searches (by title, and with no match), opens the table and the board, and takes screenshots (`my-work-table.png`, `my-work-board.png`). Both My Work tests pass.
+- Board lanes, mutation-checked: 7 changes. One survived at first (Fix first accepting a drop, which only a lead could use), and the lead test was added for it.
+- Checks: typecheck, Biome (0 errors), 2,459 tests in 217 files, build. The unreachable check lists only the known `openapiBridge`, `openapiTypeChecks` and `permissionCatalog`.
+- Browser, real backend: `e2e/live/my-work.smoke.spec.ts` now also searches (by title, and with no match), opens the table and the board, checks that the board has no Approved lane, moves a card by its arrow from Up next to Working on, and takes screenshots (`my-work-table.png`, `my-work-board.png`). Both My Work tests pass.
 
 ## Known limits
 
