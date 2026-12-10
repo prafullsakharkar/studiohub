@@ -86,6 +86,22 @@ def supervisor(project):
     return _person(project, "vfx-supervisor")
 
 
+@pytest.fixture(autouse=True)
+def seeded_calendar(db):
+    """
+    The default calendar migration ``scheduling.0001`` seeds (STUDIO: UTC, Monday to Friday), as a new test database
+    has it; a reused one may have lost it to a ``transaction=True`` test, so the migration's own function puts it back.
+    """
+    from importlib import import_module
+
+    from django.apps import apps as django_apps
+
+    import_module("apps.scheduling.migrations.0001_initial").create_default_calendar(
+        django_apps, None
+    )
+    return WorkCalendar.objects.get(is_default=True)
+
+
 @pytest.fixture
 def work(project, artist, supervisor):
     """The artist's tasks and versions: one sent back, one approved, one due today, one overdue."""
@@ -386,6 +402,8 @@ class TestRun:
 
     def test_the_studios_calendar_decides_the_day_and_the_hour(self, project, artist, work):
         _summary_on(artist)
+        # one default calendar at a time: the studio's replaces the seeded one
+        WorkCalendar.objects.filter(is_default=True).update(is_default=False)
         calendar = WorkCalendar.objects.create(
             code="KIRI",
             name="Kiritimati",
