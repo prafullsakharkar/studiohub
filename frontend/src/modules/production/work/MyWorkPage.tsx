@@ -16,6 +16,7 @@ import { loadFeedback } from './feedback';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 import { StatusMenu } from './StatusMenu';
 import { SubmitReviewButton } from './SubmitReview';
+import { useTaskAccess } from './taskAccess';
 import { TaskLink } from './tasks';
 import { TaskTimeCell } from './TaskTimeCell';
 
@@ -105,7 +106,7 @@ type Kind = 'fix' | 'working' | 'next' | 'waiting';
 
 const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
   const { user } = useCurrentUser();
-  const canUpdate = useCan('task.update');
+  const access = useTaskAccess();
   const [open, setOpen] = useState(kind === 'fix');
   return (
     <li aria-label={task.code} className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/60 p-3">
@@ -127,7 +128,7 @@ const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ t
             </Button>
           )}
           {kind !== 'waiting' && <TaskTimeCell task={task} />}
-          <StatusMenu entity="task" status={task.status} name={task.code} canChange={canUpdate} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+          <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
           {(kind !== 'waiting' || isUnfinished(version, user?.id)) && <SubmitReviewButton task={task} size="xs" />}
         </div>
       </div>

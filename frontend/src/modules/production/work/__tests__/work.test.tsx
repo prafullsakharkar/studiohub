@@ -67,25 +67,39 @@ afterEach(() => {
 describe('tasks list', () => {
   const route = <Route path="/tasks" element={<ListPage which="tasks" />} />;
   const first = flow.tasks_list.body.results[0] as { id: string; code: string; title: string };
+  const second = flow.tasks_list.body.results[1] as { id: string; code: string };
+  // CR-81: an artist changes only the status of their own tasks, so the first row is made theirs.
+  const mine: Captured = { ...flow.tasks_list, body: { ...flow.tasks_list.body, results: flow.tasks_list.body.results.map((t: object, i: number) => (i === 0 ? { ...t, assignee_id: artist.id } : t)) } };
 
   it('lists the real rows and offers only the moves the backend allows from Not Started', async () => {
-    mockFetch(() => reply(flow.tasks_list));
+    mockFetch(() => reply(mine));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
     const menu = screen.getByLabelText(`Status of ${first.code}`);
-    expect(optionValues(menu)).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake']); // no Approved, no On Hold (shots only), no Archived
+    // no Approved, no On Hold (shots only), no Archived; no Retake without version.update (CR-81)
+    expect(optionValues(menu)).toEqual(['Not Started', 'In Progress', 'Pending Review']);
+    // another person's task shows its status, with nothing to change (CR-81)
+    expect(screen.queryByLabelText(`Status of ${second.code}`)).toBeNull();
+  });
+
+  it('a lead may send a task back and change anyone’s; Retake follows version.update (CR-81)', async () => {
+    mockFetch(() => reply(flow.tasks_list));
+    renderAt('/tasks', { ...lead, permissions: [...lead.permissions, 'version.update'] } as User, route);
+    await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
+    expect(optionValues(screen.getByLabelText(`Status of ${first.code}`))).toEqual(['Not Started', 'In Progress', 'Pending Review', 'Retake']);
+    expect(screen.getByLabelText(`Status of ${second.code}`)).toBeTruthy();
   });
 
   it('changing the status PATCHes only the status; a refused move shows the server’s message', async () => {
     const error = vi.spyOn(notify, 'error').mockImplementation(() => undefined);
-    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(flow.tasks_status_approved_direct) : reply(flow.tasks_list)));
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(flow.tasks_status_approved_direct) : reply(mine)));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
-    chooseValue(screen.getByLabelText(`Status of ${first.code}`), 'Retake');
+    chooseValue(screen.getByLabelText(`Status of ${first.code}`), 'In Progress');
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(path(patch)).toBe(`/api/v1/tasks/${first.id}/`);
-    expect(patch.body).toEqual({ status: 'Retake' });
+    expect(patch.body).toEqual({ status: 'In Progress' });
     await waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining("A task cannot move from 'In Progress' to 'Approved'")));
   });
 
@@ -102,36 +116,50 @@ describe('tasks list', () => {
 
   it('bulk status: ticked ids go to bulk-status as task_ids, and refusals are reported per cause (207)', async () => {
     const info = vi.spyOn(notify, 'info').mockImplementation(() => undefined);
-    const { calls } = mockFetch((c) => (c.method === 'POST' ? reply(flow.tasks_bulk_status_forbidden_move) : reply(flow.tasks_list)));
+    const { calls } = mockFetch((c) => (c.method === 'POST' ? reply(flow.tasks_bulk_status_forbidden_move) : reply(mine)));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
     fireEvent.click(screen.getByLabelText(`Select ${first.code}`));
     fireEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Set status' }));
     const dialog = await screen.findByRole('dialog');
-    chooseValue(within(dialog).getByLabelText('Status'), 'Retake');
+    expect(optionValues(within(dialog).getByLabelText('Status'))).not.toContain('Retake'); // CR-81: version.update
+    chooseValue(within(dialog).getByLabelText('Status'), 'Pending Review');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Set status' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST')!;
     expect(path(post)).toBe('/api/v1/tasks/bulk-status/');
-    expect(post.body).toEqual({ task_ids: [first.id], status: 'Retake' });
+    expect(post.body).toEqual({ task_ids: [first.id], status: 'Pending Review' });
     await waitFor(() => expect(info).toHaveBeenCalledWith(expect.stringContaining('1 refused (not allowed from its status)')));
   });
 
   it('Assign needs a project: members can only be offered for one', async () => {
     mockFetch(() => reply(flow.tasks_list));
-    renderAt('/tasks', artist, route);
+    renderAt('/tasks', lead, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
     fireEvent.click(screen.getByLabelText(`Select ${first.code}`));
     expect(within(screen.getByRole('toolbar')).queryByRole('button', { name: 'Assign' })).toBeNull();
     expect(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Archive' })).toBeTruthy();
   });
 
-  it('an artist can change status but cannot create tasks; archiving is task.update, so it is offered', async () => {
-    mockFetch(() => reply(flow.tasks_list));
+  it('an artist sets the status of their own tasks and nothing else: no create, edit, archive, assign or edit fields (CR-81)', async () => {
+    mockFetch(() => reply(mine));
     renderAt('/tasks', artist, route);
     await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
     expect(screen.queryByRole('link', { name: /New task/ })).toBeNull();
-    expect(screen.getByRole('button', { name: `Archive ${first.code}` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: `Archive ${first.code}` })).toBeNull();
+    expect(screen.queryByRole('link', { name: `Edit ${first.code}` })).toBeNull();
+    fireEvent.click(screen.getByLabelText(`Select ${first.code}`));
+    const toolbar = within(screen.getByRole('toolbar'));
+    expect(toolbar.getAllByRole('button').map((b) => b.textContent)).toContain('Set status');
+    for (const name of ['Assign', 'Archive', 'Edit fields']) expect(toolbar.queryByRole('button', { name })).toBeNull();
+  });
+
+  it('a lead edits and archives any task (CR-81: task.create)', async () => {
+    mockFetch(() => reply(flow.tasks_list));
+    renderAt('/tasks', lead, route);
+    await screen.findByRole('link', { name: `${first.code} · ${first.title}` });
+    expect(screen.getByRole('button', { name: `Archive ${second.code}` })).toBeTruthy();
+    expect(screen.getByRole('link', { name: `Edit ${second.code}` })).toBeTruthy();
   });
 });
 

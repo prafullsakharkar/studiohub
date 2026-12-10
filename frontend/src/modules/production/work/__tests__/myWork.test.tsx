@@ -177,6 +177,17 @@ describe('My Work', () => {
     useTimerStore.getState().resetTimer();
   });
 
+  it('the status menu needs task.update (CR-81: the caller’s own tasks only, which are all My Work lists)', async () => {
+    backend({ 'In Progress': [working] });
+    show({ ...artist, permissions: artist.permissions.filter((p) => p !== 'task.update') } as User, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    expect(screen.queryByLabelText(`Status of ${working.code}`)).toBeNull();
+    cleanup();
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByLabelText(`Status of ${working.code}`)).toBeTruthy();
+  });
+
   it('with no tasks, says so', async () => {
     backend({});
     show(artist, <MyWorkPage />);

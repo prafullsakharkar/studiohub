@@ -26,7 +26,8 @@ const path = (c: MockCall) => new URL(c.url).pathname;
 const q = (c: MockCall) => Object.fromEntries(new URL(c.url).searchParams);
 /** A request for the tasks themselves (the filters' own option lists are fetched too). */
 const forTasks = (c: MockCall) => path(c) === '/api/v1/tasks/';
-const tasks = flow.tasks_list.body.results as Array<{ id: string; code: string; title: string }>;
+// The artist's own tasks: since CR-81 they move only those.
+const tasks = (flow.tasks_list.body.results as Array<{ id: string; code: string; title: string }>).map((t) => ({ ...t, assignee_id: artist.id }));
 const inReview = { ...tasks[1], status: 'Pending Review' };
 const board = (items: unknown[]) => ({ status: 200, body: { count: items.length, next: null, previous: null, results: items } });
 
@@ -121,6 +122,33 @@ describe('task board', () => {
     const card = await screen.findByRole('article', { name: tasks[0].code });
     expect(card.getAttribute('draggable')).toBe('false');
     expect(within(card).queryByLabelText(`Status of ${tasks[0].code}`)).toBeNull();
+  });
+
+  it('another person’s card cannot be dragged and has no arrows or status menu (CR-81)', async () => {
+    const theirs = { ...tasks[0], status: 'In Progress', assignee_id: 'someone-else' };
+    mockFetch(() => board([theirs]));
+    await renderBoard(artist);
+    const card = await screen.findByRole('article', { name: theirs.code });
+    expect(card.getAttribute('draggable')).toBe('false');
+    expect(within(card).queryAllByRole('button', { name: /^Move / })).toHaveLength(0);
+    expect(within(card).queryByLabelText(`Status of ${theirs.code}`)).toBeNull();
+  });
+
+  it('an artist cannot drop their own card on Retake (CR-81: version.update)', async () => {
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? flow.tasks_status_review : board([inReview])));
+    await renderBoard(artist);
+    const card = await screen.findByRole('article', { name: inReview.code });
+    expect(drag(card, screen.getByRole('region', { name: 'Retake' }))).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('a lead with version.update drops a card on Retake (CR-81)', async () => {
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? flow.tasks_status_review : board([inReview])));
+    const lead = { ...artist, permissions: [...artist.permissions, 'task.create', 'version.update'] } as User;
+    await renderBoard(lead);
+    const again = await screen.findByRole('article', { name: inReview.code });
+    expect(drag(again, screen.getByRole('region', { name: 'Retake' }))).toBe(true);
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'Retake' }));
   });
 
   it('says so when the board shows only the first page of many tasks', async () => {

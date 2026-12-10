@@ -302,7 +302,8 @@ class TestReview:
         )
 
     def test_reassigning_the_task_first_does_not_clear_the_approver(self, project):
-        worker = _user(project, *REVIEW_CODES, "task.view", "task.update")
+        # Reassigning a task needs ``task.create`` (CR-81).
+        worker = _user(project, *REVIEW_CODES, "task.view", "task.update", "task.create")
         successor = _user(project)
         task = TaskFactory.create(project=project, code="T1", assignee=worker)
         task.assignee = worker

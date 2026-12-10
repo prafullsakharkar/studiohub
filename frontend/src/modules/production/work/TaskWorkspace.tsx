@@ -16,6 +16,7 @@ import { usePaginatedList } from '@/shared/data/usePaginatedList';
 import { StatusHistory } from './StatusHistory';
 import { StatusMenu } from './StatusMenu';
 import { SubmitReviewButton } from './SubmitReview';
+import { useTaskAccess } from './taskAccess';
 import { ReopenTaskDialog, SplitTaskDialog } from './TaskDialogs';
 import { TaskLink, TaskTimeCell } from './tasks';
 import { formatHours } from './format';
@@ -156,8 +157,7 @@ const TaskParts: React.FC<{ taskId: string }> = ({ taskId }) => {
 
 export const TaskWorkspace: React.FC = () => {
   const { taskId = '' } = useParams();
-  const canUpdate = useCan('task.update');
-  const canCreate = useCan('task.create');
+  const access = useTaskAccess();
   const canApprove = useCan('task.approve');
   const [dialog, setDialog] = useState<'split' | 'reopen' | null>(null);
   const canViewVersions = useCan('version.view');
@@ -192,7 +192,7 @@ export const TaskWorkspace: React.FC = () => {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <StatusMenu entity="task" status={row.status} name={row.code} canChange={canUpdate && !row.is_archived} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+                <StatusMenu entity="task" status={row.status} name={row.code} canChange={access.canChangeStatus(row)} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />
                 <TaskTimeCell task={row} />
                 <SubmitReviewButton task={row} />
                 {canApprove && row.status === 'Approved' && !row.is_archived && (
@@ -200,12 +200,12 @@ export const TaskWorkspace: React.FC = () => {
                     Reopen
                   </Button>
                 )}
-                {canCreate && canUpdate && row.status !== 'Approved' && !row.is_archived && !row.split_from_id && (
+                {access.canPlan && row.status !== 'Approved' && !row.is_archived && !row.split_from_id && (
                   <Button size="sm" variant="outline" onClick={() => setDialog('split')}>
                     Split task
                   </Button>
                 )}
-                {canUpdate && !row.is_archived && (
+                {access.canPlan && !row.is_archived && (
                   <Link to={`/tasks/${row.id}/edit`}>
                     <Button size="sm" variant="outline">
                       Edit
