@@ -9,19 +9,20 @@ import { expect, live, signIn, test, watch } from './fixtures';
 const SHOTS = 'test-results/my-work-smoke';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
+const api = async (token: string | null, method: string, path: string, body?: unknown) => {
+  const res = await fetch(`${live.url}${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await res.text();
+  expect(res.status, `${method} ${path}: ${text.slice(0, 300)}`).toBeLessThan(300);
+  return text ? JSON.parse(text) : null;
+};
+const login = async (role: 'producer' | 'supervisor' | 'artist') => {
+  const { email, password } = live.users[role];
+  const token: string = (await api(null, 'POST', '/api/v1/auth/login/', { email, password })).tokens.access;
+  return { token, id: (await api(token, 'GET', '/api/v1/auth/me/')).id as string };
+};
+
 test('My Work: an artist submits, a supervisor sends it back, the artist reads why', async ({ page }) => {
   const seen = watch(page);
-  const api = async (token: string | null, method: string, path: string, body?: unknown) => {
-    const res = await fetch(`${live.url}${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    const text = await res.text();
-    expect(res.status, `${method} ${path}: ${text.slice(0, 300)}`).toBeLessThan(300);
-    return text ? JSON.parse(text) : null;
-  };
-  const login = async (role: 'producer' | 'supervisor' | 'artist') => {
-    const { email, password } = live.users[role];
-    const token: string = (await api(null, 'POST', '/api/v1/auth/login/', { email, password })).tokens.access;
-    return { token, id: (await api(token, 'GET', '/api/v1/auth/me/')).id as string };
-  };
   const [producer, supervisor, artist] = [await login('producer'), await login('supervisor'), await login('artist')];
   const project = (await api(producer.token, 'POST', '/api/v1/projects/', { code: 'SMKMYW', name: 'Smoke My Work', workflow_type: 'standard' })).id;
   try {
@@ -55,6 +56,51 @@ test('My Work: an artist submits, a supervisor sends it back, the artist reads w
     await page.reload();
     await expect(section('Fix first').getByText('Landing: More weight on impact')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/fix-first.png` });
+
+    expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
+    expect(seen.pageErrors, 'no uncaught exception while doing this').toEqual([]);
+    expect(seen.forbidden, 'nothing the artist may not ask for').toEqual([]);
+  } finally {
+    await api(producer.token, 'DELETE', `/api/v1/projects/${project}/`);
+  }
+});
+
+/**
+ * Starting the timer starts the task, and Submit for review logs the timer's time
+ * (`SYNC_LIVE_MEDIA=1 docs/sync/tools/run_role_smoke.sh --grep "My Work"`). Screenshots in frontend/test-results/my-work-smoke.
+ */
+test('My Work: the timer starts the task, and the submit logs its time', async ({ page }) => {
+  const seen = watch(page);
+  const [producer, supervisor, artist] = [await login('producer'), await login('supervisor'), await login('artist')];
+  const project = (await api(producer.token, 'POST', '/api/v1/projects/', { code: 'SMKTIM', name: 'Smoke Timer', workflow_type: 'standard' })).id;
+  try {
+    for (const [user, role] of [[supervisor, 'Supervisor'], [artist, 'Artist']] as const) await api(producer.token, 'POST', `/api/organizations/projects/${project}/members/`, { user_id: user.id, role });
+    const { id } = await api(producer.token, 'POST', '/api/v1/tasks/', { project, code: 'SMKTIM_LAYOUT', title: 'Layout', entity_type: 'General', assignee: artist.id, reviewer: supervisor.id, status: 'Not Started' });
+
+    await signIn(page, 'artist');
+    await page.waitForURL(/\/my-work$/);
+    const section = (name: string) => page.getByRole('region', { name }).getByRole('listitem', { name: 'SMKTIM_LAYOUT' });
+    await section('Up next').getByRole('button', { name: 'Start timer on SMKTIM_LAYOUT' }).click();
+    await expect(section('Working on')).toBeVisible();
+    await expect(section('Working on').getByText(/Timer running/)).toBeVisible();
+    expect((await api(artist.token, 'GET', `/api/v1/tasks/${id}/`)).status).toBe('In Progress');
+    await page.screenshot({ path: `${SHOTS}/timer-started.png` });
+
+    await section('Working on').getByRole('button', { name: 'Submit SMKTIM_LAYOUT for review' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('checkbox', { name: /Log the timer's time and stop it/ })).toBeChecked();
+    await dialog.getByLabel('Hours').fill('1.5');
+    await dialog.getByLabel('Movie or image').setInputFiles({ name: 'layout.png', mimeType: 'image/png', buffer: PNG });
+    await dialog.getByLabel('Note').fill('Camera locked');
+    await page.screenshot({ path: `${SHOTS}/submit-with-time.png` });
+    await dialog.getByRole('button', { name: 'Submit for review' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(section('Waiting for review')).toBeVisible();
+    await expect(page.getByRole('timer')).toBeHidden(); // the banner left with the stopwatch
+
+    const logs = (await api(artist.token, 'GET', `/api/v1/timelogs/?project_id=${project}`)).results as Array<{ task_id: string; duration_hours: number; notes: string; status: string }>;
+    expect(logs.map((l) => [l.task_id, Number(l.duration_hours), l.notes, l.status])).toEqual([[id, 1.5, 'Camera locked', 'Submitted']]);
+    await page.screenshot({ path: `${SHOTS}/waiting-with-time.png` });
 
     expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
     expect(seen.pageErrors, 'no uncaught exception while doing this').toEqual([]);
