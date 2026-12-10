@@ -58,6 +58,11 @@ export function timerElapsedSeconds(state: Pick<ActiveTimerState, 'isRunning' | 
   return state.elapsedSeconds + running;
 }
 
+/** Hours to log for the stopwatch's seconds: two decimals, at least a quarter of an hour. */
+export function timerHours(totalSeconds: number): number {
+  return Math.max(0.25, Number((totalSeconds / 3600).toFixed(2)));
+}
+
 /** The stopwatch's time as hh:mm:ss. */
 export function formatTimer(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
@@ -114,7 +119,7 @@ export const useTimerStore = create<TimerStoreState>()(
       stopTimer: () => {
         const state = get();
         const elapsed = timerElapsedSeconds(state);
-        const durationHours = Math.max(0.1, Number((elapsed / 3600).toFixed(2)));
+        const durationHours = timerHours(elapsed);
         const durationMinutes = Math.floor(elapsed / 60);
 
         const summary = {

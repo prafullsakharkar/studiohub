@@ -14,7 +14,9 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import { useTimerStore } from '@/shared/stores/useTimerStore';
 import type { User } from '@/types/identity';
+import { notify } from '@/core/notifications/notify';
 import { distinct, fromHistory, fromReviews } from '../feedback';
+import { todayIso } from '../format';
 import { MyWorkPage } from '../MyWorkPage';
 import { isUnfinished } from '../newestVersion';
 import { SubmitReviewButton } from '../SubmitReview';
@@ -401,5 +403,121 @@ describe('Submit for review', () => {
     // CR-77: frames that stopped before the last
     expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'uploading' } }, artist.id)).toBe(true);
     expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'queued' } }, artist.id)).toBe(false);
+  });
+});
+
+/**
+ * Submitting can log the time in the same dialog: the stopwatch's when it runs on the task, or hours typed in. The log
+ * is made after the submit worked, and the stopwatch stops only once the log is saved
+ * (docs/sync/tools/test_capture_artist_timer.py).
+ */
+describe('Submit for review logs the time', () => {
+  const timer = loadSample<Record<string, Captured>>('production/_artist_timer_flow.json');
+  const movie = new File(['x'], 'landing.MOV');
+  const sends = (calls: MockCall[]) => calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${url(c).pathname}`);
+  const SUBMIT = `POST /api/v1/tasks/${working.id}/submit/`;
+  const LOG = 'POST /api/v1/timelogs/';
+  const logBody = (calls: MockCall[]) => calls.find((c) => c.method === 'POST' && url(c).pathname === '/api/v1/timelogs/')?.body;
+  const server = (answers: Captured[]) => (c: MockCall) => (c.method === 'GET' ? undefined : reply(answers.shift() as Captured));
+  const version = dailies.submit_202.body.version_number as string;
+
+  /** The stopwatch at 1 h 45 min on the task, not billable. */
+  const timing = () =>
+    useTimerStore.setState({ isRunning: true, activeTaskId: working.id, activeTaskCode: working.code, startTime: Date.now() - 6_300_000, elapsedSeconds: 0, isBillable: false });
+
+  afterEach(() => {
+    useTimerStore.getState().resetTimer();
+    vi.restoreAllMocks();
+  });
+
+  async function open(user: User = artist) {
+    show(user, <SubmitReviewButton task={working} />);
+    fireEvent.click(screen.getByRole('button', { name: `Submit ${working.code} for review` }));
+    return within(await screen.findByRole('dialog'));
+  }
+  async function submit(dialog: ReturnType<typeof within>) {
+    fireEvent.change(dialog.getByLabelText('Movie or image'), { target: { files: [movie] } });
+    const button = dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+  }
+
+  it('logs the timer’s time after the submit, then stops the timer', async () => {
+    timing();
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => undefined);
+    const { calls } = backend({}, undefined, server([dailies.submit_202, timer.timelog_after_submit]));
+    const dialog = await open();
+    const box = dialog.getByRole('checkbox', { name: /Log the timer’s time and stop it|Log the timer's time and stop it/ }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect((dialog.getByLabelText('Hours') as HTMLInputElement).value).toBe('1.75');
+    fireEvent.change(dialog.getByLabelText('Note'), { target: { value: 'Softer landing' } });
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT, LOG]);
+    expect(logBody(calls)).toEqual({ task_id: working.id, duration_hours: '1.75', date: todayIso(), notes: 'Softer landing', billable: false });
+    expect(useTimerStore.getState().activeTaskId).toBeNull();
+    expect(success.mock.calls[0][0]).toMatch(/, 1\.75 h logged\.$/);
+  });
+
+  it('logs nothing when the box is cleared, and the timer keeps running', async () => {
+    timing();
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
+    const dialog = await open();
+    fireEvent.click(dialog.getByRole('checkbox'));
+    expect(dialog.queryByLabelText('Hours')).toBeNull();
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().isRunning).toBe(true);
+  });
+
+  it('without a timer, logs typed hours only when asked, named after the version when there is no note', async () => {
+    const { calls } = backend({}, undefined, server([dailies.submit_202, timer.timelog_after_submit]));
+    const dialog = await open();
+    const box = dialog.getByRole('checkbox', { name: 'Also log time on this task' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    await submit(dialog);
+    expect((await dialog.findByRole('alert')).textContent).toBe('Hours must be greater than zero.');
+    expect(sends(calls)).toEqual([]);
+    fireEvent.change(dialog.getByLabelText('Hours'), { target: { value: '2' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT, LOG]);
+    expect(logBody(calls)).toEqual({ task_id: working.id, duration_hours: '2', date: todayIso(), notes: `${version} submitted for review`, billable: true });
+  });
+
+  it('a refused log leaves the version submitted and the timer running, and says so', async () => {
+    timing();
+    const error = vi.spyOn(notify, 'error').mockImplementation(() => undefined);
+    const { calls } = backend({}, undefined, server([dailies.submit_202, timer.timelog_zero_400]));
+    const dialog = await open();
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT, LOG]);
+    expect(error.mock.calls[0][0]).toMatch(new RegExp(`^${version} was submitted, but the time was not logged: .*Hours must be greater than zero.* The timer is still running\\.$`));
+    expect(useTimerStore.getState().activeTaskId).toBe(working.id);
+  });
+
+  it('a refused submit logs nothing', async () => {
+    timing();
+    const { calls } = backend({}, undefined, server([dailies.submit_refused_400]));
+    const dialog = await open();
+    await submit(dialog);
+    expect(await dialog.findByRole('alert')).toBeTruthy();
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().activeTaskId).toBe(working.id);
+  });
+
+  it('is not offered without timelog.create, and nothing is logged', async () => {
+    timing();
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
+    const dialog = await open({ ...artist, permissions: artist.permissions.filter((p) => p !== 'timelog.create') } as User);
+    expect(dialog.queryByRole('group', { name: 'Time' })).toBeNull();
+    expect(dialog.queryByRole('checkbox')).toBeNull();
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().isRunning).toBe(true);
   });
 });

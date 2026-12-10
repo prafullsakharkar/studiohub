@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { formatTimer, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from '@/modules/production/work/LogTimeDialog';
 import {
   Play,
@@ -36,7 +36,7 @@ export const ActiveTimerBanner: React.FC = () => {
 
   const timeFormatted = formatTimer(elapsed);
 
-  const durationHoursDecimal = Math.max(0.25, parseFloat((elapsed / 3600).toFixed(2)));
+  const durationHoursDecimal = timerHours(elapsed);
 
   const handleStopAndSave = () => {
     setIsLogModalOpen(true);

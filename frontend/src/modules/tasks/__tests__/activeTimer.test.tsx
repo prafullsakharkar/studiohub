@@ -7,7 +7,7 @@ import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
 import { notify } from '@/core/notifications/notify';
 import { TaskTimeCell } from '@/modules/production/work/TaskTimeCell';
-import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, timerElapsedSeconds, timerHours, useTimerStore } from '@/shared/stores/useTimerStore';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
@@ -46,6 +46,15 @@ describe('timerElapsedSeconds', () => {
     expect(timerElapsedSeconds({ isRunning: true, startTime: now - 61_500, elapsedSeconds: 30 }, now)).toBe(91);
     expect(timerElapsedSeconds({ isRunning: false, startTime: null, elapsedSeconds: 30 }, now)).toBe(30);
     expect(timerElapsedSeconds({ isRunning: true, startTime: now + 5_000, elapsedSeconds: 0 }, now)).toBe(0);
+  });
+});
+
+describe('timerHours', () => {
+  it('logs two decimals, and at least a quarter of an hour, in the banner and in Submit for review alike', () => {
+    expect(timerHours(0)).toBe(0.25);
+    expect(timerHours(600)).toBe(0.25);
+    expect(timerHours(6_300)).toBe(1.75);
+    expect(timerHours(4_000)).toBe(1.11);
   });
 });
 
