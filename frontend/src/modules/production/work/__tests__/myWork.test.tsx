@@ -12,6 +12,7 @@ import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
+import { chooseValue } from '@/test/select';
 import { useTimerStore } from '@/shared/stores/useTimerStore';
 import type { User } from '@/types/identity';
 import { notify } from '@/core/notifications/notify';
@@ -223,6 +224,46 @@ describe('searching and the views of My Work', () => {
     expect(within(row).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
     expect(within(row).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
     expect(localStorage.getItem('studiohub.listView:/my-work')).toBe('table');
+  });
+
+  it('a card is the Tasks page’s card: the task, then project, link, priority, due date, hours, status and time, in a grid', async () => {
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    const grid = await screen.findByRole('list', { name: 'Working on' });
+    expect(grid.className).toContain('grid');
+    const card = within(grid).getByRole('listitem', { name: working.code });
+    expect(within(card).getByRole('heading').textContent).toBe(`${working.code} · ${working.title}`);
+    expect(within(card).getAllByRole('term').map((t) => t.textContent)).toEqual(['Project', 'For', 'Priority', 'Due', 'Hours', 'Status', 'Time']);
+    const value = (label: string) => within(card).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
+    expect(value('Priority').textContent).toBe(working.priority);
+    expect(within(value('Status')).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
+    expect(within(card).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+  });
+
+  it('sorts like the Tasks page: Sort by and its direction on cards, the headers in the table; every section asks the server', async () => {
+    const { calls } = backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    const orderings = () => [...new Set(calls.filter((c) => url(c).pathname === '/api/v1/tasks/').slice(-4).map((c) => url(c).searchParams.get('ordering')))];
+    expect(orderings()).toEqual(['due_date']); // the default: what is due first
+    chooseValue(screen.getByLabelText('Sort by'), 'priority');
+    await waitFor(() => expect(orderings()).toEqual(['priority']));
+    expect(calls.filter((c) => url(c).searchParams.get('ordering') === 'priority').map((c) => url(c).searchParams.get('status')).sort()).toEqual(['In Progress', 'Not Started', 'Pending Review', 'Retake']);
+    fireEvent.click(screen.getByRole('button', { name: 'Ascending, switch to descending' }));
+    await waitFor(() => expect(orderings()).toEqual(['-priority']));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    expect(screen.queryByLabelText('Sort by')).toBeNull();
+    const header = (name: string) => within(screen.getByRole('table', { name: 'Working on' })).getByRole('columnheader', { name: new RegExp(`^${name}`) });
+    expect(header('Priority').getAttribute('aria-sort')).toBe('descending');
+    fireEvent.click(within(header('Task')).getByRole('button'));
+    await waitFor(() => expect(orderings()).toEqual(['code']));
+    expect(header('Task').getAttribute('aria-sort')).toBe('ascending');
+    fireEvent.click(within(header('Task')).getByRole('button'));
+    await waitFor(() => expect(orderings()).toEqual(['-code']));
+    fireEvent.click(within(header('Task')).getByRole('button'));
+    await waitFor(() => expect(orderings()).toEqual(['due_date'])); // a third click: the default again
+    expect(within(header('Project')).queryByRole('button')).toBeNull();
   });
 
   it('the board’s lanes are the sections, with no Approved or Retake lane, and the choice is remembered', async () => {

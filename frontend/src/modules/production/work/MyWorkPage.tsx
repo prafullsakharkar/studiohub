@@ -1,6 +1,8 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { Link } from 'react-router-dom';
 import { reviewMediaInFlight } from '@/api/production/review';
 import type { Version } from '@/api/production/review';
@@ -13,6 +15,7 @@ import { partialMembershipOf } from '@/core/permissions/access';
 import { useCan } from '@/core/permissions/useCan';
 import { ListViewToggle } from '@/modules/directory/ListViewToggle';
 import { useListViewMode } from '@/modules/directory/listViewMode';
+import { RecordCard } from '@/modules/directory/RecordCard';
 import { Button } from '@/shared/components/Button';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
@@ -25,6 +28,7 @@ import { SubmitReviewButton } from './SubmitReview';
 import { useTaskAccess } from './taskAccess';
 import { TaskLink } from './tasks';
 import { TaskTimeCell } from './TaskTimeCell';
+import { formatHours } from './format';
 
 const PAGE_SIZE = 50;
 const SHOWN = 3;
@@ -110,39 +114,73 @@ const Submitted: React.FC<{ version: Version; me?: string }> = ({ version, me })
 
 type Kind = 'fix' | 'working' | 'next' | 'waiting';
 
+/** The Card view's card: the Tasks page's card, with My Work's notes and Submit for review. */
 const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
   const { user } = useCurrentUser();
   const access = useTaskAccess();
   const [open, setOpen] = useState(kind === 'fix');
+  const notes = kind === 'working' && (
+    <Button size="xs" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? 'Hide notes' : 'Notes'}
+    </Button>
+  );
+  const submit = (kind !== 'waiting' || isUnfinished(version, user?.id)) && <SubmitReviewButton task={task} size="xs" />;
   return (
-    <li aria-label={task.code} className="space-y-3 rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <Link to={`/tasks/${task.id}`} className="text-sm font-semibold text-slate-100 hover:text-cyan-300">
-            {task.code} · {task.title}
-          </Link>
-          <p className="flex flex-wrap gap-x-2 text-xs text-slate-400">
-            <span>{task.project_name || task.project_code}</span>
-            <TaskLink task={task} />
-            <Due date={task.due_date} />
-          </p>
+    <RecordCard
+      aria-label={task.code}
+      title={
+        <Link to={`/tasks/${task.id}`} className="font-semibold text-cyan-300 hover:underline">
+          {task.code} · {task.title}
+        </Link>
+      }
+      fields={[
+        { label: 'Project', value: task.project_name || task.project_code },
+        { label: 'For', value: <TaskLink task={task} /> },
+        { label: 'Priority', value: task.priority },
+        { label: 'Due', value: task.due_date ? <Due date={task.due_date} /> : '—' },
+        { label: 'Hours', value: `${formatHours(task.logged_hours)} / ${formatHours(task.estimated_hours)}` },
+        { label: 'Status', value: <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} /> },
+        kind === 'waiting' ? { label: 'Version', value: version ? <Submitted version={version} me={user?.id} /> : '—' } : { label: 'Time', value: <TaskTimeCell task={task} /> },
+      ]}
+      footer={(notes || submit) && (
+        <>
+          {notes}
+          {submit}
+        </>
+      )}
+    >
+      {open && (
+        <div className="mt-3">
+          <Feedback task={task} />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {kind === 'working' && (
-            <Button size="xs" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? 'Hide notes' : 'Notes'}
-            </Button>
-          )}
-          {kind !== 'waiting' && <TaskTimeCell task={task} />}
-          <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
-          {(kind !== 'waiting' || isUnfinished(version, user?.id)) && <SubmitReviewButton task={task} size="xs" />}
-        </div>
-      </div>
-      {kind === 'waiting' && version && <Submitted version={version} me={user?.id} />}
-      {open && <Feedback task={task} />}
-    </li>
+      )}
+    </RecordCard>
   );
 };
+
+/** What My Work sorts by, as the Tasks page does (the server's `ordering`); with none, the due date comes first. */
+const SORTS = [
+  { field: 'code', label: 'Task' },
+  { field: 'priority', label: 'Priority' },
+  { field: 'due_date', label: 'Due' },
+] as const;
+type Sort = { field: string; direction: 'asc' | 'desc' } | null;
+type Sorting = { sort: Sort; toggle: (field: string) => void };
+
+const sortOf = (ordering: string | undefined): Sort => (ordering ? (ordering.startsWith('-') ? { field: ordering.slice(1), direction: 'desc' } : { field: ordering, direction: 'asc' }) : null);
+const Arrow: React.FC<{ direction: 'asc' | 'desc' }> = ({ direction }) => (direction === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />);
+
+/** The Card and Board views' sort, the Tasks page's: a field, then the direction. */
+const SortControl: React.FC<{ sort: Sort; set: (ordering: string | undefined) => void }> = ({ sort, set }) => (
+  <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+    <SearchableSelect aria-label="Sort by" value={sort?.field ?? ''} onChange={(value) => set(value || undefined)} options={[{ value: '', label: 'Default order' }, ...SORTS.map((s) => ({ value: s.field, label: s.label }))]} />
+    {sort && (
+      <button type="button" aria-label={sort.direction === 'asc' ? 'Ascending, switch to descending' : 'Descending, switch to ascending'} className="rounded-lg border border-slate-800 p-1.5 hover:text-slate-200" onClick={() => set(sort.direction === 'asc' ? `-${sort.field}` : sort.field)}>
+        <Arrow direction={sort.direction} />
+      </button>
+    )}
+  </span>
+);
 
 type Group = { title: string; kind: Kind; tasks: Task[]; more: number; versions?: Map<string, Version | null> };
 
@@ -176,12 +214,12 @@ const Heading: React.FC<{ group: Group }> = ({ group }) => (
   </h2>
 );
 
-/** The Card view: one card per task, the notes at hand. */
+/** The Card view: the Tasks page's cards, in a grid under each section, the notes at hand. */
 const Section: React.FC<{ group: Group }> = ({ group }) =>
   group.tasks.length === 0 ? null : (
     <section aria-label={group.title} className="space-y-2">
       <Heading group={group} />
-      <ul className="space-y-2">
+      <ul aria-label={group.title} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {group.tasks.map((task) => (
           <Row key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} />
         ))}
@@ -204,6 +242,7 @@ const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> =
       <td className="px-4 py-2 text-slate-300">
         <TaskLink task={task} />
       </td>
+      <td className="px-4 py-2 text-slate-300">{task.priority}</td>
       <td className="px-4 py-2 whitespace-nowrap">
         <Due date={task.due_date} />
       </td>
@@ -217,7 +256,7 @@ const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> =
 };
 
 /** The Table view: the same groups, one row per task. */
-const SectionTable: React.FC<{ group: Group }> = ({ group }) =>
+const SectionTable: React.FC<{ group: Group; sorting: Sorting }> = ({ group, sorting }) =>
   group.tasks.length === 0 ? null : (
     <section aria-label={group.title} className="space-y-2">
       <Heading group={group} />
@@ -225,11 +264,22 @@ const SectionTable: React.FC<{ group: Group }> = ({ group }) =>
         <table aria-label={group.title} className="w-full text-xs">
           <thead className="bg-slate-900 text-left text-slate-400">
             <tr>
-              {['Task', 'Project', 'For', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time'].map((header) => (
-                <th key={header} scope="col" className="px-4 py-2 font-semibold">
-                  {header}
-                </th>
-              ))}
+              {['Task', 'Project', 'For', 'Priority', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time'].map((header) => {
+                const field = SORTS.find((s) => s.label === header)?.field;
+                const active = field && sorting.sort?.field === field ? sorting.sort : null;
+                return (
+                  <th key={header} scope="col" aria-sort={active ? (active.direction === 'asc' ? 'ascending' : 'descending') : undefined} className="px-4 py-2 font-semibold">
+                    {field ? (
+                      <button type="button" className="inline-flex items-center gap-1 hover:text-slate-200" onClick={() => sorting.toggle(field)}>
+                        {header}
+                        {active && <Arrow direction={active.direction} />}
+                      </button>
+                    ) : (
+                      header
+                    )}
+                  </th>
+                );
+              })}
               <th scope="col" className="px-4 py-2">
                 <span className="sr-only">Submit</span>
               </th>
@@ -254,11 +304,15 @@ export const MyWorkPage: React.FC = () => {
   // Cards first: the page as artists know it; the choice is kept in this browser.
   const [view, setView] = useListViewMode('/my-work', 'cards');
   const [typed, setTyped] = useState('');
+  const [ordering, setOrdering] = useState<string | undefined>(undefined);
+  const sort = sortOf(ordering);
+  // A header click, as on the Tasks table: ascending, descending, then the default order.
+  const toggle = (field: string) => setOrdering((current) => (current === field ? `-${field}` : current === `-${field}` ? undefined : field));
   // The server searches a task's title, code and description.
   const search = useDebouncedValue(typed.trim());
   const lists = useQueries({
     queries: ['Retake', 'In Progress', 'Not Started', 'Pending Review'].map((status) => {
-      const params = { assignee_id: me, status, ordering: 'due_date', page_size: PAGE_SIZE, ...(search ? { search } : {}) };
+      const params = { assignee_id: me, status, ordering: ordering ?? 'due_date', page_size: PAGE_SIZE, ...(search ? { search } : {}) };
       // The previous answer stays on screen while a new search loads.
       return { queryKey: [...tasksApi.keys.lists(), 'my-work', params], queryFn: ({ signal }: { signal?: AbortSignal }) => tasksApi.list(params, signal), enabled: Boolean(me), placeholderData: keepPreviousData };
     }),
@@ -286,6 +340,7 @@ export const MyWorkPage: React.FC = () => {
         <h1 className="text-xl font-bold tracking-tight text-white">My Work</h1>
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput placeholder="Search my tasks" value={typed} onChange={(e) => setTyped(e.target.value)} onClear={() => setTyped('')} aria-label="Search my tasks" className="w-56" />
+          {view !== 'table' && <SortControl sort={sort} set={setOrdering} />}
           <ListViewToggle mode={view} onChange={setView} board />
         </div>
       </div>
@@ -307,7 +362,7 @@ export const MyWorkPage: React.FC = () => {
             <TaskBoardLanes lanes={groups.map((group) => ({ title: group.title, tasks: group.tasks, ...LANE[group.kind] }))} footer={(task) => <BoardSubmit task={task} kind={kindOf.get(task.id) ?? 'next'} version={versions.get(task.id)} />} />
           </div>
         ) : (
-          groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} /> : <Section key={group.kind} group={group} />))
+          groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} sorting={{ sort, toggle }} /> : <Section key={group.kind} group={group} />))
         )}
       </QueryBoundary>
     </div>

@@ -112,7 +112,14 @@ test('My Work: the timer starts the task, and the submit logs its time', async (
     await page.getByLabel('Search my tasks').fill('no-such-task');
     await expect(page.getByText('No tasks match')).toBeVisible();
     await page.getByLabel('Search my tasks').fill('');
+    await expect(page.getByRole('region', { name: 'Up next' }).getByRole('listitem', { name: 'SMKTIM_LIGHT' })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/my-work-cards.png` });
     await page.getByRole('button', { name: 'Table view' }).click();
+    // sorting by a header asks the server, as on the Tasks table
+    const sorted = page.waitForResponse((r) => r.url().includes('/api/v1/tasks/') && r.url().includes('ordering=code') && r.ok());
+    await page.getByRole('table', { name: 'Up next' }).getByRole('button', { name: 'Task' }).click();
+    await sorted;
+    await expect(page.getByRole('table', { name: 'Up next' }).getByRole('columnheader', { name: /^Task/ })).toHaveAttribute('aria-sort', 'ascending');
     await expect(page.getByRole('table', { name: 'Up next' }).getByRole('link', { name: 'SMKTIM_LIGHT · Lighting' })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Waiting for review' }).getByRole('link', { name: 'SMKTIM_LAYOUT · Layout' })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/my-work-table.png` });

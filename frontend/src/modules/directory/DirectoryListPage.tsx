@@ -19,6 +19,7 @@ import { Pagination } from '@/shared/components/Pagination';
 import { RowActionButton, RowActionLink, RowActions } from '@/shared/components/RowActionButton';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { ListViewToggle } from './ListViewToggle';
+import { RecordCard } from './RecordCard';
 import { useListViewMode } from './listViewMode';
 import type { BulkAction, DirectoryListConfig, ListFilter, RowAction } from './types';
 import { formatNumber } from '@/core/locale/studioLocale';
@@ -334,21 +335,13 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
                     })}
                   </li>
                 ) : (
-                <li key={row.id} className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/50 p-4 hover:border-slate-700">
-                  <div className="flex items-start gap-2">
-                    {bulkActions.length > 0 && <input type="checkbox" className="mt-1" aria-label={`Select ${config.rowName(row)}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} />}
-                    <h3 className="min-w-0 flex-1 truncate text-sm">{columns[0] ? titleOf(row, columns[0], 'font-semibold text-cyan-300 hover:underline') : config.rowName(row)}</h3>
-                  </div>
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-                    {columns.slice(1).map((column) => (
-                      <div key={column.header} className="contents">
-                        <dt className="text-slate-500">{column.header}</dt>
-                        <dd className="min-w-0 break-words text-slate-300">{column.cell(row)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {canManage && <div className="mt-auto flex flex-wrap items-center justify-end gap-3 border-t border-slate-800 pt-3 text-xs">{rowControls(row)}</div>}
-                </li>
+                <RecordCard
+                  key={row.id}
+                  leading={bulkActions.length > 0 && <input type="checkbox" className="mt-1" aria-label={`Select ${config.rowName(row)}`} checked={selected.has(row.id)} onChange={() => toggle(row.id)} />}
+                  title={columns[0] ? titleOf(row, columns[0], 'font-semibold text-cyan-300 hover:underline') : config.rowName(row)}
+                  fields={columns.slice(1).map((column) => ({ label: column.header, value: column.cell(row) }))}
+                  footer={canManage ? rowControls(row) : null}
+                />
                 ),
               )}
             </ul>
