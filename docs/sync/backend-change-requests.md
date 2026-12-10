@@ -2413,7 +2413,9 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 
 **Risk.** Low: an order change on two routes, no data change. Anything relying on the alphabetical order (none found in the frontend, which only sends the parameter) would see the new one.
 
-### CR-84: Submit for review finds the newest render on studio storage (**feature**, **PROPOSED**)
+### CR-84: Submit for review finds the newest render on studio storage (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-84-1 = A: a pattern under the review folder; Q-84-2 = A: the latest modification time; Q-84-3 = A: the newest filled in, up to 9 more to pick). Built on `feature/newest-render` and **applied** there (D-60, C-116; `docs/sync/backend-cr-84-verification.md`). As proposed, with these details: a folder reached through a symbolic link is never entered, and a linked file is kept only when it resolves inside the root's mount; another caller's 403 is `not_your_task` with its own sentence; the render folder is trimmed of spaces and slashes as the work folder is.
 
 **Problem.** Submit for review's **On studio storage** tab (CR-77) asks the artist to type the path of their render relative to the project's review folder, and a frame range for a sequence. The artist cannot see that folder (Q-RP-86: only those who may change the project read it), so they type a path they have to know by heart, such as `WRK_SQ010/WRK_SH0010/Compositing/v002/wrk_sh0010_comp_v002.%04d.exr` with 1001 to 1048. A typo is a refusal or the wrong render. The server can read the folder (its root is in `PUBLISHING_STORAGE_MOUNTS`), but no route lists anything.
 

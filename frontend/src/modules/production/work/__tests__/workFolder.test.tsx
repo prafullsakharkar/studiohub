@@ -57,7 +57,7 @@ describe('C-114: the captured answers', () => {
 
   it('the artist reads the project’s work folder, upper-cased and trimmed when set', () => {
     const seen = flow.artist_project_detail.body as Project;
-    expect(keys(seen)).toEqual(keys(PROJECT_KEYS).filter((k) => !['budget_usd', 'review_source_root', 'review_source_folder'].includes(k)));
+    expect(keys(seen)).toEqual(keys(PROJECT_KEYS).filter((k) => !['budget_usd', 'render_folder', 'review_source_root', 'review_source_folder'].includes(k)));
     expect(seen).toMatchObject({ work_root: 'PROJECTS', work_folder: '{project}/{sequence}/{shot}/{department}' });
     expect(flow.folder_cleared_200.body).toMatchObject({ work_root: '', work_folder: '' });
   });

@@ -125,6 +125,9 @@ class Project(EntityModel):
     # ``{project}/{sequence}/{shot}/{department}``); both blank = off. A task's detail fills it in (``work_path``).
     work_root = models.CharField(max_length=50, blank=True, default="")
     work_folder = models.CharField(max_length=512, blank=True, default="")
+    # CR-84 (D-60): where under the review folder a task's renders lie, a pattern of codes such as
+    # ``{sequence}/{shot}/{department}``; blank = off. ``GET tasks/{id}/renders/`` lists that task's folder.
+    render_folder = models.CharField(max_length=512, blank=True, default="")
 
     start_date = models.DateField(null=True, blank=True)
     delivery_date = models.DateField(null=True, blank=True)

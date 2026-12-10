@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Send, UploadCloud } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { auditKeys } from '@/api/audit/audit';
 import { serverMessage } from '@/api/errors/serverMessage';
 import { REVIEW_MEDIA_ACCEPT, reviewMediaApi, versionsApi } from '@/api/production/review';
 import type { Version } from '@/api/production/review';
 import { tasksApi, timelogsApi } from '@/api/production/work';
-import type { SubmitSource, Task } from '@/api/production/work';
+import type { SubmitSource, Task, TaskRender } from '@/api/production/work';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatNumber } from '@/core/locale/studioLocale';
 import { notify } from '@/core/notifications/notify';
@@ -20,6 +20,7 @@ import { FormDialog } from '@/shared/forms/FormDialog';
 import { formatTimer, ownTimerTaskId, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { todayIso } from './format';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
+import { TaskRenderList, taskRendersQuery } from './TaskRenders';
 
 const accepted = (file: File) => REVIEW_MEDIA_ACCEPT.split(',').some((extension) => file.name.toLowerCase().endsWith(extension));
 /** A folder picker: not in React's input attributes, so it is passed as a plain attribute. */
@@ -66,6 +67,21 @@ export const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> =
   const [typedHours, setTypedHours] = useState<string | null>(null);
   const hours = typedHours ?? (timed ? String(timerHours(seconds)) : '');
   const logging = canLog && logTime;
+
+  // CR-84: the storage tab opens with the newest render in the task's folder, once, unless a path was typed first
+  const renders = useQuery({ ...taskRendersQuery(task.id), enabled: kind === 'storage' });
+  const prefilled = useRef(false);
+  const pick = (render: TaskRender) => {
+    setPath(render.path);
+    setFirst(render.first_frame === null ? '' : String(render.first_frame));
+    setLast(render.last_frame === null ? '' : String(render.last_frame));
+  };
+  const newestRender = renders.data?.renders[0];
+  useEffect(() => {
+    if (!newestRender || prefilled.current) return;
+    prefilled.current = true;
+    if (!path) pick(newestRender);
+  }, [newestRender, path]);
 
   const choose = (chosen: File | undefined) => {
     if (!chosen || sending) return;
@@ -246,6 +262,7 @@ export const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> =
       )}
       {kind === 'storage' && (
         <div className="space-y-2 text-xs text-slate-400">
+          <TaskRenderList taskId={task.id} chosen={path} disabled={sending} onPick={pick} />
           <label className="block">
             Path in the project's review folder
             <input value={path} disabled={sending} placeholder="sh010/comp/v003/sh010_comp_v003.%04d.exr" onChange={(e) => setPath(e.target.value)} className={inputClass} />

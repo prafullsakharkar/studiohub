@@ -373,7 +373,7 @@ class TestFreshInitialMigrations:
             # eleven tables deployed databases already hold (CR-68); its 0021 a project's default reviewers
             # (CR-75), a new table; its 0022 the task a split part came from, on the tasks table, linking
             # the parts already split by their codes (CR-78); its 0023 a project's work folder, two blank columns
-            # (CR-82).
+            # (CR-82); its 0024 a project's render folder, one blank column (CR-84).
             # notifications' 0002 adds the review kinds and preferences (RP-11), its 0003 the delivery,
             # publishing and milestone kinds (RP-13, WP 13.3), on a table deployed databases already hold;
             # its 0004 the kind for a task's reviewer (RP-19, WP 19.1). core's 0003 adds the record a
@@ -384,7 +384,7 @@ class TestFreshInitialMigrations:
                 "deliveries": 3,
                 "identity": 6,
                 "notifications": 4,
-                "production": 23,
+                "production": 24,
             }.get(app, 2)
             assert len(names) <= limit, (app, names)
 

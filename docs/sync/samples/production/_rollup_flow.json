@@ -4,7 +4,7 @@
       "code": "RPQ_SH0010_COMP_V001",
       "department": "",
       "entity_code": "RPQ_SH0010",
-      "entity_id": "83c93c80-131b-4e65-86e6-92c1e6187bb0",
+      "entity_id": "b2af56b6-348f-4a83-9ce3-ce8ab4fe7d47",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "is_archived": false,
@@ -21,14 +21,14 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "39d564a5-6630-4a37-871a-d783baec69d0"
+      "X-Request-ID": "4a1127e6-68d8-4a99-9442-338489071670"
     },
     "request": {
       "body": {
         "status": "Approved"
       },
       "method": "PATCH",
-      "path": "/api/v1/versions/50458441-9960-4fd0-a850-669a58a9ebd9/"
+      "path": "/api/v1/versions/4d99a1e3-b2a8-45a2-a367-95c0da709c7b/"
     },
     "status": 200
   },
@@ -37,7 +37,7 @@
       "code": "RPR_SH0010_COMP_V001",
       "department": "",
       "entity_code": "RPR_SH0010",
-      "entity_id": "b357891e-d422-463e-91f9-21f67e3e3842",
+      "entity_id": "3634656d-145c-4dce-9343-170f5778e466",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "is_archived": false,
@@ -54,14 +54,14 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "bae64be1-9954-4ae1-ac45-1940e5ffc81d"
+      "X-Request-ID": "491dd412-0590-42c8-b164-4c8a512132df"
     },
     "request": {
       "body": {
         "status": "Approved"
       },
       "method": "PATCH",
-      "path": "/api/v1/versions/128e547a-cf32-4caa-803d-93e722827a2b/"
+      "path": "/api/v1/versions/2a7337fd-2519-4e15-9cdc-2492de931231/"
     },
     "status": 200
   },
@@ -80,7 +80,7 @@
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "807cee88-4956-49a8-95b1-e89b09e55fc2",
+      "id": "8a0d0599-0709-4b76-ada3-75ce0302d75b",
       "name": "By hand",
       "resolution": "4096x2160 (4K DCI)",
       "review_burn_ins": false,
@@ -95,7 +95,7 @@
       "supervisor": null,
       "thumbnail_url": "",
       "type": "Feature Film",
-      "uuid": "807cee88-4956-49a8-95b1-e89b09e55fc2",
+      "uuid": "8a0d0599-0709-4b76-ada3-75ce0302d75b",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -104,7 +104,7 @@
     "headers": {
       "Allow": "GET, POST, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "515c4c4a-9f9e-40c9-a93d-b6d6f2c0bb33"
+      "X-Request-ID": "937fce67-ea53-4a17-9705-46e06a4b2336"
     },
     "request": {
       "body": {
@@ -133,7 +133,7 @@
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+      "id": "0ba17322-4cff-4079-9b2d-814d4efae231",
       "name": "Roll-up",
       "resolution": "4096x2160 (4K DCI)",
       "review_burn_ins": false,
@@ -148,7 +148,7 @@
       "supervisor": null,
       "thumbnail_url": "",
       "type": "Feature Film",
-      "uuid": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+      "uuid": "0ba17322-4cff-4079-9b2d-814d4efae231",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -157,7 +157,7 @@
     "headers": {
       "Allow": "GET, POST, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "9923d573-cb93-4382-b2c5-2493a6031218"
+      "X-Request-ID": "6092de33-94f4-4cf3-ab96-0da6dbd4d1ac"
     },
     "request": {
       "body": {
@@ -173,14 +173,14 @@
     "status": 201
   },
   "ids": {
-    "artist": "f1d3107f-84e1-4ee3-bcad-94923d73c7e5",
-    "project_off": "807cee88-4956-49a8-95b1-e89b09e55fc2",
-    "project_on": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
-    "supervisor": "1c1cd381-cd69-4059-9497-eed12e90b01b",
-    "task_off": "e518bdaf-60f7-42f5-aa72-a189f5cde08e",
-    "task_on": "a317a62f-2870-49bd-9295-1e46a0230e8c",
-    "version_off": "50458441-9960-4fd0-a850-669a58a9ebd9",
-    "version_on": "128e547a-cf32-4caa-803d-93e722827a2b"
+    "artist": "8e15f1a7-acc9-47ac-b617-7c9a6feb290e",
+    "project_off": "8a0d0599-0709-4b76-ada3-75ce0302d75b",
+    "project_on": "0ba17322-4cff-4079-9b2d-814d4efae231",
+    "supervisor": "f2f3ee3e-aae7-40ce-a312-230ad3e2e249",
+    "task_off": "cea40788-5fef-434a-b4b3-95744e10227f",
+    "task_on": "e022291e-d800-4a6d-bf21-a859d23abb91",
+    "version_off": "4d99a1e3-b2a8-45a2-a367-95c0da709c7b",
+    "version_on": "2a7337fd-2519-4e15-9cdc-2492de931231"
   },
   "patch_switch_bad_400": {
     "body": {
@@ -189,20 +189,20 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "723baa32-fad0-4f22-a724-c8198d8c051f"
+        "request_id": "f2a14f4b-e3a0-449c-b5b7-237c8e064254"
       }
     },
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "723baa32-fad0-4f22-a724-c8198d8c051f"
+      "X-Request-ID": "f2a14f4b-e3a0-449c-b5b7-237c8e064254"
     },
     "request": {
       "body": {
         "approve_task_on_version_approval": "sometimes"
       },
       "method": "PATCH",
-      "path": "/api/v1/projects/e4db41a8-83f7-4b16-9a26-a141bc44fe2e/"
+      "path": "/api/v1/projects/0ba17322-4cff-4079-9b2d-814d4efae231/"
     },
     "status": 400
   },
@@ -211,20 +211,20 @@
       "detail": "You do not have permission to perform this action.",
       "error": {
         "code": "permission_denied",
-        "request_id": "a3e6e8a4-a457-4eb0-b833-29fc416063c0"
+        "request_id": "4ade9577-866d-41f7-a667-bc1fcb73285f"
       }
     },
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "a3e6e8a4-a457-4eb0-b833-29fc416063c0"
+      "X-Request-ID": "4ade9577-866d-41f7-a667-bc1fcb73285f"
     },
     "request": {
       "body": {
         "approve_task_on_version_approval": false
       },
       "method": "PATCH",
-      "path": "/api/v1/projects/e4db41a8-83f7-4b16-9a26-a141bc44fe2e/"
+      "path": "/api/v1/projects/0ba17322-4cff-4079-9b2d-814d4efae231/"
     },
     "status": 403
   },
@@ -244,6 +244,7 @@
       "description": "",
       "fps": "24.000",
       "name": "By hand",
+      "render_folder": "",
       "resolution": "4096x2160 (4K DCI)",
       "review_burn_ins": false,
       "review_downloads": "internal",
@@ -268,14 +269,14 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "9b22d6a0-f64c-4e4d-9d4d-c09a6077f0ff"
+      "X-Request-ID": "f031c82f-3322-47fa-8b45-e671c8769676"
     },
     "request": {
       "body": {
         "approve_task_on_version_approval": false
       },
       "method": "PATCH",
-      "path": "/api/v1/projects/807cee88-4956-49a8-95b1-e89b09e55fc2/"
+      "path": "/api/v1/projects/8a0d0599-0709-4b76-ada3-75ce0302d75b/"
     },
     "status": 200
   },
@@ -293,14 +294,15 @@
       "color_space": "ACEScg",
       "coordinator_id": null,
       "coordinator_name": "",
-      "created_at": "2026-12-10T10:36:43.033157Z",
+      "created_at": "2026-12-10T13:07:40.023884Z",
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+      "id": "0ba17322-4cff-4079-9b2d-814d4efae231",
       "in_progress_shots": 0,
       "name": "Roll-up",
       "project_code": "RPR",
+      "render_folder": "",
       "resolution": "4096x2160 (4K DCI)",
       "review_burn_ins": false,
       "review_downloads": "internal",
@@ -319,8 +321,8 @@
       "total_assets": 0,
       "total_shots": 0,
       "type": "Feature Film",
-      "updated_at": "2026-12-10T10:36:43.033165Z",
-      "uuid": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+      "updated_at": "2026-12-10T13:07:40.023892Z",
+      "uuid": "0ba17322-4cff-4079-9b2d-814d4efae231",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -331,12 +333,12 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "172b85d8-904f-4bb1-98ee-87040d0cb59f"
+      "X-Request-ID": "c003c64b-81e9-4b83-af06-0bf912b726ec"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/projects/e4db41a8-83f7-4b16-9a26-a141bc44fe2e/"
+      "path": "/api/v1/projects/0ba17322-4cff-4079-9b2d-814d4efae231/"
     },
     "status": 200
   },
@@ -359,14 +361,15 @@
           "color_space": "ACEScg",
           "coordinator_id": null,
           "coordinator_name": "",
-          "created_at": "2026-12-10T10:36:43.063755Z",
+          "created_at": "2026-12-10T13:07:40.037778Z",
           "delivery_date": null,
           "description": "",
           "fps": "24.000",
-          "id": "807cee88-4956-49a8-95b1-e89b09e55fc2",
+          "id": "8a0d0599-0709-4b76-ada3-75ce0302d75b",
           "in_progress_shots": 0,
           "name": "By hand",
           "project_code": "RPQ",
+          "render_folder": "",
           "resolution": "4096x2160 (4K DCI)",
           "review_burn_ins": false,
           "review_downloads": "internal",
@@ -385,8 +388,8 @@
           "total_assets": 0,
           "total_shots": 0,
           "type": "Feature Film",
-          "updated_at": "2026-12-10T10:36:43.063769Z",
-          "uuid": "807cee88-4956-49a8-95b1-e89b09e55fc2",
+          "updated_at": "2026-12-10T13:07:40.037784Z",
+          "uuid": "8a0d0599-0709-4b76-ada3-75ce0302d75b",
           "vendor_ids": [],
           "vendor_names": [],
           "vendor_team_ids": [],
@@ -407,14 +410,15 @@
           "color_space": "ACEScg",
           "coordinator_id": null,
           "coordinator_name": "",
-          "created_at": "2026-12-10T10:36:43.033157Z",
+          "created_at": "2026-12-10T13:07:40.023884Z",
           "delivery_date": null,
           "description": "",
           "fps": "24.000",
-          "id": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+          "id": "0ba17322-4cff-4079-9b2d-814d4efae231",
           "in_progress_shots": 0,
           "name": "Roll-up",
           "project_code": "RPR",
+          "render_folder": "",
           "resolution": "4096x2160 (4K DCI)",
           "review_burn_ins": false,
           "review_downloads": "internal",
@@ -433,8 +437,8 @@
           "total_assets": 0,
           "total_shots": 0,
           "type": "Feature Film",
-          "updated_at": "2026-12-10T10:36:43.033165Z",
-          "uuid": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+          "updated_at": "2026-12-10T13:07:40.023892Z",
+          "uuid": "0ba17322-4cff-4079-9b2d-814d4efae231",
           "vendor_ids": [],
           "vendor_names": [],
           "vendor_team_ids": [],
@@ -447,7 +451,7 @@
     "headers": {
       "Allow": "GET, POST, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "a5305637-9438-40ee-8f50-581729658f42"
+      "X-Request-ID": "e47a1a89-8c1a-4bd5-89f3-3ff90d40bade"
     },
     "request": {
       "body": null,
@@ -460,11 +464,11 @@
     "body": {
       "asset_id": null,
       "assignee_avatar": null,
-      "assignee_id": "f1d3107f-84e1-4ee3-bcad-94923d73c7e5",
+      "assignee_id": "8e15f1a7-acc9-47ac-b617-7c9a6feb290e",
       "assignee_name": "user@example.test",
       "assignee_role": "",
       "code": "RPQ_T_COMP",
-      "created_at": "2026-12-10T10:36:43.449984Z",
+      "created_at": "2026-12-10T13:07:40.410124Z",
       "department": "Comp",
       "department_id": "",
       "dependencies": {},
@@ -475,14 +479,14 @@
       "entity_name": "",
       "entity_type": "General",
       "estimated_hours": "0.00",
-      "id": "e518bdaf-60f7-42f5-aa72-a189f5cde08e",
+      "id": "cea40788-5fef-434a-b4b3-95744e10227f",
       "is_archived": false,
       "logged_hours": "0.00",
       "parts_count": 0,
       "pending_hours": "0.00",
       "priority": "Medium",
       "project_code": "RPQ",
-      "project_id": "807cee88-4956-49a8-95b1-e89b09e55fc2",
+      "project_id": "8a0d0599-0709-4b76-ada3-75ce0302d75b",
       "project_name": "By hand",
       "reviewer_avatar": null,
       "reviewer_id": null,
@@ -501,8 +505,8 @@
       "team_id": null,
       "team_name": "",
       "title": "Comp",
-      "updated_at": "2026-12-10T10:36:43.449991Z",
-      "uuid": "e518bdaf-60f7-42f5-aa72-a189f5cde08e",
+      "updated_at": "2026-12-10T13:07:40.410132Z",
+      "uuid": "cea40788-5fef-434a-b4b3-95744e10227f",
       "vendor_code": "",
       "vendor_id": "",
       "vendor_name": "",
@@ -512,12 +516,12 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "5fa90836-fce7-4540-aff0-dace78efe453"
+      "X-Request-ID": "68237e18-643c-476a-aaa9-34e8cd4c0db3"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/tasks/e518bdaf-60f7-42f5-aa72-a189f5cde08e/"
+      "path": "/api/v1/tasks/cea40788-5fef-434a-b4b3-95744e10227f/"
     },
     "status": 200
   },
@@ -526,12 +530,12 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "c6b5e945-6d3c-4cd5-8c09-f8bd87688842"
+      "X-Request-ID": "38affaad-0233-4687-a7e8-69dd094ef4cb"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/tasks/e518bdaf-60f7-42f5-aa72-a189f5cde08e/status-history/"
+      "path": "/api/v1/tasks/cea40788-5fef-434a-b4b3-95744e10227f/status-history/"
     },
     "status": 200
   },
@@ -539,11 +543,11 @@
     "body": {
       "asset_id": null,
       "assignee_avatar": null,
-      "assignee_id": "f1d3107f-84e1-4ee3-bcad-94923d73c7e5",
+      "assignee_id": "8e15f1a7-acc9-47ac-b617-7c9a6feb290e",
       "assignee_name": "user@example.test",
       "assignee_role": "",
       "code": "RPR_T_COMP",
-      "created_at": "2026-12-10T10:36:43.314960Z",
+      "created_at": "2026-12-10T13:07:40.279213Z",
       "department": "Comp",
       "department_id": "",
       "dependencies": {},
@@ -554,14 +558,14 @@
       "entity_name": "",
       "entity_type": "General",
       "estimated_hours": "0.00",
-      "id": "a317a62f-2870-49bd-9295-1e46a0230e8c",
+      "id": "e022291e-d800-4a6d-bf21-a859d23abb91",
       "is_archived": false,
       "logged_hours": "0.00",
       "parts_count": 0,
       "pending_hours": "0.00",
       "priority": "Medium",
       "project_code": "RPR",
-      "project_id": "e4db41a8-83f7-4b16-9a26-a141bc44fe2e",
+      "project_id": "0ba17322-4cff-4079-9b2d-814d4efae231",
       "project_name": "Roll-up",
       "reviewer_avatar": null,
       "reviewer_id": null,
@@ -580,8 +584,8 @@
       "team_id": null,
       "team_name": "",
       "title": "Comp",
-      "updated_at": "2026-12-10T10:36:43.589320Z",
-      "uuid": "a317a62f-2870-49bd-9295-1e46a0230e8c",
+      "updated_at": "2026-12-10T13:07:40.557836Z",
+      "uuid": "e022291e-d800-4a6d-bf21-a859d23abb91",
       "vendor_code": "",
       "vendor_id": "",
       "vendor_name": "",
@@ -591,26 +595,26 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "cfff356b-d418-455e-9f3a-9c87a9043b3c"
+      "X-Request-ID": "355cf14e-0db1-413e-aca3-1c5c4487a32a"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/tasks/a317a62f-2870-49bd-9295-1e46a0230e8c/"
+      "path": "/api/v1/tasks/e022291e-d800-4a6d-bf21-a859d23abb91/"
     },
     "status": 200
   },
   "task_on_status_history": {
     "body": [
       {
-        "actor_id": "1c1cd381-cd69-4059-9497-eed12e90b01b",
+        "actor_id": "f2f3ee3e-aae7-40ce-a312-230ad3e2e249",
         "actor_name": "user@example.test",
-        "changed_at": "2026-12-10T10:36:43.592112Z",
+        "changed_at": "2026-12-10T13:07:40.560938Z",
         "entity_code": "RPR_T_COMP",
-        "entity_id": "a317a62f-2870-49bd-9295-1e46a0230e8c",
+        "entity_id": "e022291e-d800-4a6d-bf21-a859d23abb91",
         "entity_type": "Task",
         "from_status": "In Progress",
-        "id": "405ce847-67f9-48f2-a27e-c837ad058786",
+        "id": "e11b8504-987c-4094-bce0-21686ad91f06",
         "reason": "Version RPR_SH0010_COMP_V001 approved",
         "to_status": "Approved"
       }
@@ -618,12 +622,12 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "21c72683-899b-4974-9c61-2f57f03889a6"
+      "X-Request-ID": "065148da-557c-4ac4-8b0c-f7f0fb0d4b64"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/tasks/a317a62f-2870-49bd-9295-1e46a0230e8c/status-history/"
+      "path": "/api/v1/tasks/e022291e-d800-4a6d-bf21-a859d23abb91/status-history/"
     },
     "status": 200
   }

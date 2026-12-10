@@ -64,6 +64,20 @@ def clean_work_folder(attrs: dict[str, Any], instance: Any | None = None) -> dic
     return attrs
 
 
+def clean_render_folder(attrs: dict[str, Any]) -> dict[str, Any]:
+    """
+    Check ``render_folder`` on a project write (CR-84): a pattern of codes under the review folder, blank = off.
+    The same checks as the work folder's pattern; the review folder itself is checked by its own rule.
+    """
+    if "render_folder" not in attrs:
+        return attrs
+    pattern = (attrs.get("render_folder") or "").strip().strip("/")
+    if pattern and (errors := work_paths().pattern_errors(pattern)):
+        raise ValidationError({"render_folder": errors})
+    attrs["render_folder"] = pattern
+    return attrs
+
+
 def task_values(task: Any) -> dict[str, str | None]:
     """The codes of ``task`` for a work folder pattern (``None`` when the task has none), as publishing fills a version's."""
     shot = getattr(task, "shot", None)

@@ -8,7 +8,8 @@ from apps.production.constants.permissions import ProjectPermissions
 from apps.production.permissions.checks import has_permission_code
 from apps.production.validators.review_source import clean_project_folder
 
-REVIEW_FOLDER_FIELDS = ("review_source_root", "review_source_folder")
+# CR-84: the render folder is a pattern under the review folder, shown to the same people
+REVIEW_FOLDER_FIELDS = ("review_source_root", "review_source_folder", "render_folder")
 
 
 def can_see_review_folder(serializer: Any) -> bool:
