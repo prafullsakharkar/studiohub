@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Columns3, Download, LayoutGrid, List, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Plus } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -18,6 +18,7 @@ import { Button } from '@/shared/components/Button';
 import { Pagination } from '@/shared/components/Pagination';
 import { RowActionButton, RowActionLink, RowActions } from '@/shared/components/RowActionButton';
 import { SearchInput } from '@/shared/components/SearchInput';
+import { ListViewToggle } from './ListViewToggle';
 import { useListViewMode } from './listViewMode';
 import type { BulkAction, DirectoryListConfig, ListFilter, RowAction } from './types';
 import { formatNumber } from '@/core/locale/studioLocale';
@@ -195,19 +196,7 @@ function DirectoryList<T extends { id: string }>({ config }: { config: Directory
             ]}
             />
           )}
-          <div role="group" aria-label="View" className="inline-flex rounded-lg border border-slate-800 overflow-hidden">
-            <button type="button" aria-label="Table view" aria-pressed={mode === 'table'} onClick={() => setViewMode('table')} className={`px-2 py-1.5 ${mode === 'table' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-              <List className="w-3.5 h-3.5" />
-            </button>
-            <button type="button" aria-label="Card view" aria-pressed={mode === 'cards'} onClick={() => setViewMode('cards')} className={`px-2 py-1.5 border-l border-slate-800 ${mode === 'cards' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            {config.board && !inArchive && (
-              <button type="button" aria-label="Board view" aria-pressed={mode === 'board'} onClick={() => setViewMode('board')} className={`px-2 py-1.5 border-l border-slate-800 ${mode === 'board' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-                <Columns3 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+          <ListViewToggle mode={mode} onChange={setViewMode} board={Boolean(config.board) && !inArchive} />
           {config.exportColumns && (
             <Button size="sm" variant="outline" leftIcon={<Download className="w-3.5 h-3.5" />} isLoading={exporting !== null} onClick={() => void runExport()}>
               Export

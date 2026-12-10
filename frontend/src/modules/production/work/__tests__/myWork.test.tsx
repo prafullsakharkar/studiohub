@@ -195,6 +195,57 @@ describe('My Work', () => {
   });
 });
 
+describe('searching and the views of My Work', () => {
+  it('a search goes to the server with every section’s request; one that finds nothing says so', async () => {
+    const { calls } = backend({ 'In Progress': [working], 'Pending Review': [waiting] }, undefined, (c) => (url(c).searchParams.get('search') === 'zzz' ? page() : undefined));
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    expect(calls.some((c) => url(c).searchParams.has('search'))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Search my tasks'), { target: { value: '  zzz ' } });
+    expect(await screen.findByText('No tasks match')).toBeTruthy();
+    const searched = calls.filter((c) => url(c).pathname === '/api/v1/tasks/' && url(c).searchParams.get('search') === 'zzz');
+    expect(searched.map((c) => url(c).searchParams.get('status')).sort()).toEqual(['In Progress', 'Not Started', 'Pending Review', 'Retake']);
+    expect(searched.every((c) => url(c).searchParams.get('assignee_id') === artist.id)).toBe(true);
+    // the box stays, so the search can be cleared
+    fireEvent.change(screen.getByLabelText('Search my tasks'), { target: { value: '' } });
+    expect(await screen.findByRole('region', { name: 'Working on' })).toBeTruthy();
+  });
+
+  it('starts on cards; the table keeps the sections, with the status menu and Submit', async () => {
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    expect(screen.getByRole('button', { name: 'Card view' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    const table = screen.getByRole('table', { name: 'Working on' });
+    const row = within(table).getByRole('link', { name: `${working.code} · ${working.title}` }).closest('tr') as HTMLElement;
+    expect(within(row).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
+    expect(within(row).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+    expect(localStorage.getItem('studiohub.listView:/my-work')).toBe('table');
+  });
+
+  it('the board shows the tasks in status lanes, and remembers the choice', async () => {
+    backend({ 'In Progress': [working], 'Pending Review': [waiting] });
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    fireEvent.click(screen.getByRole('button', { name: 'Board view' }));
+    expect(within(screen.getByRole('region', { name: 'In Progress' })).getByRole('article', { name: working.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Pending Review' })).getByRole('article', { name: waiting.code })).toBeTruthy();
+    cleanup();
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByRole('region', { name: 'Approved' })).toBeTruthy(); // a lane: the board again
+  });
+
+  it('the board says when it shows only some of the tasks', async () => {
+    mockFetch((c) => (url(c).pathname === '/api/v1/tasks/' ? { status: 200, body: { count: url(c).searchParams.get('status') === 'In Progress' ? 80 : 0, next: null, previous: null, results: url(c).searchParams.get('status') === 'In Progress' ? [working] : [] } } : page()));
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByText(/Showing 1 of 80 tasks/)).toBeTruthy();
+  });
+});
+
 describe('what counts as feedback', () => {
   const review = flow.reviews_of_version.body.results[0] as Review;
   const version = first('newest_retake').id;
