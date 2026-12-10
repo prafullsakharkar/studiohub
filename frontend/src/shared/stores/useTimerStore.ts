@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -171,3 +172,18 @@ export const useTimerStore = create<TimerStoreState>()(
     }
   )
 );
+
+/** The stopwatch's seconds, drawn again once a second while it runs; the time itself comes from the clock. */
+export function useTimerSeconds(): number {
+  const isRunning = useTimerStore((state) => state.isRunning);
+  const startTime = useTimerStore((state) => state.startTime);
+  const elapsedSeconds = useTimerStore((state) => state.elapsedSeconds);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    if (!isRunning) return;
+    const handle = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(handle);
+  }, [isRunning]);
+  return timerElapsedSeconds({ isRunning, startTime, elapsedSeconds }, isRunning ? Math.max(now, startTime ?? now) : now);
+}

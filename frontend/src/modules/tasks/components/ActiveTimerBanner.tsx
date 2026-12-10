@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import React, { useState } from 'react';
+import { formatTimer, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from '@/modules/production/work/LogTimeDialog';
 import {
   Play,
@@ -20,8 +20,6 @@ export const ActiveTimerBanner: React.FC = () => {
     activeProjectId,
     activeProjectCode,
     department,
-    startTime,
-    elapsedSeconds,
     isBillable,
     notes,
     pauseTimer,
@@ -32,18 +30,10 @@ export const ActiveTimerBanner: React.FC = () => {
   } = useTimerStore();
 
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
-  // Re-render once a second while the stopwatch runs; the time itself comes from the clock.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!isRunning) return;
-    setNow(Date.now());
-    const handle = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(handle);
-  }, [isRunning]);
+  const elapsed = useTimerSeconds();
 
   if (!activeTaskId) return null;
 
-  const elapsed = timerElapsedSeconds({ isRunning, startTime, elapsedSeconds }, isRunning ? Math.max(now, startTime ?? now) : now);
   const timeFormatted = formatTimer(elapsed);
 
   const durationHoursDecimal = Math.max(0.25, parseFloat((elapsed / 3600).toFixed(2)));

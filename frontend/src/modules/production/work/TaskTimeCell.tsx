@@ -1,20 +1,44 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type React from 'react';
 import { Clock, Play } from 'lucide-react';
+import { auditKeys } from '@/api/audit/audit';
+import { serverMessage } from '@/api/errors/serverMessage';
+import { tasksApi } from '@/api/production/work';
 import type { Task } from '@/api/production/work';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
+import { useCurrentUser } from '@/core/auth/useCurrentUser';
+import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { Badge } from '@/shared/components/Badge';
 import { Button } from '@/shared/components/Button';
-import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, timerElapsedSeconds, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from './LogTimeDialog';
+
+/** The running stopwatch's time, on the row of the task it runs on. */
+const RunningTime: React.FC = () => {
+  const isRunning = useTimerStore((state) => state.isRunning);
+  const seconds = useTimerSeconds();
+  return (
+    <Badge variant={isRunning ? 'success' : 'warning'}>
+      {isRunning ? 'Timer running' : 'Timer paused'} <span className="font-mono">{formatTimer(seconds)}</span>
+    </Badge>
+  );
+};
 
 /**
  * Log time on a task, or run the stopwatch. Both need `timelog.create`. There is one stopwatch: starting it on a task
  * while it runs (or is paused) on another asks first, since the other task's time would be lost.
+ *
+ * Starting it on one's own Not Started task also moves the task to In Progress (`task.update`), so nobody sets that
+ * status by hand. Another person's task, or one in Retake or Pending Review, keeps its status: the backend would let
+ * an artist move another member's task, so the check is here.
  */
 export const TaskTimeCell: React.FC<{ task: Task }> = ({ task }) => {
+  const queryClient = useQueryClient();
+  const { user } = useCurrentUser();
   const canLog = useCan('timelog.create');
+  const canMove = useCan('task.update');
   const [open, setOpen] = useState(false);
   // The running timer's task and time when the switch was asked for; null when nothing is being asked.
   const [switching, setSwitching] = useState<{ code: string; time: string } | null>(null);
@@ -22,8 +46,14 @@ export const TaskTimeCell: React.FC<{ task: Task }> = ({ task }) => {
   const startTimer = useTimerStore((state) => state.startTimer);
   if (!canLog || task.is_archived) return <span className="text-slate-600">—</span>;
 
-  const start = () =>
+  const start = () => {
     startTimer({ id: task.id, code: task.code, title: task.title, project_id: task.project_id, project_code: task.project_code, project_name: task.project_name, department: task.department });
+    if (!canMove || !user || task.assignee_id !== user.id || task.status !== 'Not Started') return;
+    tasksApi
+      .update(task.id, { status: 'In Progress' })
+      .then(() => Promise.all([tasksApi.keys.all, auditKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey }))))
+      .catch((e: unknown) => notify.error(`The timer is running, but ${task.code} is still Not Started: ${serverMessage(e)}`));
+  };
   const askToStart = () => {
     const timer = useTimerStore.getState();
     if (timer.activeTaskId === null) return start();
@@ -43,7 +73,7 @@ export const TaskTimeCell: React.FC<{ task: Task }> = ({ task }) => {
         Log time
       </Button>
       {activeTaskId === task.id ? (
-        <Badge variant="success">Timer running</Badge>
+        <RunningTime />
       ) : (
         <Button
           type="button"

@@ -12,6 +12,7 @@ import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
+import { useTimerStore } from '@/shared/stores/useTimerStore';
 import type { User } from '@/types/identity';
 import { distinct, fromHistory, fromReviews } from '../feedback';
 import { MyWorkPage } from '../MyWorkPage';
@@ -145,6 +146,33 @@ describe('My Work', () => {
     show(member, <MyWorkPage />);
     expect(await screen.findByText('The left foot slides')).toBeTruthy();
     expect(calls.some((c) => url(c).pathname.endsWith('/notes/'))).toBe(false);
+  });
+
+  it('starting the timer on a task up next moves it to Working on', async () => {
+    // docs/sync/tools/test_capture_artist_timer.py
+    const timer = loadSample<Record<string, Captured>>('production/_artist_timer_flow.json');
+    const before = { ...timer.mine_not_started.body.results[0], assignee_id: artist.id } as Task;
+    const after = { ...timer.mine_in_progress.body.results[0], assignee_id: artist.id } as Task;
+    let moved = false;
+    const { calls } = backend({}, undefined, (c) => {
+      if (c.method === 'PATCH') {
+        moved = true;
+        return reply(timer.task_to_in_progress);
+      }
+      const status = url(c).searchParams.get('status');
+      if (url(c).pathname === '/api/v1/tasks/' && status === 'Not Started') return moved ? page() : page(before);
+      if (url(c).pathname === '/api/v1/tasks/' && status === 'In Progress') return moved ? page(after) : page();
+      return undefined;
+    });
+    show(artist, <MyWorkPage />);
+    const next = await screen.findByRole('region', { name: 'Up next' });
+    fireEvent.click(within(next).getByRole('button', { name: `Start timer on ${before.code}` }));
+    const working = await screen.findByRole('region', { name: 'Working on' });
+    expect(within(working).getByRole('listitem', { name: before.code })).toBeTruthy();
+    expect(within(working).getByText(/Timer running/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Up next' })).toBeNull();
+    expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ status: 'In Progress' }]);
+    useTimerStore.getState().resetTimer();
   });
 
   it('with no tasks, says so', async () => {

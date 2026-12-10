@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Task } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
+import { tokenStorage } from '@/core/auth/tokenStorage';
+import { notify } from '@/core/notifications/notify';
 import { TaskTimeCell } from '@/modules/production/work/TaskTimeCell';
 import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { mockFetch } from '@/test/fetchMock';
+import type { MockCall } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { ActiveTimerBanner } from '../components/ActiveTimerBanner';
@@ -123,7 +127,7 @@ describe('TaskTimeCell', () => {
     renderCell();
     act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${task.code}` })));
     expect(useTimerStore.getState().activeTaskId).toBe(task.id);
-    expect(screen.getByText('Timer running')).toBeInTheDocument();
+    expect(screen.getByText('Timer running')).toHaveTextContent('Timer running 00:00:00');
     act(() => vi.advanceTimersByTime(2_000));
     expect(shown()).toBe('00:00:02');
   });
@@ -162,5 +166,73 @@ describe('TaskTimeCell', () => {
     act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${task.code}` })));
     expect(screen.getByRole('dialog')).toHaveTextContent(`The timer on ${other.code} is at 00:10:00.`);
     expect(useTimerStore.getState().activeTaskId).toBe(other.id);
+  });
+});
+
+/**
+ * Starting the timer on one's own Not Started task moves it to In Progress, so the artist never sets that status by
+ * hand (docs/sync/tools/test_capture_artist_timer.py). The backend would also let an artist move another member's
+ * task (`other_task_to_in_progress` is 200), so only the caller's own task moves.
+ */
+describe('starting the timer starts the task', () => {
+  const flow = loadSample<Record<string, Captured>>('production/_artist_timer_flow.json');
+  const artist = flow.me_artist.body as User;
+  const notStarted = flow.mine_not_started.body.results[0] as Task;
+  // a captured refusal (an artist may not edit a version), for the move that fails
+  const refused = loadSample<Record<string, Captured>>('production/_submit_review_flow.json').version_update_by_artist_403;
+  const patches = (calls: MockCall[]) => calls.filter((c) => c.method === 'PATCH');
+
+  beforeEach(() => {
+    vi.useRealTimers();
+    tokenStorage.setTokens({ access: 'a', refresh: 'r' });
+  });
+  afterEach(() => {
+    tokenStorage.clearTokens();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function startOn(row: Task, user: User = artist) {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+        <AuthContext.Provider value={{ user, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+          <TaskTimeCell task={row} />
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: `Start timer on ${row.code}` }));
+  }
+
+  it('moves the caller’s own Not Started task to In Progress', async () => {
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? flow.task_to_in_progress : { status: 200, body: {} }));
+    startOn(notStarted);
+    expect(useTimerStore.getState().activeTaskId).toBe(notStarted.id);
+    await waitFor(() => expect(patches(calls)).toHaveLength(1));
+    expect(new URL(patches(calls)[0].url).pathname).toBe(`/api/v1/tasks/${notStarted.id}/`);
+    expect(patches(calls)[0].body).toEqual({ status: 'In Progress' });
+  });
+
+  it.each([
+    ['a task in Retake', { ...notStarted, status: 'Retake' }, artist],
+    ['a task already In Progress', { ...notStarted, status: 'In Progress' }, artist],
+    ['a task waiting for review', { ...notStarted, status: 'Pending Review' }, artist],
+    ['another person’s task', { ...notStarted, assignee_id: 'someone-else' }, artist],
+    ['without task.update', notStarted, { ...artist, permissions: artist.permissions.filter((p) => p !== 'task.update') } as User],
+  ])('leaves the status alone on %s', async (_what, row, user) => {
+    const { calls } = mockFetch(() => ({ status: 200, body: {} }));
+    startOn(row as Task, user);
+    expect(useTimerStore.getState().activeTaskId).toBe(notStarted.id);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(patches(calls)).toHaveLength(0);
+  });
+
+  it('keeps the timer running and says so when the move is refused', async () => {
+    const error = vi.spyOn(notify, 'error').mockImplementation(() => undefined);
+    mockFetch(() => refused);
+    startOn(notStarted);
+    await waitFor(() => expect(error).toHaveBeenCalledTimes(1));
+    expect(error.mock.calls[0][0]).toMatch(new RegExp(`^The timer is running, but ${notStarted.code} is still Not Started: `));
+    expect(useTimerStore.getState().isRunning).toBe(true);
+    expect(useTimerStore.getState().activeTaskId).toBe(notStarted.id);
   });
 });
