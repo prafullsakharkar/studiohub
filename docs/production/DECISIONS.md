@@ -534,3 +534,12 @@ Approved by the owner on 2026-12-10, with the recommended answers (Q-82-1 = A, Q
 * **Boundaries:** Production asks Publishing, which owns storage roots and the pattern language, through the provider `publishing.work_paths` (`apps/publishing/providers.py`), never by importing it; the task's codes are filled as `version_values` fills a version's.
 * **Versions are left as they are (Q-82-3).**
 * **Frontend:** the project form's Work folder root (active roots) and folder, on edit, with `project.update`; the task page's What you need starts with a Work folder block, this computer's folder first, the others under it, each with a copy button.
+
+## D-59 Sorting by priority puts the most urgent first (CR-83)
+
+Approved by the owner on 2026-12-10, with the recommended answers (Q-83-1 = A, Q-83-2 = A).
+
+* **Most urgent first (Q-83-1):** `ordering=priority` orders Critical, High, Medium, Low (`TaskPriority`'s declared order); `-priority` the reverse. Before, `priority` was ordered as text: Critical, High, Low, Medium. A value outside the four (none can be written through the API) sorts after them. Requests, responses and filtering still use the text.
+* **Tasks and project notes (Q-83-2):** the task list (`GET tasks/`, so My Work and the Tasks page) and the project notes list (`GET /api/organizations/projects/{id}/notes/`), the two routes that offer `priority` in their ordering fields.
+* **How:** `apps/production/api/filtersets/priority.py` `PriorityOrderingFilter`, DRF's `OrderingFilter` with each allowed `priority` term turned into a `Case`/`When` rank annotation, direction kept; ties follow the request's next term, an unknown term is still dropped. `TaskViewSet.filter_backends` and the project-scoped list machinery (`_entity_list`) use it; the activity list keeps DRF's.
+* No model, migration, setting or permission change; the frontend only sends the parameter.

@@ -1,14 +1,17 @@
 from typing import ClassVar, override
 
 from django.conf import settings
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound
+from rest_framework.filters import SearchFilter
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.api.pagination import StandardPagination
+from apps.production.api.filtersets.priority import PriorityOrderingFilter
 from apps.production.api.filtersets.task import TaskFilterSet
 from apps.production.api.serializers.actions import (
     BulkAssignSerializer,
@@ -108,6 +111,8 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
 
     search_fields = ("title", "code", "description")
     ordering_fields = ("title", "code", "created_at", "status", "priority", "due_date")
+    # CR-83 (D-59): ``ordering=priority`` is most urgent first, not alphabetical
+    filter_backends = (DjangoFilterBackend, PriorityOrderingFilter, SearchFilter)
 
     # -- CR-81 (D-57): an artist changes only their own tasks, and only their status --------------
 

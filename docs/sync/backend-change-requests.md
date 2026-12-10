@@ -2386,3 +2386,29 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 **Tests.** Pattern validation (unknown token, a width token, `..`, absolute path, inactive root); `work_path` per OS, including a root with only a Linux path; `null` when off and when a token has no value; an artist reads it on their task; the project settings round trip; a project write naming the fields without `project.update` is refused; no change to list responses.
 
 **Risk.** Low: two optional fields, off by default. A path is only as right as the pattern a producer types.
+
+### CR-83: sorting by priority puts the most urgent first (**fix**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-83-1 = A: most urgent first; Q-83-2 = A: tasks and project notes). Built on `feature/board-drop-submit` and **applied** there (D-59, C-115; `docs/sync/backend-cr-83-verification.md`). As proposed; the project activity list, which shares the scoped list code, keeps DRF's ordering.
+
+**Problem.** Sorting tasks by Priority (the Tasks table's Priority column, My Work's Sort by Priority) gives Critical, High, **Low**, Medium: the server orders the text alphabetically. An artist sorting by priority to see what is most urgent finds Low tasks above Medium ones. Project notes carry the same four priorities and the same `ordering=priority`.
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_priority_order.py` → `docs/sync/samples/production/_priority_order_cr83.json`; an artist's four tasks and four project notes, one per priority, made in the order Low, Critical, Medium, High):
+- `GET tasks/?assignee_id=…&ordering=priority` as the artist: Critical, High, Low, Medium; `ordering=-priority`: Medium, Low, High, Critical.
+- `GET /api/organizations/projects/{id}/notes/?ordering=priority`: Critical, High, Low, Medium; `-priority`: Medium, Low, High, Critical.
+- `apps/production/api/viewsets/task.py` lists `priority` in `ordering_fields` (DRF's `OrderingFilter`, a plain `order_by("priority")` on the `CharField`); `api/views/project_notes.py` likewise (`ordering_fields=("created_at", "priority", "status")`). `TaskPriority` (`constants/task.py`) is Critical, High, Medium, Low.
+
+**Change.**
+- `ordering=priority` orders by urgency: **Critical, High, Medium, Low**; `-priority` the reverse. The value stays the same text in requests and responses; only the order changes. A priority outside the four (none can be written today) sorts last.
+- Done with a rank annotation (`Case`/`When` over `TaskPriority`, in its declared order) that the ordering uses in place of the text, in a production ordering backend for the task list and the notes routes; the order within one priority is the route's next term or its default, as now.
+- Not in scope: no model, migration, setting or permission change; filtering by priority is unchanged.
+
+**Questions.**
+- **Q-83-1. Which way is `ordering=priority`?** A (recommended): **most urgent first** (Critical, High, Medium, Low), so the first click on Priority, which today starts with Critical, still does; `-priority` puts Low first. B: least urgent first (Low up to Critical), as a number would sort.
+- **Q-83-2. Which routes?** A (recommended): **the task list and the project notes routes**, the two that order by this vocabulary. B: tasks only.
+
+**Why not in the frontend.** Lists are paginated (My Work and the Tasks table ask the server for one page in order); the frontend cannot sort rows it has not received, and re-sorting a page would disagree with the next one.
+
+**Tests.** Tasks and notes, `priority` and `-priority`, one per priority made out of order; a tie keeps the route's next ordering term; combined with another term (`priority,due_date`); filtering by priority unchanged; an unknown ordering term still ignored.
+
+**Risk.** Low: an order change on two routes, no data change. Anything relying on the alphabetical order (none found in the frontend, which only sends the parameter) would see the new one.

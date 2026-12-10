@@ -43,7 +43,7 @@ const inputClass = 'mt-1 block w-full rounded-lg border border-slate-800 bg-slat
  * stopwatch stops once the log is saved), or hours typed in. The log is made only after the whole submit worked; a
  * refused log leaves the version submitted and the stopwatch running, so no time is lost.
  */
-const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ task, onClose }) => {
+export const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ task, onClose }) => {
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
   const newest = useQuery(newestVersionQuery(task.id));

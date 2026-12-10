@@ -48,9 +48,11 @@ export type BoardLane = { title: string; tasks: Task[]; status: string | null; t
  * Tasks as lanes: by status (the Board view of the task list, which supplies the rows, its own search and filters),
  * or the caller's own `lanes` (My Work's sections). A card moves by drag and drop, by its arrows or by its status
  * menu, and only to lanes the backend allows from where it is (`statusFlow.ts`); the server still decides, and its
- * refusal is shown. `footer` adds to each card (My Work's Submit for review).
+ * refusal is shown. `footer` adds to each card (My Work's Submit for review). `takeOver` lets the page make a move
+ * itself, by drop, arrow or status menu (My Work: Pending Review opens Submit for review); when it answers true the
+ * board does not change the status.
  */
-export const TaskBoardLanes: React.FC<{ tasks?: Task[]; lanes?: BoardLane[]; footer?: (task: Task) => React.ReactNode }> = ({ tasks: rows = [], lanes, footer }) => {
+export const TaskBoardLanes: React.FC<{ tasks?: Task[]; lanes?: BoardLane[]; footer?: (task: Task) => React.ReactNode; takeOver?: (task: Task, to: string) => boolean }> = ({ tasks: rows = [], lanes, footer, takeOver }) => {
   const queryClient = useQueryClient();
   const access = useTaskAccess();
   const canApprove = useCan('task.approve');
@@ -60,6 +62,7 @@ export const TaskBoardLanes: React.FC<{ tasks?: Task[]; lanes?: BoardLane[]; foo
   const [dragging, setDragging] = useState<Task | null>(null);
 
   const move = async (task: Task, next: string) => {
+    if (takeOver?.(task, next)) return;
     try {
       await tasksApi.update(task.id, { status: next });
       await Promise.all([tasksApi.keys.all, auditKeys.all].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
@@ -149,7 +152,7 @@ export const TaskBoardLanes: React.FC<{ tasks?: Task[]; lanes?: BoardLane[]; foo
                     </div>
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-slate-700/60 pt-2">
                       <TaskTimeCell task={task} />
-                      <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+                      <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => (takeOver?.(task, next) ? Promise.resolve() : tasksApi.update(task.id, { status: next }))} invalidate={[tasksApi.keys.all]} />
                     </div>
                     {footer?.(task)}
                   </article>
