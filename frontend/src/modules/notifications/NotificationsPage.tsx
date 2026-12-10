@@ -7,6 +7,7 @@ import { usePaginatedList } from '@/shared/data/usePaginatedList';
 import { describeNotification, notificationPath } from './describe';
 import { newestSeen, useNotificationActions, useUnreadCount } from './hooks';
 import { NotificationRow } from './NotificationBell';
+import { DesktopNoticesSwitch } from './DesktopNotices';
 import { NotificationPreferencesPanel } from './NotificationPreferencesPanel';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
@@ -132,6 +133,8 @@ export const NotificationsPage: React.FC = () => {
       </div>
 
       <Pagination currentPage={list.page} totalCount={list.count} pageSize={list.pageSize} onPageChange={list.setPage} onPageSizeChange={list.setPageSize} itemLabel="notifications" />
+
+      <DesktopNoticesSwitch />
 
       <NotificationPreferencesPanel labels={KIND_LABELS} />
     </div>

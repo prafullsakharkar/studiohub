@@ -1,0 +1,349 @@
+{
+  "artist_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-10T15:05:11.941241+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "user@example.test",
+      "id": "c41b2ae5-6b40-4b1c-8b07-05caca600d9a",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.view",
+        "note.create",
+        "playlist.view",
+        "project.view",
+        "publishing.view",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.view",
+        "show.view",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "track.view",
+        "version.create",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "5ae94540-c682-4b9a-bc71-bacd1bcded28",
+          "project_code": "DSK",
+          "project_id": "dc726223-8f11-4064-94e6-a02a47833a04",
+          "role": "Artist",
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "c41b2ae5-6b40-4b1c-8b07-05caca600d9a",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Artist",
+      "updated_at": "2026-12-10T15:05:11.942163+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "3da636b3-33b9-4a75-8215-a2ba2388b5d8"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "artist_read_newest": {
+    "body": {
+      "actor": {
+        "id": "9edba414-33ca-4b69-a3c3-b5bcfae6b597",
+        "name": "user@example.test"
+      },
+      "created_at": "2026-12-10T15:05:13.430019Z",
+      "data": {
+        "from_status": "Pending Review",
+        "to_status": "Approved"
+      },
+      "id": "516388af-b71b-4fd8-bb65-45cbafec97bd",
+      "kind": "version_status",
+      "project": {
+        "code": "DSK",
+        "id": "dc726223-8f11-4064-94e6-a02a47833a04",
+        "name": "Desktop notices"
+      },
+      "read_at": "2026-12-10T15:05:13.798001Z",
+      "record": {
+        "code": "DSK_SH010",
+        "id": "2de73a8d-611f-4b46-ae1d-9ea23b242ea8",
+        "type": "Shot"
+      },
+      "target": {
+        "code": "DSK_SH010_V002",
+        "id": "b8523805-9bd2-4a81-b485-d018f92d0593",
+        "name": "v002",
+        "type": "version"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "ab98970a-3177-43fd-919f-171cb4f465cb"
+    },
+    "request": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/v1/notifications/516388af-b71b-4fd8-bb65-45cbafec97bd/read/"
+    },
+    "status": 200
+  },
+  "artist_unread": {
+    "body": {
+      "_results_total_in_page": 2,
+      "count": 2,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "actor": {
+            "id": "9edba414-33ca-4b69-a3c3-b5bcfae6b597",
+            "name": "user@example.test"
+          },
+          "created_at": "2026-12-10T15:05:13.430019Z",
+          "data": {
+            "from_status": "Pending Review",
+            "to_status": "Approved"
+          },
+          "id": "516388af-b71b-4fd8-bb65-45cbafec97bd",
+          "kind": "version_status",
+          "project": {
+            "code": "DSK",
+            "id": "dc726223-8f11-4064-94e6-a02a47833a04",
+            "name": "Desktop notices"
+          },
+          "read_at": null,
+          "record": {
+            "code": "DSK_SH010",
+            "id": "2de73a8d-611f-4b46-ae1d-9ea23b242ea8",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "DSK_SH010_V002",
+            "id": "b8523805-9bd2-4a81-b485-d018f92d0593",
+            "name": "v002",
+            "type": "version"
+          }
+        },
+        {
+          "actor": {
+            "id": "9edba414-33ca-4b69-a3c3-b5bcfae6b597",
+            "name": "user@example.test"
+          },
+          "created_at": "2026-12-10T15:05:13.110614Z",
+          "data": {
+            "from_status": "Pending Review",
+            "to_status": "Retake"
+          },
+          "id": "9bf15a87-407f-426f-af50-0e9bcfb019b1",
+          "kind": "version_status",
+          "project": {
+            "code": "DSK",
+            "id": "dc726223-8f11-4064-94e6-a02a47833a04",
+            "name": "Desktop notices"
+          },
+          "read_at": null,
+          "record": {
+            "code": "DSK_SH010",
+            "id": "2de73a8d-611f-4b46-ae1d-9ea23b242ea8",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "DSK_SH010_V001",
+            "id": "73d90781-d745-4079-bb31-d9c9a086f644",
+            "name": "v001",
+            "type": "version"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a295f62d-9389-4aa7-ad27-3f23f773d188"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/?unread=true&page_size=20"
+    },
+    "status": 200
+  },
+  "lead_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-10T15:05:11.920760+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "user@example.test",
+      "id": "896d8025-cd29-458f-b5cf-143b68b3d621",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.create",
+        "asset.update",
+        "asset.view",
+        "audit.view",
+        "delivery.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.update",
+        "media.view",
+        "note.create",
+        "note.update",
+        "playlist.create",
+        "playlist.update",
+        "playlist.view",
+        "project.view",
+        "publishing.create",
+        "publishing.view",
+        "review.create",
+        "review.update",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.approve",
+        "shot.update",
+        "shot.view",
+        "show.view",
+        "task.create",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.approve",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "timelog.view_all",
+        "track.view",
+        "version.create",
+        "version.publish",
+        "version.update",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "76168bab-c544-435f-86df-9e7964f11496",
+          "project_code": "DSK",
+          "project_id": "dc726223-8f11-4064-94e6-a02a47833a04",
+          "role": "Lead",
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "896d8025-cd29-458f-b5cf-143b68b3d621",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Lead Artist",
+      "updated_at": "2026-12-10T15:05:11.921788+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "5715fdf3-aa3c-4597-a447-5058d94e69ae"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "lead_unread": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "actor": {
+            "id": "9edba414-33ca-4b69-a3c3-b5bcfae6b597",
+            "name": "user@example.test"
+          },
+          "created_at": "2026-12-10T15:05:13.137668Z",
+          "data": {
+            "from_status": "In Progress",
+            "to_status": "Retake"
+          },
+          "id": "fcaa9400-0f85-4d29-8125-5a52f00f9b66",
+          "kind": "task_status",
+          "project": {
+            "code": "DSK",
+            "id": "dc726223-8f11-4064-94e6-a02a47833a04",
+            "name": "Desktop notices"
+          },
+          "read_at": null,
+          "record": {
+            "code": "DSK_SH010",
+            "id": "2de73a8d-611f-4b46-ae1d-9ea23b242ea8",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "DSK_SH010_ANIM_DRAGON",
+            "id": "66115424-dce5-4095-9428-c0523558cc0d",
+            "name": "Animation Dragon",
+            "type": "task"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "00699df4-5bad-44f8-9268-e0853859062d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/?unread=true&page_size=20"
+    },
+    "status": 200
+  }
+}
