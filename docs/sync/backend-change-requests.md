@@ -2457,7 +2457,7 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 - Beat (`config/settings/components/celery.py`) runs the hourly milestone reminders and the purges; no summary. Mail is sent only by identity (password reset, security alerts) through `MAILERS`.
 
 **Change** (with the recommended answers):
-- **`NotificationPreference.daily_summary`** (bool, off) and **`summary_sent_on`** (date, null); migration `notifications.0004`. `GET`/`PUT notifications/preferences/` gain `daily_summary`. Each person turns it on for themselves on the notifications page.
+- **`NotificationPreference.daily_summary`** (bool, off) and **`summary_sent_on`** (date, null); migration `notifications.0005`. `GET`/`PUT notifications/preferences/` gain `daily_summary`. Each person turns it on for themselves on the notifications page.
 - **`NotificationSummaryService.build(user, today)`**, read-only, only what the person may open now (the inbox's and the selectors' usual narrowing). It returns `{"came_back": [...], "notes": n, "due": [...], "to_review": n}`:
   - **came back:** their unread `task_status`/`version_status` rows moved to Retake or Approved since the last summary, or the last 24 hours (code, project code, status).
   - **notes:** the count of their unread note rows.
@@ -2465,7 +2465,7 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
   - **to review:** the count of versions waiting for their review (`to_review=mine`).
 - **`GET notifications/summary/`**: that answer for the caller, so the frontend can show the same thing as a "Today" card on My Work.
 - **`notifications.daily_summary`**, beat, hourly. Each run reads the studio's local time (the default work calendar's time zone, as the milestone reminders do). On a working day at 08:00 or later, it sends each person who turned the summary on and has `summary_sent_on` before today one message, then sets `summary_sent_on`. A person with nothing in any section gets nothing. Active, undeleted users only. One person's failure is logged and skipped.
-- **The message** (Q-85-1): an e-mail through `MAILERS`, plain text: subject `StudioHub: 2 back, 1 due today`, one line per item, and a link to My Work (`FRONTEND_URL`). The send is skipped when mail is not configured, and the "Today" card still works.
+- **The message** (Q-85-1): an e-mail through `MAILERS`, plain text: subject `StudioHub: 2 back, 1 due today`, one line per item, and a link to My Work (`FRONTEND_BASE_URL`, as the password reset links). The send is skipped when mail is not configured, and the "Today" card still works.
 - D-61 (it amends Q-RP-7 for this one opt-in message) and C-117.
 
 **Questions.**
