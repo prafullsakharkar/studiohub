@@ -20,6 +20,7 @@ import { Button } from '@/shared/components/Button';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { frameHref, loadFeedback } from './feedback';
+import { TodaySummary } from './TodaySummary';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 import { StatusMenu } from './StatusMenu';
 import { TaskBoardLanes } from './TaskBoard';
@@ -375,6 +376,7 @@ export const MyWorkPage: React.FC = () => {
           <ListViewToggle mode={view} onChange={setView} board />
         </div>
       </div>
+      <TodaySummary />
       <QueryBoundary
         isLoading={lists.some((list) => list.isLoading)}
         error={failed?.error ?? null}

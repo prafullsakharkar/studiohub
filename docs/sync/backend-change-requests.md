@@ -2444,7 +2444,15 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 
 **Risk.** Medium: the first request that reads a directory on studio storage. It is bounded (one task's folder, 3 levels, 2,000 entries, no file read), read-only, and keeps the review folder's rule that no directory is named.
 
-### CR-85: a daily summary of your work (**feature**, **PROPOSED**)
+### CR-85: a daily summary of your work (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-85-1 = A: an opt-in e-mail; Q-85-2 = A: codes and counts; Q-85-3 = A: working days from 08:00 in the studio's time zone; Q-85-4 = A: the full morning view). Built on `feature/daily-summary` and **applied** there (D-61, C-117; `docs/sync/backend-cr-85-verification.md`). As proposed, with these details:
+- the field is `summary_at`, a time, so it also starts the next window;
+- working days follow the default work calendar (its weekdays and holidays);
+- "due" leaves out Pending Review;
+- a due task carries its `id`;
+- there is no "mail not configured" state; a failed send retries the next hour;
+- the frontend shows the summary as My Work's Today card.
 
 **Problem.** Step B6b of the artist workflow. Desktop notices (B6a) reach a person only while StudioHub is open in a tab. Someone who starts the day without it has no single place that says what happened overnight and what is due. To find out, they open My Work (one request per status, sorted by due date: the task list has no due-date filter), the inbox, and for a reviewer the Dailies queue. Nothing reaches them before they open StudioHub: the inbox is in-app only by decision (Q-RP-7 = A, "no e-mail, so no new outward channel").
 

@@ -618,3 +618,11 @@ No migration, setting or permission code.
 
 One migration (`production.0024`, one blank column). No setting or permission code.
 
+## CR-85: a daily summary of your work (D-61)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-117 | `GET`/`PUT notifications/preferences/`, `GET notifications/summary/` (new) | Preferences were `{muted_kinds, mutable_kinds}` and a `PUT` replaced `muted_kinds`; nothing was sent outside StudioHub (Q-RP-7). | Preferences add `daily_summary` (false until set); a `PUT` takes `muted_kinds`, `daily_summary` or both, an empty one is 400. `GET notifications/summary/` (any signed-in user, their own): `{"date", "came_back": [{"type": "task"\|"version", "id", "code", "project_code", "status", "at"}], "notes", "due": [{"id", "code", "project_code", "due_date", "status"}], "to_review"}`. Beat `notifications.daily_summary` e-mails it to those who turned it on (D-61). |
+
+One migration (`notifications.0005`, two columns on the preferences table). No setting or permission code; the beat entry is new.
+

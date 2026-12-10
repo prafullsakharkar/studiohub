@@ -80,9 +80,11 @@ publishing and scheduling through their `notification_sources.py` only, never th
   | `GET /api/v1/notifications/unread-count/` | `{count}` |
   | `POST /api/v1/notifications/{id}/read/`, `…/unread/` | the row; another person's id is 404 |
   | `POST /api/v1/notifications/read-all/` | `{updated}`; an optional `before` leaves newer rows unread |
-  | `GET`/`PUT /api/v1/notifications/preferences/` | `{muted_kinds, mutable_kinds}`; `PUT` replaces `muted_kinds`, 400 on an unknown kind or one that cannot be muted (`note_mention`, `review_invited`) (C-RP-30) |
+  | `GET`/`PUT /api/v1/notifications/preferences/` | `{muted_kinds, mutable_kinds, daily_summary}`; `PUT` takes `muted_kinds`, `daily_summary` or both (what is left out stays, an empty body is 400), 400 on an unknown kind or one that cannot be muted (`note_mention`, `review_invited`) (C-RP-30, CR-85) |
+  | `GET /api/v1/notifications/summary/` | the caller's daily summary now: `{date, came_back, notes, due, to_review}` (CR-85, C-117) |
 
   Any signed-in user may call them; there is no permission code.
+- **Daily summary (CR-85, docs/production D-61).** `services/summary.py`: `SummaryService.build` reads one person's unread moves to Retake or Approved, unread note rows, tasks due by today still in their hands and versions waiting for their review, in their reach; production answers the last two (`NotificationSources.due_tasks`, `to_review_count`), scheduling the studio's local time and working day (`ScheduleNotificationSources.studio_now`). Beat runs `notifications.daily_summary` hourly at :25; from 08:00 on the default calendar's working days it e-mails each person who turned `daily_summary` on, once per studio day (`summary_at`), and nothing when it is empty. It amends Q-RP-7 for this opt-in message only.
 - **Retention.** Celery beat runs `notifications.purge` daily at 04:10 and deletes rows older than
   `NOTIFICATIONS_RETENTION_DAYS` (default 90), in batches.
 - **Admin.** Read-only `NotificationAdmin`.
@@ -94,6 +96,7 @@ publishing and scheduling through their `notification_sources.py` only, never th
 - A row opens its record (a task or version page, the version's Media tab for a review movie, a review's page, the
   Notes tab of the record a note is about, a delivery's, publish job's or published file's page, or a milestone's
   project's Schedule tab) and marks itself read.
+- The page's "Every morning" switch (`DailySummarySwitch.tsx`) turns the daily summary e-mail on or off (CR-85); My Work's **Today** card (`modules/production/work/TodaySummary.tsx`) shows the same summary, hidden when quiet. The page's "On this computer" switch turns desktop notices on (B6a, `DesktopNotices.tsx`).
 - The page's "What to tell me" panel (`NotificationPreferencesPanel.tsx`) has one switch per kind that can be muted;
   each change saves at once.
 - The notes board and form take mentions through `MentionPicker` (`mention_ids`, at most 20).

@@ -32,6 +32,8 @@ const dailies = loadSample<Record<string, Captured>>('production/_dailies_flow.j
 const sources = loadSample<Record<string, Captured>>('production/_submit_sources_flow.json');
 // CR-84: the renders in a task's folder
 const found = loadSample<Record<string, Captured>>('production/_newest_render_flow.json');
+// CR-85: a day with nothing to say leaves My Work's Today card out
+const quietDay = loadSample<Record<string, Captured>>('notifications/_daily_summary_flow.json');
 const artist = flow.me_artist.body as User;
 const supervisor = flow.me_supervisor.body as User;
 const working = (flow.mine_in_progress.body.results as Task[]).find((t) => t.code === 'SUB_SH010_ANIM') as Task;
@@ -69,6 +71,7 @@ function backend(tasks: Record<string, Task[]>, newest?: Version, extra: (c: Moc
     if (pathname.endsWith('/notes/')) return reply(searchParams.has('task_id') ? flow.notes_of_task : flow.notes_of_version);
     if (pathname.endsWith('/status-history/')) return { status: 200, body: flow.task_history.body.items };
     if (pathname.endsWith('/renders/')) return reply(found.artist_task_renders_no_render_folder);
+    if (pathname === '/api/v1/notifications/summary/') return reply(quietDay.lead_summary_quiet);
     return page();
   });
 }
@@ -368,7 +371,7 @@ describe('searching and the views of My Work', () => {
   });
 
   it('the board says when it shows only some of the tasks', async () => {
-    mockFetch((c) => (url(c).pathname === '/api/v1/tasks/' ? { status: 200, body: { count: url(c).searchParams.get('status') === 'In Progress' ? 80 : 0, next: null, previous: null, results: url(c).searchParams.get('status') === 'In Progress' ? [working] : [] } } : page()));
+    mockFetch((c) => (url(c).pathname === '/api/v1/tasks/' ? { status: 200, body: { count: url(c).searchParams.get('status') === 'In Progress' ? 80 : 0, next: null, previous: null, results: url(c).searchParams.get('status') === 'In Progress' ? [working] : [] } } : url(c).pathname === '/api/v1/notifications/summary/' ? reply(quietDay.lead_summary_quiet) : page()));
     localStorage.setItem('studiohub.listView:/my-work', 'board');
     show(artist, <MyWorkPage />);
     expect(await screen.findByText(/Showing 1 of 80 tasks/)).toBeTruthy();

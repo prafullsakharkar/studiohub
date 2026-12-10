@@ -18,18 +18,21 @@ key's or token's scopes count), or a stand-in holding only the recipient when a 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
 from django.db.models import QuerySet
 
+from apps.production.constants import ProductionStatus
 from apps.production.constants.permissions import (
     ProjectPermissions,
     ReviewPermissions,
     TaskPermissions,
     VersionPermissions,
 )
+from apps.production.constants.task import TaskStatus
 from apps.production.models import (
     Project,
     ProjectNote,
@@ -42,6 +45,11 @@ from apps.production.models import (
 )
 from apps.production.permissions.checks import has_permission_code
 from apps.production.selectors.base import ProductionBaseSelector
+
+#: the most tasks a summary lists (CR-85)
+SUMMARY_LIMIT = 20
+#: a task still in its assignee's hands
+WORKING_TASK_STATUSES = (TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS, TaskStatus.RETAKE)
 
 NOTE = "note"
 TASK = "task"
@@ -300,6 +308,49 @@ class NotificationSources:
         if not wanted:
             return set()
         return {str(pk) for pk in cls.readable_query(request, target_type).filter(pk__in=wanted)}
+
+    # ------------------------------------------------------------------ the daily summary (CR-85)
+
+    @classmethod
+    def due_tasks(cls, user: Any, today: date, limit: int = SUMMARY_LIMIT) -> list[dict[str, Any]]:
+        """
+        ``user``'s tasks due by ``today`` that are still theirs to work on (Not Started, In Progress, Retake), in their
+        reach, overdue first: ``{"id", "code", "project_code", "due_date", "status"}``.
+        """
+        rows = (
+            Task.objects.filter(
+                pk__in=cls.readable_query(as_request(user), TASK),
+                assignee=user,
+                due_date__lte=today,
+                status__in=WORKING_TASK_STATUSES,
+            )
+            .order_by("due_date", "code")
+            .values_list("pk", "code", "project__code", "due_date", "status")[:limit]
+        )
+        return [
+            {
+                "id": str(pk),
+                "code": code,
+                "project_code": project_code,
+                "due_date": due.isoformat(),
+                "status": status,
+            }
+            for pk, code, project_code, due, status in rows
+        ]
+
+    @classmethod
+    def to_review_count(cls, user: Any) -> int:
+        """The versions waiting for ``user``'s review, as ``GET versions/?to_review=mine`` counts them, in their reach."""
+        return (
+            Version.objects.filter(
+                pk__in=cls.readable_query(as_request(user), VERSION),
+                status=ProductionStatus.PENDING_REVIEW,
+                task__reviewer=user,
+                task__is_deleted=False,
+            )
+            .exclude(task__status=TaskStatus.ARCHIVED)
+            .count()
+        )
 
     @classmethod
     def may_read_thread(cls, user: Any, project: Any) -> bool:

@@ -209,7 +209,7 @@ describe('C-RP-29: comments a client member is served', () => {
 });
 
 describe('C-RP-30: preferences', () => {
-  it('the shape is exactly muted_kinds and mutable_kinds; mentions and verdict requests cannot be muted', () => {
+  it('the shape is exactly muted_kinds, mutable_kinds and daily_summary (CR-85); mentions and verdict requests cannot be muted', () => {
     const prefs = reviewFlow.preferences_default.body;
     expect(sorted(prefs)).toEqual(sorted(NOTIFICATIONPREFERENCES_KEYS));
     expect(prefs.muted_kinds).toEqual([]);

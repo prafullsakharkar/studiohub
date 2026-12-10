@@ -117,13 +117,43 @@ export interface NotificationFilters {
 export interface NotificationPreferences {
   muted_kinds: NotificationKind[];
   mutable_kinds: NotificationKind[];
+  /** CR-85 (C-117): a morning e-mail on the studio's working days; off until the person turns it on. */
+  daily_summary: boolean;
+}
+
+/** One task or version moved to Retake or Approved, unread (CR-85). */
+export interface SummaryCameBack {
+  type: 'task' | 'version';
+  id: string;
+  code: string;
+  project_code: string;
+  status: string;
+  at: string;
+}
+/** A task due by today still in the person's hands (Not Started, In Progress, Retake), overdue first. */
+export interface SummaryDue {
+  id: string;
+  code: string;
+  project_code: string;
+  /** `YYYY-MM-DD` */
+  due_date: string;
+  status: string;
+}
+/** `GET notifications/summary/`: what the daily summary says now, for the caller, in their reach (CR-85, C-117). */
+export interface NotificationSummary {
+  /** The studio's date, `YYYY-MM-DD`. */
+  date: string;
+  came_back: SummaryCameBack[];
+  notes: number;
+  due: SummaryDue[];
+  to_review: number;
 }
 
 /** The browser checks the unread count this often while the tab is visible, and again on focus (Q-RP-36). */
 export const UNREAD_POLL_MS = 60_000;
 
 export const notificationsApi = {
-  keys: { ...createQueryKeys('notifications'), unreadCount: () => ['notifications', 'unread-count'] as const, preferences: () => ['notifications', 'preferences'] as const },
+  keys: { ...createQueryKeys('notifications'), unreadCount: () => ['notifications', 'unread-count'] as const, preferences: () => ['notifications', 'preferences'] as const, summary: () => ['notifications', 'summary'] as const },
   /** Newest first, paginated; an unknown filter value gives an empty page. */
   list: listFetcher<Notification>(`${BASE}/`),
   unreadCount: (signal?: AbortSignal) => apiClient.get<{ count: number }>(`${BASE}/unread-count/`, { signal }),
@@ -137,4 +167,7 @@ export const notificationsApi = {
   preferences: (signal?: AbortSignal) => apiClient.get<NotificationPreferences>(`${BASE}/preferences/`, { signal }),
   /** Replaces the muted kinds; an unknown kind or one that cannot be muted is a 400 on `muted_kinds`. */
   savePreferences: (mutedKinds: NotificationKind[]) => apiClient.put<NotificationPreferences>(`${BASE}/preferences/`, { muted_kinds: mutedKinds }),
+  /** Turns the daily summary e-mail on or off; the muted kinds stay (CR-85). */
+  saveDailySummary: (on: boolean) => apiClient.put<NotificationPreferences>(`${BASE}/preferences/`, { daily_summary: on }),
+  summary: (signal?: AbortSignal) => apiClient.get<NotificationSummary>(`${BASE}/summary/`, { signal }),
 };

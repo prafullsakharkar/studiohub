@@ -1,11 +1,14 @@
 """
-CR-85 (proposed): what a person has to piece together each morning, with no daily summary.
+CR-85 (D-61, C-117): a daily summary of your work.
+
+The capture before the change, kept as the request's evidence, is ``_daily_summary_cr85.json`` (four separate requests,
+no summary, nothing to turn on); this tool now writes ``_daily_summary_flow.json``.
 
 The artist's version is sent back with a note, a second task of theirs is due today, and a second version waits for the
-supervisor's review. Then what each has to ask for separately: the artist's unread inbox (the note and the move), their
-open tasks due by today, the supervisor's versions waiting for review; the preferences (no summary to turn on, no
-e-mail, Q-RP-7); and a summary route that does not exist. Handlers run after commit. Pytest test database only,
-rolled back; no ffmpeg.
+supervisor's review. The artist reads the preferences (the summary off), turns it on, sends an empty change (400), and
+reads the summary; the supervisor reads theirs, and the lead, with nothing pending, a quiet one. Then the hourly job runs at 09:00 UTC today (the built-in calendar:
+UTC, Monday to Friday) and the e-mail it sent is recorded (``email_to_artist``: not an API response). Handlers run after
+commit. Pytest test database only, rolled back; no ffmpeg. On a weekend the e-mail step is skipped.
 
     cd backend
     SYNC_SAMPLES_OUT=../docs/sync/samples \
@@ -91,17 +94,34 @@ def test_capture_daily_summary(django_user_model, settings, tmp_path, monkeypatc
     decide("setup_retake", first, decision="retake", note="More weight on impact")
     submit("setup_submit_again")
 
-    call(artist, "artist_unread", "GET", "/api/v1/notifications/?unread=true&page_size=20")
-    # My Work asks once per status and sorts by due date: the list has no due-date filter
-    call(artist, "artist_in_progress_by_due", "GET", f"/api/v1/tasks/?assignee_id={people['Artist'].id}&status=In Progress&ordering=due_date")
-    call(sup, "supervisor_to_review", "GET", "/api/v1/versions/?to_review=mine")
-    prefs = call(artist, "artist_preferences", "GET", "/api/v1/notifications/preferences/")
-    summary = call(artist, "artist_summary_404", "GET", "/api/v1/notifications/summary/")
+    call(artist, "artist_preferences", "GET", "/api/v1/notifications/preferences/")
+    on = call(artist, "artist_turns_summary_on", "PUT", "/api/v1/notifications/preferences/", {"daily_summary": True})
+    call(artist, "artist_empty_change_400", "PUT", "/api/v1/notifications/preferences/", {})
+    mine = call(artist, "artist_summary", "GET", "/api/v1/notifications/summary/")
+    theirs = call(sup, "supervisor_summary", "GET", "/api/v1/notifications/summary/")
+    quiet = call(lead, "lead_summary_quiet", "GET", "/api/v1/notifications/summary/")
 
-    assert summary.status_code == 404, "no summary route"
-    assert not any("summary" in k for k in prefs.json()["mutable_kinds"]), "no summary kind"
+    assert on.json()["daily_summary"] is True
+    assert [r["status"] for r in mine.json()["came_back"]] == ["Retake"]
+    assert [t["code"] for t in mine.json()["due"]] == ["DAY_SH010_FX"]
+    assert theirs.json()["to_review"] == 1
+    assert (quiet.json()["came_back"], quiet.json()["due"], quiet.json()["notes"], quiet.json()["to_review"]) == ([], [], 0, 0)
+
+    from datetime import UTC, datetime, time
+
+    from django.core import mail
+
+    from apps.notifications.services.summary import SummaryService
+
+    when = datetime.combine(date.today(), time(9), UTC)
+    if when.isoweekday() <= 5:
+        mail.outbox.clear()
+        assert SummaryService.run(when) == 1
+        sent = mail.outbox[0]
+        FLOW["email_to_artist"] = {"status": 0, "body": {"subject": sent.subject, "body": sent.body, "to": sent.to}}
+        assert "More weight on impact" not in sent.body, "no note text in the e-mail"
 
     kept = {k: v for k, v in FLOW.items() if not k.startswith("setup_")}
-    out = OUT / "notifications" / "_daily_summary_cr85.json"
+    out = OUT / "notifications" / "_daily_summary_flow.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(redact(kept), indent=2, sort_keys=True) + "\n")

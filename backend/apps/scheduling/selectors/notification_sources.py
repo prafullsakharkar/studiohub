@@ -23,7 +23,7 @@ from apps.production.permissions.checks import has_permission_code
 from apps.scheduling.constants.permissions import SchedulingPermissions
 from apps.scheduling.models import Milestone
 from apps.scheduling.selectors import MilestoneSelector
-from apps.scheduling.selectors.calendar import CalendarSelector
+from apps.scheduling.selectors.calendar import CalendarSelector, rules_of
 
 MILESTONE = "milestone"
 
@@ -84,6 +84,27 @@ class ScheduleNotificationSources:
         except (ZoneInfoNotFoundError, ValueError):
             zone = None
         return timezone.localtime(now or timezone.now(), zone or ZoneInfo("UTC")).date()
+
+    @staticmethod
+    def studio_now(now: datetime | None = None) -> tuple[datetime, bool]:
+        """
+        The studio's local time and whether it is a working day there (CR-85): the default work calendar's time
+        zone (UTC without one or with a bad one), its worked weekdays (Monday to Friday when it names none) and its
+        non-optional holidays.
+        """
+        calendar = CalendarSelector.default_calendar()
+        rules = rules_of(calendar)
+        try:
+            zone = ZoneInfo(rules.time_zone)
+        except (ZoneInfoNotFoundError, ValueError):
+            zone = ZoneInfo("UTC")
+        local = timezone.localtime(now or timezone.now(), zone)
+        day = local.date()
+        working = (
+            local.isoweekday() in rules.working_weekdays
+            and day not in CalendarSelector.holiday_dates(calendar, day, day)
+        )
+        return local, working
 
     @staticmethod
     def reminders(today: date) -> list[dict[str, Any]]:
