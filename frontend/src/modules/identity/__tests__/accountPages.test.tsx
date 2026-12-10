@@ -237,6 +237,56 @@ describe('access tokens', () => {
     expect(within(dialog).getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).type === 'checkbox' && box.closest('label')?.textContent?.includes('.')).length).toBe(3);
   });
 
+  describe('a token for the DCC panel (C7)', () => {
+    // docs/sync/samples/identity/_dcc_token_flow.json: the artist's token the panel signs in with
+    const dcc = loadSample<Record<string, Captured>>('identity/_dcc_token_flow.json');
+    const artistLike = { ...admin, permissions: ['shot.view', 'task.update', 'task.view', 'version.create'] } as User;
+    const open = async (user: User) => {
+      const fetched = mockFetch((c) => (c.method === 'POST' ? reply(dcc.artist_creates_token) : tokenServer(c)));
+      renderPage(<TokensPage />, {}, user);
+      await screen.findByText('CI token');
+      fireEvent.click(screen.getByRole('button', { name: /new token/i }));
+      return { dialog: within(await screen.findByRole('dialog')), calls: fetched.calls };
+    };
+    const checked = (dialog: ReturnType<typeof within>) =>
+      dialog
+        .getAllByRole('checkbox')
+        .filter((box) => (box as HTMLInputElement).checked)
+        .map((box) => box.closest('label')?.textContent);
+
+    it('names the token and picks exactly what the panel calls', async () => {
+      const { dialog, calls } = await open(artistLike);
+      fireEvent.click(dialog.getByRole('button', { name: 'Token for the DCC panel' }));
+      expect((dialog.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('DCC panel');
+      expect(checked(dialog)).toEqual(['task.update', 'task.view', 'version.create']);
+      expect(dialog.queryByRole('alert')).toBeNull();
+      fireEvent.click(dialog.getByRole('button', { name: /create token/i }));
+      await screen.findByLabelText('Secret');
+      expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'DCC panel', scopes: dcc.artist_creates_token.body.scopes });
+    });
+
+    it('says which code is missing when the user does not hold it', async () => {
+      const { dialog, calls } = await open({ ...artistLike, permissions: ['task.update', 'task.view'] } as User);
+      fireEvent.click(dialog.getByRole('button', { name: 'Token for the DCC panel' }));
+      expect(checked(dialog)).toEqual(['task.update', 'task.view']);
+      expect(dialog.getByRole('alert').textContent).toBe('You do not hold version.create, so the panel cannot do everything. Ask an administrator.');
+      // a code the user does not hold is never asked for: the API would refuse the whole token
+      fireEvent.click(dialog.getByRole('button', { name: /create token/i }));
+      await screen.findByLabelText('Secret');
+      expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'DCC panel', scopes: ['task.update', 'task.view'] });
+    });
+
+    it('is offered for tokens, not API keys', async () => {
+      mockFetch(tokenServer);
+      renderPage(<TokensPage />, {}, artistLike);
+      await screen.findByText('CI token');
+      fireEvent.click(screen.getByRole('tab', { name: 'API keys' }));
+      fireEvent.click(await screen.findByRole('button', { name: /new key/i }));
+      const dialog = within(await screen.findByRole('dialog'));
+      expect(dialog.queryByRole('button', { name: 'Token for the DCC panel' })).toBeNull();
+    });
+  });
+
   it('rotates after confirmation and shows the new secret', async () => {
     const { calls } = mockFetch((c) => (path(c).endsWith('/rotate/') ? { body: { ...flow.pat_rotate.body, secret: 'rotated_secret_value' } } : tokenServer(c)));
     renderPage(<TokensPage />, {}, withPermissions);

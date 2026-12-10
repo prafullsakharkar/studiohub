@@ -1,0 +1,7 @@
+{
+    "env": [
+        {"STUDIOHUB_DCC": "/studio/tools/studiohub/dcc"},
+        {"PYTHONPATH": {"value": "$STUDIOHUB_DCC", "method": "prepend"}}
+    ],
+    "path": "$STUDIOHUB_DCC/houdini"
+}

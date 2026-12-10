@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Houdini: StudioHub > My Work in the main menu bar. Load it with houdini/studiohub.json (see dcc/README.md). -->
+<mainMenu>
+  <menuBar>
+    <subMenu id="studiohub_menu">
+      <label>StudioHub</label>
+      <scriptItem id="studiohub_my_work">
+        <label>My Work</label>
+        <scriptCode><![CDATA[
+from studiohub_panel.hosts import show
+show()
+]]></scriptCode>
+      </scriptItem>
+    </subMenu>
+  </menuBar>
+</mainMenu>
