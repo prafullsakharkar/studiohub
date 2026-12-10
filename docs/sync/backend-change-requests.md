@@ -2412,3 +2412,32 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 **Tests.** Tasks and notes, `priority` and `-priority`, one per priority made out of order; a tie keeps the route's next ordering term; combined with another term (`priority,due_date`); filtering by priority unchanged; an unknown ordering term still ignored.
 
 **Risk.** Low: an order change on two routes, no data change. Anything relying on the alphabetical order (none found in the frontend, which only sends the parameter) would see the new one.
+
+### CR-84: Submit for review finds the newest render on studio storage (**feature**, **PROPOSED**)
+
+**Problem.** Submit for review's **On studio storage** tab (CR-77) asks the artist to type the path of their render relative to the project's review folder, and a frame range for a sequence. The artist cannot see that folder (Q-RP-86: only those who may change the project read it), so they type a path they have to know by heart, such as `WRK_SQ010/WRK_SH0010/Compositing/v002/wrk_sh0010_comp_v002.%04d.exr` with 1001 to 1048. A typo is a refusal or the wrong render. The server can read the folder (its root is in `PUBLISHING_STORAGE_MOUNTS`), but no route lists anything.
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_newest_render.py` → `docs/sync/samples/production/_newest_render_cr84.json`; a project whose review folder, root `STUDIO` on a temporary directory, holds under `WRK_SQ010/WRK_SH0010/Compositing` an older movie `v001/wrk_sh0010_comp_v001.mov` and a newer sequence `v002/wrk_sh0010_comp_v002.1001-1048.exr` of the artist's Compositing task):
+- `GET tasks/{id}/` as the artist: 200, nothing about renders.
+- `GET projects/{id}/` as the artist: the review folder is left out (Q-RP-86).
+- `GET publishing/storage-roots/` as the artist: 200, the roots and their OS paths, nothing under them.
+- `GET tasks/{id}/renders/`: 404. The only directory reads on the server are the worker's (`review_media.py`: the frames of an upload, the links it makes); no route lists a folder.
+
+**Change.**
+- **`Project.render_folder`** (blank = off, migration `production.0024`): where under the review folder a task's renders lie, a pattern of codes in the publishing pattern language, checked as CR-82's work folder is (`{project}`, `{episode}`, `{sequence}`, `{shot}`, `{asset}`, `{asset_type}`, `{task}`, `{department}`; no `{version}` or `{frame}`; a safe relative folder), for example `{sequence}/{shot}/{department}`. Set with `project.update` and shown only beside the review folder, to the same people (Q-RP-86).
+- **`GET tasks/{id}/renders/`**, for the task's assignee with the rights to submit (`task.update` and `version.create`, as `POST tasks/{id}/submit/`; another caller 403 `not_your_task`, as submit's). The server fills the pattern with the task's codes and reads that folder and the folders below it, at most 3 levels and 2,000 entries. It keeps what the worker can make a review copy from (movies, stills, and frames of the sequence formats, grouped into one sequence per name pattern with its first and last frame, the count, and the frames missing in between) and answers the newest first, at most 10:
+  `{"renders": [{"path", "name", "kind": "movie" | "still" | "sequence", "first_frame", "last_frame", "frames", "missing", "modified_at"}], "available": true, "truncated": false}`.
+  `path` is relative to the review folder, exactly what submit takes (with `%04d` for a sequence). The folder itself, the root's mount and any server path never appear; a folder that does not exist answers no renders. `available: false` with no renders when review media is off, the project has no review folder or render folder, its root is not read, or a code of the pattern is missing on the task.
+- **Frontend:** the On studio storage tab asks the route when it opens, fills in the newest render's path and range, and offers the others in a list; typing a path stays.
+- Not in scope: nothing is read from the files (no probing), nothing is registered or copied before the artist submits, and nothing happens on its own (Q-RP-85).
+
+**Questions.**
+- **Q-84-1. Where does the server look?** A (recommended): **a pattern per project under the review folder** (`render_folder`, as above). B: search the whole review folder for file names containing the task's or shot's code: no setting, but unbounded on a large show and easily wrong (`SH0010` inside `SH00100`). C: CR-82's work folder: only when its root is one the servers read, and work folders hold scenes and caches as well as renders.
+- **Q-84-2. Which is newest?** A (recommended): **the latest modification time** (a sequence's is its newest frame's). B: the highest version number in the name (`v003`), then the time: closer to how artists name renders, but guessed from names.
+- **Q-84-3. How many are offered?** A (recommended): **the newest filled in, up to 9 more to choose from.** B: the newest only.
+
+**Why not in the frontend.** The browser cannot read studio storage, and the artist may not know the review folder (Q-RP-86); only the server can look, and only it can keep the answer inside the folder.
+
+**Tests.** The pattern's checks and its gating with the review folder; the listing: newest first, movies, stills and sequences (range, count, missing frames), files the worker cannot read left out, the 3-level and 2,000-entry limits (`truncated`), at most 10; a folder that does not exist; `available: false` for each cause; another caller 403; no server path or folder name in any answer, including refusals; a symbolic link leading out of the root is not followed.
+
+**Risk.** Medium: the first request that reads a directory on studio storage. It is bounded (one task's folder, 3 levels, 2,000 entries, no file read), read-only, and keeps the review folder's rule that no directory is named.
