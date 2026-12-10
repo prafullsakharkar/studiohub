@@ -1,0 +1,500 @@
+{
+ "approved_on_asset": {
+  "body": {
+   "_results_total_in_page": 0,
+   "count": 0,
+   "next": null,
+   "previous": null,
+   "results": []
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "4cb4c5f9-d9f9-4bc2-9168-1a3ca6fe3435"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/versions/?entity_type=Asset&entity_id=7c5c0e27-7c6b-4662-9963-aa5b9bd78940&status=Approved&ordering=-created_at&page_size=100"
+  },
+  "status": 200
+ },
+ "approved_on_shot": {
+  "body": {
+   "_results_total_in_page": 1,
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "artist_id": "f7e56738-628d-4cca-bf38-5a1c17ea094e",
+     "artist_name": "user@example.test",
+     "asset_id": null,
+     "changelog": "",
+     "code": "CTX_SH0010_V001",
+     "color_space": "ACEScg",
+     "created_at": "2026-12-10T09:55:05.954050Z",
+     "department": "",
+     "end_frame": null,
+     "entity_code": "CTX_SH0010",
+     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "entity_name": "Hero",
+     "entity_type": "Shot",
+     "file_path": "",
+     "file_size_mb": "0.00",
+     "fps": "24.000",
+     "frame_range": "",
+     "id": "eaeda952-af65-49ba-808e-152544f60249",
+     "is_archived": false,
+     "is_hero": false,
+     "is_published": false,
+     "notes": "anim.png",
+     "project_code": "CTX",
+     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "published_at": null,
+     "published_by_id": null,
+     "publishing_info": {},
+     "resolution": "4096x2160",
+     "review_media": null,
+     "review_media_job": {
+      "attempts": 0,
+      "color_space": "",
+      "created_by": {
+       "id": "f7e56738-628d-4cca-bf38-5a1c17ea094e",
+       "name": "user@example.test"
+      },
+      "download_url": null,
+      "error_code": "",
+      "error_message": "",
+      "filmstrip_tiles": 0,
+      "filmstrip_url": null,
+      "finished_at": null,
+      "frames_until": null,
+      "id": "d621ec70-b406-40af-b159-2d8361b3128f",
+      "kind": "still",
+      "links_expire_at": null,
+      "probe": null,
+      "proxy_url": null,
+      "published_file_id": null,
+      "queued_at": "2026-12-10T09:55:05.973667Z",
+      "remake_of": null,
+      "sequence": null,
+      "source": "upload",
+      "source_name": "anim.png",
+      "source_size": 70,
+      "started_at": null,
+      "status": "queued",
+      "storage_readable": false,
+      "thumbnail_url": null,
+      "version_id": "eaeda952-af65-49ba-808e-152544f60249"
+     },
+     "shot_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "source_file_url": "",
+     "start_frame": null,
+     "status": "Approved",
+     "tags": [],
+     "task_code": "CTX_SH0010_ANIM",
+     "task_id": "f984a2d8-8989-4933-be4f-3e2c4d8c1563",
+     "task_title": "Animation",
+     "thumbnail_url": "",
+     "updated_at": "2026-12-10T09:55:06.103664Z",
+     "uuid": "eaeda952-af65-49ba-808e-152544f60249",
+     "version_index": 1,
+     "version_number": "v001",
+     "video_url": ""
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "fb16cafb-ee91-4391-8628-470c03710700"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/versions/?entity_type=Shot&entity_id=ee5a4934-3b41-4dae-a32c-44182a3783b1&status=Approved&ordering=-created_at&page_size=100"
+  },
+  "status": 200
+ },
+ "asset_task": {
+  "body": {
+   "asset_id": "7c5c0e27-7c6b-4662-9963-aa5b9bd78940",
+   "assignee_avatar": null,
+   "assignee_id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "CTX_DRAGON_LOOK",
+   "created_at": "2026-12-10T09:55:05.703821Z",
+   "department": "Lookdev",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "CTX_DRAGON",
+   "entity_id": "7c5c0e27-7c6b-4662-9963-aa5b9bd78940",
+   "entity_name": "Dragon",
+   "entity_type": "Asset",
+   "estimated_hours": "0.00",
+   "id": "61496846-4777-4be2-9473-5cee7001adbe",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "CTX",
+   "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+   "project_name": "Context",
+   "reviewer_avatar": null,
+   "reviewer_id": "8dacff90-201b-4eed-8c9a-4ff3c0729dee",
+   "reviewer_name": "user@example.test",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": null,
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "In Progress",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "Look",
+   "updated_at": "2026-12-10T09:55:05.703827Z",
+   "uuid": "61496846-4777-4be2-9473-5cee7001adbe",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "1067dbb1-cee9-41c6-bec9-9a22a277d349"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/61496846-4777-4be2-9473-5cee7001adbe/"
+  },
+  "status": 200
+ },
+ "files_of_shot": {
+  "body": {
+   "_results_total_in_page": 1,
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "created_at": "2026-12-10T09:55:06.576322Z",
+     "created_by": "38413f24-0d9c-4218-9203-0511ec9224f8",
+     "created_by_name": "user@example.test",
+     "deleted_by": null,
+     "description": "",
+     "download_url": "/api/v1/core/attachments/9369f6e8-f564-48a6-919f-63a365024dc1/download/?token=eyJhIjoiOTM2OWY2ZTgtZjU2NC00OGE2LTkxOWYtNjNhMzY1MDI0ZGMxIiwidS\u2026<truncated>",
+     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "entity_type": "Shot",
+     "expires_at": null,
+     "file": "/api/v1/core/attachments/9369f6e8-f564-48a6-919f-63a365024dc1/download/?token=eyJhIjoiOTM2OWY2ZTgtZjU2NC00OGE2LTkxOWYtNjNhMzY1MDI0ZGMxIiwidS\u2026<truncated>",
+     "file_size": 21,
+     "file_type": "document",
+     "id": "9369f6e8-f564-48a6-919f-63a365024dc1",
+     "is_public": false,
+     "mime_type": "application/pdf",
+     "name": "lens_grid.pdf",
+     "storage_key": "<redacted>",
+     "updated_at": "2026-12-10T09:55:06.576331Z",
+     "updated_by": "38413f24-0d9c-4218-9203-0511ec9224f8",
+     "uuid": "9369f6e8-f564-48a6-919f-63a365024dc1"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "3cc78457-6389-4c74-b3f4-984736ec2cfe"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/core/attachments/?entity_type=Shot&entity_id=ee5a4934-3b41-4dae-a32c-44182a3783b1"
+  },
+  "status": 200
+ },
+ "me_artist": {
+  "body": {
+   "auth_source": "local",
+   "avatar_url": null,
+   "created_at": "2026-12-10T09:55:04.913433+00:00",
+   "email": "user@example.test",
+   "first_name": "",
+   "full_name": "user@example.test",
+   "id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+   "is_active": true,
+   "is_staff": false,
+   "is_superuser": false,
+   "last_name": "",
+   "mfa_required": false,
+   "must_change_password": false,
+   "permissions": [
+    "asset.view",
+    "episode.view",
+    "identity.user.view",
+    "media.create",
+    "media.view",
+    "note.create",
+    "playlist.view",
+    "project.view",
+    "publishing.view",
+    "review.view",
+    "schedule.create",
+    "schedule.view",
+    "sequence.view",
+    "shot.view",
+    "show.view",
+    "task.update",
+    "task.view",
+    "tasktemplate.view",
+    "timelog.create",
+    "timelog.update",
+    "timelog.view",
+    "track.view",
+    "version.create",
+    "version.view",
+    "workflow.view"
+   ],
+   "project_memberships": [
+    {
+     "client_id": "",
+     "department": "",
+     "department_id": "",
+     "id": "cde1ac20-1227-4f7e-829b-4e11ff8288be",
+     "project_code": "CTX",
+     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "role": "Artist",
+     "roles": [
+      "Artist"
+     ],
+     "scope": "PROJECT",
+     "show_id": null,
+     "status": "active",
+     "team_id": "",
+     "user_id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+     "vendor_id": ""
+    }
+   ],
+   "role": "Artist",
+   "updated_at": "2026-12-10T09:55:04.914261+00:00"
+  },
+  "headers": {
+   "Allow": "GET, PATCH, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "fa6eea9b-a897-4c1e-bb63-839e54cd487d"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/auth/me/"
+  },
+  "status": 200
+ },
+ "media_of_asset": {
+  "body": {
+   "_bare_list": true,
+   "_len": 0,
+   "items": []
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "2fad7c9c-ded7-4324-8667-555670725091"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/media/?entity_type=Asset&entity_id=7c5c0e27-7c6b-4662-9963-aa5b9bd78940"
+  },
+  "status": 200
+ },
+ "media_of_shot": {
+  "body": {
+   "_bare_list": true,
+   "_len": 2,
+   "items": [
+    {
+     "category": "Reference",
+     "code": "",
+     "created_at": "2026-12-10T09:55:06.548110Z",
+     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "entity_type": "Shot",
+     "file_format": "jpg",
+     "file_name": "",
+     "file_size_mb": "0.00",
+     "id": "e983501a-bfbc-4dea-b5ca-27e67a677817",
+     "media_type": "image",
+     "name": "",
+     "preview_url": "",
+     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "resolution": "",
+     "source_url": "https://example.test/ref/hero.jpg",
+     "storage_tier": "hot",
+     "thumbnail_url": "",
+     "title": "",
+     "updated_at": "2026-12-10T09:55:06.548117Z",
+     "uuid": "e983501a-bfbc-4dea-b5ca-27e67a677817"
+    },
+    {
+     "category": "Plate",
+     "code": "",
+     "created_at": "2026-12-10T09:55:06.534636Z",
+     "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+     "entity_type": "Shot",
+     "file_format": "exr",
+     "file_name": "",
+     "file_size_mb": "0.00",
+     "id": "e1733725-777a-4458-9791-a57ecfb8b5b3",
+     "media_type": "image_sequence",
+     "name": "",
+     "preview_url": "https://example.test/plates/ctx_sh0010.mp4",
+     "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+     "resolution": "4096x2160",
+     "source_url": "https://example.test/plates/ctx_sh0010.exr",
+     "storage_tier": "hot",
+     "thumbnail_url": "https://example.test/plates/ctx_sh0010.jpg",
+     "title": "",
+     "updated_at": "2026-12-10T09:55:06.534643Z",
+     "uuid": "e1733725-777a-4458-9791-a57ecfb8b5b3"
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "b44d4c75-83f6-4445-9260-9786a40b2f79"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/media/?entity_type=Shot&entity_id=ee5a4934-3b41-4dae-a32c-44182a3783b1"
+  },
+  "status": 200
+ },
+ "shot": {
+  "body": {
+   "assigned_artist_id": null,
+   "assigned_artist_name": "",
+   "client_approved": false,
+   "code": "CTX_SH0010",
+   "created_at": "2026-12-10T09:55:05.497728Z",
+   "current_version": "v001",
+   "current_version_id": "d42a08a1-0ad3-4d60-a041-d123f298b627",
+   "description": "",
+   "episode_id": null,
+   "frame_count": 96,
+   "frame_in": 1001,
+   "frame_out": 1096,
+   "grade": null,
+   "grade_source": "",
+   "grade_updated_at": null,
+   "handle_frames": 8,
+   "id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "name": "Hero",
+   "pipeline": {
+    "animation": "Not Started",
+    "comp": "Not Started",
+    "fx": "Not Started",
+    "layout": "Not Started",
+    "lighting": "Not Started"
+   },
+   "project_code": "CTX",
+   "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+   "sequence_code": "CTX_SQ010",
+   "sequence_id": "db3dd628-63e7-4514-b0a0-9970827e6540",
+   "show_id": null,
+   "status": "Not Started",
+   "supervisor_approved": false,
+   "thumbnail_url": "",
+   "updated_at": "2026-12-10T09:55:05.497735Z",
+   "uuid": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "video_url": ""
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "e67f3994-0b42-4307-be89-2ff26aadd425"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/shots/ee5a4934-3b41-4dae-a32c-44182a3783b1/"
+  },
+  "status": 200
+ },
+ "task": {
+  "body": {
+   "asset_id": null,
+   "assignee_avatar": null,
+   "assignee_id": "9ad6da34-add2-4336-b4ac-f13994f23f50",
+   "assignee_name": "user@example.test",
+   "assignee_role": "",
+   "code": "CTX_SH0010_COMP",
+   "created_at": "2026-12-10T09:55:05.668807Z",
+   "department": "Compositing",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "CTX_SH0010",
+   "entity_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "entity_name": "Hero",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "id": "4029e695-c18c-4429-a380-f9fc91d7f7fa",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "project_code": "CTX",
+   "project_id": "4936f043-3e70-4bf5-b61f-edb15e2131f3",
+   "project_name": "Context",
+   "reviewer_avatar": null,
+   "reviewer_id": "8dacff90-201b-4eed-8c9a-4ff3c0729dee",
+   "reviewer_name": "user@example.test",
+   "schedule": {},
+   "sequence_id": null,
+   "shot_id": "ee5a4934-3b41-4dae-a32c-44182a3783b1",
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "In Progress",
+   "tags": [],
+   "task_type_code": "",
+   "task_type_id": null,
+   "task_type_name": "",
+   "team_id": null,
+   "team_name": "",
+   "title": "Comp",
+   "updated_at": "2026-12-10T09:55:05.668814Z",
+   "uuid": "4029e695-c18c-4429-a380-f9fc91d7f7fa",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "43330855-3418-486f-8816-d630a32aa093"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/4029e695-c18c-4429-a380-f9fc91d7f7fa/"
+  },
+  "status": 200
+ }
+}

@@ -103,7 +103,11 @@ test('My Work: the timer starts the task, and the submit logs its time', async (
     await page.screenshot({ path: `${SHOTS}/waiting-with-time.png` });
 
     // Search and the views, against the real server: a second task to tell apart.
-    await api(producer.token, 'POST', '/api/v1/tasks/', { project, code: 'SMKTIM_LIGHT', title: 'Lighting', entity_type: 'General', assignee: artist.id, reviewer: supervisor.id, status: 'Not Started' });
+    // on a shot with a plate, for What you need (A3)
+    const sequence = (await api(producer.token, 'POST', '/api/v1/sequences/', { project, code: 'SMKTIM_SQ010', name: 'Opening' })).id;
+    const shot = (await api(producer.token, 'POST', '/api/v1/shots/', { project, sequence_id: sequence, code: 'SMKTIM_SH0010', name: 'Hero', frame_in: 1001, frame_out: 1048, handle_frames: 4 })).id;
+    await api(producer.token, 'POST', '/api/v1/media/', { project, entity_type: 'Shot', entity_id: shot, category: 'Plate', media_type: 'image_sequence', file_format: 'exr', source_url: 'https://example.test/plates/smktim_sh0010.exr' });
+    await api(producer.token, 'POST', '/api/v1/tasks/', { project, code: 'SMKTIM_LIGHT', title: 'Lighting', entity_type: 'Shot', entity_id: shot, assignee: artist.id, reviewer: supervisor.id, status: 'Not Started' });
     await page.reload();
     await expect(page.getByRole('region', { name: 'Up next' }).getByRole('listitem', { name: 'SMKTIM_LIGHT' })).toBeVisible();
     await page.getByLabel('Search my tasks').fill('lighting');
@@ -132,6 +136,15 @@ test('My Work: the timer starts the task, and the submit logs its time', async (
     await page.getByRole('button', { name: 'Move SMKTIM_LIGHT to In Progress' }).click();
     await expect(page.getByRole('region', { name: 'Working on' }).getByRole('article', { name: 'SMKTIM_LIGHT' })).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/my-work-board.png` });
+
+    // What you need: from My Work to the task page, with the shot's frames and its plate from the server
+    await page.getByRole('button', { name: 'Card view' }).click();
+    await page.getByRole('link', { name: 'What you need for SMKTIM_LIGHT' }).click();
+    await expect(page.getByRole('tab', { name: 'What you need' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('region', { name: 'The shot' }).getByText('1001–1048')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Plates and references' }).getByRole('listitem', { name: 'smktim_sh0010.exr' })).toBeVisible();
+    await expect(page.getByText('Nothing approved on this shot yet.')).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/what-you-need.png` });
 
     expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
     expect(seen.pageErrors, 'no uncaught exception while doing this').toEqual([]);

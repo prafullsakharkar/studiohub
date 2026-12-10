@@ -238,6 +238,10 @@ describe('searching and the views of My Work', () => {
     expect(value('Priority').textContent).toBe(working.priority);
     expect(within(value('Status')).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
     expect(within(card).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+    // A3: the way to what the task's shot holds
+    expect(within(card).getByRole('link', { name: `What you need for ${working.code}` }).getAttribute('href')).toBe(`/tasks/${working.id}?tab=context`);
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    expect(within(screen.getByRole('table', { name: 'Working on' })).getByRole('link', { name: `What you need for ${working.code}` }).getAttribute('href')).toBe(`/tasks/${working.id}?tab=context`);
   });
 
   it('sorts like the Tasks page: Sort by and its direction on cards, the headers in the table; every section asks the server', async () => {
