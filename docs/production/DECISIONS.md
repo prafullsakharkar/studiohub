@@ -51,7 +51,7 @@ Least privilege. `timelog.view` shows the caller's own timelogs; `timelog.view_a
 | sequence, episode | view create update delete | view | view |
 | shot | view create update delete approve | view update approve | view |
 | asset | view create update delete | view create update | view |
-| task | view create update delete approve (approve: CR-71, D-47) | view create update | view update |
+| task | view create update delete approve (approve: CR-71, D-47) | view create update | view update (own tasks, status only: CR-81, D-57) |
 | timelog | view view_all create update delete approve manage | view view_all create update approve | view create update |
 | version | view create update delete publish | view create update publish | view create |
 | review | view create update delete approve | view create update | view |
@@ -513,3 +513,13 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-80-1 = A, Q
 * **A permanent delete** of the project (D-44) deletes the bookings it released; the purge counts them as `scheduling.ResourceSchedule`.
 * **One way in:** `ProjectService.after_delete` and `after_restore` (every delete and restore route of a project goes through `ProjectService`) and the purge call `ProjectLifecycle`, which reaches Scheduling through the provider `scheduling.project_bookings` (X-05), in the caller's transaction. Each booking is saved on its own, so the change log records it.
 * **Not changed:** studio-wide bookings (no task, no event), time logs (D-49), and a task archived on its own (D-44 does not touch bookings).
+
+## D-57 An artist changes only their own tasks, and never approves or sends back (CR-81)
+
+Approved by the owner on 2026-12-10, with the recommended answers (Q-81-1 = A, Q-81-2 = A, Q-81-3 = A). Narrows what `task.update` alone means; D-47 (approving) is unchanged.
+
+* **Only one's own tasks (Q-81-1):** without `task.create`, `task.update` covers only tasks whose assignee is the caller. `PATCH`/`PUT` and every `bulk-update` row on another person's task (or an unassigned one) are 403 `not_your_task`; `bulk-status` reports such a row as `not_permitted`. Holders of `task.create` (whoever plans tasks: lead-artist, vfx-supervisor, production-admin, org-admin, and any custom role with it) change every task they can open, as before. Reading is unchanged.
+* **The status only (Q-81-2):** on their own task such a caller changes `status` and nothing else; a write naming another field is 403 `status_only`, naming the fields. `archive`, `restore`, `bulk-archive`, `bulk-restore` and `bulk-assign` are planning: 403 `planning_only` for the whole request. `submit` (the assignee, D-48) and time logs are their own routes and stay.
+* **Sending back needs `version.update` (Q-81-3):** entering Retake on a task is fenced in `ENTERING[TASK]` with `version.update`, the right that sends a version back in Dailies (D-48), for every caller and every enforced way in (`PATCH`, `bulk-status`, `bulk-update`, creating a task straight in Retake). The Dailies decision, `reopen` (D-47) and system moves are unchanged. Leaving Retake for a working status stays open.
+* **Seed:** only the artist role loses anything; it already could not approve (D-47).
+* **Frontend:** status menus, board cards and arrows are offered only on tasks the caller may move (`useTaskAccess`), Retake only with `version.update`; Edit, Split, Archive, Restore, Assign and Edit fields only to holders of `task.create`.

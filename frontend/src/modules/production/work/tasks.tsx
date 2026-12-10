@@ -12,6 +12,7 @@ import { StagedBulkAdd } from '../bulk/StagedBulkAdd';
 import { editFieldsAction } from '../bulk/editFields';
 import { taskBulkSpec } from '../bulk/specs';
 import { TaskBoardLanes } from './TaskBoard';
+import { useTaskAccess } from './taskAccess';
 import { TaskTimeCell } from './TaskTimeCell';
 import { StatusMenu } from './StatusMenu';
 import { formatHours } from './format';
@@ -27,7 +28,7 @@ export { TaskTimeCell };
 
 export function useTasksListConfig(scope?: { projectId: string }): DirectoryListConfig<Task> {
   const me = useContext(AuthContext)?.user?.id ?? '';
-  const canUpdate = useCan('task.update');
+  const access = useTaskAccess();
   const canApprove = useCan('task.approve');
   return {
     title: 'Tasks',
@@ -35,7 +36,8 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
     subtitle: 'Work items on shots, assets and sequences. Change status from the list; log time on a task you work on.',
     queryKey: tasksApi.keys.lists(),
     fetchPage: tasksApi.list,
-    // Archiving is task.update, deleting is task.delete: the list archives, so artists can too.
+    // Archiving is task.update, deleting is task.delete; since CR-81 archiving, restoring and editing a task's
+    // fields also need task.create, so an artist only moves the status of their own tasks.
     remove: tasksApi.archive,
     deleteLabel: 'Archive',
     deleteNote: 'Its versions, time logs and notes are archived with it and come back when it is restored.',
@@ -43,6 +45,9 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
     createPermission: 'task.create',
     managePermission: 'task.update',
     archived: { fetchPage: tasksApi.archived, restore: tasksApi.restoreOne },
+    canEdit: () => access.canPlan,
+    canRemove: () => access.canPlan,
+    canRestore: () => access.canPlan,
     rowName: (row) => row.code,
     defaultOrdering: '-created_at',
     searchPlaceholder: 'Search title, code, description',
@@ -68,7 +73,7 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
       {
         header: 'Status',
         sortField: 'status',
-        cell: (row) => <StatusMenu entity="task" status={row.status} name={row.code} canChange={canUpdate && !row.is_archived} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />,
+        cell: (row) => <StatusMenu entity="task" status={row.status} name={row.code} canChange={access.canChangeStatus(row)} change={(next) => tasksApi.update(row.id, { status: next })} invalidate={[tasksApi.keys.all]} />,
       },
       { header: 'Time', cell: (row) => <TaskTimeCell task={row} /> },
     ],
@@ -85,7 +90,8 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
       { header: 'Logged hours', value: (r) => r.logged_hours },
     ],
     headerExtra: (filters) => <StagedBulkAdd spec={taskBulkSpec} projectId={filters.project_id ? String(filters.project_id) : undefined} />,
-    bulk: { actions: [...bulkTaskActions(canApprove), editFieldsAction(taskBulkSpec)] },
+    // An artist sets the status of their own tasks only; the server reports the others as refused (CR-81).
+    bulk: { actions: access.canPlan ? [...bulkTaskActions(canApprove, access.canSendBack), editFieldsAction(taskBulkSpec)] : bulkTaskActions(canApprove, access.canSendBack).slice(0, 1) },
     // The Board view: lanes by status, 500 tasks at once, in code order; it uses this page's search and filters.
     board: { render: (rows) => <TaskBoardLanes tasks={rows} />, limit: 500, ordering: 'code' },
   };
@@ -95,10 +101,10 @@ export function useTasksListConfig(scope?: { projectId: string }): DirectoryList
 const REFUSED: Record<string, string> = {
   not_found: 'not found',
   invalid_transition: 'not allowed from its status',
-  not_permitted: 'you may not approve it: you worked on it, or your role does not approve tasks',
+  not_permitted: 'you may not make this move on it: approving needs the approve right and not your own work, sending back needs version.update, and another person’s task needs task.create',
 };
 
-function bulkTaskActions(canApprove: boolean): ReadonlyArray<BulkAction> {
+function bulkTaskActions(canApprove: boolean, canSendBack: boolean): ReadonlyArray<BulkAction> {
   return [
     {
       label: 'Set status',
@@ -112,7 +118,7 @@ function bulkTaskActions(canApprove: boolean): ReadonlyArray<BulkAction> {
             value={value}
             onChange={onChange}
             className="flex w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
-            options={[{ value: '', label: 'Choose…' }, ...TASK_STATUSES.filter((s) => s !== 'Archived' && (s !== 'Approved' || canApprove)).map((s) => ({ value: s, label: s }))]}
+            options={[{ value: '', label: 'Choose…' }, ...TASK_STATUSES.filter((s) => s !== 'Archived' && (s !== 'Approved' || canApprove) && (s !== 'Retake' || canSendBack)).map((s) => ({ value: s, label: s }))]}
           />
         ),
       },

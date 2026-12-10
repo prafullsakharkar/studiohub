@@ -12,8 +12,11 @@ import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
+import { useTimerStore } from '@/shared/stores/useTimerStore';
 import type { User } from '@/types/identity';
+import { notify } from '@/core/notifications/notify';
 import { distinct, fromHistory, fromReviews } from '../feedback';
+import { todayIso } from '../format';
 import { MyWorkPage } from '../MyWorkPage';
 import { isUnfinished } from '../newestVersion';
 import { SubmitReviewButton } from '../SubmitReview';
@@ -147,10 +150,99 @@ describe('My Work', () => {
     expect(calls.some((c) => url(c).pathname.endsWith('/notes/'))).toBe(false);
   });
 
+  it('starting the timer on a task up next moves it to Working on', async () => {
+    // docs/sync/tools/test_capture_artist_timer.py
+    const timer = loadSample<Record<string, Captured>>('production/_artist_timer_flow.json');
+    const before = { ...timer.mine_not_started.body.results[0], assignee_id: artist.id } as Task;
+    const after = { ...timer.mine_in_progress.body.results[0], assignee_id: artist.id } as Task;
+    let moved = false;
+    const { calls } = backend({}, undefined, (c) => {
+      if (c.method === 'PATCH') {
+        moved = true;
+        return reply(timer.task_to_in_progress);
+      }
+      const status = url(c).searchParams.get('status');
+      if (url(c).pathname === '/api/v1/tasks/' && status === 'Not Started') return moved ? page() : page(before);
+      if (url(c).pathname === '/api/v1/tasks/' && status === 'In Progress') return moved ? page(after) : page();
+      return undefined;
+    });
+    show(artist, <MyWorkPage />);
+    const next = await screen.findByRole('region', { name: 'Up next' });
+    fireEvent.click(within(next).getByRole('button', { name: `Start timer on ${before.code}` }));
+    const working = await screen.findByRole('region', { name: 'Working on' });
+    expect(within(working).getByRole('listitem', { name: before.code })).toBeTruthy();
+    expect(within(working).getByText(/Timer running/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Up next' })).toBeNull();
+    expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ status: 'In Progress' }]);
+    useTimerStore.getState().resetTimer();
+  });
+
+  it('the status menu needs task.update (CR-81: the caller’s own tasks only, which are all My Work lists)', async () => {
+    backend({ 'In Progress': [working] });
+    show({ ...artist, permissions: artist.permissions.filter((p) => p !== 'task.update') } as User, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    expect(screen.queryByLabelText(`Status of ${working.code}`)).toBeNull();
+    cleanup();
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByLabelText(`Status of ${working.code}`)).toBeTruthy();
+  });
+
   it('with no tasks, says so', async () => {
     backend({});
     show(artist, <MyWorkPage />);
     expect(await screen.findByText('Nothing assigned to you')).toBeTruthy();
+  });
+});
+
+describe('searching and the views of My Work', () => {
+  it('a search goes to the server with every section’s request; one that finds nothing says so', async () => {
+    const { calls } = backend({ 'In Progress': [working], 'Pending Review': [waiting] }, undefined, (c) => (url(c).searchParams.get('search') === 'zzz' ? page() : undefined));
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    expect(calls.some((c) => url(c).searchParams.has('search'))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Search my tasks'), { target: { value: '  zzz ' } });
+    expect(await screen.findByText('No tasks match')).toBeTruthy();
+    const searched = calls.filter((c) => url(c).pathname === '/api/v1/tasks/' && url(c).searchParams.get('search') === 'zzz');
+    expect(searched.map((c) => url(c).searchParams.get('status')).sort()).toEqual(['In Progress', 'Not Started', 'Pending Review', 'Retake']);
+    expect(searched.every((c) => url(c).searchParams.get('assignee_id') === artist.id)).toBe(true);
+    // the box stays, so the search can be cleared
+    fireEvent.change(screen.getByLabelText('Search my tasks'), { target: { value: '' } });
+    expect(await screen.findByRole('region', { name: 'Working on' })).toBeTruthy();
+  });
+
+  it('starts on cards; the table keeps the sections, with the status menu and Submit', async () => {
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    expect(screen.getByRole('button', { name: 'Card view' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    const table = screen.getByRole('table', { name: 'Working on' });
+    const row = within(table).getByRole('link', { name: `${working.code} · ${working.title}` }).closest('tr') as HTMLElement;
+    expect(within(row).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
+    expect(within(row).getByRole('button', { name: `Submit ${working.code} for review` })).toBeTruthy();
+    expect(localStorage.getItem('studiohub.listView:/my-work')).toBe('table');
+  });
+
+  it('the board shows the tasks in status lanes, and remembers the choice', async () => {
+    backend({ 'In Progress': [working], 'Pending Review': [waiting] });
+    show(artist, <MyWorkPage />);
+    await screen.findByRole('region', { name: 'Working on' });
+    fireEvent.click(screen.getByRole('button', { name: 'Board view' }));
+    expect(within(screen.getByRole('region', { name: 'In Progress' })).getByRole('article', { name: working.code })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Pending Review' })).getByRole('article', { name: waiting.code })).toBeTruthy();
+    cleanup();
+    backend({ 'In Progress': [working] });
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByRole('region', { name: 'Approved' })).toBeTruthy(); // a lane: the board again
+  });
+
+  it('the board says when it shows only some of the tasks', async () => {
+    mockFetch((c) => (url(c).pathname === '/api/v1/tasks/' ? { status: 200, body: { count: url(c).searchParams.get('status') === 'In Progress' ? 80 : 0, next: null, previous: null, results: url(c).searchParams.get('status') === 'In Progress' ? [working] : [] } } : page()));
+    localStorage.setItem('studiohub.listView:/my-work', 'board');
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByText(/Showing 1 of 80 tasks/)).toBeTruthy();
   });
 });
 
@@ -373,5 +465,132 @@ describe('Submit for review', () => {
     // CR-77: frames that stopped before the last
     expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'uploading' } }, artist.id)).toBe(true);
     expect(isUnfinished({ ...empty, review_media_job: { ...first('newest_with_job').review_media_job!, status: 'queued' } }, artist.id)).toBe(false);
+  });
+});
+
+/**
+ * Submitting can log the time in the same dialog: the stopwatch's when it runs on the task, or hours typed in. The log
+ * is made after the submit worked, and the stopwatch stops only once the log is saved
+ * (docs/sync/tools/test_capture_artist_timer.py).
+ */
+describe('Submit for review logs the time', () => {
+  const timer = loadSample<Record<string, Captured>>('production/_artist_timer_flow.json');
+  const movie = new File(['x'], 'landing.MOV');
+  const sends = (calls: MockCall[]) => calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${url(c).pathname}`);
+  const SUBMIT = `POST /api/v1/tasks/${working.id}/submit/`;
+  const LOG = 'POST /api/v1/timelogs/';
+  const logBody = (calls: MockCall[]) => calls.find((c) => c.method === 'POST' && url(c).pathname === '/api/v1/timelogs/')?.body;
+  const server = (answers: Captured[]) => (c: MockCall) => (c.method === 'GET' ? undefined : reply(answers.shift() as Captured));
+  const version = dailies.submit_202.body.version_number as string;
+
+  /** The stopwatch at 1 h 45 min on the task, not billable. */
+  const timing = () =>
+    useTimerStore.setState({ isRunning: true, activeTaskId: working.id, activeTaskCode: working.code, startTime: Date.now() - 6_300_000, elapsedSeconds: 0, isBillable: false });
+
+  afterEach(() => {
+    useTimerStore.getState().resetTimer();
+    vi.restoreAllMocks();
+  });
+
+  async function open(user: User = artist) {
+    show(user, <SubmitReviewButton task={working} />);
+    fireEvent.click(screen.getByRole('button', { name: `Submit ${working.code} for review` }));
+    return within(await screen.findByRole('dialog'));
+  }
+  async function submit(dialog: ReturnType<typeof within>) {
+    fireEvent.change(dialog.getByLabelText('Movie or image'), { target: { files: [movie] } });
+    const button = dialog.getByRole('button', { name: 'Submit for review' }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+  }
+
+  it('logs the timer’s time after the submit, then stops the timer', async () => {
+    timing();
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => undefined);
+    const { calls } = backend({}, undefined, server([dailies.submit_202, timer.timelog_after_submit]));
+    const dialog = await open();
+    const box = dialog.getByRole('checkbox', { name: /Log the timer’s time and stop it|Log the timer's time and stop it/ }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect((dialog.getByLabelText('Hours') as HTMLInputElement).value).toBe('1.75');
+    fireEvent.change(dialog.getByLabelText('Note'), { target: { value: 'Softer landing' } });
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT, LOG]);
+    expect(logBody(calls)).toEqual({ task_id: working.id, duration_hours: '1.75', date: todayIso(), notes: 'Softer landing', billable: false });
+    expect(useTimerStore.getState().activeTaskId).toBeNull();
+    expect(success.mock.calls[0][0]).toMatch(/, 1\.75 h logged\.$/);
+  });
+
+  it('logs nothing when the box is cleared, and the timer keeps running', async () => {
+    timing();
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
+    const dialog = await open();
+    fireEvent.click(dialog.getByRole('checkbox'));
+    expect(dialog.queryByLabelText('Hours')).toBeNull();
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().isRunning).toBe(true);
+  });
+
+  it('without a timer, logs typed hours only when asked, named after the version when there is no note', async () => {
+    const { calls } = backend({}, undefined, server([dailies.submit_202, timer.timelog_after_submit]));
+    const dialog = await open();
+    const box = dialog.getByRole('checkbox', { name: 'Also log time on this task' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    await submit(dialog);
+    expect((await dialog.findByRole('alert')).textContent).toBe('Hours must be greater than zero.');
+    expect(sends(calls)).toEqual([]);
+    fireEvent.change(dialog.getByLabelText('Hours'), { target: { value: '2' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Submit for review' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT, LOG]);
+    expect(logBody(calls)).toEqual({ task_id: working.id, duration_hours: '2', date: todayIso(), notes: `${version} submitted for review`, billable: true });
+  });
+
+  it('a refused log leaves the version submitted and the timer running, and says so', async () => {
+    timing();
+    const error = vi.spyOn(notify, 'error').mockImplementation(() => undefined);
+    const { calls } = backend({}, undefined, server([dailies.submit_202, timer.timelog_zero_400]));
+    const dialog = await open();
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT, LOG]);
+    expect(error.mock.calls[0][0]).toMatch(new RegExp(`^${version} was submitted, but the time was not logged: .*Hours must be greater than zero.* The timer is still running\\.$`));
+    expect(useTimerStore.getState().activeTaskId).toBe(working.id);
+  });
+
+  it('a refused submit logs nothing', async () => {
+    timing();
+    const { calls } = backend({}, undefined, server([dailies.submit_refused_400]));
+    const dialog = await open();
+    await submit(dialog);
+    expect(await dialog.findByRole('alert')).toBeTruthy();
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().activeTaskId).toBe(working.id);
+  });
+
+  it('leaves another person’s stopwatch on the task alone', async () => {
+    useTimerStore.setState({ isRunning: true, ownerId: 'someone-else', activeTaskId: working.id, activeTaskCode: working.code, startTime: Date.now() - 6_300_000, elapsedSeconds: 0 });
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
+    const dialog = await open();
+    expect((dialog.getByRole('checkbox', { name: 'Also log time on this task' }) as HTMLInputElement).checked).toBe(false);
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().ownerId).toBe('someone-else');
+  });
+
+  it('is not offered without timelog.create, and nothing is logged', async () => {
+    timing();
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
+    const dialog = await open({ ...artist, permissions: artist.permissions.filter((p) => p !== 'timelog.create') } as User);
+    expect(dialog.queryByRole('group', { name: 'Time' })).toBeNull();
+    expect(dialog.queryByRole('checkbox')).toBeNull();
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().isRunning).toBe(true);
   });
 });

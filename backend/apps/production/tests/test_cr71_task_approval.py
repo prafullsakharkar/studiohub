@@ -121,8 +121,10 @@ class TestApproving:
         artist = _role(project, "artist")
         task = _task(project, "Not Started", assignee=artist)
 
-        for status in ("In Progress", "Pending Review", "Retake"):
+        for status in ("In Progress", "Pending Review", "In Progress"):
             assert _patch(artist, task, status).status_code == 200
+        # Sending a task back is a review decision since CR-81 (``version.update``).
+        assert _patch(artist, task, "Retake").status_code == 403
 
 
 class TestSeparation:
@@ -262,11 +264,12 @@ class TestReopen:
 @pytest.mark.parametrize("status", ["Approved", "Retake", "Not Started"])
 def test_archive_and_restore_keep_the_status(project, status):
     task = _task(project, status)
-    artist = _api(_role(project, "artist"))
+    # Archiving and restoring belong to whoever plans tasks (CR-81).
+    lead = _api(_role(project, "lead-artist"))
 
-    assert artist.post(f"{URL}{task.pk}/archive/").status_code == 200
+    assert lead.post(f"{URL}{task.pk}/archive/").status_code == 200
     assert _status(task) == "Archived"
-    restored = artist.post(f"{URL}{task.pk}/restore/")
+    restored = lead.post(f"{URL}{task.pk}/restore/")
 
     assert restored.json()["status"] == status
     assert _status(task) == status

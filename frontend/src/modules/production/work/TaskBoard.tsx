@@ -14,6 +14,7 @@ import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { PriorityBadge } from '@/shared/components/StatusBadge';
 import { StatusMenu } from './StatusMenu';
+import { useTaskAccess } from './taskAccess';
 import { TaskTimeCell } from './TaskTimeCell';
 import { formatHours, todayIso } from './format';
 
@@ -43,9 +44,11 @@ const EntityIcon: React.FC<{ type: string }> = ({ type }) =>
  */
 export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => {
   const queryClient = useQueryClient();
-  const canUpdate = useCan('task.update');
+  const access = useTaskAccess();
   const canApprove = useCan('task.approve');
-  const mayMove = (from: string, to: string) => isAllowedMove('task', from, to) && (to !== 'Approved' || canApprove);
+  // CR-81: only a task the caller may move, and Retake only with `version.update`.
+  const mayMove = (task: Task, to: string) =>
+    access.canChangeStatus(task) && isAllowedMove('task', task.status, to) && (to !== 'Approved' || canApprove) && (to !== 'Retake' || access.canSendBack);
   const [dragging, setDragging] = useState<Task | null>(null);
 
   const move = async (task: Task, next: string) => {
@@ -61,7 +64,7 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
     <div className="flex gap-4 items-start overflow-x-auto pb-4 min-w-0">
       {BOARD_COLUMNS.map((column) => {
         const cards = rows.filter((t) => t.status === column);
-        const canDrop = Boolean(dragging) && dragging?.status !== column && mayMove(dragging?.status ?? '', column);
+        const canDrop = Boolean(dragging) && dragging?.status !== column && dragging !== null && mayMove(dragging, column);
         const lane = LANE_STYLE[column];
         return (
           <section
@@ -86,13 +89,13 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
                 const forward = FORWARD[task.status];
                 const back = BACK[task.status];
                 const arrow = (to: string | undefined, icon: React.ReactNode, hover: string) =>
-                  to && canUpdate && mayMove(task.status, to) ? (
+                  to && mayMove(task, to) ? (
                     <button type="button" aria-label={`Move ${task.code} to ${to}`} title={`Move to ${to}`} onClick={() => void move(task, to)} className={`rounded border border-slate-700 bg-slate-900 p-1 text-slate-400 ${hover}`}>
                       {icon}
                     </button>
                   ) : null;
                 return (
-                  <article key={task.id} aria-label={task.code} draggable={canUpdate} onDragStart={() => setDragging(task)} onDragEnd={() => setDragging(null)} className="group flex min-w-0 flex-col gap-2.5 rounded-lg border border-slate-700/80 bg-slate-800/80 p-3.5 text-xs shadow-sm transition-all hover:border-slate-600 hover:bg-slate-800">
+                  <article key={task.id} aria-label={task.code} draggable={access.canChangeStatus(task)} onDragStart={() => setDragging(task)} onDragEnd={() => setDragging(null)} className="group flex min-w-0 flex-col gap-2.5 rounded-lg border border-slate-700/80 bg-slate-800/80 p-3.5 text-xs shadow-sm transition-all hover:border-slate-600 hover:bg-slate-800">
                     <div className="flex min-w-0 items-center justify-between gap-1.5">
                       <Link to={`/tasks/${task.id}`} className="truncate font-mono text-xs font-bold text-indigo-400 hover:text-indigo-300 hover:underline">
                         {task.code}
@@ -139,7 +142,7 @@ export const TaskBoardLanes: React.FC<{ tasks: Task[] }> = ({ tasks: rows }) => 
                     </div>
                     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-slate-700/60 pt-2">
                       <TaskTimeCell task={task} />
-                      <StatusMenu entity="task" status={task.status} name={task.code} canChange={canUpdate} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+                      <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
                     </div>
                   </article>
                 );

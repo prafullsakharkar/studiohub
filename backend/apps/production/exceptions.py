@@ -30,6 +30,27 @@ class SeparationOfDuties(PermissionDeniedException):
     default_code = "separation_of_duties"
 
 
+class NotYourTask(PermissionDeniedException):
+    """Without ``task.create``, ``task.update`` covers only tasks assigned to the caller (403, CR-81)."""
+
+    default_detail: str = "You may change only tasks assigned to you."
+    default_code: str = "not_your_task"
+
+
+class StatusOnly(PermissionDeniedException):
+    """Without ``task.create``, only the status of one's own task may change (403, CR-81)."""
+
+    default_detail: str = "You may change only the status of your task."
+    default_code: str = "status_only"
+
+
+class PlanningOnly(PermissionDeniedException):
+    """Archiving, restoring and assigning tasks belong to whoever plans them, ``task.create`` (403, CR-81)."""
+
+    default_detail: str = "Only someone who plans tasks may archive, restore or assign them."
+    default_code: str = "planning_only"
+
+
 class StatusConflict(ConflictException):
     """The record already has the requested status; someone else got there first (409)."""
 

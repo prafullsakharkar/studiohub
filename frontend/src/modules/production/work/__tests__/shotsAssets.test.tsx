@@ -194,6 +194,16 @@ describe('workspace panels', () => {
     expect(screen.getByRole('link', { name: 'New task' }).getAttribute('href')).toBe(`/tasks/new?project=${shot.project_id}&entity_type=Shot&entity_id=${shot.id}`);
   });
 
+  it('an artist gets a status menu only on their own task in the panel (CR-81)', async () => {
+    const [first, second] = flow.tasks_list.body.results as Array<{ code: string }>;
+    const mine = { ...flow.tasks_list, body: { ...flow.tasks_list.body, results: flow.tasks_list.body.results.map((t: object, i: number) => (i === 0 ? { ...t, assignee_id: artist.id } : t)) } };
+    mockFetch(() => reply(mine));
+    renderAt('/x', artist, <Route path="/x" element={<EntityTasksPanel target={{ type: 'Shot', id: shot.id, code: shot.code, projectId: shot.project_id }} />} />);
+    await screen.findByRole('table', { name: `Tasks on ${shot.code}` });
+    expect(screen.getByLabelText(`Status of ${first.code}`)).toBeTruthy();
+    expect(screen.queryByLabelText(`Status of ${second.code}`)).toBeNull();
+  });
+
   it('an asset’s tasks are fetched by asset_id', async () => {
     const { calls } = mockFetch(() => reply(flow.tasks_list));
     renderAt('/x', lead, <Route path="/x" element={<EntityTasksPanel target={{ type: 'Asset', id: asset.id, code: asset.code, projectId: shot.project_id }} />} />);

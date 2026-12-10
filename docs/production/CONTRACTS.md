@@ -585,3 +585,11 @@ No migration, setting or permission code.
 | C-112 | `DELETE projects/{id}/`, `POST projects/{id}/archive/`; `POST projects/{id}/restore/`, `POST production/archive/restore/` and `…/purge/` with `type: "project"` | The project's bookings stayed live: they counted in `scheduling/capacity/`, `scheduling/overbooking/` and the resource weeks, and a booking in their time was refused with 409 `booking_overlap`. | A delete takes out of `scheduling/schedules/` (and every capacity figure) the project's bookings that end after it, by task or event; their time can be booked. A restore brings them back, except one whose time is now taken (it stays out). The purge's counts add `scheduling.ResourceSchedule` for the bookings it deletes. Responses of the routes themselves are unchanged. |
 
 Migration `scheduling.0002` (the column). No setting or permission code.
+
+## CR-81: an artist changes only their own tasks, and never sends one back (D-57)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-113 | `PATCH`/`PUT tasks/{id}/`, `POST tasks/bulk-update/`, `POST tasks/bulk-status/`, `POST tasks/{id}/archive/`, `…/restore/`, `tasks/bulk-archive/`, `tasks/bulk-restore/`, `tasks/bulk-assign/` | With `task.update` alone, any task the caller could open: every field, archive, restore, assign, and Retake. | Without `task.create`: another person's or an unassigned task is 403 `not_your_task` (`bulk-update`: that row's error; `bulk-status`: `not_permitted`); a field other than `status` on one's own task is 403 `status_only` with the fields named; archive, restore, bulk-archive, bulk-restore and bulk-assign are 403 `planning_only`. For everyone, a task's move into Retake needs `version.update` (403 `transition_not_permitted`, or `not_permitted` in `bulk-status`); creating a task in Retake likewise. |
+
+No migration, setting or permission code.

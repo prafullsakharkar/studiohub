@@ -1,0 +1,460 @@
+{
+ "me_artist": {
+  "body": {
+   "auth_source": "local",
+   "avatar_url": null,
+   "created_at": "2026-12-10T04:09:17.942631+00:00",
+   "email": "user@example.test",
+   "first_name": "",
+   "full_name": "user@example.test",
+   "id": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+   "is_active": true,
+   "is_staff": false,
+   "is_superuser": false,
+   "last_name": "",
+   "mfa_required": false,
+   "must_change_password": false,
+   "permissions": [
+    "asset.view",
+    "episode.view",
+    "identity.user.view",
+    "media.create",
+    "media.view",
+    "note.create",
+    "playlist.view",
+    "project.view",
+    "publishing.view",
+    "review.view",
+    "schedule.create",
+    "schedule.view",
+    "sequence.view",
+    "shot.view",
+    "show.view",
+    "task.update",
+    "task.view",
+    "tasktemplate.view",
+    "timelog.create",
+    "timelog.update",
+    "timelog.view",
+    "track.view",
+    "version.create",
+    "version.view",
+    "workflow.view"
+   ],
+   "project_memberships": [
+    {
+     "client_id": "",
+     "department": "",
+     "department_id": "",
+     "id": "62e9e0ad-a8e0-42bd-9f6b-7979d149a1bc",
+     "project_code": "TIM",
+     "project_id": "4fdfae0d-1dfc-4379-81db-f339f9693300",
+     "role": "Artist",
+     "roles": [
+      "Artist"
+     ],
+     "scope": "PROJECT",
+     "show_id": null,
+     "status": "active",
+     "team_id": "",
+     "user_id": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+     "vendor_id": ""
+    }
+   ],
+   "role": "Artist",
+   "updated_at": "2026-12-10T04:09:17.943087+00:00"
+  },
+  "headers": {
+   "Allow": "GET, PATCH, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "68251bc3-d5a5-44df-b56b-6ad92752f65a"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/auth/me/"
+  },
+  "status": 200
+ },
+ "mine_in_progress": {
+  "body": {
+   "_results_total_in_page": 1,
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "TIM_SH010_ANIM",
+     "created_at": "2026-12-10T04:09:18.761126Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "TIM_SH010",
+     "entity_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+     "entity_name": "Landing",
+     "entity_type": "Shot",
+     "estimated_hours": "0.00",
+     "id": "be00bdda-e296-43c6-b0b2-48ea4e0c626c",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "parts_count": 0,
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "TIM",
+     "project_id": "4fdfae0d-1dfc-4379-81db-f339f9693300",
+     "project_name": "Timer",
+     "reviewer_avatar": null,
+     "reviewer_id": "7bd3caa4-8c01-4360-992b-85412b338640",
+     "reviewer_name": "user@example.test",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+     "software": "",
+     "split_from_code": null,
+     "split_from_id": null,
+     "status": "In Progress",
+     "tags": [],
+     "task_type_code": "",
+     "task_type_id": null,
+     "task_type_name": "",
+     "team_id": null,
+     "team_name": "",
+     "title": "Animation",
+     "updated_at": "2026-12-10T04:09:19.053272Z",
+     "uuid": "be00bdda-e296-43c6-b0b2-48ea4e0c626c",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "3ed5d56e-65df-4f06-b2fa-644f1183ca43"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/?assignee_id=aa89fb0c-acfc-4e68-8bce-6a32a6f6a448&ordering=due_date&status=In Progress"
+  },
+  "status": 200
+ },
+ "mine_not_started": {
+  "body": {
+   "_results_total_in_page": 1,
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "asset_id": null,
+     "assignee_avatar": null,
+     "assignee_id": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+     "assignee_name": "user@example.test",
+     "assignee_role": "",
+     "code": "TIM_SH010_ANIM",
+     "created_at": "2026-12-10T04:09:18.761126Z",
+     "department": "",
+     "department_id": "",
+     "dependencies": {},
+     "description": "",
+     "due_date": null,
+     "entity_code": "TIM_SH010",
+     "entity_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+     "entity_name": "Landing",
+     "entity_type": "Shot",
+     "estimated_hours": "0.00",
+     "id": "be00bdda-e296-43c6-b0b2-48ea4e0c626c",
+     "is_archived": false,
+     "logged_hours": "0.00",
+     "parts_count": 0,
+     "pending_hours": "0.00",
+     "priority": "Medium",
+     "project_code": "TIM",
+     "project_id": "4fdfae0d-1dfc-4379-81db-f339f9693300",
+     "project_name": "Timer",
+     "reviewer_avatar": null,
+     "reviewer_id": "7bd3caa4-8c01-4360-992b-85412b338640",
+     "reviewer_name": "user@example.test",
+     "schedule": {},
+     "sequence_id": null,
+     "shot_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+     "software": "",
+     "split_from_code": null,
+     "split_from_id": null,
+     "status": "Not Started",
+     "tags": [],
+     "task_type_code": "",
+     "task_type_id": null,
+     "task_type_name": "",
+     "team_id": null,
+     "team_name": "",
+     "title": "Animation",
+     "updated_at": "2026-12-10T04:09:18.761136Z",
+     "uuid": "be00bdda-e296-43c6-b0b2-48ea4e0c626c",
+     "vendor_code": "",
+     "vendor_id": "",
+     "vendor_name": "",
+     "workflow": {}
+    }
+   ]
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "57738385-fbc3-4ef9-964d-bdc3078de2e4"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/tasks/?assignee_id=aa89fb0c-acfc-4e68-8bce-6a32a6f6a448&ordering=due_date&status=Not Started"
+  },
+  "status": 200
+ },
+ "other_task_to_in_progress": {
+  "body": {
+   "assignee": "808364ad-e8bb-4565-8684-d55b6a4bd23c",
+   "code": "TIM_SH010_COMP",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "TIM_SH010",
+   "entity_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "7bd3caa4-8c01-4360-992b-85412b338640",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "In Progress",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "3e10c6e3-d1ca-42e0-8899-08a6147f691d"
+  },
+  "request": {
+   "body": {
+    "status": "In Progress"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/465c2ac1-934a-4443-b515-672825ac2d98/"
+  },
+  "status": 200
+ },
+ "submit": {
+  "body": {
+   "artist_id": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+   "artist_name": "user@example.test",
+   "asset_id": null,
+   "changelog": "",
+   "code": "TIM_SH010_V001",
+   "color_space": "ACEScg",
+   "created_at": "2026-12-10T04:09:19.269657Z",
+   "department": "",
+   "end_frame": null,
+   "entity_code": "TIM_SH010",
+   "entity_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "file_path": "",
+   "file_size_mb": "0.00",
+   "fps": "24.000",
+   "frame_range": "",
+   "id": "63e654c9-7f34-4116-8de3-32373806c390",
+   "is_archived": false,
+   "is_hero": false,
+   "is_published": false,
+   "notes": "Softer landing",
+   "project_code": "TIM",
+   "project_id": "4fdfae0d-1dfc-4379-81db-f339f9693300",
+   "published_at": null,
+   "published_by_id": null,
+   "publishing_info": {},
+   "resolution": "4096x2160",
+   "review_media": null,
+   "review_media_job": {
+    "attempts": 0,
+    "color_space": "",
+    "created_by": {
+     "id": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+     "name": "user@example.test"
+    },
+    "download_url": null,
+    "error_code": "",
+    "error_message": "",
+    "filmstrip_tiles": 0,
+    "filmstrip_url": null,
+    "finished_at": null,
+    "frames_until": null,
+    "id": "9813d910-79cc-42db-aa1b-a9e3a8cfd01a",
+    "kind": "still",
+    "links_expire_at": null,
+    "probe": null,
+    "proxy_url": null,
+    "published_file_id": null,
+    "queued_at": "2026-12-10T04:09:19.289771Z",
+    "remake_of": null,
+    "sequence": null,
+    "source": "upload",
+    "source_name": "landing.png",
+    "source_size": 70,
+    "started_at": null,
+    "status": "queued",
+    "storage_readable": false,
+    "thumbnail_url": null,
+    "version_id": "63e654c9-7f34-4116-8de3-32373806c390"
+   },
+   "shot_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+   "source_file_url": "",
+   "start_frame": null,
+   "status": "Pending Review",
+   "tags": [],
+   "task_code": "TIM_SH010_ANIM",
+   "task_id": "be00bdda-e296-43c6-b0b2-48ea4e0c626c",
+   "task_title": "Animation",
+   "thumbnail_url": "",
+   "updated_at": "2026-12-10T04:09:19.269670Z",
+   "uuid": "63e654c9-7f34-4116-8de3-32373806c390",
+   "version_index": 1,
+   "version_number": "v001",
+   "video_url": ""
+  },
+  "status": 202
+ },
+ "task_to_in_progress": {
+  "body": {
+   "assignee": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+   "code": "TIM_SH010_ANIM",
+   "department": "",
+   "department_id": "",
+   "dependencies": {},
+   "description": "",
+   "due_date": null,
+   "entity_code": "TIM_SH010",
+   "entity_id": "904a5a50-6a13-4b54-b4d0-a16c3b3b4384",
+   "entity_name": "Landing",
+   "entity_type": "Shot",
+   "estimated_hours": "0.00",
+   "is_archived": false,
+   "logged_hours": "0.00",
+   "parts_count": 0,
+   "pending_hours": "0.00",
+   "priority": "Medium",
+   "reviewer": "7bd3caa4-8c01-4360-992b-85412b338640",
+   "schedule": {},
+   "software": "",
+   "split_from_code": null,
+   "split_from_id": null,
+   "status": "In Progress",
+   "tags": [],
+   "team": null,
+   "title": "Animation",
+   "vendor_code": "",
+   "vendor_id": "",
+   "vendor_name": "",
+   "workflow": {}
+  },
+  "headers": {
+   "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "f63bcef8-0ebc-4610-b552-069d6c517fd1"
+  },
+  "request": {
+   "body": {
+    "status": "In Progress"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/tasks/be00bdda-e296-43c6-b0b2-48ea4e0c626c/"
+  },
+  "status": 200
+ },
+ "timelog_after_submit": {
+  "body": {
+   "activity_category": "Direct Work",
+   "adjustment_of": null,
+   "billable": true,
+   "date": "2026-12-10",
+   "department": "",
+   "duration_hours": "1.75",
+   "hourly_rate_usd": "0.00",
+   "id": "655190ae-7594-4604-bfb4-240897ffce01",
+   "notes": "Softer landing",
+   "person": "aa89fb0c-acfc-4e68-8bce-6a32a6f6a448",
+   "project": "4fdfae0d-1dfc-4379-81db-f339f9693300",
+   "status": "Submitted",
+   "task": "be00bdda-e296-43c6-b0b2-48ea4e0c626c",
+   "uuid": "655190ae-7594-4604-bfb4-240897ffce01"
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "adcb9c53-0e50-44c4-becd-26ff49d9da77"
+  },
+  "request": {
+   "body": {
+    "billable": true,
+    "date": "2026-12-10",
+    "duration_hours": "1.75",
+    "notes": "Softer landing",
+    "task_id": "be00bdda-e296-43c6-b0b2-48ea4e0c626c"
+   },
+   "method": "POST",
+   "path": "/api/v1/timelogs/"
+  },
+  "status": 201
+ },
+ "timelog_zero_400": {
+  "body": {
+   "duration_hours": [
+    "Hours must be greater than zero. Correct an approved entry with an adjustment."
+   ],
+   "error": {
+    "code": "validation_error",
+    "request_id": "3b2397d2-b5c8-42e9-aeb1-761b4810b865"
+   }
+  },
+  "headers": {
+   "Allow": "GET, POST, HEAD, OPTIONS",
+   "Content-Type": "application/json",
+   "X-Request-ID": "3b2397d2-b5c8-42e9-aeb1-761b4810b865"
+  },
+  "request": {
+   "body": {
+    "billable": true,
+    "date": "2026-12-10",
+    "duration_hours": "0",
+    "notes": "Softer landing",
+    "task_id": "be00bdda-e296-43c6-b0b2-48ea4e0c626c"
+   },
+   "method": "POST",
+   "path": "/api/v1/timelogs/"
+  },
+  "status": 400
+ }
+}

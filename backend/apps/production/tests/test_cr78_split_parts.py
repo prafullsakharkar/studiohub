@@ -349,7 +349,8 @@ class TestPartsCount:
     def test_an_update_answer_counts_only_the_parts_the_caller_can_open(self, project, shot, comp):
         vendor = str(uuid.uuid4())
         member = _role(project, "artist", vendor_id=vendor)
-        grant_permissions(member, "task.update")
+        # Renaming a task that is not one's own needs ``task.create`` (CR-81).
+        grant_permissions(member, "task.update", "task.create")
         main = _task(project, shot=shot, task_type=comp, vendor_id=vendor)
         _task(
             project, f"{main.code}_A", shot=shot, task_type=comp, split_from=main, vendor_id=vendor

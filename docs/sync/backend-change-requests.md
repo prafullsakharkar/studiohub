@@ -2307,3 +2307,49 @@ Asked for by the owner on 2026-12-09 ("next", after CR-79), from Q-74-2 of CR-74
 - The migration on its own; then all of `apps/scheduling`, `apps/production`, the deleted-project suites (CR-73, CR-74), captured samples, the frontend gates, mutation checks and a live run: book a person on a project, delete the project, book them on another project in the same time.
 
 **Risk.** Medium. One new column; deleting and restoring a project now writes to Scheduling in the same transaction. A restore can leave bookings released when their time was taken, which is reported but not undone.
+
+### CR-81: an artist changes only their own tasks, and never approves or sends back (**fix**, **APPLIED**)
+
+**Applied** on `feature/artist-task-limits` (2026-12-10), approved by the owner with the recommended answers (Q-81-1 = A, Q-81-2 = A, Q-81-3 = A). D-57, C-113; `docs/sync/backend-cr-81-verification.md`. Built as proposed, with two differences: archive, restore and the bulk planning routes refuse the whole request (403 `planning_only`), since such a caller may never use them, rather than row by row; and the task form is not cut down to the status for an artist: Edit is hidden, and the status menu on the row and the task page is the way to move it.
+
+Asked for by the owner on 2026-12-10, after the artist timer flow (`docs/sync/artist-timer-verification.md`) found that an artist may move another member's task: "no, also he can not approve or reject status".
+
+**Problem.** The artist role holds `task.update` and nothing else on tasks. `task.update` is checked per route, not per task, so an artist may change **any** task they can open in their projects, not just the ones assigned to them: change its status, send it back to Retake, change its due date, take it over, move it in bulk, archive it. On their own task they may also send it to Retake themselves, which is a reviewer's decision (in Dailies only holders of `version.update` send a version back, CR-72). Approving is already refused (`task.approve`, CR-71).
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_artist_task_limits.py` → `docs/sync/samples/production/_artist_task_limits_cr81.json`; seeded `artist`, another seeded artist's tasks in the same project):
+
+| Request by the artist | Answer |
+|---|---|
+| own task → Retake | 200 |
+| own task in Pending Review → Approved | 403 (already refused) |
+| another artist's task → Not Started; their Pending Review task → Retake | 200, 200 |
+| another artist's task: `due_date`; `assignee` = the artist (take over) | 200, 200 |
+| `bulk-status` (Retake) and `bulk-assign` (to the artist) on another artist's task | 200, 200 |
+| `archive` another artist's task | 200 |
+| a lead: another artist's task → Retake, `due_date` | 200, 200 (stays) |
+
+In the seed (`init_platform`), `artist` is the only role with `task.update` but neither `task.create` nor `version.update`: lead-artist, vfx-supervisor, production-admin and org-admin hold all three, platform-admin everything. The status map (`production/constants/workflow.py`) lets every working status move to every other; `ENTERING[TASK]` guards only Approved.
+
+**Change.**
+1. **Only one's own tasks** (Q-81-1): without `task.create`, `task.update` covers only tasks whose assignee is the caller. Every route gated on `task.update` follows: `PATCH`/`PUT`, `archive`, `restore`, `bulk-status`, `bulk-assign`, `bulk-update`, `bulk-archive`, `bulk-restore`. Another person's task is 403 `not_your_task` on a single route and `not_permitted` per row on a bulk route (the caller can open the task, so not `not_found`). Reading is unchanged.
+2. **On their own task, the status only** (Q-81-2): such a caller may change `status` and nothing else; a write naming another field is 403 naming the fields. Archive and restore are planning, so they are refused too. `submit` (assignee only, CR-72) and time logs are their own routes and stay.
+3. **Sending back needs `version.update`** (Q-81-3): entering Retake on a task is added to `ENTERING[TASK]` with `version.update`, the right that sends a version back in Dailies. It applies to every caller and every way in (`PATCH`, `bulk-status`); the Dailies decision and `reopen` already require more. System moves (`enforce=False`) are untouched. Nobody but the artist loses anything in the seed.
+4. **Not changed:** approving (`task.approve`), leads, supervisors and administrators, custom roles that hold `task.create`, the status map itself.
+5. **Frontend:** the task status menu offers only what the caller may set (no Retake without `version.update`, no Approved without `task.approve`); edit, archive and bulk actions are hidden on others' tasks for a caller without `task.create`, and their own task's form offers the status only. My Work and the timer already move only one's own task.
+6. **Docs:** decision D-57, contract C-113; the error code `not_your_task` in `docs/sync/00-backend-inventory.md`. No migration, no setting, no new permission code (with Q-81-1 = A).
+
+**Questions.**
+- **Q-81-1. Who may change any task?** A (recommended): **holders of `task.create`**, i.e. whoever may plan tasks; no new code, no migration. B: **a new code `task.manage`**, seeded to lead-artist, vfx-supervisor, production-admin and org-admin, with a data migration; more explicit, more to keep in step.
+- **Q-81-2. What may an artist change on their own task?** A (recommended): **the status only**. B: **the status and the description.** C: **everything but assignee, reviewer, due date and estimate.**
+- **Q-81-3. Who may send a task to Retake?** A (recommended): **holders of `version.update`**, the same people who send a version back in Dailies (leads, supervisors, administrators). B: **holders of `task.approve` only**; leads would then send back only through Dailies.
+
+**Why not in the frontend.** Hiding buttons does not stop a request: any artist with a token, or later a personal access token from a DCC panel, can call the API. The check has to be where the write happens.
+
+**Tests.**
+- Each route of change 1 refuses another person's task for an artist and accepts it for a lead; bulk routes report `not_permitted` for those rows and move the rest.
+- Change 2: an artist's own task accepts `status` and refuses `due_date`, `assignee`, `reviewer`, `title`; archive and restore are refused.
+- Change 3: Retake by `PATCH` and `bulk-status` is refused without `version.update` (own task too) and accepted with it; the Dailies decision, `reopen` and the CR-76 sync still send back.
+- Unchanged: the artist's Not Started → In Progress → Pending Review and Retake → In Progress on their own task, `submit`, time logs; the existing CR-71/72/76 suites.
+- The capture tool above run again (the expected answers flip), the frontend gates, mutation checks and the My Work live smoke.
+
+**Risk.** Low to medium. A studio whose custom role relies on `task.update` alone to edit other people's tasks loses that until the role gets `task.create`; the seed has no such role.

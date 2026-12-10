@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { formatTimer, timerElapsedSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import React, { useState } from 'react';
+import { useCurrentUser } from '@/core/auth/useCurrentUser';
+import { formatTimer, isOwnTimer, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from '@/modules/production/work/LogTimeDialog';
 import {
   Play,
@@ -11,7 +12,10 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
+/** The stopwatch of the person signed in; one left by someone else in this browser is not shown (`isOwnTimer`). */
 export const ActiveTimerBanner: React.FC = () => {
+  const { user } = useCurrentUser();
+  const own = useTimerStore((state) => isOwnTimer(state, user?.id));
   const {
     isRunning,
     activeTaskId,
@@ -20,8 +24,6 @@ export const ActiveTimerBanner: React.FC = () => {
     activeProjectId,
     activeProjectCode,
     department,
-    startTime,
-    elapsedSeconds,
     isBillable,
     notes,
     pauseTimer,
@@ -32,21 +34,13 @@ export const ActiveTimerBanner: React.FC = () => {
   } = useTimerStore();
 
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
-  // Re-render once a second while the stopwatch runs; the time itself comes from the clock.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!isRunning) return;
-    setNow(Date.now());
-    const handle = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(handle);
-  }, [isRunning]);
+  const elapsed = useTimerSeconds();
 
-  if (!activeTaskId) return null;
+  if (!activeTaskId || !own) return null;
 
-  const elapsed = timerElapsedSeconds({ isRunning, startTime, elapsedSeconds }, isRunning ? Math.max(now, startTime ?? now) : now);
   const timeFormatted = formatTimer(elapsed);
 
-  const durationHoursDecimal = Math.max(0.25, parseFloat((elapsed / 3600).toFixed(2)));
+  const durationHoursDecimal = timerHours(elapsed);
 
   const handleStopAndSave = () => {
     setIsLogModalOpen(true);

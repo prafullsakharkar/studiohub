@@ -1,8 +1,11 @@
+from typing import ClassVar, override
+
 from django.conf import settings
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound
+from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.api.pagination import StandardPagination
@@ -25,7 +28,7 @@ from apps.production.api.viewsets.base import ProductionEntityViewSet
 from apps.production.api.viewsets.bulk import ProductionBulkMixin
 from apps.production.api.viewsets.status_history import StatusHistoryMixin
 from apps.production.constants.permissions import TaskPermissions, VersionPermissions
-from apps.production.exceptions import ReviewMediaDisabled
+from apps.production.exceptions import NotYourTask, PlanningOnly, ReviewMediaDisabled, StatusOnly
 from apps.production.models import Task, Version
 from apps.production.selectors.task import TaskSelector, TaskTypeStatusSelector
 from apps.production.selectors.version import VersionReadSelector
@@ -98,8 +101,41 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         "archived": (TaskPermissions.VIEW,),
     }
 
+    #: CR-81: what only a planner (``task.create``) may do; ``task.update`` alone covers one's own tasks' status.
+    planner_actions: ClassVar[frozenset[str]] = frozenset(
+        {"archive", "restore", "bulk_archive", "bulk_restore", "bulk_assign"}
+    )
+
     search_fields = ("title", "code", "description")
     ordering_fields = ("title", "code", "created_at", "status", "priority", "due_date")
+
+    # -- CR-81 (D-57): an artist changes only their own tasks, and only their status --------------
+
+    def own_tasks_only(self) -> bool:
+        """Whether the caller holds ``task.update`` without ``task.create``: then only their own tasks."""
+        return not self.can(TaskPermissions.CREATE)
+
+    def is_own(self, task: Task) -> bool:
+        user_id: object = getattr(self.request.user, "pk", None)
+        assignee_id: object = getattr(task, "assignee_id", None)
+        return assignee_id is not None and assignee_id == user_id
+
+    @override
+    def check_permissions(self, request: Request) -> None:
+        super().check_permissions(request)
+        if self.action in self.planner_actions and self.own_tasks_only():
+            raise PlanningOnly()
+
+    @override
+    def check_update(self, instance: Task, data: dict[str, object]) -> None:
+        """A single update and every bulk-update item: one's own task, its status only (CR-81)."""
+        if self.own_tasks_only():
+            if not self.is_own(instance):
+                raise NotYourTask()
+            others = sorted(set(data) - {"status"})
+            if others:
+                raise StatusOnly(f"You may change only the status of your task, not: {', '.join(others)}.")
+        super().check_update(instance, data)
 
     def validate_references(self, project, data, instance=None):
         """Assignee and reviewer must be active members of the task's project."""
@@ -290,7 +326,8 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
         succeed while others fail (partial, not all-or-nothing). 200 when every item
         succeeded, 207 when at least one did not. ``results[]`` has ``id``, ``ok``
         and ``error`` (``null`` or ``not_found`` / ``invalid_transition`` / ``not_permitted``:
-        approving without ``task.approve`` or one's own work, CR-71). A task
+        approving without ``task.approve`` or one's own work, CR-71; Retake without
+        ``version.update``, or another person's task without ``task.create``, CR-81). A task
         the caller may not see, may not touch or that does not exist all report
         ``not_found``. No override: a move the map forbids is ``invalid_transition``.
         ``success``, ``updated_count`` and ``failed_count`` stay for older clients.
@@ -311,11 +348,16 @@ class TaskViewSet(StatusHistoryMixin, ProductionEntityViewSet, ProductionBulkMix
             raise ValidationError({"status": f"Invalid status. Valid values: {valid_statuses}."})
         wanted = list(dict.fromkeys(str(task_id) for task_id in body["task_ids"]))
         found = {str(task.id): task for task in self.get_queryset().filter(id__in=wanted)}
+        own_only = self.own_tasks_only()
         results = []
         for task_id in wanted:
             task = found.get(task_id)
             if task is None:
                 results.append({"id": task_id, "ok": False, "error": "not_found"})
+                continue
+            if own_only and not self.is_own(task):
+                # The caller can open the task, so this is not ``not_found`` (CR-81).
+                results.append({"id": task_id, "ok": False, "error": "not_permitted"})
                 continue
             try:
                 StatusService.transition_status(

@@ -88,6 +88,7 @@ APPROVE_CODES = (
     "shot.approve",
     "task.approve",
     "version.publish",
+    "version.update",  # a task's Retake (CR-81)
     "review.approve",
     "timelog.approve",
 )
@@ -242,7 +243,8 @@ class TestOverride:
 
     def test_bulk_never_overrides(self, project):
         task = _make("task", project, "Approved")
-        actor = self._actor(project, "task.view", "task.update", self.CODE)
+        # ``task.create``: the task is not the actor's own (CR-81).
+        actor = self._actor(project, "task.view", "task.update", "task.create", self.CODE)
         client = APIClient()
         client.force_authenticate(user=actor)
 

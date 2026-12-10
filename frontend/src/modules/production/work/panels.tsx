@@ -16,6 +16,7 @@ import { Button } from '@/shared/components/Button';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
 import { StatusHistory } from './StatusHistory';
 import { StatusMenu } from './StatusMenu';
+import { useTaskAccess } from './taskAccess';
 import { formatHours } from './format';
 import { AssetPicker } from './pickers';
 import { TypeStatusBadges } from './typeStatus';
@@ -78,7 +79,7 @@ const ApplyTemplate: React.FC<{ target: WorkTarget; onDone: () => void }> = ({ t
 /** Tasks about one shot or asset, with the status menu and the way to add more (one, or a template's worth). */
 export const EntityTasksPanel: React.FC<{ target: WorkTarget }> = ({ target }) => {
   const canCreate = useCan('task.create');
-  const canUpdate = useCan('task.update');
+  const access = useTaskAccess();
   const canSeeTemplates = useCan('tasktemplate.view');
   // Task templates are for shots and assets only (TEMPLATE_ENTITY_TYPES).
   const canApply = canCreate && canSeeTemplates && target.type !== 'Sequence';
@@ -124,7 +125,7 @@ export const EntityTasksPanel: React.FC<{ target: WorkTarget }> = ({ target }) =
                     {formatHours(task.logged_hours)} / {formatHours(task.estimated_hours)}
                   </td>
                   <td className="py-1.5">
-                    <StatusMenu entity="task" status={task.status} name={task.code} canChange={canUpdate} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+                    <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
                   </td>
                 </tr>
               ))}
