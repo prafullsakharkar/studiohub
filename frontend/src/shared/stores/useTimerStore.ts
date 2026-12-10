@@ -1,8 +1,15 @@
+import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export interface ActiveTimerState {
   isRunning: boolean;
+  /**
+   * Who started the stopwatch. It is kept in localStorage and outlives a session (an expired session must not lose the
+   * time), so on a shared machine the next person to sign in would find it: everything that shows or logs it checks
+   * `isOwnTimer` first. Unset on a stopwatch started before this was recorded.
+   */
+  ownerId?: string | null;
   activeTaskId: string | null;
   activeTaskCode: string | null;
   activeTaskTitle: string | null;
@@ -27,6 +34,8 @@ interface TimerStoreState extends ActiveTimerState {
     project_code: string;
     project_name?: string;
     department?: string;
+    /** The signed-in person: see `ownerId`. */
+    started_by?: string | null;
   }, isBillable?: boolean, notes?: string) => void;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -57,6 +66,21 @@ export function timerElapsedSeconds(state: Pick<ActiveTimerState, 'isRunning' | 
   return state.elapsedSeconds + running;
 }
 
+/** Whether `userId` may see and log the stopwatch: they started it, or nobody was recorded. */
+export function isOwnTimer(state: Pick<ActiveTimerState, 'ownerId'>, userId: string | null | undefined): boolean {
+  return !state.ownerId || state.ownerId === userId;
+}
+
+/** The task the stopwatch runs (or is paused) on, when it is `userId`'s; null otherwise. */
+export function ownTimerTaskId(state: Pick<ActiveTimerState, 'ownerId' | 'activeTaskId'>, userId: string | null | undefined): string | null {
+  return isOwnTimer(state, userId) ? state.activeTaskId : null;
+}
+
+/** Hours to log for the stopwatch's seconds: two decimals, at least a quarter of an hour. */
+export function timerHours(totalSeconds: number): number {
+  return Math.max(0.25, Number((totalSeconds / 3600).toFixed(2)));
+}
+
 /** The stopwatch's time as hh:mm:ss. */
 export function formatTimer(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
@@ -69,6 +93,7 @@ export const useTimerStore = create<TimerStoreState>()(
   persist(
     (set, get) => ({
       isRunning: false,
+      ownerId: null,
       activeTaskId: null,
       activeTaskCode: null,
       activeTaskTitle: null,
@@ -84,6 +109,7 @@ export const useTimerStore = create<TimerStoreState>()(
       startTimer: (task, isBillable = true, notes = '') => {
         set({
           isRunning: true,
+          ownerId: task.started_by ?? null,
           activeTaskId: task.id,
           activeTaskCode: task.code,
           activeTaskTitle: task.title,
@@ -113,7 +139,7 @@ export const useTimerStore = create<TimerStoreState>()(
       stopTimer: () => {
         const state = get();
         const elapsed = timerElapsedSeconds(state);
-        const durationHours = Math.max(0.1, Number((elapsed / 3600).toFixed(2)));
+        const durationHours = timerHours(elapsed);
         const durationMinutes = Math.floor(elapsed / 60);
 
         const summary = {
@@ -132,6 +158,7 @@ export const useTimerStore = create<TimerStoreState>()(
 
         set({
           isRunning: false,
+          ownerId: null,
           activeTaskId: null,
           activeTaskCode: null,
           activeTaskTitle: null,
@@ -150,6 +177,7 @@ export const useTimerStore = create<TimerStoreState>()(
       resetTimer: () => {
         set({
           isRunning: false,
+          ownerId: null,
           activeTaskId: null,
           activeTaskCode: null,
           activeTaskTitle: null,
@@ -171,3 +199,18 @@ export const useTimerStore = create<TimerStoreState>()(
     }
   )
 );
+
+/** The stopwatch's seconds, drawn again once a second while it runs; the time itself comes from the clock. */
+export function useTimerSeconds(): number {
+  const isRunning = useTimerStore((state) => state.isRunning);
+  const startTime = useTimerStore((state) => state.startTime);
+  const elapsedSeconds = useTimerStore((state) => state.elapsedSeconds);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    if (!isRunning) return;
+    const handle = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(handle);
+  }, [isRunning]);
+  return timerElapsedSeconds({ isRunning, startTime, elapsedSeconds }, isRunning ? Math.max(now, startTime ?? now) : now);
+}

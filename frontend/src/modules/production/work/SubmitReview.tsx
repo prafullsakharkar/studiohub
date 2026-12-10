@@ -6,7 +6,7 @@ import { auditKeys } from '@/api/audit/audit';
 import { serverMessage } from '@/api/errors/serverMessage';
 import { REVIEW_MEDIA_ACCEPT, reviewMediaApi, versionsApi } from '@/api/production/review';
 import type { Version } from '@/api/production/review';
-import { tasksApi } from '@/api/production/work';
+import { tasksApi, timelogsApi } from '@/api/production/work';
 import type { SubmitSource, Task } from '@/api/production/work';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatNumber } from '@/core/locale/studioLocale';
@@ -17,6 +17,8 @@ import { partsOf, planSequence, SEQUENCE_EXTENSIONS } from '@/modules/production
 import type { SequencePlan } from '@/modules/production/review/sequenceFrames';
 import { Button } from '@/shared/components/Button';
 import { FormDialog } from '@/shared/forms/FormDialog';
+import { formatTimer, ownTimerTaskId, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { todayIso } from './format';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 
 const accepted = (file: File) => REVIEW_MEDIA_ACCEPT.split(',').some((extension) => file.name.toLowerCase().endsWith(extension));
@@ -36,6 +38,10 @@ const inputClass = 'mt-1 block w-full rounded-lg border border-slate-800 bg-slat
  * One step from a task to its reviewer (`POST tasks/{id}/submit/`, CR-72, CR-77): the version, its review copy's
  * source and the task's move, or nothing. The source is a movie or still, an image sequence whose frames follow in
  * parts, or a render in the project's review folder. A version whose copy never arrived is finished on the same version.
+ *
+ * With `timelog.create` the same dialog logs the time: the stopwatch's, when it runs on this task (ticked, and the
+ * stopwatch stops once the log is saved), or hours typed in. The log is made only after the whole submit worked; a
+ * refused log leaves the version submitted and the stopwatch running, so no time is lost.
  */
 const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ task, onClose }) => {
   const queryClient = useQueryClient();
@@ -52,6 +58,14 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
   const [sending, setSending] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const unfinished = newest.data && isUnfinished(newest.data, user?.id) ? newest.data : null;
+  const canLog = useCan('timelog.create');
+  const timed = useTimerStore((state) => ownTimerTaskId(state, user?.id) === task.id);
+  const seconds = useTimerSeconds();
+  const [logTime, setLogTime] = useState(timed);
+  // null while the hours follow the stopwatch
+  const [typedHours, setTypedHours] = useState<string | null>(null);
+  const hours = typedHours ?? (timed ? String(timerHours(seconds)) : '');
+  const logging = canLog && logTime;
 
   const choose = (chosen: File | undefined) => {
     if (!chosen || sending) return;
@@ -96,11 +110,36 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
     else if (plan) await sendFrames((await reviewMediaApi.openSequence(version.id, chosen.sequence)).id, plan);
   };
 
+  /** The time on the task, once the submit worked; says so and keeps the stopwatch when the log is refused. */
+  const logHours = async (version: Version): Promise<boolean> => {
+    const timer = useTimerStore.getState();
+    const fromTimer = ownTimerTaskId(timer, user?.id) === task.id;
+    try {
+      await timelogsApi.create({
+        task_id: task.id,
+        duration_hours: hours,
+        date: todayIso(),
+        notes: notes.trim() || `${version.version_number} submitted for review`,
+        billable: fromTimer ? timer.isBillable : true,
+      });
+      if (fromTimer && ownTimerTaskId(useTimerStore.getState(), user?.id) === task.id) useTimerStore.getState().stopTimer();
+      void queryClient.invalidateQueries({ queryKey: timelogsApi.keys.all });
+      return true;
+    } catch (e) {
+      notify.error(`${version.version_number} was submitted, but the time was not logged: ${serverMessage(e)}${fromTimer ? ' The timer is still running.' : ''}`);
+      return false;
+    }
+  };
+
   const onSubmit = async () => {
     const chosen = source();
     if (!chosen || !user || sending || newest.isLoading) return;
     if ('message' in chosen) {
       setError(chosen.message);
+      return;
+    }
+    if (logging && !(Number(hours) > 0)) {
+      setError('Hours must be greater than zero.');
       return;
     }
     setSending(true);
@@ -122,7 +161,8 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
           notify.error(`${made.version_number} was submitted, but ${task.code} is still ${task.status}: ${serverMessage(e)}`);
         }
       }
-      notify.success(`${made.version_number} of ${task.code} submitted${task.reviewer_name ? ` to ${task.reviewer_name}` : ''}.`);
+      const logged = logging ? await logHours(made) : false;
+      notify.success(`${made.version_number} of ${task.code} submitted${task.reviewer_name ? ` to ${task.reviewer_name}` : ''}${logged ? `, ${hours} h logged` : ''}.`);
       onClose();
     } catch (e) {
       // A sequence's version is made before its frames: say so, the next submit finishes it
@@ -232,6 +272,28 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
           Note
           <textarea rows={3} value={notes} disabled={sending} placeholder="What changed, or what to look at" onChange={(e) => setNotes(e.target.value)} className={inputClass} />
         </label>
+      )}
+      {canLog && (
+        <fieldset className="space-y-2 rounded-lg border border-slate-800 p-3 text-xs text-slate-400">
+          <legend className="px-1 text-slate-300">Time</legend>
+          <label className="flex items-center gap-2 text-slate-200">
+            <input type="checkbox" checked={logTime} disabled={sending} onChange={(e) => setLogTime(e.target.checked)} />
+            {timed ? (
+              <span>
+                Log the timer's time and stop it <span className="font-mono text-slate-400">{formatTimer(seconds)}</span>
+              </span>
+            ) : (
+              'Also log time on this task'
+            )}
+          </label>
+          {logTime && (
+            <label className="block">
+              Hours
+              <input type="number" step="0.25" min="0" inputMode="decimal" value={hours} disabled={sending} onChange={(e) => setTypedHours(e.target.value)} className={inputClass} />
+            </label>
+          )}
+          {logTime && <p>Logged for today as Submitted; your lead approves it.</p>}
+        </fieldset>
       )}
       {sending && (
         <p role="status" className="text-xs text-cyan-300">
