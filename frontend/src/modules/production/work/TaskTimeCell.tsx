@@ -21,7 +21,10 @@ const RunningTime: React.FC = () => {
   const seconds = useTimerSeconds();
   return (
     <Badge variant={isRunning ? 'success' : 'warning'}>
-      {isRunning ? 'Timer running' : 'Timer paused'} <span className="font-mono">{formatTimer(seconds)}</span>
+      {/* one span: the badge is a flex box, which would drop the space between the words and the time */}
+      <span>
+        {isRunning ? 'Timer running' : 'Timer paused'} <span className="font-mono">{formatTimer(seconds)}</span>
+      </span>
     </Badge>
   );
 };
