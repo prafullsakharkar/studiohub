@@ -10,7 +10,7 @@ The owner answered the questions of [ANALYSIS.md §9](ANALYSIS.md#9-decisions-fo
 | Q-RP-4 | **B**, keep both | Review comments stay their own records. RP-2 adds replies and links to several records to project notes. They can be merged later if wanted. |
 | Q-RP-5 | **A**, a fixed rule, switched on per project | When a version is approved, its task is approved, if the project's rule says so. No `AutomationRule` engine for now. |
 | Q-RP-6 | **A**, ffmpeg in the worker image | Results are written to a storage root. Object storage (S3-compatible) can come later, if the deployment has it. |
-| Q-RP-7 | **A**, in-app only | No e-mail, so no new outward channel. |
+| Q-RP-7 | **A**, in-app only | No e-mail, so no new outward channel. Amended on 2026-12-10 by CR-85 (docs/production D-61) for one message: the daily summary, an e-mail each person turns on for themselves, naming codes and counts only. |
 | Q-RP-8 | **B**, no account-free share links | Clients review with their own accounts, as they already can. The trust model does not change, and no ADR is needed. **RP-7 is dropped.** `Playlist.share_settings` stays a stored marker: the frontend already labels it "Marked shared", and no route serves it. Delivery-pipeline Q30 (share links: LATER) stays as it is. |
 | Q-RP-9 | **B**, live review later | RP-8 is not planned now. It would need a Redis channel layer and an ASGI server in production. |
 | Q-RP-10 | **B**, a separate repository | DCC and desktop tools (RP-9) are a different runtime with a different release cycle. They are built outside this repository, against the API. |

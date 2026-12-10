@@ -1,0 +1,187 @@
+{
+  "artist_empty_change_400": {
+    "body": {
+      "detail": [
+        "Send muted_kinds, daily_summary or both."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "b6596e02-bbf0-4d19-9589-3b4e45310e31"
+      }
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b6596e02-bbf0-4d19-9589-3b4e45310e31"
+    },
+    "request": {
+      "body": {},
+      "method": "PUT",
+      "path": "/api/v1/notifications/preferences/"
+    },
+    "status": 400
+  },
+  "artist_preferences": {
+    "body": {
+      "daily_summary": false,
+      "mutable_kinds": [
+        "note_created",
+        "note_reply",
+        "note_status",
+        "task_assigned",
+        "task_status",
+        "version_status",
+        "review_media_ready",
+        "review_media_failed",
+        "review_decision",
+        "review_verdict",
+        "review_comment",
+        "delivery_status",
+        "delivery_client_answer",
+        "publish_finished",
+        "published_file_revoked",
+        "milestone_due",
+        "milestone_completed",
+        "review_media_to_review"
+      ],
+      "muted_kinds": []
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "70673e6d-68e5-444e-b168-f12ddac7b3b2"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/preferences/"
+    },
+    "status": 200
+  },
+  "artist_summary": {
+    "body": {
+      "came_back": [
+        {
+          "at": "2026-12-10T16:32:30.761859Z",
+          "code": "DAY_SH010_V001",
+          "id": "35315966-1c95-4c52-8a68-ae1b7248005a",
+          "project_code": "DAY",
+          "status": "Retake",
+          "type": "version"
+        }
+      ],
+      "date": "2026-12-10",
+      "due": [
+        {
+          "code": "DAY_SH010_FX",
+          "due_date": "2026-12-10",
+          "id": "84072a8c-d45d-4d5e-8500-e10af77467ad",
+          "project_code": "DAY",
+          "status": "In Progress"
+        }
+      ],
+      "notes": 0,
+      "to_review": 0
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "91d8d7d0-6c23-442b-b9b1-c7a8c976c74d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/"
+    },
+    "status": 200
+  },
+  "artist_turns_summary_on": {
+    "body": {
+      "daily_summary": true,
+      "mutable_kinds": [
+        "note_created",
+        "note_reply",
+        "note_status",
+        "task_assigned",
+        "task_status",
+        "version_status",
+        "review_media_ready",
+        "review_media_failed",
+        "review_decision",
+        "review_verdict",
+        "review_comment",
+        "delivery_status",
+        "delivery_client_answer",
+        "publish_finished",
+        "published_file_revoked",
+        "milestone_due",
+        "milestone_completed",
+        "review_media_to_review"
+      ],
+      "muted_kinds": []
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4ee1aa38-9aa1-48ee-a76f-78b8306a34bd"
+    },
+    "request": {
+      "body": {
+        "daily_summary": true
+      },
+      "method": "PUT",
+      "path": "/api/v1/notifications/preferences/"
+    },
+    "status": 200
+  },
+  "email_to_artist": {
+    "body": {
+      "body": "Your StudioHub summary for Thursday 2026-12-10.\n\nCame back\n- DAY_SH010_V001 (DAY): Retake\n\nDue\n- DAY_SH010_FX (DAY): due today, In Progress\n\u2026<truncated>",
+      "subject": "StudioHub: 1 back, 1 due today",
+      "to": [
+        "user@example.test"
+      ]
+    },
+    "status": 0
+  },
+  "lead_summary_quiet": {
+    "body": {
+      "came_back": [],
+      "date": "2026-12-10",
+      "due": [],
+      "notes": 0,
+      "to_review": 0
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "512822a0-9c3e-4841-b76a-2058ee3db82f"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/"
+    },
+    "status": 200
+  },
+  "supervisor_summary": {
+    "body": {
+      "came_back": [],
+      "date": "2026-12-10",
+      "due": [],
+      "notes": 0,
+      "to_review": 1
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "f70cb43b-7f01-4395-b21b-f9788c0f02de"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/"
+    },
+    "status": 200
+  }
+}

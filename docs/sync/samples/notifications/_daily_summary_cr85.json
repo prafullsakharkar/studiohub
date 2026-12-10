@@ -1,0 +1,278 @@
+{
+  "artist_in_progress_by_due": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_id": null,
+          "assignee_avatar": null,
+          "assignee_id": "8246abae-ef7e-404b-aa79-f45a765a6b98",
+          "assignee_name": "user@example.test",
+          "assignee_role": "",
+          "code": "DAY_SH010_FX",
+          "created_at": "2026-12-10T15:51:52.825118Z",
+          "department": "",
+          "department_id": "",
+          "dependencies": {},
+          "description": "",
+          "due_date": "2026-12-10",
+          "entity_code": "DAY_SH010",
+          "entity_id": "80543f8a-fc43-48de-a708-2f5a49fbf8d2",
+          "entity_name": "Landing",
+          "entity_type": "Shot",
+          "estimated_hours": "0.00",
+          "id": "f3b82d25-a20b-4f51-a7eb-1bb2bbae5f99",
+          "is_archived": false,
+          "logged_hours": "0.00",
+          "parts_count": 0,
+          "pending_hours": "0.00",
+          "priority": "Medium",
+          "project_code": "DAY",
+          "project_id": "92d3e201-7b6f-467d-a3cf-66e4d7a1a4bb",
+          "project_name": "Daily summary",
+          "reviewer_avatar": null,
+          "reviewer_id": "5e046625-701d-488c-a9ea-eb4007ee2249",
+          "reviewer_name": "user@example.test",
+          "schedule": {},
+          "sequence_id": null,
+          "shot_id": "80543f8a-fc43-48de-a708-2f5a49fbf8d2",
+          "software": "",
+          "split_from_code": null,
+          "split_from_id": null,
+          "status": "In Progress",
+          "tags": [],
+          "task_type_code": "",
+          "task_type_id": null,
+          "task_type_name": "",
+          "team_id": null,
+          "team_name": "",
+          "title": "FX",
+          "updated_at": "2026-12-10T15:51:52.825125Z",
+          "uuid": "f3b82d25-a20b-4f51-a7eb-1bb2bbae5f99",
+          "vendor_code": "",
+          "vendor_id": "",
+          "vendor_name": "",
+          "workflow": {}
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b18bbbc7-1b9d-4405-9386-bde8a5ecd4c4"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/?assignee_id=8246abae-ef7e-404b-aa79-f45a765a6b98&status=In Progress&ordering=due_date"
+    },
+    "status": 200
+  },
+  "artist_preferences": {
+    "body": {
+      "mutable_kinds": [
+        "note_created",
+        "note_reply",
+        "note_status",
+        "task_assigned",
+        "task_status",
+        "version_status",
+        "review_media_ready",
+        "review_media_failed",
+        "review_decision",
+        "review_verdict",
+        "review_comment",
+        "delivery_status",
+        "delivery_client_answer",
+        "publish_finished",
+        "published_file_revoked",
+        "milestone_due",
+        "milestone_completed",
+        "review_media_to_review"
+      ],
+      "muted_kinds": []
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "7ec2fa63-8876-46f0-bb19-e565c6b2391d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/preferences/"
+    },
+    "status": 200
+  },
+  "artist_summary_404": {
+    "body": {
+      "detail": "Not found.",
+      "error": {
+        "code": "not_found",
+        "request_id": "fdb91e23-47d0-4876-934d-ad8090bb96ab"
+      }
+    },
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Request-ID": "fdb91e23-47d0-4876-934d-ad8090bb96ab"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/"
+    },
+    "status": 404
+  },
+  "artist_unread": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "actor": {
+            "id": "5e046625-701d-488c-a9ea-eb4007ee2249",
+            "name": "user@example.test"
+          },
+          "created_at": "2026-12-10T15:51:53.378027Z",
+          "data": {
+            "from_status": "Pending Review",
+            "to_status": "Retake"
+          },
+          "id": "5f400f2e-082b-4f86-a92d-2a8ae2d704dc",
+          "kind": "version_status",
+          "project": {
+            "code": "DAY",
+            "id": "92d3e201-7b6f-467d-a3cf-66e4d7a1a4bb",
+            "name": "Daily summary"
+          },
+          "read_at": null,
+          "record": {
+            "code": "DAY_SH010",
+            "id": "80543f8a-fc43-48de-a708-2f5a49fbf8d2",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "DAY_SH010_V001",
+            "id": "fb999365-a181-411e-8cf5-46f30600d651",
+            "name": "v001",
+            "type": "version"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "13b8872a-6eb1-4fe9-a6f1-c57901c5c63d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/?unread=true&page_size=20"
+    },
+    "status": 200
+  },
+  "supervisor_to_review": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "artist_id": "8246abae-ef7e-404b-aa79-f45a765a6b98",
+          "artist_name": "user@example.test",
+          "asset_id": null,
+          "changelog": "",
+          "code": "DAY_SH010_V002",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-10T15:51:53.456983Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "DAY_SH010",
+          "entity_id": "80543f8a-fc43-48de-a708-2f5a49fbf8d2",
+          "entity_name": "Landing",
+          "entity_type": "Shot",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "7a753390-3a27-455b-8a14-e3ac84fbde46",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "DAY",
+          "project_id": "92d3e201-7b6f-467d-a3cf-66e4d7a1a4bb",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "8246abae-ef7e-404b-aa79-f45a765a6b98",
+              "name": "user@example.test"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "74c30c84-cde4-469c-91e4-fc883d10792c",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-10T15:51:53.478588Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "landing.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "7a753390-3a27-455b-8a14-e3ac84fbde46"
+          },
+          "shot_id": "80543f8a-fc43-48de-a708-2f5a49fbf8d2",
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "DAY_SH010_ANIM",
+          "task_id": "c390fb17-1d29-4d9b-b45f-07da970d5e3f",
+          "task_title": "Animation",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-10T15:51:53.456997Z",
+          "uuid": "7a753390-3a27-455b-8a14-e3ac84fbde46",
+          "version_index": 2,
+          "version_number": "v002",
+          "video_url": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "5e8daa78-1fe7-4230-9fd7-6a09a13bca59"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/?to_review=mine"
+    },
+    "status": 200
+  }
+}

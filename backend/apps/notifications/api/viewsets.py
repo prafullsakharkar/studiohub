@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+from django.db import transaction
 from django.http import Http404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import viewsets
@@ -24,12 +25,15 @@ from apps.notifications.api.serializers import (
     PreferencesWriteSerializer,
     ReadAllResultSerializer,
     ReadAllSerializer,
+    SummarySerializer,
     UnreadCountSerializer,
 )
 from apps.notifications.constants import MUTABLE_KINDS, Kind
 from apps.notifications.selectors.inbox import InboxSelector
 from apps.notifications.services.inbox import InboxService
 from apps.notifications.services.preferences import PreferenceService
+from apps.notifications.services.summary import SummaryService
+from apps.scheduling.selectors.notification_sources import ScheduleNotificationSources
 
 
 class NotificationViewSet(viewsets.GenericViewSet):  # pyright: ignore[reportMissingTypeArgument]
@@ -94,12 +98,28 @@ class NotificationViewSet(viewsets.GenericViewSet):  # pyright: ignore[reportMis
     )
     @action(detail=False, methods=["get", "put"], url_path="preferences")
     def preferences(self, request, *args, **kwargs):
-        """The caller's muted kinds (C-RP-30): read, or replaced by ``PUT``."""
+        """The caller's muted kinds (C-RP-30) and daily summary (CR-85): read, or changed by ``PUT``."""
         if request.method == "PUT":
             body = PreferencesWriteSerializer(data=request.data or {})
             body.is_valid(raise_exception=True)
-            kinds = cast(dict[str, Any], body.validated_data)["muted_kinds"]
-            muted = PreferenceService.save(request.user, kinds)
-        else:
-            muted = PreferenceService.muted(request.user)
-        return Response({"muted_kinds": muted, "mutable_kinds": list(MUTABLE_KINDS)})
+            data = cast(dict[str, Any], body.validated_data)
+            with transaction.atomic():
+                if "muted_kinds" in data:
+                    PreferenceService.save(request.user, data["muted_kinds"])
+                if "daily_summary" in data:
+                    PreferenceService.save_daily_summary(request.user, data["daily_summary"])
+        return Response(
+            {
+                "muted_kinds": PreferenceService.muted(request.user),
+                "mutable_kinds": list(MUTABLE_KINDS),
+                "daily_summary": PreferenceService.daily_summary(request.user),
+            }
+        )
+
+    @extend_schema(responses={200: SummarySerializer})
+    @action(detail=False, methods=["get"], url_path="summary")
+    def summary(self, request, *args, **kwargs):
+        """What the caller's daily summary says now (CR-85): every unread move that came back, not only the last day's."""
+        local, _working = ScheduleNotificationSources.studio_now()
+        today = local.date()
+        return Response({"date": today, **SummaryService.build(request.user, today=today)})

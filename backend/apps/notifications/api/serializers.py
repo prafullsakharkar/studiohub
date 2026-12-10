@@ -125,9 +125,49 @@ class PreferencesSerializer(serializers.Serializer[Any]):
 
     muted_kinds = serializers.ListField(child=serializers.ChoiceField(choices=MUTABLE_KINDS))
     mutable_kinds = serializers.ListField(child=serializers.ChoiceField(choices=MUTABLE_KINDS))
+    #: CR-85: the morning e-mail on working days; off by default
+    daily_summary = serializers.BooleanField()
 
 
 class PreferencesWriteSerializer(serializers.Serializer[Any]):
-    """The kinds to mute; the service refuses an unknown kind or one that cannot be muted."""
+    """The kinds to mute, the daily summary, or both; what is left out stays. The service refuses an unknown kind or
+    one that cannot be muted."""
 
-    muted_kinds = serializers.ListField(child=serializers.CharField(max_length=32), max_length=50)
+    muted_kinds = serializers.ListField(
+        child=serializers.CharField(max_length=32), max_length=50, required=False
+    )
+    daily_summary = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError(
+                {"detail": ["Send muted_kinds, daily_summary or both."]}
+            )
+        return attrs
+
+
+class SummaryCameBackSerializer(serializers.Serializer[Any]):
+    type = serializers.ChoiceField(choices=("task", "version"))
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    project_code = serializers.CharField()
+    status = serializers.CharField()
+    at = serializers.DateTimeField()
+
+
+class SummaryDueSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    project_code = serializers.CharField()
+    due_date = serializers.DateField()
+    status = serializers.CharField()
+
+
+class SummarySerializer(serializers.Serializer[Any]):
+    """CR-85: what the daily summary says, for the caller, now."""
+
+    date = serializers.DateField()
+    came_back = SummaryCameBackSerializer(many=True)
+    notes = serializers.IntegerField()
+    due = SummaryDueSerializer(many=True)
+    to_review = serializers.IntegerField()

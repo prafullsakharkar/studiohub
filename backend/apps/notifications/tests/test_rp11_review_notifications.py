@@ -637,7 +637,7 @@ class TestPreferences:
         resp = _api(_user(project)).get(PREFERENCES)
 
         assert resp.status_code == 200, resp.content
-        assert resp.json() == {"muted_kinds": [], "mutable_kinds": MUTABLE}
+        assert resp.json() == {"muted_kinds": [], "mutable_kinds": MUTABLE, "daily_summary": False}
 
     def test_a_save_replaces_the_list_in_the_kinds_order_and_keeps_a_repeat_once(self, project):
         api = _api(_user(project))
@@ -651,7 +651,7 @@ class TestPreferences:
 
         assert resp.status_code == 200, resp.content
         assert resp.json()["muted_kinds"] == ["task_status", "review_comment"]
-        assert again.json() == {"muted_kinds": ["note_reply"], "mutable_kinds": MUTABLE}
+        assert again.json() == {"muted_kinds": ["note_reply"], "mutable_kinds": MUTABLE, "daily_summary": False}
         assert api.get(PREFERENCES).json()["muted_kinds"] == ["note_reply"]
 
     @pytest.mark.parametrize(

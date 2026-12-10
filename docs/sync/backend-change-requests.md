@@ -2443,3 +2443,47 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 **Tests.** The pattern's checks and its gating with the review folder; the listing: newest first, movies, stills and sequences (range, count, missing frames), files the worker cannot read left out, the 3-level and 2,000-entry limits (`truncated`), at most 10; a folder that does not exist; `available: false` for each cause; another caller 403; no server path or folder name in any answer, including refusals; a symbolic link leading out of the root is not followed.
 
 **Risk.** Medium: the first request that reads a directory on studio storage. It is bounded (one task's folder, 3 levels, 2,000 entries, no file read), read-only, and keeps the review folder's rule that no directory is named.
+
+### CR-85: a daily summary of your work (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-10 with the recommended answers (Q-85-1 = A: an opt-in e-mail; Q-85-2 = A: codes and counts; Q-85-3 = A: working days from 08:00 in the studio's time zone; Q-85-4 = A: the full morning view). Built on `feature/daily-summary` and **applied** there (D-61, C-117; `docs/sync/backend-cr-85-verification.md`). As proposed, with these details:
+- the field is `summary_at`, a time, so it also starts the next window;
+- working days follow the default work calendar (its weekdays and holidays);
+- "due" leaves out Pending Review;
+- a due task carries its `id`;
+- there is no "mail not configured" state; a failed send retries the next hour;
+- the frontend shows the summary as My Work's Today card.
+
+**Problem.** Step B6b of the artist workflow. Desktop notices (B6a) reach a person only while StudioHub is open in a tab. Someone who starts the day without it has no single place that says what happened overnight and what is due. To find out, they open My Work (one request per status, sorted by due date: the task list has no due-date filter), the inbox, and for a reviewer the Dailies queue. Nothing reaches them before they open StudioHub: the inbox is in-app only by decision (Q-RP-7 = A, "no e-mail, so no new outward channel").
+
+**Evidence** (captured on the test database, 2026-12-10, `docs/sync/tools/test_capture_daily_summary.py` → `docs/sync/samples/notifications/_daily_summary_cr85.json`; the artist's version sent back with a note, a second task due today, the resubmitted version waiting for the supervisor):
+- `GET notifications/?unread=true` as the artist: the version's move to Retake.
+- `GET tasks/?assignee_id=<artist>&status=In Progress&ordering=due_date`: the task due today, found by sorting; there is no due-date filter.
+- `GET versions/?to_review=mine` as the supervisor: the version waiting.
+- `GET notifications/preferences/`: 18 kinds to mute, nothing to turn on, no e-mail.
+- `GET notifications/summary/`: 404.
+- Beat (`config/settings/components/celery.py`) runs the hourly milestone reminders and the purges; no summary. Mail is sent only by identity (password reset, security alerts) through `MAILERS`.
+
+**Change** (with the recommended answers):
+- **`NotificationPreference.daily_summary`** (bool, off) and **`summary_sent_on`** (date, null); migration `notifications.0005`. `GET`/`PUT notifications/preferences/` gain `daily_summary`. Each person turns it on for themselves on the notifications page.
+- **`NotificationSummaryService.build(user, today)`**, read-only, only what the person may open now (the inbox's and the selectors' usual narrowing). It returns `{"came_back": [...], "notes": n, "due": [...], "to_review": n}`:
+  - **came back:** their unread `task_status`/`version_status` rows moved to Retake or Approved since the last summary, or the last 24 hours (code, project code, status).
+  - **notes:** the count of their unread note rows.
+  - **due:** their open tasks (not Approved, Completed or Archived) due by today, overdue first (code, project code, due date).
+  - **to review:** the count of versions waiting for their review (`to_review=mine`).
+- **`GET notifications/summary/`**: that answer for the caller, so the frontend can show the same thing as a "Today" card on My Work.
+- **`notifications.daily_summary`**, beat, hourly. Each run reads the studio's local time (the default work calendar's time zone, as the milestone reminders do). On a working day at 08:00 or later, it sends each person who turned the summary on and has `summary_sent_on` before today one message, then sets `summary_sent_on`. A person with nothing in any section gets nothing. Active, undeleted users only. One person's failure is logged and skipped.
+- **The message** (Q-85-1): an e-mail through `MAILERS`, plain text: subject `StudioHub: 2 back, 1 due today`, one line per item, and a link to My Work (`FRONTEND_BASE_URL`, as the password reset links). The send is skipped when mail is not configured, and the "Today" card still works.
+- D-61 (it amends Q-RP-7 for this one opt-in message) and C-117.
+
+**Questions.**
+- **Q-85-1. How does it reach the person?** A (recommended): **an e-mail they turn on themselves**, off by default. That reverses Q-RP-7 for this one message: it is the only way to reach someone who has not opened StudioHub. B: an inbox row each morning (a `daily_summary` kind), announced by desktop notices when they are on: no outward channel, but it reaches only people already in StudioHub. C: both.
+- **Q-85-2. What does the e-mail name?** A (recommended): **task, version and project codes, statuses, due dates and counts**, never note text, names of people or client names. B: counts and a link only, so nothing about the work leaves the studio.
+- **Q-85-3. When?** A (recommended): **working days (Monday to Friday) from 08:00 in the studio's time zone, nothing when empty.** B: every day at 08:00. C: each person picks the hour (one more field).
+- **Q-85-4. What is in it?** A (recommended): **what came back (Retake, Approved), unread notes, tasks due today or overdue, and versions waiting for your review.** B: only what came back.
+
+**Why not in the frontend.** The frontend can draw a "Today" card from existing routes. But reaching someone who has not opened StudioHub needs the server to send something on a schedule, and only the server knows when the studio's morning is.
+
+**Tests.** The sections, each in the person's reach only (another project's task, a deleted project's, a version they cannot see); the since-last-summary window; overdue first; nothing sent when empty; once per day across hourly runs; weekends; the studio's time zone; off by default and per person; inactive or deleted users; mail not configured; the e-mail's text (codes only, no note text, no people's names); `GET notifications/summary/` for the caller only; the preference round trip.
+
+**Risk.** Medium: the first message StudioHub sends about work, and an amendment of Q-RP-7. It is opt-in per person, has no content beyond codes and counts (Q-85-2 A), goes through the configured mailer, and runs at most once a day per person.
