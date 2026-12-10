@@ -102,6 +102,25 @@ test('My Work: the timer starts the task, and the submit logs its time', async (
     expect(logs.map((l) => [l.task_id, Number(l.duration_hours), l.notes, l.status])).toEqual([[id, 1.5, 'Camera locked', 'Submitted']]);
     await page.screenshot({ path: `${SHOTS}/waiting-with-time.png` });
 
+    // Search and the views, against the real server: a second task to tell apart.
+    await api(producer.token, 'POST', '/api/v1/tasks/', { project, code: 'SMKTIM_LIGHT', title: 'Lighting', entity_type: 'General', assignee: artist.id, reviewer: supervisor.id, status: 'Not Started' });
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Up next' }).getByRole('listitem', { name: 'SMKTIM_LIGHT' })).toBeVisible();
+    await page.getByLabel('Search my tasks').fill('lighting');
+    await expect(page.getByRole('listitem', { name: 'SMKTIM_LIGHT' })).toBeVisible();
+    await expect(page.getByRole('listitem', { name: 'SMKTIM_LAYOUT' })).toBeHidden();
+    await page.getByLabel('Search my tasks').fill('no-such-task');
+    await expect(page.getByText('No tasks match')).toBeVisible();
+    await page.getByLabel('Search my tasks').fill('');
+    await page.getByRole('button', { name: 'Table view' }).click();
+    await expect(page.getByRole('table', { name: 'Up next' }).getByRole('link', { name: 'SMKTIM_LIGHT · Lighting' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Waiting for review' }).getByRole('link', { name: 'SMKTIM_LAYOUT · Layout' })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/my-work-table.png` });
+    await page.getByRole('button', { name: 'Board view' }).click();
+    await expect(page.getByRole('region', { name: 'Not Started' }).getByRole('article', { name: 'SMKTIM_LIGHT' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Pending Review' }).getByRole('article', { name: 'SMKTIM_LAYOUT' })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/my-work-board.png` });
+
     expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
     expect(seen.pageErrors, 'no uncaught exception while doing this').toEqual([]);
     expect(seen.forbidden, 'nothing the artist may not ask for').toEqual([]);

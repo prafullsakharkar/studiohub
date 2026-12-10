@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,10 +11,15 @@ import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatDate, formatDateTime } from '@/core/locale/studioLocale';
 import { partialMembershipOf } from '@/core/permissions/access';
 import { useCan } from '@/core/permissions/useCan';
+import { ListViewToggle } from '@/modules/directory/ListViewToggle';
+import { useListViewMode } from '@/modules/directory/listViewMode';
 import { Button } from '@/shared/components/Button';
+import { SearchInput } from '@/shared/components/SearchInput';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { loadFeedback } from './feedback';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 import { StatusMenu } from './StatusMenu';
+import { TaskBoardLanes } from './TaskBoard';
 import { SubmitReviewButton } from './SubmitReview';
 import { useTaskAccess } from './taskAccess';
 import { TaskLink } from './tasks';
@@ -138,22 +143,88 @@ const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ t
   );
 };
 
-const Section: React.FC<{ title: string; kind: Kind; tasks: Task[]; more?: number; versions?: Map<string, Version | null> }> = ({ title, kind, tasks, more = 0, versions }) =>
-  tasks.length === 0 ? null : (
-    <section aria-label={title} className="space-y-2">
-      <h2 className="text-sm font-semibold text-slate-200">
-        {title} <span className="text-slate-500">{tasks.length + more}</span>
-      </h2>
+type Group = { title: string; kind: Kind; tasks: Task[]; more: number; versions?: Map<string, Version | null> };
+
+const More: React.FC<{ more: number }> = ({ more }) =>
+  more > 0 ? (
+    <Link to="/tasks" className="text-xs text-cyan-300 hover:underline">
+      {more} more in Tasks
+    </Link>
+  ) : null;
+
+const Heading: React.FC<{ group: Group }> = ({ group }) => (
+  <h2 className="text-sm font-semibold text-slate-200">
+    {group.title} <span className="text-slate-500">{group.tasks.length + group.more}</span>
+  </h2>
+);
+
+/** The Card view: one card per task, the notes at hand. */
+const Section: React.FC<{ group: Group }> = ({ group }) =>
+  group.tasks.length === 0 ? null : (
+    <section aria-label={group.title} className="space-y-2">
+      <Heading group={group} />
       <ul className="space-y-2">
-        {tasks.map((task) => (
-          <Row key={task.id} task={task} kind={kind} version={versions?.get(task.id)} />
+        {group.tasks.map((task) => (
+          <Row key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} />
         ))}
       </ul>
-      {more > 0 && (
-        <Link to="/tasks" className="text-xs text-cyan-300 hover:underline">
-          {more} more in Tasks
+      <More more={group.more} />
+    </section>
+  );
+
+const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
+  const { user } = useCurrentUser();
+  const access = useTaskAccess();
+  return (
+    <tr className="hover:bg-slate-900/60">
+      <td className="px-4 py-2">
+        <Link to={`/tasks/${task.id}`} className="font-semibold text-cyan-300 hover:underline">
+          {task.code} · {task.title}
         </Link>
-      )}
+      </td>
+      <td className="px-4 py-2 text-slate-300">{task.project_name || task.project_code}</td>
+      <td className="px-4 py-2 text-slate-300">
+        <TaskLink task={task} />
+      </td>
+      <td className="px-4 py-2 whitespace-nowrap">
+        <Due date={task.due_date} />
+      </td>
+      <td className="px-4 py-2">
+        <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
+      </td>
+      <td className="px-4 py-2">{kind === 'waiting' ? version && <Submitted version={version} me={user?.id} /> : <TaskTimeCell task={task} />}</td>
+      <td className="px-4 py-2 text-right">{(kind !== 'waiting' || isUnfinished(version, user?.id)) && <SubmitReviewButton task={task} size="xs" />}</td>
+    </tr>
+  );
+};
+
+/** The Table view: the same groups, one row per task. */
+const SectionTable: React.FC<{ group: Group }> = ({ group }) =>
+  group.tasks.length === 0 ? null : (
+    <section aria-label={group.title} className="space-y-2">
+      <Heading group={group} />
+      <div className="table-scroll rounded-xl border border-slate-800">
+        <table aria-label={group.title} className="w-full text-xs">
+          <thead className="bg-slate-900 text-left text-slate-400">
+            <tr>
+              {['Task', 'Project', 'For', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time'].map((header) => (
+                <th key={header} scope="col" className="px-4 py-2 font-semibold">
+                  {header}
+                </th>
+              ))}
+              <th scope="col" className="px-4 py-2">
+                <span className="sr-only">Submit</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {group.tasks.map((task) => (
+              <TableRow key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <More more={group.more} />
     </section>
   );
 
@@ -162,10 +233,16 @@ export const MyWorkPage: React.FC = () => {
   const { user } = useCurrentUser();
   const canVersions = useCan('version.view');
   const me = user?.id ?? '';
+  // Cards first: the page as artists know it; the choice is kept in this browser.
+  const [view, setView] = useListViewMode('/my-work', 'cards');
+  const [typed, setTyped] = useState('');
+  // The server searches a task's title, code and description.
+  const search = useDebouncedValue(typed.trim());
   const lists = useQueries({
     queries: ['Retake', 'In Progress', 'Not Started', 'Pending Review'].map((status) => {
-      const params = { assignee_id: me, status, ordering: 'due_date', page_size: PAGE_SIZE };
-      return { queryKey: [...tasksApi.keys.lists(), 'my-work', params], queryFn: ({ signal }: { signal?: AbortSignal }) => tasksApi.list(params, signal), enabled: Boolean(me) };
+      const params = { assignee_id: me, status, ordering: 'due_date', page_size: PAGE_SIZE, ...(search ? { search } : {}) };
+      // The previous answer stays on screen while a new search loads.
+      return { queryKey: [...tasksApi.keys.lists(), 'my-work', params], queryFn: ({ signal }: { signal?: AbortSignal }) => tasksApi.list(params, signal), enabled: Boolean(me), placeholderData: keepPreviousData };
     }),
   });
   const [retake, working, next, waiting] = lists.map((list) => list.data?.results ?? []);
@@ -175,22 +252,44 @@ export const MyWorkPage: React.FC = () => {
   // A supervisor can send the version back and leave the task in Pending Review: that is work to fix, too.
   const sentBack = waiting.filter((task) => versions.get(task.id)?.status === 'Retake');
   const failed = lists.find((list) => list.error && !list.data);
+  const groups: Group[] = [
+    { title: 'Fix first', kind: 'fix', tasks: [...retake, ...sentBack], more: moreRetake },
+    { title: 'Working on', kind: 'working', tasks: working, more: moreWorking },
+    { title: 'Up next', kind: 'next', tasks: next, more: moreNext },
+    { title: 'Waiting for review', kind: 'waiting', tasks: waiting.filter((task) => !sentBack.includes(task)), more: moreWaiting, versions },
+  ];
+  const shown = [...retake, ...working, ...next, ...waiting];
+  const hidden = moreRetake + moreWorking + moreNext + moreWaiting;
 
   return (
     <div className="w-full space-y-6 p-4 sm:p-6">
-      <h1 className="border-b border-slate-800 pb-4 text-xl font-bold tracking-tight text-white">My Work</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <h1 className="text-xl font-bold tracking-tight text-white">My Work</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput placeholder="Search my tasks" value={typed} onChange={(e) => setTyped(e.target.value)} onClear={() => setTyped('')} aria-label="Search my tasks" className="w-56" />
+          <ListViewToggle mode={view} onChange={setView} board />
+        </div>
+      </div>
       <QueryBoundary
         isLoading={lists.some((list) => list.isLoading)}
         error={failed?.error ?? null}
         onRetry={() => lists.forEach((list) => void list.refetch())}
         entityName="your tasks"
         isEmpty={lists.every((list) => list.data?.count === 0)}
-        empty={{ title: 'Nothing assigned to you', description: 'Tasks assigned to you, in any project, show here.' }}
+        empty={search ? { title: 'No tasks match', description: `None of your open tasks has “${search}” in its code, title or description.` } : { title: 'Nothing assigned to you', description: 'Tasks assigned to you, in any project, show here.' }}
       >
-        <Section title="Fix first" kind="fix" tasks={[...retake, ...sentBack]} more={moreRetake} />
-        <Section title="Working on" kind="working" tasks={working} more={moreWorking} />
-        <Section title="Up next" kind="next" tasks={next} more={moreNext} />
-        <Section title="Waiting for review" kind="waiting" tasks={waiting.filter((task) => !sentBack.includes(task))} more={moreWaiting} versions={versions} />
+        {view === 'board' ? (
+          <div className="space-y-3">
+            {hidden > 0 && (
+              <p className="text-[11px] text-amber-300">
+                Showing {shown.length} of {shown.length + hidden} tasks. Search to narrow them, or see the rest in <Link to="/tasks" className="text-cyan-300 hover:underline">Tasks</Link>.
+              </p>
+            )}
+            <TaskBoardLanes tasks={shown} />
+          </div>
+        ) : (
+          groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} /> : <Section key={group.kind} group={group} />))
+        )}
       </QueryBoundary>
     </div>
   );

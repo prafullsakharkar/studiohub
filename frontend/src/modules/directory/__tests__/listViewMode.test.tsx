@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/core/auth/AuthContext';
@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { DirectoryListPage } from '../DirectoryListPage';
+import { useListViewMode } from '../listViewMode';
 import { teamsListConfig } from '../entities/teams';
 import { chooseValue } from '@/test/select';
 
@@ -46,6 +47,17 @@ afterEach(() => {
   cleanup();
   tokenStorage.clearTokens();
   vi.unstubAllGlobals();
+});
+
+describe('useListViewMode', () => {
+  it('a screen may start on another view; a saved choice still wins, and a stray value means the first view', () => {
+    expect(renderHook(() => useListViewMode('/s1', 'cards')).result.current[0]).toBe('cards');
+    localStorage.setItem('studiohub.listView:/s1', 'table');
+    expect(renderHook(() => useListViewMode('/s1', 'cards')).result.current[0]).toBe('table');
+    localStorage.setItem('studiohub.listView:/s1', 'nonsense');
+    expect(renderHook(() => useListViewMode('/s1', 'cards')).result.current[0]).toBe('cards');
+    expect(renderHook(() => useListViewMode('/s1')).result.current[0]).toBe('table');
+  });
 });
 
 describe('list card view', () => {
