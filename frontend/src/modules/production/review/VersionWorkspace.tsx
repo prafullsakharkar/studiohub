@@ -27,6 +27,13 @@ import { VersionMediaTab } from './VersionMedia';
 import { versionActions, versionBadges } from './versions';
 import { formatDateTime } from '@/core/locale/studioLocale';
 
+/** A whole frame number from the address, or `null` (missing, not a number, negative). */
+export function frameParam(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 type TabId = 'overview' | 'media' | 'reviews' | 'playlists' | 'notes' | 'attachments' | 'publishing' | 'compare' | 'status' | 'changes';
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -175,8 +182,11 @@ export const VersionWorkspace: React.FC = () => {
   const canUpdate = useCan('version.update');
   const canPublish = useCan('version.publish');
   // `?tab=` opens a tab, as a notification's link does (RP-6: `?tab=notes`, `?tab=media`).
-  const requested = useSearchParams()[0].get('tab');
+  const [params] = useSearchParams();
+  const requested = params.get('tab');
   const asked = TABS.some((t) => t.id === requested) ? (requested as TabId) : null;
+  // `?frame=` opens the player of the Media or Compare tab at that frame (A4: a note's link from My Work).
+  const frame = frameParam(params.get('frame'));
   const [tab, setTab] = useState<TabId>(asked ?? 'overview');
   useEffect(() => {
     if (asked) setTab(asked);
@@ -249,8 +259,8 @@ export const VersionWorkspace: React.FC = () => {
                 {v.changelog && <p className="text-xs text-slate-400 whitespace-pre-wrap">{v.changelog}</p>}
               </>
             )}
-            {tab === 'media' && <VersionMediaTab version={v} />}
-            {tab === 'compare' && <VersionCompareTab version={v} />}
+            {tab === 'media' && <VersionMediaTab version={v} initialFrame={frame} />}
+            {tab === 'compare' && <VersionCompareTab version={v} initialFrame={frame} />}
             {tab === 'reviews' && <VersionReviews version={v} />}
             {tab === 'playlists' && <VersionPlaylistsTab version={v} />}
             {tab === 'notes' && <EntityNotesTab target={{ type: 'Version', id: v.id, code: v.code, name: '', projectId: v.project_id }} />}

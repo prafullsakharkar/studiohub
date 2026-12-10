@@ -197,6 +197,18 @@ describe('the media tab plays the review copy', () => {
     expect(screen.getByText('Review copy made by the server')).toBeTruthy();
   });
 
+  it('opened at a note’s frame, the movie starts there (A4)', async () => {
+    mockFetch(() => ({ status: 200, body: [] }));
+    const at = (ready.start_frame ?? 1) + 7;
+    mount(<VersionMediaTab version={ready} initialFrame={at} />);
+    const video = (await screen.findByLabelText(`${ready.code} preview video`)) as HTMLVideoElement;
+    fakeClock(video, 3);
+    act(() => {
+      fireEvent.loadedMetadata(video);
+    });
+    expect(screen.getByLabelText('Current frame').textContent).toBe(String(at));
+  });
+
   it('a still: the proxy is the picture, no video', async () => {
     mockFetch(() => ({ status: 200, body: [] }));
     mount(<VersionMediaTab version={still} />);

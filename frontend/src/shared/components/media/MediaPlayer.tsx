@@ -35,6 +35,8 @@ interface MediaPlayerProps {
   fps?: number;
   /** The number of the first frame (a shot often starts at 1001). */
   startFrame?: number;
+  /** The frame to open at once the video has loaded (a note's frame, A4); a new source opens at its head. */
+  initialFrame?: number | null;
   /** Where feedback sits on the timeline; a marker seeks to its frame. */
   markers?: ReadonlyArray<PlayerMarker>;
   onFrameChange?: (frame: number) => void;
@@ -66,7 +68,7 @@ const Control: React.FC<{ label: string; onClick: () => void; disabled?: boolean
  * no transport. Keys, with the player focused: Space plays, Left and Right step a frame (Shift: ten), Home and End
  * go to the ends, L loops, M mutes, F goes full screen.
  */
-export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(function MediaPlayer({ src, poster, sourceId, label, fps = DEFAULT_FPS, startFrame = 1, markers = [], onFrameChange, overlay, className }, ref) {
+export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(function MediaPlayer({ src, poster, sourceId, label, fps = DEFAULT_FPS, startFrame = 1, initialFrame = null, markers = [], onFrameChange, overlay, className }, ref) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const url = safeWebUrl(src);
@@ -94,6 +96,13 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(funct
     [count, fps, startFrame],
   );
   useImperativeHandle(ref, () => ({ seekToFrame: (target) => move(target), getFrame: () => frame, pause: () => video.current?.pause() }), [move, frame]);
+  // The asked frame, once, when the first video's length is known (the frame is clamped to it).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || initialFrame === null || count === 0) return;
+    opened.current = true;
+    move(initialFrame);
+  }, [count, initialFrame, move]);
 
   // The same source at a new address (a renewed link): remember the frame and whether it played, before the
   // browser loads the new address from its start (RP-10, Q-RP-44).

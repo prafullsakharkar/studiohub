@@ -19,7 +19,7 @@ import { RecordCard } from '@/modules/directory/RecordCard';
 import { Button } from '@/shared/components/Button';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
-import { loadFeedback } from './feedback';
+import { frameHref, loadFeedback } from './feedback';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 import { StatusMenu } from './StatusMenu';
 import { TaskBoardLanes } from './TaskBoard';
@@ -70,7 +70,17 @@ const Feedback: React.FC<{ task: Task }> = ({ task }) => {
         {(all ? items : items.slice(0, SHOWN)).map((item) => (
           <li key={item.id}>
             <p className="whitespace-pre-wrap text-slate-200">{item.text}</p>
-            <p className="text-slate-500">{[item.who, item.frame !== null && `frame ${item.frame}`, formatDateTime(item.at)].filter(Boolean).join(' · ')}</p>
+            <p className="text-slate-500">
+              {[item.who, item.frame !== null && !version && `frame ${item.frame}`, formatDateTime(item.at)].filter(Boolean).join(' · ')}
+              {item.frame !== null && version && (
+                <>
+                  {' · '}
+                  <Link to={frameHref(version.id, item.frame)} className="text-cyan-300 hover:underline" aria-label={`Watch frame ${item.frame} of ${version.code}`}>
+                    frame {item.frame}
+                  </Link>
+                </>
+              )}
+            </p>
           </li>
         ))}
       </ul>

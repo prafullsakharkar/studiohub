@@ -115,7 +115,9 @@ describe('My Work', () => {
     show(artist, <MyWorkPage />);
     const fix = await screen.findByRole('region', { name: 'Fix first' });
     expect(await within(fix).findByText('The left foot slides')).toBeTruthy();
-    expect(within(fix).getByText(/frame 1042/)).toBeTruthy();
+    const newest = flow.newest_retake.body.results[0];
+    const at = within(fix).getByRole('link', { name: `Watch frame 1042 of ${newest.code}` });
+    expect(at.getAttribute('href')).toBe(`/versions/${newest.id}?tab=compare&frame=1042`); // A4: beside the version before
     expect(within(fix).getByText('Landing: More weight on impact')).toBeTruthy();
     expect(within(fix).getByRole('link', { name: 'Watch v001' })).toBeTruthy();
   });

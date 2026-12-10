@@ -75,3 +75,11 @@ export async function loadFeedback(task: Pick<Task, 'id' | 'project_id'>, { me, 
     incomplete: parts.some((p) => p.status === 'rejected'),
   };
 }
+
+/**
+ * Where a note's frame is watched (A4): the version's Compare tab at that frame, beside the version before it (or the
+ * version alone when it is the first).
+ */
+export function frameHref(versionId: string, frame: number): string {
+  return `/versions/${versionId}?tab=compare&frame=${frame}`;
+}
