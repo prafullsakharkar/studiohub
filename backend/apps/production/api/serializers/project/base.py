@@ -32,6 +32,9 @@ EXTERNAL_HIDDEN_FIELDS = (
     "vendor_team_ids",
     # RP-18 (Q-RP-86): where the studio's renders lie
     *REVIEW_FOLDER_FIELDS,
+    # CR-82 (D-58): where the studio's artists work; a vendor works on its own storage
+    "work_root",
+    "work_folder",
 )
 
 
@@ -99,6 +102,8 @@ class ProjectSerializer(BudgetGatedMixin, ReviewFolderGatedMixin, BaseReadSerial
             "review_slate_note",
             "review_source_root",
             "review_source_folder",
+            "work_root",
+            "work_folder",
             "start_date",
             "delivery_date",
             "thumbnail_url",

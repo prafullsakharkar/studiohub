@@ -120,6 +120,11 @@ class Project(EntityModel):
     )
     review_source_root = models.CharField(max_length=50, blank=True, default="")
     review_source_folder = models.CharField(max_length=512, blank=True, default="")
+    # CR-82 (D-58): where on studio storage this project's artists work. ``work_root`` is a storage root's code,
+    # ``work_folder`` a pattern in the publishing pattern language (codes only, such as
+    # ``{project}/{sequence}/{shot}/{department}``); both blank = off. A task's detail fills it in (``work_path``).
+    work_root = models.CharField(max_length=50, blank=True, default="")
+    work_folder = models.CharField(max_length=512, blank=True, default="")
 
     start_date = models.DateField(null=True, blank=True)
     delivery_date = models.DateField(null=True, blank=True)

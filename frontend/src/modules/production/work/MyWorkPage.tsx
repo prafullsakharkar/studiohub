@@ -114,6 +114,13 @@ const Submitted: React.FC<{ version: Version; me?: string }> = ({ version, me })
 
 type Kind = 'fix' | 'working' | 'next' | 'waiting';
 
+/** The task page's What you need tab (A3): the shot's frames, approved work, plates and references. */
+const WhatYouNeed: React.FC<{ task: Task }> = ({ task }) => (
+  <Link to={`/tasks/${task.id}?tab=context`} aria-label={`What you need for ${task.code}`} className="mr-auto text-xs text-cyan-300 hover:underline">
+    What you need
+  </Link>
+);
+
 /** The Card view's card: the Tasks page's card, with My Work's notes and Submit for review. */
 const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
   const { user } = useCurrentUser();
@@ -142,12 +149,13 @@ const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ t
         { label: 'Status', value: <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} /> },
         kind === 'waiting' ? { label: 'Version', value: version ? <Submitted version={version} me={user?.id} /> : '—' } : { label: 'Time', value: <TaskTimeCell task={task} /> },
       ]}
-      footer={(notes || submit) && (
+      footer={
         <>
+          <WhatYouNeed task={task} />
           {notes}
           {submit}
         </>
-      )}
+      }
     >
       {open && (
         <div className="mt-3">
@@ -250,7 +258,12 @@ const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> =
         <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
       </td>
       <td className="px-4 py-2">{kind === 'waiting' ? version && <Submitted version={version} me={user?.id} /> : <TaskTimeCell task={task} />}</td>
-      <td className="px-4 py-2 text-right">{(kind !== 'waiting' || isUnfinished(version, user?.id)) && <SubmitReviewButton task={task} size="xs" />}</td>
+      <td className="px-4 py-2 text-right">
+        <span className="inline-flex items-center gap-3">
+          <WhatYouNeed task={task} />
+          {(kind !== 'waiting' || isUnfinished(version, user?.id)) && <SubmitReviewButton task={task} size="xs" />}
+        </span>
+      </td>
     </tr>
   );
 };

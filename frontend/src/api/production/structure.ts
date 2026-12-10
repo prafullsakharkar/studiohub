@@ -58,6 +58,13 @@ export interface Project {
    */
   review_source_root?: string;
   review_source_folder?: string;
+  /**
+   * CR-82 (C-114): where on studio storage the project's artists work, a storage root's code and a folder pattern of codes
+   * (`{project}/{sequence}/{shot}/{department}`); both blank = off. Everyone on the project reads it; external members do
+   * not (they work on their own storage). A task's detail fills it in as `work_path`.
+   */
+  work_root?: string;
+  work_folder?: string;
   start_date: string | null;
   delivery_date: string | null;
   /** Only for holders of project.view_budget; left out otherwise (CR-55). */
@@ -107,6 +114,9 @@ export interface ProjectInput {
   /** RP-18: the root must be one the server reads; the folder a relative folder on it (400 otherwise). Both blank = off. */
   review_source_root?: string;
   review_source_folder?: string;
+  /** CR-82: an active storage root and a folder of codes only (no `{version}` or `{frame}`), relative; 400 otherwise. Both blank = off. Needs `project.update`. */
+  work_root?: string;
+  work_folder?: string;
   start_date?: string | null;
   delivery_date?: string | null;
   budget_usd?: number;

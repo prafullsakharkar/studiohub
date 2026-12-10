@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { tasksApi, timelogsApi } from '@/api/production/work';
 import { versionsApi } from '@/api/production/review';
-import type { Task } from '@/api/production/work';
+import type { TaskDetail } from '@/api/production/work';
 import { RecordAttachments } from '@/components/attachments/RecordAttachments';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { EntityHistory } from '@/components/history/EntityHistory';
@@ -16,13 +16,16 @@ import { usePaginatedList } from '@/shared/data/usePaginatedList';
 import { StatusHistory } from './StatusHistory';
 import { StatusMenu } from './StatusMenu';
 import { SubmitReviewButton } from './SubmitReview';
+import { TaskContextPanel } from './TaskContext';
 import { useTaskAccess } from './taskAccess';
 import { ReopenTaskDialog, SplitTaskDialog } from './TaskDialogs';
 import { TaskLink, TaskTimeCell } from './tasks';
 import { formatHours } from './format';
 
-type TabId = 'time' | 'versions' | 'attachments' | 'status' | 'history';
+type TabId = 'context' | 'time' | 'versions' | 'attachments' | 'status' | 'history';
 const TABS: ReadonlyArray<{ id: TabId; label: string; permission?: string }> = [
+  // A3: what the shot or asset already holds for the work
+  { id: 'context', label: 'What you need' },
   { id: 'time', label: 'Time' },
   // RP-26 (C-RP-61): this task's versions, through versions/?task_id=
   { id: 'versions', label: 'Versions', permission: 'version.view' },
@@ -162,9 +165,13 @@ export const TaskWorkspace: React.FC = () => {
   const [dialog, setDialog] = useState<'split' | 'reopen' | null>(null);
   const canViewVersions = useCan('version.view');
   const tabs = TABS.filter((t) => t.permission !== 'version.view' || canViewVersions);
-  const [tab, setTab] = useState<TabId>('time');
+  // `?tab=` opens a section (My Work links to What you need); otherwise someone who plans tasks starts on Time, an
+  // artist on What you need.
+  const [params] = useSearchParams();
+  const asked = params.get('tab');
+  const [tab, setTab] = useState<TabId>(() => (tabs.some((t) => t.id === asked) ? (asked as TabId) : access.canPlan ? 'time' : 'context'));
   const task = useQuery({ queryKey: tasksApi.keys.detail(taskId), queryFn: ({ signal }) => tasksApi.get(taskId, signal), enabled: Boolean(taskId) });
-  const row = task.data as Task | undefined;
+  const row = task.data as TaskDetail | undefined;
 
   return (
     <div className="p-4 sm:p-6 space-y-5 w-full">
@@ -238,6 +245,7 @@ export const TaskWorkspace: React.FC = () => {
                 </button>
               ))}
             </div>
+            {tab === 'context' && <TaskContextPanel task={row} />}
             {tab === 'time' && <TaskTime taskId={row.id} />}
             {tab === 'versions' && canViewVersions && <TaskVersions taskId={row.id} />}
             {tab === 'attachments' && <RecordAttachments target={{ type: 'Task', id: row.id }} />}

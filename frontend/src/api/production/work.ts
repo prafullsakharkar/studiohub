@@ -375,8 +375,25 @@ export type SubmitSource =
   | { sequence: { name: string; extension: string; first_frame: number; last_frame: number } }
   | { storage: { path: string; first_frame?: number; last_frame?: number } };
 
+/** CR-82 (C-114): the folder a task's artist works in, per OS; `""` for an OS its storage root names no path for. */
+export interface WorkPath {
+  linux: string;
+  windows: string;
+  mac: string;
+}
+
+/**
+ * `GET tasks/{id}/` only: a task with its work folder (CR-82). `null` when the project has none, its root was retired,
+ * a code in the pattern is missing on this task, or the caller is a vendor or client member. Lists, writes and the bulk
+ * routes leave it out.
+ */
+export interface TaskDetail extends Task {
+  work_path: WorkPath | null;
+}
+
 export const tasksApi = {
   ...archivable<Task, TaskInput>('tasks', `${V1}/tasks/`),
+  get: (id: string, signal?: AbortSignal) => apiClient.get<TaskDetail>(`${V1}/tasks/${id}/`, { signal }),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/tasks/${id}/status-history/`, { signal }),
   /** An approved task goes back to Retake; needs `task.approve` and a reason (CR-71). */
   reopen: (id: string, reason: string) => apiClient.post<Task>(`${V1}/tasks/${id}/reopen/`, { reason }),
