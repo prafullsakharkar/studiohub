@@ -17,7 +17,7 @@ import { partsOf, planSequence, SEQUENCE_EXTENSIONS } from '@/modules/production
 import type { SequencePlan } from '@/modules/production/review/sequenceFrames';
 import { Button } from '@/shared/components/Button';
 import { FormDialog } from '@/shared/forms/FormDialog';
-import { formatTimer, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, ownTimerTaskId, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { todayIso } from './format';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
 
@@ -59,7 +59,7 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
   const [progress, setProgress] = useState<string | null>(null);
   const unfinished = newest.data && isUnfinished(newest.data, user?.id) ? newest.data : null;
   const canLog = useCan('timelog.create');
-  const timed = useTimerStore((state) => state.activeTaskId === task.id);
+  const timed = useTimerStore((state) => ownTimerTaskId(state, user?.id) === task.id);
   const seconds = useTimerSeconds();
   const [logTime, setLogTime] = useState(timed);
   // null while the hours follow the stopwatch
@@ -113,7 +113,7 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
   /** The time on the task, once the submit worked; says so and keeps the stopwatch when the log is refused. */
   const logHours = async (version: Version): Promise<boolean> => {
     const timer = useTimerStore.getState();
-    const fromTimer = timer.activeTaskId === task.id;
+    const fromTimer = ownTimerTaskId(timer, user?.id) === task.id;
     try {
       await timelogsApi.create({
         task_id: task.id,
@@ -122,7 +122,7 @@ const SubmitReviewDialog: React.FC<{ task: Task; onClose: () => void }> = ({ tas
         notes: notes.trim() || `${version.version_number} submitted for review`,
         billable: fromTimer ? timer.isBillable : true,
       });
-      if (fromTimer && useTimerStore.getState().activeTaskId === task.id) useTimerStore.getState().stopTimer();
+      if (fromTimer && ownTimerTaskId(useTimerStore.getState(), user?.id) === task.id) useTimerStore.getState().stopTimer();
       void queryClient.invalidateQueries({ queryKey: timelogsApi.keys.all });
       return true;
     } catch (e) {

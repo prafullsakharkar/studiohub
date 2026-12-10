@@ -12,7 +12,7 @@ import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { Badge } from '@/shared/components/Badge';
 import { Button } from '@/shared/components/Button';
-import { formatTimer, timerElapsedSeconds, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, ownTimerTaskId, timerElapsedSeconds, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from './LogTimeDialog';
 
 /** The running stopwatch's time, on the row of the task it runs on. */
@@ -28,7 +28,8 @@ const RunningTime: React.FC = () => {
 
 /**
  * Log time on a task, or run the stopwatch. Both need `timelog.create`. There is one stopwatch: starting it on a task
- * while it runs (or is paused) on another asks first, since the other task's time would be lost.
+ * while it runs (or is paused) on another asks first, since the other task's time would be lost. Someone else's
+ * stopwatch, left in this browser by the person signed in before, is neither shown nor asked about: starting replaces it.
  *
  * Starting it on one's own Not Started task also moves the task to In Progress (`task.update`), so nobody sets that
  * status by hand. Another person's task, or one in Retake or Pending Review, keeps its status: the backend would let
@@ -42,12 +43,12 @@ export const TaskTimeCell: React.FC<{ task: Task }> = ({ task }) => {
   const [open, setOpen] = useState(false);
   // The running timer's task and time when the switch was asked for; null when nothing is being asked.
   const [switching, setSwitching] = useState<{ code: string; time: string } | null>(null);
-  const activeTaskId = useTimerStore((state) => state.activeTaskId);
+  const activeTaskId = useTimerStore((state) => ownTimerTaskId(state, user?.id));
   const startTimer = useTimerStore((state) => state.startTimer);
   if (!canLog || task.is_archived) return <span className="text-slate-600">—</span>;
 
   const start = () => {
-    startTimer({ id: task.id, code: task.code, title: task.title, project_id: task.project_id, project_code: task.project_code, project_name: task.project_name, department: task.department });
+    startTimer({ id: task.id, code: task.code, title: task.title, project_id: task.project_id, project_code: task.project_code, project_name: task.project_name, department: task.department, started_by: user?.id ?? null });
     if (!canMove || !user || task.assignee_id !== user.id || task.status !== 'Not Started') return;
     tasksApi
       .update(task.id, { status: 'In Progress' })
@@ -56,7 +57,7 @@ export const TaskTimeCell: React.FC<{ task: Task }> = ({ task }) => {
   };
   const askToStart = () => {
     const timer = useTimerStore.getState();
-    if (timer.activeTaskId === null) return start();
+    if (ownTimerTaskId(timer, user?.id) === null) return start();
     setSwitching({ code: timer.activeTaskCode ?? 'another task', time: formatTimer(timerElapsedSeconds(timer)) });
   };
 

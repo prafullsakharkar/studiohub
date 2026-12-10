@@ -4,6 +4,12 @@ import { persist } from 'zustand/middleware';
 
 export interface ActiveTimerState {
   isRunning: boolean;
+  /**
+   * Who started the stopwatch. It is kept in localStorage and outlives a session (an expired session must not lose the
+   * time), so on a shared machine the next person to sign in would find it: everything that shows or logs it checks
+   * `isOwnTimer` first. Unset on a stopwatch started before this was recorded.
+   */
+  ownerId?: string | null;
   activeTaskId: string | null;
   activeTaskCode: string | null;
   activeTaskTitle: string | null;
@@ -28,6 +34,8 @@ interface TimerStoreState extends ActiveTimerState {
     project_code: string;
     project_name?: string;
     department?: string;
+    /** The signed-in person: see `ownerId`. */
+    started_by?: string | null;
   }, isBillable?: boolean, notes?: string) => void;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -58,6 +66,16 @@ export function timerElapsedSeconds(state: Pick<ActiveTimerState, 'isRunning' | 
   return state.elapsedSeconds + running;
 }
 
+/** Whether `userId` may see and log the stopwatch: they started it, or nobody was recorded. */
+export function isOwnTimer(state: Pick<ActiveTimerState, 'ownerId'>, userId: string | null | undefined): boolean {
+  return !state.ownerId || state.ownerId === userId;
+}
+
+/** The task the stopwatch runs (or is paused) on, when it is `userId`'s; null otherwise. */
+export function ownTimerTaskId(state: Pick<ActiveTimerState, 'ownerId' | 'activeTaskId'>, userId: string | null | undefined): string | null {
+  return isOwnTimer(state, userId) ? state.activeTaskId : null;
+}
+
 /** Hours to log for the stopwatch's seconds: two decimals, at least a quarter of an hour. */
 export function timerHours(totalSeconds: number): number {
   return Math.max(0.25, Number((totalSeconds / 3600).toFixed(2)));
@@ -75,6 +93,7 @@ export const useTimerStore = create<TimerStoreState>()(
   persist(
     (set, get) => ({
       isRunning: false,
+      ownerId: null,
       activeTaskId: null,
       activeTaskCode: null,
       activeTaskTitle: null,
@@ -90,6 +109,7 @@ export const useTimerStore = create<TimerStoreState>()(
       startTimer: (task, isBillable = true, notes = '') => {
         set({
           isRunning: true,
+          ownerId: task.started_by ?? null,
           activeTaskId: task.id,
           activeTaskCode: task.code,
           activeTaskTitle: task.title,
@@ -138,6 +158,7 @@ export const useTimerStore = create<TimerStoreState>()(
 
         set({
           isRunning: false,
+          ownerId: null,
           activeTaskId: null,
           activeTaskCode: null,
           activeTaskTitle: null,
@@ -156,6 +177,7 @@ export const useTimerStore = create<TimerStoreState>()(
       resetTimer: () => {
         set({
           isRunning: false,
+          ownerId: null,
           activeTaskId: null,
           activeTaskCode: null,
           activeTaskTitle: null,

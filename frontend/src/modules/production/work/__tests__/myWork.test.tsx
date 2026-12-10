@@ -509,6 +509,17 @@ describe('Submit for review logs the time', () => {
     expect(useTimerStore.getState().activeTaskId).toBe(working.id);
   });
 
+  it('leaves another person’s stopwatch on the task alone', async () => {
+    useTimerStore.setState({ isRunning: true, ownerId: 'someone-else', activeTaskId: working.id, activeTaskCode: working.code, startTime: Date.now() - 6_300_000, elapsedSeconds: 0 });
+    const { calls } = backend({}, undefined, server([dailies.submit_202]));
+    const dialog = await open();
+    expect((dialog.getByRole('checkbox', { name: 'Also log time on this task' }) as HTMLInputElement).checked).toBe(false);
+    await submit(dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sends(calls)).toEqual([SUBMIT]);
+    expect(useTimerStore.getState().ownerId).toBe('someone-else');
+  });
+
   it('is not offered without timelog.create, and nothing is logged', async () => {
     timing();
     const { calls } = backend({}, undefined, server([dailies.submit_202]));

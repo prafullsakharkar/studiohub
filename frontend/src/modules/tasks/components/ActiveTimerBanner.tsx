@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { formatTimer, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
+import { useCurrentUser } from '@/core/auth/useCurrentUser';
+import { formatTimer, isOwnTimer, timerHours, useTimerSeconds, useTimerStore } from '@/shared/stores/useTimerStore';
 import { LogTimeDialog } from '@/modules/production/work/LogTimeDialog';
 import {
   Play,
@@ -11,7 +12,10 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
+/** The stopwatch of the person signed in; one left by someone else in this browser is not shown (`isOwnTimer`). */
 export const ActiveTimerBanner: React.FC = () => {
+  const { user } = useCurrentUser();
+  const own = useTimerStore((state) => isOwnTimer(state, user?.id));
   const {
     isRunning,
     activeTaskId,
@@ -32,7 +36,7 @@ export const ActiveTimerBanner: React.FC = () => {
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const elapsed = useTimerSeconds();
 
-  if (!activeTaskId) return null;
+  if (!activeTaskId || !own) return null;
 
   const timeFormatted = formatTimer(elapsed);
 

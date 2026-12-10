@@ -7,7 +7,7 @@ import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
 import { notify } from '@/core/notifications/notify';
 import { TaskTimeCell } from '@/modules/production/work/TaskTimeCell';
-import { formatTimer, timerElapsedSeconds, timerHours, useTimerStore } from '@/shared/stores/useTimerStore';
+import { formatTimer, isOwnTimer, timerElapsedSeconds, timerHours, useTimerStore } from '@/shared/stores/useTimerStore';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
@@ -243,5 +243,67 @@ describe('starting the timer starts the task', () => {
     expect(error.mock.calls[0][0]).toMatch(new RegExp(`^The timer is running, but ${notStarted.code} is still Not Started: `));
     expect(useTimerStore.getState().isRunning).toBe(true);
     expect(useTimerStore.getState().activeTaskId).toBe(notStarted.id);
+  });
+});
+
+/**
+ * The stopwatch is kept in localStorage and outlives a session, so on a shared machine the next person to sign in
+ * would find the last one's running stopwatch and could log those hours as theirs. It now records who started it.
+ */
+describe('the stopwatch belongs to whoever started it', () => {
+  const someoneElse = { ...admin, id: 'someone-else' } as User;
+  const theirs = () =>
+    useTimerStore.setState({ isRunning: true, ownerId: someoneElse.id, activeTaskId: task.id, activeTaskCode: task.code, activeTaskTitle: task.title, startTime: Date.now() - 60_000, elapsedSeconds: 0 });
+
+  function renderAs(user: User | null, ...rows: Task[]) {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+        <AuthContext.Provider value={{ user, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+          {rows.map((row) => (
+            <TaskTimeCell key={row.id} task={row} />
+          ))}
+          <ActiveTimerBanner />
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+  }
+
+  it('isOwnTimer: the person who started it, or anyone when nobody was recorded', () => {
+    expect(isOwnTimer({ ownerId: 'a' }, 'a')).toBe(true);
+    expect(isOwnTimer({ ownerId: 'a' }, 'b')).toBe(false);
+    expect(isOwnTimer({ ownerId: 'a' }, undefined)).toBe(false);
+    expect(isOwnTimer({ ownerId: null }, 'b')).toBe(true);
+    expect(isOwnTimer({}, 'b')).toBe(true);
+  });
+
+  it('records the person who starts it, and shows it to them', () => {
+    renderAs(admin, task);
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${task.code}` })));
+    expect(useTimerStore.getState().ownerId).toBe(admin.id);
+    expect(screen.getByRole('timer')).toBeInTheDocument();
+    expect(screen.getByText('Timer running')).toBeInTheDocument();
+  });
+
+  it('hides another person’s stopwatch from the banner and the task’s row', () => {
+    theirs();
+    renderAs(admin, task);
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.queryByText('Timer running')).toBeNull();
+    expect(screen.getByRole('button', { name: `Start timer on ${task.code}` })).toBeInTheDocument();
+  });
+
+  it('replaces another person’s stopwatch without asking about it', () => {
+    theirs();
+    renderAs(admin, other);
+    act(() => fireEvent.click(screen.getByRole('button', { name: `Start timer on ${other.code}` })));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(useTimerStore.getState()).toMatchObject({ ownerId: admin.id, activeTaskId: other.id, elapsedSeconds: 0 });
+    expect(shown()).toBe('00:00:00');
+  });
+
+  it('is shown to nobody once its person has signed out', () => {
+    theirs();
+    renderAs(null);
+    expect(screen.queryByRole('timer')).toBeNull();
   });
 });
