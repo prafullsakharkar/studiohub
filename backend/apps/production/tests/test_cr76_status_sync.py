@@ -128,10 +128,7 @@ class TestReopenAShot:
         assert _history(shot) == [("Approved", "Retake", "Client wants a softer landing")]
         assert _status(task) == ("Approved",)
 
-    def test_a_lead_may_as_they_may_approve_a_shot(self, project, shot, lead):
-        assert self._reopen(lead, shot, {"reason": "x"}).status_code == 200
-
-    @pytest.mark.parametrize("role", ["artist", "org-member"])
+    @pytest.mark.parametrize("role", ["lead-artist", "artist", "org-member"])  # leads: CR-87
     def test_needs_shot_approve(self, project, shot, role):
         assert self._reopen(_role(project, role), shot, {"reason": "x"}).status_code == 403
         assert _status(shot) == ("Approved",)

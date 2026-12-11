@@ -26,6 +26,7 @@ def register_events() -> None:
     )
     from apps.production.events.status import StatusChanged
     from apps.production.events.tasks import TaskAssigned
+    from apps.production.events.versions import VersionChecked
     from apps.publishing.events import PublishedFileRevoked, PublishJobFinished
     from apps.scheduling.events import MilestoneCompleted
 
@@ -41,6 +42,8 @@ def register_events() -> None:
     default_event_bus.subscribe(ReviewParticipantAdded, handlers.ReviewParticipantAddedHandler)
     default_event_bus.subscribe(ReviewParticipantVerdict, handlers.ReviewParticipantVerdictHandler)
     default_event_bus.subscribe(ReviewCommentAdded, handlers.ReviewCommentAddedHandler)
+    # CR-86 (D-62): checked work passed on for approval
+    default_event_bus.subscribe(VersionChecked, handlers.VersionCheckedHandler)
     # RP-13 (C-RP-35): deliveries, publishing, milestones
     default_event_bus.subscribe(DeliveryStatusChanged, handlers.DeliveryStatusChangedHandler)
     default_event_bus.subscribe(PublishJobFinished, handlers.PublishJobFinishedHandler)

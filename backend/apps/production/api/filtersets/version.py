@@ -27,10 +27,12 @@ class VersionFilterSet(BaseFilterSet):
     to_review = django_filters.ChoiceFilter(choices=(("mine", "mine"),), method="filter_to_review")
     # RP-26 (C-RP-61, Q-RP-118): one task's versions, read as tasks/?reviewer_id= is (never a 400).
     task_id = django_filters.CharFilter(method="filter_task")
+    # CR-86 (D-62): passed on by a lead, or not
+    checked = django_filters.BooleanFilter(field_name="checked_at", lookup_expr="isnull", exclude=True)
 
     class Meta:
         model = Version
-        fields = ["status", "project", "project_id", "entity_type", "entity_id", "is_published", "is_archived", "department", "to_review", "task_id"]
+        fields = ["status", "project", "project_id", "entity_type", "entity_id", "is_published", "is_archived", "department", "to_review", "task_id", "checked"]
 
 
     def filter_project(self, queryset, name, value):

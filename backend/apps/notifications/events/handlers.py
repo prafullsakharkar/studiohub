@@ -244,6 +244,19 @@ class ReviewParticipantAddedHandler(_Handler):
         )
 
 
+class VersionCheckedHandler(_Handler):
+    """A lead passed checked work on (CR-86): the person who receives it, by name."""
+
+    def notify(self, payload):
+        FanoutService.notify(
+            kinds=merge(([payload.get("reviewer_id")], Kind.VERSION_CHECKED)),
+            actor_id=payload.get("actor_id"),
+            project_id=payload["project_id"],
+            target_type=TargetType.VERSION,
+            target_id=payload["version_id"],
+        )
+
+
 class ReviewParticipantVerdictHandler(_Handler):
     """A participant gave a verdict (not ``Pending Review``): the lead reviewer and the review's creator."""
 

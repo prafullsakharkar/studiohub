@@ -57,6 +57,9 @@ class VersionSerializer(BaseReadSerializer[Any]):
     # The movie the server made (C-RP-21): the ready row, and the newest upload not ready yet.
     review_media = serializers.SerializerMethodField()
     review_media_job = serializers.SerializerMethodField()
+    # CR-86 (D-62): who passed the version on for approval, and when
+    checked_by_id = serializers.UUIDField(read_only=True, allow_null=True)
+    checked_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Version
@@ -73,6 +76,7 @@ class VersionSerializer(BaseReadSerializer[Any]):
             # and playlists of a version are read with ``?version_id=`` on their own lists (C-RP-03, C-RP-04).
             "notes", "changelog", "tags", "publishing_info",
             "review_media", "review_media_job",
+            "checked_by_id", "checked_by_name", "checked_at",
             "created_at", "updated_at",
         )
         read_only_fields = ("id", "uuid", "created_at", "updated_at")
@@ -99,6 +103,13 @@ class VersionSerializer(BaseReadSerializer[Any]):
 
     def get_project_code(self, obj):
         return obj.project.code if obj.project else ""
+    def get_checked_by_name(self, obj) -> str:
+        user = obj.checked_by
+        if user is None:
+            return ""
+        profile = getattr(user, "profile", None)
+        return getattr(profile, "display_name", "") or user.email
+
     def get_artist_name(self, obj):
         if obj.artist:
             profile = getattr(obj.artist, "profile", None)

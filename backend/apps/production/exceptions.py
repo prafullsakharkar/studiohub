@@ -70,3 +70,31 @@ class ReviewMediaBusy(ConflictException):
 
     default_detail = "This version already has an upload being processed. Wait for it to finish."
     default_code = "review_media_busy"
+
+
+class OwnWork(PermissionDeniedException):
+    """Nobody passes on work they made or are assigned (403, CR-86, D-47)."""
+
+    default_detail: str = "You cannot pass on your own work."
+    default_code: str = "own_work"
+
+
+class AlreadyChecked(ConflictException):
+    """The version was already passed on for approval (409, CR-86)."""
+
+    default_detail: str = "This version was already passed on."
+    default_code: str = "already_checked"
+
+
+class NoApprover(ValidationException):
+    """Nobody who may approve the task can receive it (400, CR-86)."""
+
+    default_detail: str = "Nobody who may approve this task can receive it."
+    default_code: str = "no_approver"
+
+
+class TasksOpen(ConflictException):
+    """A shot is approved only once its live tasks are (409, CR-87)."""
+
+    default_detail: str = "Approve the shot's tasks first."
+    default_code: str = "tasks_open"

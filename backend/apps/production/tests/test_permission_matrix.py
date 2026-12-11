@@ -82,7 +82,8 @@ LEAD = {
     "project": "view",
     "sequence": "view",
     "episode": "view",
-    "shot": "view update approve",
+    # approving and reopening a shot is the supervisor's (docs/sync CR-87)
+    "shot": "view update",
     "asset": "view create update",
     "task": "view create update",
     "timelog": "view view_all create update approve",
@@ -182,6 +183,14 @@ def test_lead_and_artist_are_least_privilege_subsets_of_the_full_role():
         for code in EXPECTED["artist"]
         if code.split(".")[1] in {"approve", "publish", "manage", "view_all"}
     }
+
+
+def test_only_full_roles_approve_shots():
+    """CR-87: a shot's approval is the supervisor's sign-off, not a lead's."""
+    holders = {role for role, codes in EXPECTED.items() if "shot.approve" in codes}
+
+    assert "lead-artist" not in holders
+    assert {"production-admin", "vfx-supervisor", "org-admin"} <= holders
 
 
 def test_only_roles_that_decide_about_time_see_everyones_timelogs():
