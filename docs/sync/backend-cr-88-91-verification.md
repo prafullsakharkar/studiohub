@@ -79,7 +79,7 @@ Migrations: `production.0026`, `notifications.0007` (the two kinds). New beat en
 - `notificationsContracts.test.ts`: the new rows count toward "every kind was captured", and `dailies_notes` cannot be muted.
 - Gates: `pnpm typecheck` is clean; `biome check src --diagnostic-level=error` shows 0 errors; `pnpm test` has 226 files and 2572 tests passing; `pnpm build` is clean; `unreachable.mjs` lists only tests, `*RowKeys.ts`, helpers and the generated OpenAPI bridge.
 - 13 frontend mutations, all caught.
-- Role smoke spec: `/attention` is shown for every role. It was not run (it needs a seeded backend).
+- Role smoke spec: `/attention` is shown for every role. Run on develop on 2026-12-11 with the rest of the smoke: all 20 tests passed (the Dailies and My Work flows need `SYNC_LIVE_MEDIA=1`; the task split spec now expects CR-78's "Animation: Retake 0/3", where it still read "No type").
 
 ## Deploying
 

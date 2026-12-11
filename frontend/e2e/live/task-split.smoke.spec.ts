@@ -54,10 +54,10 @@ test('a task: split it, one status per type, approve a part and reopen it', asyn
     await expect(page.getByText('Client: the landing is too soft')).toBeVisible();
 
     await page.goto(`/shots/${shot}?tab=tasks`);
-    await expect(page.getByText('No type: Retake 0/3')).toBeVisible();
+    await expect(page.getByText('Animation: Retake 0/3')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/shot-tasks.png` });
     await page.goto(`/shots?project=${project}`);
-    await expect(page.getByText('No type: Retake 0/3').first()).toBeVisible();
+    await expect(page.getByText('Animation: Retake 0/3').first()).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/shots-list.png` });
 
     expect(seen.serverErrors, 'no server error while doing this').toEqual([]);
