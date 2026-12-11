@@ -83,6 +83,15 @@ The owner then set **Python 3.10 and newer**: older application releases with 3.
   - backend: `ruff check .`; the CR-85 module with `test_bootstrap.py` and RP-13 (99 passed);
   - `dcc/`: `ruff check` and `ruff format --check` clean.
 
+## In CI (follow-up, `feature/dcc-ci`)
+
+The CI workflow's `dcc` job runs the panel's tests on every push and pull request, offscreen: Python 3.10 and 3.14
+with PySide6 6.12.1, and Python 3.10 with PySide2 5.15.2.1 (Maya 2022 to 2024), with pytest 9.2.0; ruff 0.17.7 runs
+`check` and `format --check` once. The Qt tests skip when the binding cannot be imported, so the job loads QtWidgets
+first and a missing library fails it instead. Locally, the same commands: 41 passed in each of the three, none
+skipped. The pinned ruff found one line over 160 characters in `tests/test_panel.py`, which the gate above had missed;
+it is split.
+
 ## Not checked here (no application on this machine)
 
 Loading inside the applications needs a workstation. For each of Nuke, Maya and Houdini, with the variables in

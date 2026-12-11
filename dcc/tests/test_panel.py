@@ -254,7 +254,8 @@ class TestSubmitDialog:
     def test_a_large_folder_and_a_refused_submit(self, app, server, studio, flow):
         answer = dict(flow["token_task_renders"]["body"], truncated=True)
         server.routes[("GET", f"/api/v1/tasks/{studio}/renders/")] = (200, answer)
-        server.routes[("POST", f"/api/v1/tasks/{studio}/submit/")] = (400, {"path": ["This file is not in the review folder."], "error": {"code": "validation_error"}})
+        refused = {"path": ["This file is not in the review folder."], "error": {"code": "validation_error"}}
+        server.routes[("POST", f"/api/v1/tasks/{studio}/submit/")] = (400, refused)
         dialog = SubmitDialog(self._client(server), flow["token_my_tasks"]["body"]["results"][0])
         assert dialog.message.text() == "The folder is large: only part of it was read."
         dialog.submit_button.click()
