@@ -88,6 +88,13 @@ export const Sidebar: React.FC = () => {
           permissions: ['task.view'],
         },
         {
+          id: 'my-team',
+          to: '/my-team',
+          label: 'My Team',
+          icon: Users,
+          permissions: ['task.view', 'task.create'],
+        },
+        {
           id: 'dashboard',
           to: '/dashboard',
           label: 'Dashboard',

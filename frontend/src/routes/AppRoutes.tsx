@@ -142,6 +142,7 @@ const ShotFormPage = lazyNamed(() => import('@/modules/shots'), 'ShotFormPage');
 const ShotsPage = lazyNamed(() => import('@/modules/shots'), 'ShotsPage');
 const ShotWorkspacePage = lazyNamed(() => import('@/modules/shots'), 'ShotWorkspacePage');
 const MyWorkPage = lazyNamed(() => import('@/modules/tasks'), 'MyWorkPage');
+const MyTeamPage = lazyNamed(() => import('@/modules/tasks'), 'MyTeamPage');
 const TasksPage = lazyNamed(() => import('@/modules/tasks'), 'TasksPage');
 const TaskDetailPage = lazyNamed(() => import('@/modules/tasks'), 'TaskDetailPage');
 const TaskFormPage = lazyNamed(() => import('@/modules/tasks'), 'TaskFormPage');
@@ -195,6 +196,7 @@ export const AppRoutes: React.FC = () => {
           {/* HOME & WORKSPACE */}
 
           <Route path="/my-work" element={<MyWorkPage />} />
+          <Route path="/my-team" element={<MyTeamPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
 
           <Route path="/workspace" element={<Navigate to="/dashboard" replace />} />

@@ -39,7 +39,8 @@ function localToday(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-const Due: React.FC<{ date: string | null }> = ({ date }) => {
+/** A due date, red when past and amber today; nothing without one. My Team (L1) shows it too. */
+export const Due: React.FC<{ date: string | null }> = ({ date }) => {
   if (!date) return null;
   const today = localToday();
   const tone = date < today ? 'text-rose-300' : date === today ? 'text-amber-300' : 'text-slate-400';
