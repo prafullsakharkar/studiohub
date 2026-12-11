@@ -46,7 +46,7 @@ class PlaylistEntryAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
 
 
 @admin.register(SessionDecision)
-class SessionDecisionAdmin(StudioHubModelAdmin):
+class SessionDecisionAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
     """Dailies decisions whose notices are held until the session's notes are sent (CR-90); for looking only."""
 
     list_display = ("playlist", "version", "decision", "actor", "decided_at", "sent_at")
