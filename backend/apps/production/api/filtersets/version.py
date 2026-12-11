@@ -22,9 +22,13 @@ class VersionFilterSet(BaseFilterSet):
     # Archived means soft-deleted (D-25); asking for it also brings the archived rows into the list.
     is_archived = django_filters.BooleanFilter(field_name="is_deleted")
     department = django_filters.CharFilter(field_name="department", lookup_expr="iexact")
-    # RP-24 (C-RP-58): the versions waiting for the caller's review. Only "mine": the filter never takes
-    # someone else's id, so it says nothing about who reviews what (Q-RP-110).
-    to_review = django_filters.ChoiceFilter(choices=(("mine", "mine"),), method="filter_to_review")
+    # RP-24 (C-RP-58): the versions waiting for the caller's review. "mine", never someone else's id, so
+    # it says nothing about who reviews what (Q-RP-110); CR-93 (D-69): "none", waiting with no reviewer.
+    to_review = django_filters.ChoiceFilter(
+        choices=(("mine", "mine"), ("none", "none")), method="filter_to_review"
+    )
+    # CR-93 (D-69): by the task's department, as the narrowing matches it (Submit leaves the version's empty)
+    task_department = django_filters.CharFilter(method="filter_task_department")
     # RP-26 (C-RP-61, Q-RP-118): one task's versions, read as tasks/?reviewer_id= is (never a 400).
     task_id = django_filters.CharFilter(method="filter_task")
     # CR-86 (D-62): passed on by a lead, or not
@@ -32,7 +36,7 @@ class VersionFilterSet(BaseFilterSet):
 
     class Meta:
         model = Version
-        fields = ["status", "project", "project_id", "entity_type", "entity_id", "is_published", "is_archived", "department", "to_review", "task_id", "checked"]
+        fields = ["status", "project", "project_id", "entity_type", "entity_id", "is_published", "is_archived", "department", "to_review", "task_department", "task_id", "checked"]
 
 
     def filter_project(self, queryset, name, value):
@@ -46,7 +50,7 @@ class VersionFilterSet(BaseFilterSet):
         return queryset.filter(project=project)
 
     def filter_to_review(self, queryset, name, value):
-        """In Pending Review, on a live task whose reviewer is the caller (Q-RP-109)."""
+        """In Pending Review, on a live task whose reviewer is the caller (Q-RP-109), or none (CR-93)."""
         if not value:
             return queryset
         from apps.production.constants import ProductionStatus, TaskStatus
@@ -54,11 +58,18 @@ class VersionFilterSet(BaseFilterSet):
         user = getattr(self.request, "user", None)
         if user is None or not user.is_authenticated:
             return queryset.none()
+        reviewer = Q(task__reviewer__isnull=True) if value == "none" else Q(task__reviewer=user)
         return queryset.filter(
+            reviewer,
             status=ProductionStatus.PENDING_REVIEW,
-            task__reviewer=user,
             task__is_deleted=False,
         ).exclude(task__status=TaskStatus.ARCHIVED)
+
+    def filter_task_department(self, queryset, name, value):
+        """The versions whose task's department is ``value``, case ignored (CR-93); none without a task."""
+        if not value:  # the form field has already stripped the spaces
+            return queryset
+        return queryset.filter(task__department__iexact=value)
 
     def filter_task(self, queryset, name, value):
         """The versions of one task; an unknown or malformed id gives no rows (Q-RP-118)."""
