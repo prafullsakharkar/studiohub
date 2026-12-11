@@ -50,9 +50,11 @@ R1 uses the captured row of `notifications/_copy_to_review_flow.json`.
   - `pnpm build`;
   - the unreachable check (only test files).
 
+- **Browser role smoke** (`docs/sync/tools/run_role_smoke.sh --grep "(lead artist|seeded artist): every route"`, throwaway backend on the test database): 2 passed. The lead artist opens `/my-team` ("shown"), the seeded artist is refused it, with no 403 request, no server error, no dropped session. `e2e/live/roles.smoke.spec.ts` lists `/my-team`: shown for every role but the artist.
+
 ## Not checked here
 
-- In a browser against a running backend: the page was checked through the captured answers only.
+- A lead reading their own team in the browser with real people and tasks: the smoke's seed has no department memberships, so it shows that the page opens and is refused correctly. The team itself was checked through the captured answers.
 
 ## Open, for the owner
 
