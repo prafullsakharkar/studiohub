@@ -2695,3 +2695,37 @@ Step R2 of the lead and supervisor workflow. It extends CR-85.
 **Tests.** The team is the caller's department on a project where they hold `task.create`, or the whole project without a department. Nothing for an artist. Another department's tasks are not counted, nor another project's, nor a deleted project's. The caller's own tasks are not repeated. The 10-row cap with a total. `oldest_since` from the history. `over_days`. "Nothing when empty" counts the new sections. The e-mail has no names of people.
 
 **Risk.** Low. Read-only additions to an existing summary, and opt-in as before.
+
+### CR-92: a department lead sees who in their department is on the project (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers: Q-92-1 = A (only the active, internal members who share the narrowing), Q-92-2 = A (any narrowed internal member with `project.view`). **Applied** on `feature/department-team` (D-68, C-124; ADR-0033 amended; `docs/sync/backend-cr-92-verification.md`). Settled while building: a narrowed member asking to add a member without `project.update` gets 403 from the permission check before the project check's 404, as any member does.
+
+A follow-up to My Team (L1, frontend only, v4.44.0), from its verification's "Open, for the owner" (`docs/sync/my-team-verification.md`).
+
+**Problem.** My Team shows a lead their department's open work person by person, and the people in the department who have **no** open task ("Free"), so the lead knows whom to give work to. "Free" is worked out from `GET projects/{id}/members/`. A lead whose membership names a department is the usual case. But that membership is *narrowed* (ADR-0033 D2, `selectors/internal_scope.py`), and the members route needs whole-project access (`ProjectScopeMixin` with `user_has_full_project_access`: an internal membership with no show and no department). The route answers such a lead 404, as for a project that doesn't exist. So My Team never asks, and tells these leads that nobody can be listed as free. Only a lead whose membership covers the whole project sees who is free.
+
+**Evidence** (captured on the test database, `docs/sync/tools/test_capture_my_team.py` → `docs/sync/samples/production/_my_team_flow.json`; project `TEAM` has Ana and Ben in Animation and Cara in Compositing, all active and internal):
+- The lead's `/auth/me` membership on `TEAM` names `department: "Animation"`.
+- `GET /api/organizations/projects/{id}/members/` as that lead: **404** `not_found`, "Project … not found."
+- The same request as Lena, a lead whose membership names no department: 200, every member with their department.
+- The lead's plain task list is already narrowed to Animation and names the assignees of those tasks. Someone in Animation with no open task appears in no list the lead can read.
+
+**Change.**
+- **`GET projects/{id}/members/`** also answers an internal member whose membership on the project is narrowed (names a department, or is bound to a show) and who holds `project.view`, the right the route already asks for. Such a caller gets only the **active, internal members who share their narrowing**:
+  - the same department, matched by `department` (case ignored) or `department_id`, as `internal_scope` matches a task's department (`department_tasks`);
+  - and the same show, when the caller's membership is bound to one;
+  - never a vendor's or client's member (they have no team on My Team either).
+- The rows and fields are the ones the route already returns. Nothing changes for a caller with whole-project access.
+- Unchanged: an external (vendor or client) member still gets 404; adding a member (`POST`), and reading, changing or removing one by id (CR-37) still need whole-project access; the project's other whole-project views stay closed to narrowed members.
+- `internal_scope`'s docstring says that members are narrowed this way for a narrowed caller. A new decision records it next to ADR-0033 D2.
+- **Frontend:** My Team asks for the members on a department membership too, and shows Free for those leads. The note saying why nobody is listed as free goes.
+
+**Questions.**
+- **Q-92-1. Which members does a narrowed caller see?** A (recommended): **the active, internal members who share their department (and show)**, exactly what My Team needs and nothing more. B: every member of the project, as for a whole-project member. That would show a department lead the other departments and the vendors, which the narrowing hides elsewhere.
+- **Q-92-2. Who gets it?** A (recommended): **any narrowed internal member with `project.view`**, artists included. They see the colleagues in their own department, whose names they already meet on their department's tasks. B: only holders of `task.create` (leads), with 404 for the rest as today.
+
+**Why not in the frontend.** No route the lead can read lists the project's members. The task list names only people who have a task, and the studio directory (`people/`) lists the studio's people, not who is on this project. "Free" means exactly the department's members without an open task.
+
+**Tests.** A department-narrowed lead gets 200 with only the active, internal members of their department, matched by name and by id, in any case. A show-bound member gets the members of their show, and with both, the members who match both. Inactive, deleted, vendor and client members are left out. A whole-project member and an administrator get the whole list, as before. An external member still gets 404. `POST` and the by-id routes still refuse a narrowed member. Without `project.view`, 403. Frontend: My Team lists Free for a department lead from the captured answer.
+
+**Risk.** Low. Read-only, on one route, and limited to people the caller works beside. Nothing a whole-project member, an administrator or an external member sees changes.

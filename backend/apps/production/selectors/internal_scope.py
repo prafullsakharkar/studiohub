@@ -15,10 +15,14 @@ An internal membership (no vendor, no client) normally covers the whole project.
 
 Playlists (a list of versions) are narrowed to those the member made and those whose entries are all
 within reach, and project notes to the member's own. Models without a show or task link (workflows,
-members, templates) are not narrowed here: they are project-wide, like for any internal member. A membership with neither a show nor a
+templates) are not narrowed here: they are project-wide, like for any internal member. A membership with neither a show nor a
 department is *full* and is not touched by any of this. Whole-project views (statistics, dashboards,
 deliveries, publishing, schedules) are not available to a narrowed member, because their totals
 would reveal what the narrowing hides; see ``ProductionBaseSelector.visible_project_ids``.
+
+The project's members are a whole-project view too, with one exception (CR-92, D-68): a narrowed member may list
+the active, internal members who share their narrowing, the same department and the same show
+(``members_sharing``), so a department lead can see who in the department is free (My Team).
 """
 
 from __future__ import annotations
@@ -92,6 +96,25 @@ def department_tasks(n: Narrowing) -> QuerySet[Any]:
     if n.department_id:
         match |= Q(department_id=n.department_id)
     return tasks.filter(match)
+
+
+def members_sharing(n: Narrowing) -> Q:
+    """
+    The memberships that share ``n``'s narrowing (CR-92): the same department, matched as ``department_tasks``
+    matches a task's (the name in any case, or the id), and the same show when ``n`` is bound to one. Only the
+    caller's narrowing decides; whether a row is active or internal is the caller's filter.
+    """
+    match = Q(project_id=n.project_id)
+    if n.by_department:
+        department = Q(pk__in=[])
+        if n.department:
+            department |= Q(department__iexact=n.department)
+        if n.department_id:
+            department |= Q(department_id=n.department_id)
+        match &= department
+    if n.by_show:
+        match &= Q(show_id=n.show_id)
+    return match
 
 
 def _dept_shots(n: Narrowing) -> QuerySet[Any]:

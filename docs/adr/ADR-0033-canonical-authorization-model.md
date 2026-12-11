@@ -103,6 +103,14 @@ never covers sibling shows.
 >   record assigned to the show and a department that no task of the project carries (exit status 1).
 >
 > Not done: media attached to other entity types stays project-wide.
+>
+> **Amendment (2026-12-11, CR-92, D-68): a narrowed member lists the members who share the narrowing.**
+> The project's member list (`GET projects/{id}/members/`) was in fact a whole-project view, 404 to every
+> narrowed member, despite "members … project-wide" above. It now answers a narrowed internal member with
+> `project.view` with the **active, internal members who share their narrowing**: the same department
+> (by name in any case, or by id) and the same show when theirs is bound to one, so a department lead sees
+> who in the department is free. Adding, changing and removing members, and every other whole-project
+> view, still need whole-project access; external members still get 404.
 
 ## D3 — Canonical permission code format
 

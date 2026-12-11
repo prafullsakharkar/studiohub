@@ -1,0 +1,710 @@
+{
+  "admin_members": {
+    "body": {
+      "_results_total_in_page": 6,
+      "count": 6,
+      "results": [
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.633700Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "928e8321-0c84-4163-8e83-ef4621cd7985",
+          "name": "Ana Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.652367Z",
+          "userId": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "user_id": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.670487Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "d0fdef37-cce0-403a-ad13-3bc34e1a12ce",
+          "name": "Ben Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.688938Z",
+          "userId": "bd6708a3-dfca-4b65-bd03-8e76aa86c475",
+          "user_id": "bd6708a3-dfca-4b65-bd03-8e76aa86c475",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.707065Z",
+          "department": "Compositing",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "cac0554d-13f3-4459-b634-67d28348529d",
+          "name": "Cara Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.725182Z",
+          "userId": "ad27542f-5512-410e-abc5-ca16b36a319b",
+          "user_id": "ad27542f-5512-410e-abc5-ca16b36a319b",
+          "vendor_id": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b41a87a7-f0bb-413a-a32c-576b4b89aae6"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/organizations/projects/e1abd58d-1625-4fb3-8819-e8c4f2b61684/members/"
+    },
+    "status": 200
+  },
+  "artist_members": {
+    "body": {
+      "count": 3,
+      "results": [
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.633700Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "928e8321-0c84-4163-8e83-ef4621cd7985",
+          "name": "Ana Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.652367Z",
+          "userId": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "user_id": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.670487Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "d0fdef37-cce0-403a-ad13-3bc34e1a12ce",
+          "name": "Ben Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.688938Z",
+          "userId": "bd6708a3-dfca-4b65-bd03-8e76aa86c475",
+          "user_id": "bd6708a3-dfca-4b65-bd03-8e76aa86c475",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.591407Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "63d65cf9-0cde-4df2-af13-a5a581164076",
+          "name": "Lead Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Lead",
+          "role_id": null,
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.615070Z",
+          "userId": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+          "user_id": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+          "vendor_id": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a259cd27-0be1-4590-8290-3a0420539702"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/organizations/projects/e1abd58d-1625-4fb3-8819-e8c4f2b61684/members/"
+    },
+    "status": 200
+  },
+  "lead_add_member": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "b64720a3-6e18-4bfc-9981-fc2444333531"
+      }
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b64720a3-6e18-4bfc-9981-fc2444333531"
+    },
+    "request": {
+      "body": {
+        "role": "Artist",
+        "user_id": "ad27542f-5512-410e-abc5-ca16b36a319b"
+      },
+      "method": "POST",
+      "path": "/api/organizations/projects/e1abd58d-1625-4fb3-8819-e8c4f2b61684/members/"
+    },
+    "status": 403
+  },
+  "lead_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-11T12:34:07.990027+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "Lead Example",
+      "id": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.create",
+        "asset.update",
+        "asset.view",
+        "audit.view",
+        "delivery.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.update",
+        "media.view",
+        "note.create",
+        "note.update",
+        "playlist.create",
+        "playlist.update",
+        "playlist.view",
+        "project.view",
+        "publishing.create",
+        "publishing.view",
+        "review.create",
+        "review.update",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.update",
+        "shot.view",
+        "show.view",
+        "task.create",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.approve",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "timelog.view_all",
+        "track.view",
+        "version.create",
+        "version.publish",
+        "version.update",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "Animation",
+          "department_id": "",
+          "id": "63d65cf9-0cde-4df2-af13-a5a581164076",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "role": "Lead",
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Lead Artist",
+      "updated_at": "2026-12-11T12:34:07.990801+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a3280e27-e643-4792-b3f0-1daf1ec8cb7e"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "lead_members": {
+    "body": {
+      "count": 3,
+      "results": [
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.633700Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "928e8321-0c84-4163-8e83-ef4621cd7985",
+          "name": "Ana Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.652367Z",
+          "userId": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "user_id": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.670487Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "d0fdef37-cce0-403a-ad13-3bc34e1a12ce",
+          "name": "Ben Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.688938Z",
+          "userId": "bd6708a3-dfca-4b65-bd03-8e76aa86c475",
+          "user_id": "bd6708a3-dfca-4b65-bd03-8e76aa86c475",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-11T12:34:08.591407Z",
+          "department": "Animation",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "63d65cf9-0cde-4df2-af13-a5a581164076",
+          "name": "Lead Example",
+          "projectId": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "role": "Lead",
+          "role_id": null,
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-11T12:34:08.615070Z",
+          "userId": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+          "user_id": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+          "vendor_id": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a8bb46f1-8c96-472a-8fae-1ea15810761d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/organizations/projects/e1abd58d-1625-4fb3-8819-e8c4f2b61684/members/"
+    },
+    "status": 200
+  },
+  "lead_tasks_in_progress": {
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_id": null,
+          "assignee_avatar": null,
+          "assignee_id": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "assignee_name": "Ana Example",
+          "assignee_role": "",
+          "code": "TEAM_SH010_ANIM_FACE",
+          "created_at": "2026-12-11T12:34:08.906022Z",
+          "department": "Animation",
+          "department_id": "",
+          "dependencies": {},
+          "description": "",
+          "due_date": "2026-12-10",
+          "entity_code": "TEAM_SH010",
+          "entity_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "entity_name": "Landing",
+          "entity_type": "Shot",
+          "estimated_hours": "0.00",
+          "id": "9ae89d29-0fd6-4d2c-967b-63424b6b901c",
+          "is_archived": false,
+          "logged_hours": "0.00",
+          "parts_count": 0,
+          "pending_hours": "0.00",
+          "priority": "Medium",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "reviewer_avatar": null,
+          "reviewer_id": "5c3ba395-0e30-4dd6-acbf-36007622611a",
+          "reviewer_name": "Sam Example",
+          "schedule": {},
+          "sequence_id": null,
+          "shot_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "software": "",
+          "split_from_code": null,
+          "split_from_id": null,
+          "status": "In Progress",
+          "tags": [],
+          "task_type_code": "",
+          "task_type_id": null,
+          "task_type_name": "",
+          "team_id": null,
+          "team_name": "",
+          "title": "Facial animation",
+          "updated_at": "2026-12-11T12:34:08.906029Z",
+          "uuid": "9ae89d29-0fd6-4d2c-967b-63424b6b901c",
+          "vendor_code": "",
+          "vendor_id": "",
+          "vendor_name": "",
+          "workflow": {}
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "0fa531eb-a448-40ac-a3f2-9aeedd9e009f"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/?project=e1abd58d-1625-4fb3-8819-e8c4f2b61684&department=Animation&status=In Progress&ordering=due_date&page_size=200"
+    },
+    "status": 200
+  },
+  "lead_tasks_not_started": {
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_id": null,
+          "assignee_avatar": null,
+          "assignee_id": null,
+          "assignee_name": "",
+          "assignee_role": "",
+          "code": "TEAM_SH010_CLEANUP",
+          "created_at": "2026-12-11T12:34:08.972833Z",
+          "department": "Animation",
+          "department_id": "",
+          "dependencies": {},
+          "description": "",
+          "due_date": null,
+          "entity_code": "TEAM_SH010",
+          "entity_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "entity_name": "Landing",
+          "entity_type": "Shot",
+          "estimated_hours": "0.00",
+          "id": "9e0db45a-7e23-4722-83dc-fc32942ee83c",
+          "is_archived": false,
+          "logged_hours": "0.00",
+          "parts_count": 0,
+          "pending_hours": "0.00",
+          "priority": "Medium",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "reviewer_avatar": null,
+          "reviewer_id": "5c3ba395-0e30-4dd6-acbf-36007622611a",
+          "reviewer_name": "Sam Example",
+          "schedule": {},
+          "sequence_id": null,
+          "shot_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "software": "",
+          "split_from_code": null,
+          "split_from_id": null,
+          "status": "Not Started",
+          "tags": [],
+          "task_type_code": "",
+          "task_type_id": null,
+          "task_type_name": "",
+          "team_id": null,
+          "team_name": "",
+          "title": "Cleanup",
+          "updated_at": "2026-12-11T12:34:08.972841Z",
+          "uuid": "9e0db45a-7e23-4722-83dc-fc32942ee83c",
+          "vendor_code": "",
+          "vendor_id": "",
+          "vendor_name": "",
+          "workflow": {}
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "5af35480-3b96-40ba-bdce-b35afe8d1247"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/?project=e1abd58d-1625-4fb3-8819-e8c4f2b61684&department=Animation&status=Not Started&ordering=due_date&page_size=200"
+    },
+    "status": 200
+  },
+  "lead_tasks_pending_review": {
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_id": null,
+          "assignee_avatar": null,
+          "assignee_id": "1a1b6be4-76ce-48d0-a976-d497df7c7ae4",
+          "assignee_name": "Lead Example",
+          "assignee_role": "",
+          "code": "TEAM_SH010_BLOCK",
+          "created_at": "2026-12-11T12:34:08.940438Z",
+          "department": "Animation",
+          "department_id": "",
+          "dependencies": {},
+          "description": "",
+          "due_date": null,
+          "entity_code": "TEAM_SH010",
+          "entity_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "entity_name": "Landing",
+          "entity_type": "Shot",
+          "estimated_hours": "0.00",
+          "id": "7ab7f6e1-31e9-4be0-8ca7-8d8a38712622",
+          "is_archived": false,
+          "logged_hours": "0.00",
+          "parts_count": 0,
+          "pending_hours": "0.00",
+          "priority": "Medium",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "reviewer_avatar": null,
+          "reviewer_id": "5c3ba395-0e30-4dd6-acbf-36007622611a",
+          "reviewer_name": "Sam Example",
+          "schedule": {},
+          "sequence_id": null,
+          "shot_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "software": "",
+          "split_from_code": null,
+          "split_from_id": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_type_code": "",
+          "task_type_id": null,
+          "task_type_name": "",
+          "team_id": null,
+          "team_name": "",
+          "title": "Blocking",
+          "updated_at": "2026-12-11T12:34:08.940444Z",
+          "uuid": "7ab7f6e1-31e9-4be0-8ca7-8d8a38712622",
+          "vendor_code": "",
+          "vendor_id": "",
+          "vendor_name": "",
+          "workflow": {}
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "7bf32992-e0b7-4169-bbf5-0ebe1ca33f45"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/?project=e1abd58d-1625-4fb3-8819-e8c4f2b61684&department=Animation&status=Pending Review&ordering=due_date&page_size=200"
+    },
+    "status": 200
+  },
+  "lead_tasks_retake": {
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_id": null,
+          "assignee_avatar": null,
+          "assignee_id": "ad018675-feb3-4721-9b71-7bfc5b8c9d58",
+          "assignee_name": "Ana Example",
+          "assignee_role": "",
+          "code": "TEAM_SH010_ANIM",
+          "created_at": "2026-12-11T12:34:08.866129Z",
+          "department": "Animation",
+          "department_id": "",
+          "dependencies": {},
+          "description": "",
+          "due_date": null,
+          "entity_code": "TEAM_SH010",
+          "entity_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "entity_name": "Landing",
+          "entity_type": "Shot",
+          "estimated_hours": "0.00",
+          "id": "8bd0eb4b-97db-433d-80bd-21b57b2e1eee",
+          "is_archived": false,
+          "logged_hours": "0.00",
+          "parts_count": 0,
+          "pending_hours": "0.00",
+          "priority": "High",
+          "project_code": "TEAM",
+          "project_id": "e1abd58d-1625-4fb3-8819-e8c4f2b61684",
+          "project_name": "My team",
+          "reviewer_avatar": null,
+          "reviewer_id": "5c3ba395-0e30-4dd6-acbf-36007622611a",
+          "reviewer_name": "Sam Example",
+          "schedule": {},
+          "sequence_id": null,
+          "shot_id": "df18c77b-d74d-4456-9044-a44973a84198",
+          "software": "",
+          "split_from_code": null,
+          "split_from_id": null,
+          "status": "Retake",
+          "tags": [],
+          "task_type_code": "",
+          "task_type_id": null,
+          "task_type_name": "",
+          "team_id": null,
+          "team_name": "",
+          "title": "Animation",
+          "updated_at": "2026-12-11T12:34:08.866137Z",
+          "uuid": "8bd0eb4b-97db-433d-80bd-21b57b2e1eee",
+          "vendor_code": "",
+          "vendor_id": "",
+          "vendor_name": "",
+          "workflow": {}
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c52b89bd-4ace-4457-81c0-70a0f158451f"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/?project=e1abd58d-1625-4fb3-8819-e8c4f2b61684&department=Animation&status=Retake&ordering=due_date&page_size=200"
+    },
+    "status": 200
+  }
+}

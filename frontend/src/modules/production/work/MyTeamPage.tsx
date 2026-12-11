@@ -76,12 +76,12 @@ export const MyTeamPage: React.FC = () => {
   const membership = memberships.find((m) => m.project_id === picked) ?? memberships.find((m) => m.project_id === activeProjectId) ?? memberships[0];
   const projectId = membership?.project_id ?? '';
   const fixed = (membership?.department ?? '').trim();
-  // A membership naming a department covers only part of the project, and the members list is a whole-project view:
-  // the server answers such a member 404, so it is not asked.
+  // The members tell who in the department has no open task. A membership naming a department reads only the members
+  // of that department (CR-92, D-68); one covering the whole project reads everyone, and its lead picks a department.
   const members = useQuery({
     queryKey: ['production', 'my-team', 'members', projectId],
     queryFn: ({ signal }) => projectScopedApi.members(projectId, signal),
-    enabled: Boolean(projectId) && !fixed,
+    enabled: Boolean(projectId),
   });
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const departments = members.data ? departmentsOf(members.data.results) : [];
@@ -101,7 +101,7 @@ export const MyTeamPage: React.FC = () => {
   const tasks = lists.flatMap((list) => list.data?.results ?? []);
   const hidden = lists.reduce((sum, list) => sum + (list.data ? list.data.count - list.data.results.length : 0), 0);
   const today = todayIso();
-  const team = teamOf(tasks, fixed ? null : (members.data?.results ?? null), department, today);
+  const team = teamOf(tasks, members.data?.results ?? null, department, today);
   const failed = lists.find((list) => list.error && !list.data) ?? (members.error && !members.data ? members : undefined);
   const count = (kind: 'fix' | 'waiting') => team.people.reduce((sum, p) => sum + p.counts[kind], 0);
   const overdue = team.people.reduce((sum, p) => sum + p.overdue, 0);
@@ -144,7 +144,7 @@ export const MyTeamPage: React.FC = () => {
         </QueryBoundary>
       ) : (
         <QueryBoundary
-          isLoading={lists.some((list) => list.isLoading) || (!fixed && members.isLoading)}
+          isLoading={lists.some((list) => list.isLoading) || members.isLoading}
           error={failed?.error ?? null}
           onRetry={() => {
             lists.forEach((list) => void list.refetch());
@@ -169,14 +169,10 @@ export const MyTeamPage: React.FC = () => {
             ))}
           </div>
 
-          {fixed ? (
-            <p className="text-[11px] text-slate-500">Only people with open tasks are listed: your membership covers {fixed}, and the project's member list is open only to members of the whole project.</p>
-          ) : (
-            <section aria-label="Free" className="space-y-1">
-              <h2 className="text-sm font-semibold text-white">Free</h2>
-              {team.free.length === 0 ? <p className="text-xs text-slate-500">Everyone in {department} has open work.</p> : <p className="text-xs text-slate-300">{team.free.map((m) => m.name).join(', ')}: no open task.</p>}
-            </section>
-          )}
+          <section aria-label="Free" className="space-y-1">
+            <h2 className="text-sm font-semibold text-white">Free</h2>
+            {team.free.length === 0 ? <p className="text-xs text-slate-500">Everyone in {department} has open work.</p> : <p className="text-xs text-slate-300">{team.free.map((m) => m.name).join(', ')}: no open task.</p>}
+          </section>
 
           {team.unassigned.length > 0 && (
             <section aria-label="Not assigned" className="space-y-1">

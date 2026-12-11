@@ -675,3 +675,11 @@ One migration (`production.0026`, the table `production_sessiondecision`). No se
 
 No migration, setting or permission code.
 
+## CR-92: a narrowed member lists the members of their department (D-68)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-124 | `GET projects/{id}/members/` (also `/api/organizations/projects/{id}/members/`) | 404 to every member whose membership names a department or a show, as for an unknown project. | 200 to such an internal member with `project.view`: `{"count", "results"}` with the same row fields, limited to the active, internal members sharing the caller's department (name in any case, or id) and show. Whole-project members, administrators: every member, as before. External, inactive and unknown callers: 404, as before. `POST` and the by-id routes: unchanged (whole-project access). |
+
+No migration, setting or permission code.
+
