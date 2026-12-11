@@ -385,8 +385,8 @@ class TestFreshInitialMigrations:
                 "core": 3,
                 "deliveries": 3,
                 "identity": 6,
-                "notifications": 6,
-                "production": 25,
+                "notifications": 7,
+                "production": 26,
             }.get(app, 2)
             assert len(names) <= limit, (app, names)
 

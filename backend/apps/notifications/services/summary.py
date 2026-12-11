@@ -23,7 +23,11 @@ from apps.core.logging.logger import get_logger
 from apps.notifications.constants import Kind, TargetType
 from apps.notifications.models import NotificationPreference
 from apps.notifications.selectors.inbox import InboxSelector
-from apps.production.selectors.notification_sources import NotificationSources, as_request
+from apps.production.selectors.notification_sources import (
+    REVIEW_OVER_DAYS,
+    NotificationSources,
+    as_request,
+)
 from apps.scheduling.selectors.notification_sources import ScheduleNotificationSources
 
 logger = get_logger("notifications")
@@ -72,12 +76,19 @@ class SummaryService:
             "notes": unread.filter(kind__in=NOTE_KINDS).count(),
             "due": NotificationSources.due_tasks(user, today),
             "to_review": NotificationSources.to_review_count(user),
+            # CR-91: for leads and reviewers
+            "team_overdue": NotificationSources.team_overdue(user, today),
+            "review_waiting": NotificationSources.review_waiting(user, timezone.now()),
         }
 
     @staticmethod
     def is_empty(summary: dict[str, Any]) -> bool:
         return not (
-            summary["came_back"] or summary["notes"] or summary["due"] or summary["to_review"]
+            summary["came_back"]
+            or summary["notes"]
+            or summary["due"]
+            or summary["to_review"]
+            or summary["team_overdue"]["total"]
         )
 
     @staticmethod
@@ -91,6 +102,7 @@ class SummaryService:
             (len(overdue), "overdue"),
             (summary["notes"], "unread notes" if summary["notes"] != 1 else "unread note"),
             (summary["to_review"], "to review"),
+            (summary["team_overdue"]["total"], "late in your team"),
         ]
         subject = "StudioHub: " + ", ".join(f"{count} {label}" for count, label in parts if count)
         lines = [f"Your StudioHub summary for {today:%A %Y-%m-%d}.", ""]
@@ -110,7 +122,24 @@ class SummaryService:
         if summary["notes"]:
             lines += [f"Unread notes on your work: {summary['notes']}", ""]
         if summary["to_review"]:
-            lines += [f"Versions waiting for your review: {summary['to_review']}", ""]
+            waiting = summary["review_waiting"]
+            line = f"Versions waiting for your review: {summary['to_review']}"
+            if waiting["oldest_since"]:
+                line += f", the oldest since {timezone.localtime(waiting['oldest_since']):%Y-%m-%d}"
+            if waiting["over_days"]:
+                line += f" ({waiting['over_days']} waiting more than {REVIEW_OVER_DAYS} days)"
+            lines += [line, ""]
+        team = summary["team_overdue"]
+        if team["total"]:
+            # Codes and dates only, no names of people (Q-91-2 = A, Q-85-2).
+            lines.append("Late in your team")
+            lines += [
+                f"- {t['code']} ({t['project_code']}): overdue since {t['due_date']}, {t['status']}"
+                for t in team["results"]
+            ]
+            if team["total"] > len(team["results"]):
+                lines.append(f"- and {team['total'] - len(team['results'])} more")
+            lines.append("")
         base = (getattr(settings, "FRONTEND_BASE_URL", "") or "").rstrip("/")
         if base:
             lines.append(f"Open My Work: {base}/my-work")

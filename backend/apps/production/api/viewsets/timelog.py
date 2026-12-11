@@ -8,6 +8,7 @@ from apps.core.api.pagination import StandardPagination
 from apps.production.api.filtersets.timelog import TimelogFilterSet
 from apps.production.api.serializers.actions import (
     ApproveTimelogSerializer,
+    BulkApproveTimelogsSerializer,
     RejectTimelogSerializer,
     validated,
 )
@@ -18,6 +19,7 @@ from apps.production.api.serializers.timelog.update import TimelogUpdateSerializ
 from apps.production.api.viewsets.base import ProductionEntityViewSet
 from apps.production.api.viewsets.status_history import StatusHistoryMixin
 from apps.production.constants.permissions import TimelogPermissions
+from apps.production.models import Timelog
 from apps.production.permissions.checks import has_permission_code
 from apps.production.selectors.timelog import TimelogSelector
 from apps.production.services.timelog import TimelogService
@@ -47,6 +49,7 @@ class TimelogViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
         "partial_update": (TimelogPermissions.UPDATE,),
         "destroy": (TimelogPermissions.DELETE,),
         "approve": (TimelogPermissions.APPROVE,),
+        "bulk_approve": (TimelogPermissions.APPROVE,),
         "reject": (TimelogPermissions.APPROVE,),
         "archived": (TimelogPermissions.VIEW,),
         "restore": (TimelogPermissions.UPDATE,),
@@ -142,6 +145,23 @@ class TimelogViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
             actor=request.user, timelog=instance, **self.status_kwargs(body.get("override_reason"))
         )
         return Response(TimelogDetailSerializer(instance).data)
+
+    @extend_schema(request=BulkApproveTimelogsSerializer)
+    @action(detail=False, methods=["post"], url_path="bulk-approve")
+    def bulk_approve(self, request, *args, **kwargs):
+        """
+        Approve many logs at once (CR-88, D-64): each by the single approval's rules, among the logs a single
+        call could reach; the others are listed with a reason.
+        """
+        body = validated(BulkApproveTimelogsSerializer, request.data)
+        result = TimelogService.bulk_approve(
+            actor=request.user,
+            ids=body["ids"],
+            reachable=self.bulk_scope(Timelog.objects.all()),
+            has_permission=self.can,
+            has_explicit=self.can_explicit,
+        )
+        return Response(result)
 
     @extend_schema(request=RejectTimelogSerializer)
     @action(detail=True, methods=["post"], url_path="reject")

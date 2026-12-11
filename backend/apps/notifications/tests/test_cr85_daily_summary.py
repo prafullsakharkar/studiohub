@@ -34,6 +34,11 @@ ROLES = {spec["code"]: spec["permissions"] for spec in ROLE_SPECS}
 #: Wednesday 9 December 2026, 09:00 UTC (no default calendar: UTC, Monday to Friday)
 WEDNESDAY = dt.datetime(2026, 12, 9, 9, 0, tzinfo=dt.UTC)
 TODAY = WEDNESDAY.date()
+#: the sections CR-91 added, empty (a summary built by hand before them)
+QUIET_TEAM = {
+    "team_overdue": {"total": 0, "results": []},
+    "review_waiting": {"oldest_since": None, "over_days": 0},
+}
 
 
 def _person(project, role="artist", **extra):
@@ -341,7 +346,7 @@ class TestMessage:
 
     def test_notes_and_reviews_in_words(self, project, artist, supervisor, work):
         subject, text = SummaryService.message(
-            {"came_back": [], "notes": 1, "due": [], "to_review": 3}, today=TODAY
+            {"came_back": [], "notes": 1, "due": [], "to_review": 3, **QUIET_TEAM}, today=TODAY
         )
         assert subject == "StudioHub: 1 unread note, 3 to review"
         assert (
@@ -441,7 +446,7 @@ class TestRun:
         type(people[1]).objects.filter(pk=people[1].pk).update(is_deleted=True)
         type(people[2]).objects.filter(pk=people[2].pk).update(email="")
         # something to say for everyone, so only who is asked decides
-        full = {"came_back": [], "notes": 1, "due": [], "to_review": 0}
+        full = {"came_back": [], "notes": 1, "due": [], "to_review": 0, **QUIET_TEAM}
         monkeypatch.setattr(SummaryService, "build", staticmethod(lambda user, **kwargs: full))
 
         assert SummaryService.run(WEDNESDAY) == 1
@@ -511,7 +516,15 @@ class TestApi:
 
         assert mine.status_code == 200, mine.content
         body = mine.json()
-        assert set(body) == {"date", "came_back", "notes", "due", "to_review"}
+        assert set(body) == {
+            "date",
+            "came_back",
+            "notes",
+            "due",
+            "to_review",
+            "team_overdue",
+            "review_waiting",
+        }
         assert [r["code"] for r in body["came_back"]] == ["CREEF_SH010_COMP_V001"]
         assert set(body["came_back"][0]) == {"type", "id", "code", "project_code", "status", "at"}
         assert theirs.json()["came_back"] == [] and theirs.json()["due"] == []

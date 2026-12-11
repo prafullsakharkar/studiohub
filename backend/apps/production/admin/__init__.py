@@ -6,7 +6,7 @@ from .asset import AssetAdmin
 from .automation import AutomationAuditLogAdmin, AutomationRuleAdmin
 from .episode import EpisodeAdmin
 from .media import MediaAdmin, ReviewMediaAdmin
-from .playlist import PlaylistAdmin, PlaylistEntryAdmin
+from .playlist import PlaylistAdmin, PlaylistEntryAdmin, SessionDecisionAdmin
 from .project import ProjectAdmin
 from .project_scoped import (
     EditorialCutAdmin,
@@ -54,6 +54,7 @@ __all__ = [
     "ReviewMediaAdmin",
     "PlaylistAdmin",
     "PlaylistEntryAdmin",
+    "SessionDecisionAdmin",
     "ReviewActivityAdmin",
     "ReviewAnnotationAdmin",
     "ReviewCommentAdmin",

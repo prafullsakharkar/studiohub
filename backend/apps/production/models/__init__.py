@@ -20,6 +20,7 @@ from .review_parts import (
     ReviewParticipant,
 )
 from .sequence import Sequence
+from .session_decision import SessionDecision
 from .shot import Shot
 from .shot_asset import ShotAsset
 from .show import Show
@@ -65,5 +66,6 @@ __all__ = [
     "ProjectNoteLinkType",
     "ProjectNoteMention",
     "Show",
+    "SessionDecision",
     "StatusHistory",
 ]

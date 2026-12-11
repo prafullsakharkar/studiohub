@@ -137,6 +137,8 @@ class VersionDecisionSerializer(StrictSerializer):
     parts = serializers.ListField(
         child=serializers.UUIDField(), required=False, default=list, max_length=DECISION_MAX_PARTS
     )
+    #: CR-90: made in this playlist's Dailies session, so the artist is told once, with the session's notes
+    playlist_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
     def validate(self, attrs):
         if attrs["decision"] == "retake" and not attrs["note"].strip():
@@ -177,6 +179,30 @@ class OverrideReasonSerializer(StrictSerializer):
 
 class ApproveTimelogSerializer(OverrideReasonSerializer):
     pass
+
+
+class AttentionQuerySerializer(StrictSerializer):
+    """``GET projects/{id}/attention/`` (CR-89): the limits, each 1 to 30."""
+
+    waiting_days = serializers.IntegerField(required=False, default=3, min_value=1, max_value=30)
+    retakes = serializers.IntegerField(required=False, default=3, min_value=1, max_value=30)
+
+
+#: the most logs one ``bulk-approve`` call takes (CR-88; CR-48's cap)
+TIMELOG_BULK_MAX = 500
+
+
+class BulkApproveTimelogsSerializer(StrictSerializer):
+    """``POST timelogs/bulk-approve/`` (CR-88)."""
+
+    ids = serializers.ListField(
+        child=serializers.UUIDField(), min_length=1, max_length=TIMELOG_BULK_MAX
+    )
+
+    def validate_ids(self, value):
+        if len(set(value)) != len(value):
+            raise serializers.ValidationError("Each log is listed once.")
+        return value
 
 
 class RejectTimelogSerializer(OverrideReasonSerializer):

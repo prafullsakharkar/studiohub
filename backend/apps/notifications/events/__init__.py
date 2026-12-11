@@ -24,8 +24,10 @@ def register_events() -> None:
         ReviewParticipantAdded,
         ReviewParticipantVerdict,
     )
+    from apps.production.events.sessions import SessionNotesReleased
     from apps.production.events.status import StatusChanged
     from apps.production.events.tasks import TaskAssigned
+    from apps.production.events.timelogs import TimeApproved
     from apps.production.events.versions import VersionChecked
     from apps.publishing.events import PublishedFileRevoked, PublishJobFinished
     from apps.scheduling.events import MilestoneCompleted
@@ -44,6 +46,10 @@ def register_events() -> None:
     default_event_bus.subscribe(ReviewCommentAdded, handlers.ReviewCommentAddedHandler)
     # CR-86 (D-62): checked work passed on for approval
     default_event_bus.subscribe(VersionChecked, handlers.VersionCheckedHandler)
+    # CR-88 (D-64): time approved in bulk, one notice per person and project
+    default_event_bus.subscribe(TimeApproved, handlers.TimeApprovedHandler)
+    # CR-90 (D-66): a Dailies session's notes, one row per person
+    default_event_bus.subscribe(SessionNotesReleased, handlers.SessionNotesReleasedHandler)
     # RP-13 (C-RP-35): deliveries, publishing, milestones
     default_event_bus.subscribe(DeliveryStatusChanged, handlers.DeliveryStatusChangedHandler)
     default_event_bus.subscribe(PublishJobFinished, handlers.PublishJobFinishedHandler)

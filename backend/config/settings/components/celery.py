@@ -75,6 +75,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.daily_summary",
         "schedule": crontab(minute=25),
     },
+    # Dailies session notes still held an hour after the session's last decision (CR-90): every 15 minutes.
+    "production-send-session-notes": {
+        "task": "production.send_session_notes",
+        "schedule": crontab(minute="*/15"),
+    },
 }
 
 # Review media runs on its own queue, consumed only by the `celery-media` worker, which has ffmpeg.
