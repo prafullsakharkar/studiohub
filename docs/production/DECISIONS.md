@@ -634,3 +634,13 @@ Approved by the owner on 2026-12-11, with the recommended answers (Q-91-1, Q-91-
 * **`review_waiting`**: `oldest_since`, when the oldest version waiting for the person's review reached Pending Review (as D-65 reads it), and `over_days`, how many have waited more than 2 days.
 * **The e-mail** names codes, projects, statuses and dates of the team's late tasks, never the assignees (Q-91-2, as Q-85-2); the Today card on My Work shows the names. A summary whose only news is the team's is still sent.
 * **Who** (Q-91-3): everyone who turned the summary on; the sections are empty, and left out, for people who lead nobody.
+
+## D-68 A narrowed member lists the members of their department (CR-92)
+
+Approved by the owner on 2026-12-11, with the recommended answers (Q-92-1, Q-92-2 = A). Amends ADR-0033 D2's narrowing.
+
+* **`GET projects/{id}/members/`** answers an internal member whose membership on the project is narrowed (a department, a show, or both) and who holds `project.view`, with the **active, internal members who share that narrowing**: the same department, by `department` in any case or by `department_id` (as a task's department is matched), and the same show when the caller's is bound to one. Several narrowed memberships on the project add up.
+* **Anyone narrowed**, artists included (Q-92-2): they see colleagues in their own department, whose names they already meet on its tasks.
+* **Unchanged:** a whole-project member and an administrator get every member; an external member, an inactive one and a stranger get 404; adding a member and changing or removing one by id (CR-37) still need whole-project access; the project's other whole-project views stay closed to narrowed members.
+* **Frontend:** My Team reads the members for a department lead too, and lists who in the department has no open task (Free).
+
