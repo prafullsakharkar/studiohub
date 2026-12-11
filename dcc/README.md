@@ -63,5 +63,6 @@ The tests serve the captured answers in `docs/sync/samples/identity/_dcc_token_f
 (`docs/sync/tools/test_capture_dcc_token.py`) from a real HTTP server on 127.0.0.1. `docs/sync/tools/test_live_dcc_panel.py`
 runs the panel's client against a real backend (pytest-django's `live_server`, on the pytest test database).
 Run them from a folder without a broken `.venv` above it, or uv picks that interpreter.
+CI runs the same on every push (the `dcc` job in `.github/workflows/ci.yml`): Python 3.10 and 3.14 with PySide6, 3.10 with PySide2.
 
 Loading the panel inside Nuke, Maya and Houdini is checked by hand on a workstation (`docs/sync/dcc-panel-verification.md`).
