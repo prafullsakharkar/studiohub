@@ -58,4 +58,4 @@ R1 uses the captured row of `notifications/_copy_to_review_flow.json`.
 
 ## Open, for the owner
 
-- **A lead whose membership names a department never sees who is free.** Showing them needs the server to let such a member read the members of their own department, which would be a change request. Until then the page lists only people with open tasks for those leads.
+- ~~**A lead whose membership names a department never sees who is free.**~~ Done by CR-92 (D-68, `docs/sync/backend-cr-92-verification.md`): the server answers such a lead with the members of their department, and My Team lists Free for them too.

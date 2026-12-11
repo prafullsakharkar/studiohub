@@ -271,17 +271,38 @@ class ProjectScopedAPIView(ProjectScopeMixin, APIView):
 
 
 class ProjectMembersView(ProjectScopedAPIView):
-    """GET {count, results[]} + POST create (201, 200 when already a member)."""
+    """
+    GET {count, results[]} + POST create (201, 200 when already a member).
+
+    The list is a whole-project view, with one exception (CR-92, D-68): an internal member whose membership is
+    narrowed by department or show may list the active, internal members who share that narrowing, so a department
+    lead sees who in the department is free. Adding a member still needs whole-project access.
+    """
 
     permission_map = {"get": (ProjectPermissions.VIEW,), "post": (ProjectPermissions.UPDATE,)}
 
+    #: The caller's narrowed memberships on the project, read once per request (CR-92).
+    _narrowed_memberships: list[Any] | None = None
+
+    def _has_access(self, request):
+        if super()._has_access(request):
+            return True
+        return request.method in ("GET", "HEAD") and bool(self._narrowed(request))
+
+    def _narrowed(self, request) -> list[Any]:
+        if self._narrowed_memberships is None:
+            self._narrowed_memberships = ProjectMembershipSelector.narrowed_on(
+                getattr(request, "user", None), self.project
+            )
+        return self._narrowed_memberships
+
     def get(self, request, *args, **kwargs):
-        qs = (
-            ProjectMembershipSelector.get_queryset(request=request, view=self)
-            .filter(project=self.project)
-            .select_related("user", "user__profile", "project", "show")
-            .order_by("user__email")
-        )
+        from apps.production.selectors.base import ProductionBaseSelector
+
+        qs = ProjectMembershipSelector.get_queryset(request=request, view=self).filter(project=self.project)
+        if not ProductionBaseSelector.user_has_full_project_access(request=request, project=self.project):
+            qs = ProjectMembershipSelector.sharing_narrowing(qs, memberships=self._narrowed(request))
+        qs = qs.select_related("user", "user__profile", "project", "show").order_by("user__email")
         members = list(qs)
         # The members' names, for those whose profile has none, in one query (CR-57).
         from apps.masterdata.selectors.directory import PersonSelector

@@ -9,6 +9,9 @@ project's members, and the Animation tasks of the project one status at a time, 
 plain task list, to show what a department membership narrows. A membership naming a department is not whole-project
 access, so the members list answers that lead 404; Lena, a lead whose membership names no department, reads it. Pytest test database only, rolled back.
 
+Kept as the "before" of CR-92: since CR-92 (D-68) the lead's members request is 200 with their department's members,
+so this tool's 404 assertion fails; ``test_capture_department_team.py`` captures the "after".
+
     cd backend
     SYNC_SAMPLES_OUT=../docs/sync/samples \
       uv run pytest -c pyproject.toml --rootdir . -p no:cacheprovider --no-cov -q \

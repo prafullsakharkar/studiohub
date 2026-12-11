@@ -193,11 +193,12 @@ def _results(response):
 
 class TestABoundMemberCannotManageMembers:
     """
-    Members routes need FULL project access (``ProjectScopedAPIView._has_access``), so a member bound to a show gets a
-    404 on them, can neither list nor add, and cannot widen anyone's binding or their own. No extra rule is needed.
+    Adding members needs FULL project access (``ProjectScopedAPIView._has_access``), so a member bound to a show gets a
+    404 on it and cannot widen anyone's binding or their own. Since CR-92 (D-68) they may list the members who share
+    their show, and only those.
     """
 
-    def test_a_bound_project_creator_can_neither_list_nor_add(self, person, show_a):
+    def test_a_bound_project_creator_lists_only_their_show_and_cannot_add(self, person, show_a):
         user = UserFactory.create()
         grant_all_known_codes(user)
         project = ProjectFactory.create(code="CR36B", created_by=user)
@@ -205,7 +206,9 @@ class TestABoundMemberCannotManageMembers:
         ProjectMembership.objects.create(user=user, project=project, status="active", role="Lead", show=own)
         client = client_for(user)
 
-        assert client.get(members_url(project)).status_code == 404
+        listed = client.get(members_url(project))
+        assert listed.status_code == 200, listed.content
+        assert [r["user_id"] for r in listed.json()["results"]] == [str(user.pk)]
         assert add(client, project, person, show=str(own.pk)).status_code == 404
         released = client.post(members_url(project), {"user_id": str(user.pk), "show": None}, format="json")
         assert released.status_code == 404
