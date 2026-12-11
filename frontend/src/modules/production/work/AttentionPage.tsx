@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Attention, AttentionList } from '@/api/production/structure';
 import { projectsApi } from '@/api/production/structure';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
@@ -38,7 +38,9 @@ export function milestoneLine(next: Attention['next_milestone'], today: Date): s
  */
 export const AttentionPage: React.FC = () => {
   const active = useProductionStore((s) => s.activeProjectId) || null;
-  const [picked, setPicked] = useState<string | null>(null);
+  // My Team links here with its project (`?project=`); otherwise the header's active project
+  const [params] = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(params.get('project'));
   const project = picked ?? active;
   const [waitingDays, setWaitingDays] = useState(3);
   const [retakes, setRetakes] = useState(3);

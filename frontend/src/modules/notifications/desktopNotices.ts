@@ -8,7 +8,8 @@ import { describeNotification } from './describe';
  * task moved on its own page by the task's row, so neither doubles up.
  *
  * Reviewers (R1, frontend only): RP-19's row telling the reviewer of a version's task that its review copy is ready
- * makes a notice too, so a lead or supervisor hears of new work without watching Dailies.
+ * makes a notice too, so a lead or supervisor hears of new work without watching Dailies; so does CR-86's row telling
+ * the supervisor that a lead passed checked work on.
  *
  * Turned on per person in this browser (the browser's permission is per site); nothing is sent to the server.
  */
@@ -24,9 +25,12 @@ export function cameBack(n: Notification): boolean {
   return (n.kind === 'task_status' || n.kind === 'version_status') && COME_BACK.has(n.data.to_status ?? '');
 }
 
-/** RP-19 (C-RP-50): a review copy is ready for the reviewer of the version's task (R1). */
+/**
+ * Work for the person to review (R1): RP-19's row (C-RP-50) when a review copy is ready for the reviewer of the
+ * version's task, and CR-86's when a lead passes checked work on to them (C-118).
+ */
 export function toReview(n: Notification): boolean {
-  return n.kind === 'review_media_to_review';
+  return n.kind === 'review_media_to_review' || n.kind === 'version_checked';
 }
 
 /** The rows that make a desktop notice. */
