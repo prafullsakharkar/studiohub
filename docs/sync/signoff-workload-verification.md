@@ -74,5 +74,5 @@ Lists are stored whole, because `call` keeps three rows.
 
 ## Not checked here
 
-- The browser role smoke with `/sign-off`.
+- The browser role smoke with `/sign-off`: since run on develop (2026-12-11, after every lead and supervisor branch was merged), all 20 tests passed; `/sign-off` opens for the manager, the producer and the supervisor and is refused for the lead and the artist.
 - A sequence of many shots: the page makes one task request per shot. If that's slow, a CR could add a task filter by the shot's sequence.
