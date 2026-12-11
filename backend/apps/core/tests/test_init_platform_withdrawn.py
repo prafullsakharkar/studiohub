@@ -179,3 +179,27 @@ def test_the_artist_withdrawal_runs_once(artist_seeded_before_cr53):
     _run()
 
     assert "withdrawn" not in _run()
+
+
+# --- CR-87: leads no longer approve or reopen shots ------------------------------------------------
+
+
+def test_a_rerun_takes_shot_approve_from_the_lead(seeded_platform_module):
+    from apps.identity.models import Role, UserRole
+    from apps.identity.services.permission_cache import PermissionCacheService
+    from apps.identity.tests.factories import UserFactory
+
+    _give("lead-artist", "shot.approve")
+    user = UserFactory.create()
+    UserRole.objects.create(user=user, role=Role.objects.get(code="lead-artist"))
+    PermissionCacheService.invalidate(user=user)
+    assert PermissionCacheService.has_permission(user=user, permission="shot.approve")
+    before = _codes("lead-artist") - {"shot.approve"}
+
+    output = _run()
+
+    assert _codes("lead-artist") == before
+    assert "1 withdrawn role grants removed" in output
+    assert not PermissionCacheService.has_permission(user=user, permission="shot.approve")
+    assert PermissionCacheService.has_permission(user=user, permission="shot.update")
+    assert "shot.approve" in _codes("vfx-supervisor")

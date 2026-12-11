@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { playlistsApi, reviewMediaInFlight, reviewMediaRefetchInterval, versionPlayback, versionsApi } from '@/api/production/review';
-import type { Decision, Version } from '@/api/production/review';
+import type { Version } from '@/api/production/review';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { partialMembershipOf } from '@/core/permissions/access';
 import { useCan } from '@/core/permissions/useCan';
+import { notify } from '@/core/notifications/notify';
 import { loadFeedback } from '@/modules/production/work/feedback';
 import { Button } from '@/shared/components/Button';
 import { MediaPlayer } from '@/shared/components/media/MediaPlayer';
@@ -19,9 +20,9 @@ import { fetchAllRows } from '@/shared/data/listing';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { cn } from '@/shared/utils/cn';
 import { PlaylistPicker } from './pickers';
-import { VersionDecision } from './VersionDecision';
+import { type Outcome, VersionDecision, checkedLine } from './VersionDecision';
 
-const WORD: Record<Decision, string> = { approve: 'Approved', retake: 'Retake', keep_going: 'Keep going' };
+const WORD: Record<Outcome, string> = { approve: 'Approved', retake: 'Retake', keep_going: 'Keep going', check: 'Passed on' };
 const AT_ONCE = 5;
 
 interface Reel {
@@ -97,7 +98,7 @@ const Rounds: React.FC<{ version: Version; onFrame?: (frame: number) => void }> 
 };
 
 /** One version on screen. Keyed by its id, so a note never carries over to the next one. */
-const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> = ({ id, onDecided }) => {
+const Screen: React.FC<{ id: string; playlistId: string | null; onDecided: (outcome: Outcome) => void }> = ({ id, playlistId, onDecided }) => {
   const query = useQuery({ queryKey: versionsApi.keys.detail(id), queryFn: ({ signal }) => versionsApi.get(id, signal), refetchInterval: (q) => reviewMediaRefetchInterval([q.state.data]) });
   const version = query.data;
   const player = useRef<MediaPlayerHandle>(null);
@@ -120,12 +121,13 @@ const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> 
               </Link>
               <span>{[version.project_code, version.task_title, version.artist_name].filter(Boolean).join(' · ')}</span>
               <StatusBadge status={version.status} />
+              {version.checked_at && <span className="text-emerald-300">{checkedLine(version)}</span>}
             </div>
             <MediaPlayer ref={player} label={version.code} src={shown.src} poster={shown.poster} sourceId={shown.sourceId} fps={toFps(shown.fps)} startFrame={version.start_frame ?? 1} onFrameChange={setFrame} />
             {reviewMediaInFlight(version.review_media_job) && <p className="text-xs text-amber-300">The review copy is still being made.</p>}
           </div>
           <div className="space-y-4">
-            <VersionDecision version={version} keys frame={shown.src ? (frame ?? version.start_frame ?? 1) : null} onNoteFocus={() => player.current?.pause()} onDecided={onDecided} />
+            <VersionDecision version={version} keys frame={shown.src ? (frame ?? version.start_frame ?? 1) : null} onNoteFocus={() => player.current?.pause()} onDecided={onDecided} playlistId={playlistId} />
             <Rounds version={version} onFrame={shown.src ? (f) => player.current?.seekToFrame(f) : undefined} />
           </div>
         </div>
@@ -143,13 +145,31 @@ export const DailiesPage: React.FC = () => {
   const playlist = params.get('playlist');
   const canPlaylists = useCan('playlist.view');
   const [current, setCurrent] = useState<string | null>(null);
-  const [decided, setDecided] = useState<Record<string, Decision>>({});
+  const [decided, setDecided] = useState<Record<string, Outcome>>({});
   const reel = useQuery({
     queryKey: ['dailies', playlist],
     queryFn: async ({ signal }): Promise<Reel> => (playlist ? loadPlaylist(playlist, signal) : { versions: await fetchAllRows(versionsApi.list, { to_review: 'mine', ordering: 'created_at' }, { signal }), missing: 0 }),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
   });
+  // CR-90: a playlist's decisions are held until its notes are sent, by this button or an hour after the last one.
+  const canDecide = useCan('version.update');
+  const session = useQuery({ queryKey: ['dailies-session', playlist], queryFn: ({ signal }) => playlistsApi.detail(playlist as string, signal), enabled: Boolean(playlist) && canDecide });
+  const waiting = playlist ? (session.data?.notes_waiting ?? 0) : 0;
+  const [sending, setSending] = useState(false);
+  const sendNotes = async () => {
+    if (!playlist) return;
+    setSending(true);
+    try {
+      const { people } = await playlistsApi.sendNotes(playlist);
+      notify.success(`Notes sent to ${people} ${people === 1 ? 'person' : 'people'}.`);
+    } catch (error) {
+      notify.fromError(error);
+    } finally {
+      setSending(false);
+      void session.refetch();
+    }
+  };
   const versions = reel.data?.versions ?? [];
   const waits = (v: Version) => v.status === 'Pending Review' && !decided[v.id];
   const found = versions.findIndex((v) => v.id === current);
@@ -161,8 +181,9 @@ export const DailiesPage: React.FC = () => {
     setCurrent(null);
     setDecided({});
   };
-  const onDecided = (id: string, decision: Decision) => {
+  const onDecided = (id: string, decision: Outcome) => {
     setDecided((was) => ({ ...was, [id]: decision }));
+    if (playlist) void session.refetch();
     // The next one still waiting, from here on and then from the top.
     const next = [...versions.slice(at + 1), ...versions.slice(0, at)].find(waits);
     setCurrent(next?.id ?? id);
@@ -187,6 +208,11 @@ export const DailiesPage: React.FC = () => {
                 }}
               />
             </div>
+          )}
+          {waiting > 0 && (
+            <Button size="sm" variant="primary" disabled={sending} leftIcon={<Send className="h-3.5 w-3.5" aria-hidden />} onClick={() => void sendNotes()} title="Each artist is told once of every decision on their work, with its note. Sent by itself an hour after the last decision.">
+              {`Send notes to artists (${waiting})`}
+            </Button>
           )}
           <Button
             size="sm"
@@ -226,7 +252,7 @@ export const DailiesPage: React.FC = () => {
               </span>
               {(reel.data?.missing ?? 0) > 0 && <span className="text-xs text-amber-300">{reel.data?.missing} in this playlist cannot be opened.</span>}
             </div>
-            <Screen key={shown.id} id={shown.id} onDecided={(decision) => onDecided(shown.id, decision)} />
+            <Screen key={shown.id} id={shown.id} playlistId={playlist} onDecided={(decision) => onDecided(shown.id, decision)} />
             <ol aria-label="Versions in these dailies" className="flex gap-2 overflow-x-auto pb-2">
               {versions.map((v) => (
                 <li key={v.id}>

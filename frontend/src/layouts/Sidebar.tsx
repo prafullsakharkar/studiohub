@@ -6,6 +6,8 @@ import {
   Film,
   Clapperboard,
   Projector,
+  BadgeCheck,
+  Siren,
   Box,
   CheckSquare,
   Clock,
@@ -86,6 +88,13 @@ export const Sidebar: React.FC = () => {
           label: 'My Work',
           icon: ClipboardList,
           permissions: ['task.view'],
+        },
+        {
+          id: 'my-team',
+          to: '/my-team',
+          label: 'My Team',
+          icon: Users,
+          permissions: ['task.view', 'task.create'],
         },
         {
           id: 'dashboard',
@@ -271,6 +280,20 @@ export const Sidebar: React.FC = () => {
           label: 'Dailies',
           icon: Projector,
           permissions: ['version.view', 'version.update'],
+        },
+        {
+          id: 'sign-off',
+          to: '/sign-off',
+          label: 'Shot sign-off',
+          icon: BadgeCheck,
+          permissions: ['shot.view', 'shot.approve'],
+        },
+        {
+          id: 'attention',
+          to: '/attention',
+          label: 'Needs attention',
+          icon: Siren,
+          permissions: ['project.view', 'task.view', 'version.view'],
         },
         {
           id: 'reviews',

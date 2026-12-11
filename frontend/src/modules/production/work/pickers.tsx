@@ -10,6 +10,7 @@ import { EntityPicker } from '@/components/forms/EntityPicker';
 import { listFetcher } from '@/shared/data/listing';
 import type { PickerProps } from '@/modules/directory/pickers';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { loadLabel, loadSentence, useWorkload } from './workload';
 
 /** Task and asset types come from the catalog (bare arrays, no trailing slash). */
 const taskTypes = listFetcher<{ id: string; code: string; name: string }>('/api/v1/platform/master-data/task-types');
@@ -54,13 +55,16 @@ export interface MemberSelectProps {
   emptyLabel?: string;
   /** A line under the field. */
   hint?: string;
+  /** Show each person's open tasks and hours booked this week (L4): for choosing an assignee. */
+  workload?: boolean;
 }
 
 /**
  * Assignees and reviewers must be members of the task's project (the server answers 400 "Unknown user."
  * otherwise), so they are picked from the project's members and the value is the member's USER id.
  */
-export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, onChange, label, error, required, self, emptyLabel = '— Unassigned —', hint }) => {
+export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, onChange, label, error, required, self, emptyLabel = '— Unassigned —', hint, workload = false }) => {
+  const loads = useWorkload(projectId, workload);
   const members = useQuery({
     queryKey: ['project-members', projectId],
     queryFn: ({ signal }) => projectScopedApi.members(projectId as string, signal),
@@ -68,6 +72,7 @@ export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, on
     staleTime: 60_000,
   });
   const id = `member-${label.toLowerCase().replace(/\s+/g, '-')}`;
+  const chosen = value ? members.data?.results.find((m) => m.user_id === value) : undefined;
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-xs font-mono text-slate-400">
@@ -83,9 +88,10 @@ export const MemberSelect: React.FC<MemberSelectProps> = ({ projectId, value, on
         options={[
           { value: '', label: projectId ? emptyLabel : 'Choose a project first' },
           ...(self && !members.data?.results.some((m) => m.user_id === self.user_id) ? [{ value: self.user_id, label: self.label }] : []),
-          ...(members.data?.results ?? []).map((m) => ({ value: m.user_id, label: `${m.name || m.email} (${m.role})` })),
+          ...(members.data?.results ?? []).map((m) => ({ value: m.user_id, label: `${m.name || m.email} (${m.role})${loads ? ` · ${loadLabel(loads.get(m.user_id))}` : ''}` })),
         ]}
       />
+      {loads && chosen && !error && <p className="text-[11px] text-slate-400">{loadSentence(chosen.name || chosen.email, loads.get(chosen.user_id))}</p>}
       {hint && !error && <p className="text-[11px] text-slate-500">{hint}</p>}
       {error && <p className="text-[11px] text-rose-400">{error}</p>}
     </div>

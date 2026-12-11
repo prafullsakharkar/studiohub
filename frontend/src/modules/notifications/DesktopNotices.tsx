@@ -6,7 +6,7 @@ import { notificationsApi, UNREAD_POLL_MS } from '@/api/notifications/notificati
 import type { Notification } from '@/api/notifications/notifications';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { notificationPath } from './describe';
-import { cameBack, desktopNotices, MAX_AT_ONCE, newestOf, newSince, noticeOf, noticePermission } from './desktopNotices';
+import { announced, desktopNotices, MAX_AT_ONCE, newestOf, newSince, noticeOf, noticePermission } from './desktopNotices';
 import type { NoticePermission } from './desktopNotices';
 
 function useNoticesOn(userId: string | undefined): boolean {
@@ -14,7 +14,8 @@ function useNoticesOn(userId: string | undefined): boolean {
 }
 
 /**
- * Watches the inbox for work sent back or approved and shows a desktop notice for each (B6a). Mounted once, in the
+ * Watches the inbox for work sent back or approved (B6a), and work ready for the person to review (R1), and shows a
+ * desktop notice for each. Mounted once, in the
  * header; renders nothing. Unlike the bell's count, it keeps asking while the tab is hidden (every `UNREAD_POLL_MS`),
  * and only for a person who turned notices on and whose browser allows them.
  */
@@ -43,7 +44,7 @@ export const DesktopNotices: React.FC = () => {
     const fresh = newSince(rows, seen ?? '');
     if (fresh.length === 0) return;
     void queryClient.invalidateQueries({ queryKey: notificationsApi.keys.unreadCount() });
-    const back = fresh.filter(cameBack);
+    const back = fresh.filter(announced);
     const open = (n: Notification, notice: globalThis.Notification) => {
       window.focus();
       navigate(notificationPath(n));
@@ -56,7 +57,7 @@ export const DesktopNotices: React.FC = () => {
       notice.onclick = () => open(n, notice);
     }
     if (back.length > MAX_AT_ONCE) {
-      const notice = new window.Notification(`${back.length - MAX_AT_ONCE} more of your work came back`, { body: 'Open your notifications to see them all.', tag: 'studiohub-notice-more' });
+      const notice = new window.Notification(`${back.length - MAX_AT_ONCE} more for you`, { body: 'Open your notifications to see them all.', tag: 'studiohub-notice-more' });
       notice.onclick = () => {
         window.focus();
         navigate('/notifications');
@@ -108,7 +109,7 @@ export const DesktopNoticesSwitch: React.FC = () => {
       </h2>
       <label className="flex items-center gap-2 text-xs text-slate-300">
         <input type="checkbox" checked={shown} disabled={asking || permission === 'unsupported'} onChange={(e) => void change(e.target.checked)} />
-        Tell me on the desktop when my work is sent back or approved
+        Tell me on the desktop when my work is sent back or approved, or work is ready for me to review
       </label>
       <p className="text-xs text-slate-400">Shown while StudioHub is open in a tab, even behind other windows. Only this browser is affected.</p>
       {REFUSED[permission] ? (

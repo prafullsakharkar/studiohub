@@ -1,0 +1,1112 @@
+{
+  "lead_approves_shot_403": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "28d5b026-fd79-4640-b820-83562b40ece0"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "28d5b026-fd79-4640-b820-83562b40ece0"
+    },
+    "request": {
+      "body": null,
+      "method": "POST",
+      "path": "/api/v1/shots/56f48eee-eacc-4d98-b88f-f7a47c8bd847/approve/"
+    },
+    "status": 403
+  },
+  "lead_approves_version_403": {
+    "body": {
+      "detail": "Approving a version with a task requires task.approve.",
+      "error": {
+        "code": "transition_not_permitted",
+        "request_id": "233423a7-2a16-48e1-8621-62bcf1ede6f5"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "233423a7-2a16-48e1-8621-62bcf1ede6f5"
+    },
+    "request": {
+      "body": {
+        "decision": "approve"
+      },
+      "method": "POST",
+      "path": "/api/v1/versions/ae9c5d1f-0de6-4382-9018-b4dd077794cd/decision/"
+    },
+    "status": 403
+  },
+  "lead_checks_again_409": {
+    "body": {
+      "detail": "user@example.test already passed this version on.",
+      "error": {
+        "code": "already_checked",
+        "request_id": "d29cba12-5a0b-4650-ad3c-103300a8250e"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "d29cba12-5a0b-4650-ad3c-103300a8250e"
+    },
+    "request": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/v1/versions/ae9c5d1f-0de6-4382-9018-b4dd077794cd/check/"
+    },
+    "status": 409
+  },
+  "lead_checks_to_a_lead_400": {
+    "body": {
+      "error": {
+        "code": "no_approver",
+        "request_id": "8bf3b43a-3cfb-4ab0-976a-6129c0550f5e"
+      },
+      "reviewer_id": [
+        "This person may not approve this task, or does not see it on this project."
+      ]
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "8bf3b43a-3cfb-4ab0-976a-6129c0550f5e"
+    },
+    "request": {
+      "body": {
+        "reviewer_id": "201386ce-4d3e-4a46-a21b-07f26a21b182"
+      },
+      "method": "POST",
+      "path": "/api/v1/versions/ae9c5d1f-0de6-4382-9018-b4dd077794cd/check/"
+    },
+    "status": 400
+  },
+  "lead_checks_version": {
+    "body": {
+      "artist_id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+      "artist_name": "user@example.test",
+      "asset_id": null,
+      "changelog": "",
+      "checked_at": "2026-12-11T07:16:47.515279Z",
+      "checked_by_id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+      "checked_by_name": "user@example.test",
+      "code": "LCK_SH010_V001",
+      "color_space": "ACEScg",
+      "created_at": "2026-12-11T07:16:47.047103Z",
+      "department": "",
+      "end_frame": null,
+      "entity_code": "LCK_SH010",
+      "entity_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "entity_name": "LCK_SH010",
+      "entity_type": "Shot",
+      "file_path": "",
+      "file_size_mb": "0.00",
+      "fps": "24.000",
+      "frame_range": "",
+      "id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+      "is_archived": false,
+      "is_hero": false,
+      "is_published": false,
+      "notes": "",
+      "project_code": "LCK",
+      "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+      "published_at": null,
+      "published_by_id": null,
+      "publishing_info": {},
+      "resolution": "4096x2160",
+      "review_media": null,
+      "review_media_job": {
+        "attempts": 0,
+        "color_space": "",
+        "created_by": {
+          "id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+          "name": "user@example.test"
+        },
+        "download_url": null,
+        "error_code": "",
+        "error_message": "",
+        "filmstrip_tiles": 0,
+        "filmstrip_url": null,
+        "finished_at": null,
+        "frames_until": null,
+        "id": "2f12a0f5-17b9-4343-b0af-8ae39ce6a0a2",
+        "kind": "still",
+        "links_expire_at": null,
+        "probe": null,
+        "proxy_url": null,
+        "published_file_id": null,
+        "queued_at": "2026-12-11T07:16:47.067143Z",
+        "remake_of": null,
+        "sequence": null,
+        "source": "upload",
+        "source_name": "anim.png",
+        "source_size": 70,
+        "started_at": null,
+        "status": "queued",
+        "storage_readable": false,
+        "thumbnail_url": null,
+        "version_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd"
+      },
+      "shot_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "source_file_url": "",
+      "start_frame": null,
+      "status": "Pending Review",
+      "tags": [],
+      "task_code": "LCK_SH010_ANIM",
+      "task_id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+      "task_title": "Animation",
+      "thumbnail_url": "",
+      "updated_at": "2026-12-11T07:16:47.520102Z",
+      "uuid": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+      "version_index": 1,
+      "version_number": "v001",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "d4bca2cd-b664-4132-8c7e-911fa1f1ff64"
+    },
+    "request": {
+      "body": {
+        "frame_number": 1012,
+        "note": "Arcs are good, check the hands"
+      },
+      "method": "POST",
+      "path": "/api/v1/versions/ae9c5d1f-0de6-4382-9018-b4dd077794cd/check/"
+    },
+    "status": 200
+  },
+  "lead_me": {
+    "body": {
+      "created_at": "2026-12-11T07:16:46.334442Z",
+      "display_name": "user@example.test",
+      "email": "user@example.test",
+      "full_name": "user@example.test",
+      "id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+      "is_email_verified": false,
+      "last_seen": null,
+      "updated_at": "2026-12-11T07:16:46.334895Z",
+      "uuid": "201386ce-4d3e-4a46-a21b-07f26a21b182"
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "abf69eb6-47c7-4fe3-8634-1e7ea5369543"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/identity/users/me/"
+    },
+    "status": 200
+  },
+  "lead_reads_version": {
+    "body": {
+      "artist_id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+      "artist_name": "user@example.test",
+      "asset_id": null,
+      "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
+      "code": "LCK_SH010_V001",
+      "color_space": "ACEScg",
+      "created_at": "2026-12-11T07:16:47.047103Z",
+      "department": "",
+      "end_frame": null,
+      "entity_code": "LCK_SH010",
+      "entity_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "entity_name": "LCK_SH010",
+      "entity_type": "Shot",
+      "file_path": "",
+      "file_size_mb": "0.00",
+      "fps": "24.000",
+      "frame_range": "",
+      "id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+      "is_archived": false,
+      "is_hero": false,
+      "is_published": false,
+      "notes": "",
+      "project_code": "LCK",
+      "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+      "published_at": null,
+      "published_by_id": null,
+      "publishing_info": {},
+      "resolution": "4096x2160",
+      "review_media": null,
+      "review_media_job": {
+        "attempts": 0,
+        "color_space": "",
+        "created_by": {
+          "id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+          "name": "user@example.test"
+        },
+        "download_url": null,
+        "error_code": "",
+        "error_message": "",
+        "filmstrip_tiles": 0,
+        "filmstrip_url": null,
+        "finished_at": null,
+        "frames_until": null,
+        "id": "2f12a0f5-17b9-4343-b0af-8ae39ce6a0a2",
+        "kind": "still",
+        "links_expire_at": null,
+        "probe": null,
+        "proxy_url": null,
+        "published_file_id": null,
+        "queued_at": "2026-12-11T07:16:47.067143Z",
+        "remake_of": null,
+        "sequence": null,
+        "source": "upload",
+        "source_name": "anim.png",
+        "source_size": 70,
+        "started_at": null,
+        "status": "queued",
+        "storage_readable": false,
+        "thumbnail_url": null,
+        "version_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd"
+      },
+      "shot_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "source_file_url": "",
+      "start_frame": null,
+      "status": "Pending Review",
+      "tags": [],
+      "task_code": "LCK_SH010_ANIM",
+      "task_id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+      "task_title": "Animation",
+      "thumbnail_url": "",
+      "updated_at": "2026-12-11T07:16:47.047115Z",
+      "uuid": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+      "version_index": 1,
+      "version_number": "v001",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c859b930-892b-40af-b681-7558999b1c24"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/ae9c5d1f-0de6-4382-9018-b4dd077794cd/"
+    },
+    "status": 200
+  },
+  "lead_reopens_shot_403": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "6ab59405-35ad-45f4-bf67-0053dda719a0"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "6ab59405-35ad-45f4-bf67-0053dda719a0"
+    },
+    "request": {
+      "body": {
+        "reason": "Another pass"
+      },
+      "method": "POST",
+      "path": "/api/v1/shots/56f48eee-eacc-4d98-b88f-f7a47c8bd847/reopen/"
+    },
+    "status": 403
+  },
+  "lead_shot_to_pending_review": {
+    "body": {
+      "assigned_artist": null,
+      "client_approved": false,
+      "code": "LCK_SH010",
+      "current_version": "v001",
+      "current_version_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+      "description": "",
+      "frame_in": 1001,
+      "frame_out": 1100,
+      "grade": null,
+      "handle_frames": 8,
+      "name": "LCK_SH010",
+      "pipeline": {
+        "animation": "Not Started",
+        "comp": "Not Started",
+        "fx": "Not Started",
+        "layout": "Not Started",
+        "lighting": "Not Started"
+      },
+      "sequence_code": "LCK_SQ010",
+      "status": "Pending Review",
+      "supervisor_approved": false,
+      "thumbnail_url": "",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4950734a-0fe1-4029-9940-6bd7e9148abb"
+    },
+    "request": {
+      "body": {
+        "status": "Pending Review"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/shots/56f48eee-eacc-4d98-b88f-f7a47c8bd847/"
+    },
+    "status": 200
+  },
+  "me_lead": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-11T07:16:46.334442+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "user@example.test",
+      "id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.create",
+        "asset.update",
+        "asset.view",
+        "audit.view",
+        "delivery.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.update",
+        "media.view",
+        "note.create",
+        "note.update",
+        "playlist.create",
+        "playlist.update",
+        "playlist.view",
+        "project.view",
+        "publishing.create",
+        "publishing.view",
+        "review.create",
+        "review.update",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.update",
+        "shot.view",
+        "show.view",
+        "task.create",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.approve",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "timelog.view_all",
+        "track.view",
+        "version.create",
+        "version.publish",
+        "version.update",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "ac4533a7-bbad-4aa6-883f-7fd787d182c3",
+          "project_code": "LCK",
+          "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+          "role": "Lead",
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Lead Artist",
+      "updated_at": "2026-12-11T07:16:46.334895+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c2160159-74e5-45d2-9730-f1e10209f7f3"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "me_supervisor": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-11T07:16:46.324855+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "user@example.test",
+      "id": "f16a9879-4b54-418e-ba12-d1e5c6b04d8a",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.create",
+        "asset.delete",
+        "asset.update",
+        "asset.view",
+        "audit.view",
+        "automation.create",
+        "automation.delete",
+        "automation.update",
+        "automation.view",
+        "delivery.approve",
+        "delivery.create",
+        "delivery.update",
+        "delivery.view",
+        "episode.create",
+        "episode.delete",
+        "episode.update",
+        "episode.view",
+        "file.delete",
+        "identity.user.view",
+        "masterdata.partner.view",
+        "media.create",
+        "media.delete",
+        "media.update",
+        "media.view",
+        "note.create",
+        "note.delete",
+        "note.update",
+        "playlist.create",
+        "playlist.delete",
+        "playlist.update",
+        "playlist.view",
+        "project.create",
+        "project.delete",
+        "project.update",
+        "project.view",
+        "publishing.create",
+        "publishing.deprecate",
+        "publishing.revoke",
+        "publishing.update",
+        "publishing.view",
+        "review.approve",
+        "review.create",
+        "review.delete",
+        "review.update",
+        "review.view",
+        "schedule.approve",
+        "schedule.create",
+        "schedule.delete",
+        "schedule.manage",
+        "schedule.update",
+        "schedule.view",
+        "schedule.view_rates",
+        "sequence.create",
+        "sequence.delete",
+        "sequence.update",
+        "sequence.view",
+        "shot.approve",
+        "shot.create",
+        "shot.delete",
+        "shot.update",
+        "shot.view",
+        "show.create",
+        "show.delete",
+        "show.update",
+        "show.view",
+        "task.approve",
+        "task.create",
+        "task.delete",
+        "task.update",
+        "task.view",
+        "tasktemplate.create",
+        "tasktemplate.delete",
+        "tasktemplate.manage_studio",
+        "tasktemplate.update",
+        "tasktemplate.view",
+        "timelog.approve",
+        "timelog.create",
+        "timelog.delete",
+        "timelog.manage",
+        "timelog.update",
+        "timelog.view",
+        "timelog.view_all",
+        "track.create",
+        "track.delete",
+        "track.update",
+        "track.view",
+        "version.create",
+        "version.delete",
+        "version.publish",
+        "version.update",
+        "version.view",
+        "workflow.create",
+        "workflow.delete",
+        "workflow.update",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "438c309d-a83a-4b76-af71-c6cffac2b825",
+          "project_code": "LCK",
+          "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+          "role": "Supervisor",
+          "roles": [
+            "Supervisor"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "f16a9879-4b54-418e-ba12-d1e5c6b04d8a",
+          "vendor_id": ""
+        }
+      ],
+      "role": "VFX Supervisor",
+      "updated_at": "2026-12-11T07:16:46.325315+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "174bf663-e4c1-41a1-917d-05c73692b028"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "supervisor_approves_shot": {
+    "body": {
+      "assigned_artist_id": null,
+      "assigned_artist_name": "",
+      "client_approved": false,
+      "code": "LCK_SH010",
+      "created_at": "2026-12-11T07:16:46.521661Z",
+      "current_version": "v001",
+      "current_version_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+      "description": "",
+      "episode_id": null,
+      "frame_count": 100,
+      "frame_in": 1001,
+      "frame_out": 1100,
+      "grade": null,
+      "grade_source": "",
+      "grade_updated_at": null,
+      "handle_frames": 8,
+      "id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "name": "LCK_SH010",
+      "pipeline": {
+        "animation": "Approved",
+        "comp": "Approved",
+        "fx": "Approved",
+        "layout": "Approved",
+        "lighting": "Approved"
+      },
+      "project_code": "LCK",
+      "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+      "sequence_code": "LCK_SQ010",
+      "sequence_id": "6ad1d951-2d51-4029-86c6-91c03495fc18",
+      "show_id": null,
+      "status": "Approved",
+      "supervisor_approved": true,
+      "thumbnail_url": "",
+      "updated_at": "2026-12-11T07:16:48.589981Z",
+      "uuid": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a292448f-baa0-4654-a9a6-d7a012dce257"
+    },
+    "request": {
+      "body": null,
+      "method": "POST",
+      "path": "/api/v1/shots/56f48eee-eacc-4d98-b88f-f7a47c8bd847/approve/"
+    },
+    "status": 200
+  },
+  "supervisor_approves_shot_tasks_open_409": {
+    "body": {
+      "detail": "Approve these tasks first: LCK_SH010_ANIM, LCK_SH010_COMP.",
+      "error": {
+        "code": "tasks_open",
+        "request_id": "b339ae76-2072-48a5-a0b2-8a8cbd97bf78"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b339ae76-2072-48a5-a0b2-8a8cbd97bf78"
+    },
+    "request": {
+      "body": null,
+      "method": "POST",
+      "path": "/api/v1/shots/56f48eee-eacc-4d98-b88f-f7a47c8bd847/approve/"
+    },
+    "status": 409
+  },
+  "supervisor_approves_version": {
+    "body": {
+      "note_ids": [],
+      "tasks": [
+        {
+          "code": "LCK_SH010_ANIM",
+          "id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+          "moved": true,
+          "status": "Approved"
+        }
+      ],
+      "version": {
+        "artist_id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+        "artist_name": "user@example.test",
+        "asset_id": null,
+        "changelog": "",
+        "checked_at": "2026-12-11T07:16:47.515279Z",
+        "checked_by_id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+        "checked_by_name": "user@example.test",
+        "code": "LCK_SH010_V001",
+        "color_space": "ACEScg",
+        "created_at": "2026-12-11T07:16:47.047103Z",
+        "department": "",
+        "end_frame": null,
+        "entity_code": "LCK_SH010",
+        "entity_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+        "entity_name": "LCK_SH010",
+        "entity_type": "Shot",
+        "file_path": "",
+        "file_size_mb": "0.00",
+        "fps": "24.000",
+        "frame_range": "",
+        "id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+        "is_archived": false,
+        "is_hero": false,
+        "is_published": false,
+        "notes": "",
+        "project_code": "LCK",
+        "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+        "published_at": null,
+        "published_by_id": null,
+        "publishing_info": {},
+        "resolution": "4096x2160",
+        "review_media": null,
+        "review_media_job": {
+          "attempts": 0,
+          "color_space": "",
+          "created_by": {
+            "id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+            "name": "user@example.test"
+          },
+          "download_url": null,
+          "error_code": "",
+          "error_message": "",
+          "filmstrip_tiles": 0,
+          "filmstrip_url": null,
+          "finished_at": null,
+          "frames_until": null,
+          "id": "2f12a0f5-17b9-4343-b0af-8ae39ce6a0a2",
+          "kind": "still",
+          "links_expire_at": null,
+          "probe": null,
+          "proxy_url": null,
+          "published_file_id": null,
+          "queued_at": "2026-12-11T07:16:47.067143Z",
+          "remake_of": null,
+          "sequence": null,
+          "source": "upload",
+          "source_name": "anim.png",
+          "source_size": 70,
+          "started_at": null,
+          "status": "queued",
+          "storage_readable": false,
+          "thumbnail_url": null,
+          "version_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd"
+        },
+        "shot_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+        "source_file_url": "",
+        "start_frame": null,
+        "status": "Approved",
+        "tags": [],
+        "task_code": "LCK_SH010_ANIM",
+        "task_id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+        "task_title": "Animation",
+        "thumbnail_url": "",
+        "updated_at": "2026-12-11T07:16:48.321733Z",
+        "uuid": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+        "version_index": 1,
+        "version_number": "v001",
+        "video_url": ""
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "2942bea3-186b-44cb-9d8a-7ace7cb199d5"
+    },
+    "request": {
+      "body": {
+        "decision": "approve"
+      },
+      "method": "POST",
+      "path": "/api/v1/versions/ae9c5d1f-0de6-4382-9018-b4dd077794cd/decision/"
+    },
+    "status": 200
+  },
+  "supervisor_inbox": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "actor": {
+            "id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+            "name": "user@example.test"
+          },
+          "created_at": "2026-12-11T07:16:47.612470Z",
+          "data": {},
+          "id": "50b26e6a-07d0-4961-b5bc-1c5e5d6671a4",
+          "kind": "version_checked",
+          "project": {
+            "code": "LCK",
+            "id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+            "name": "Lead check"
+          },
+          "read_at": null,
+          "record": {
+            "code": "LCK_SH010",
+            "id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "LCK_SH010_V001",
+            "id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+            "name": "v001",
+            "type": "version"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "af97ee74-11a1-4126-b545-8250312c8fa7"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/"
+    },
+    "status": 200
+  },
+  "supervisor_notes": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "addressed_at": null,
+          "addressed_by": "",
+          "author_avatar": "",
+          "author_id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+          "author_name": "user@example.test",
+          "author_role": "Lead",
+          "body": "Arcs are good, check the hands",
+          "category": "Supervisor Note",
+          "created_at": "2026-12-11T07:16:47.542124Z",
+          "entity_code": "LCK_SH010_V001",
+          "entity_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+          "entity_name": "",
+          "entity_type": "Version",
+          "frame_number": 1012,
+          "id": "5f046c54-e658-4712-bc7d-07ebdcfdf648",
+          "links": [
+            {
+              "code": "LCK_SH010_V001",
+              "entity_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+              "entity_type": "Version",
+              "name": ""
+            }
+          ],
+          "mentions": [],
+          "parent_id": null,
+          "priority": "Medium",
+          "project_code": "LCK",
+          "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+          "reply_count": 0,
+          "status": "Open",
+          "subject": "Checked: LCK_SH010_V001",
+          "tags": [],
+          "task_code": "LCK_SH010_ANIM",
+          "task_id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+          "timecode_ref": "",
+          "updated_at": "2026-12-11T07:16:47.542139Z"
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "51703b87-b9bf-4c40-93ed-d1cd40fd99e9"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/organizations/projects/ed0516df-c493-4b2d-87ce-73a2f1cbb315/notes/?task=947fb0b5-a058-4a40-8420-31d4bb2deaed"
+    },
+    "status": 200
+  },
+  "supervisor_preferences": {
+    "body": {
+      "daily_summary": false,
+      "mutable_kinds": [
+        "note_created",
+        "note_reply",
+        "note_status",
+        "task_assigned",
+        "task_status",
+        "version_status",
+        "review_media_ready",
+        "review_media_failed",
+        "review_decision",
+        "review_verdict",
+        "review_comment",
+        "delivery_status",
+        "delivery_client_answer",
+        "publish_finished",
+        "published_file_revoked",
+        "milestone_due",
+        "milestone_completed",
+        "review_media_to_review",
+        "time_approved"
+      ],
+      "muted_kinds": []
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4d5a2e1a-7ec0-4c6b-bb35-a948aacebbee"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/preferences/"
+    },
+    "status": 200
+  },
+  "supervisor_queue_checked": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "artist_id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+          "artist_name": "user@example.test",
+          "asset_id": null,
+          "changelog": "",
+          "checked_at": "2026-12-11T07:16:47.515279Z",
+          "checked_by_id": "201386ce-4d3e-4a46-a21b-07f26a21b182",
+          "checked_by_name": "user@example.test",
+          "code": "LCK_SH010_V001",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-11T07:16:47.047103Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "LCK_SH010",
+          "entity_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+          "entity_name": "LCK_SH010",
+          "entity_type": "Shot",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "LCK",
+          "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+              "name": "user@example.test"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "2f12a0f5-17b9-4343-b0af-8ae39ce6a0a2",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-11T07:16:47.067143Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "anim.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "ae9c5d1f-0de6-4382-9018-b4dd077794cd"
+          },
+          "shot_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "LCK_SH010_ANIM",
+          "task_id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+          "task_title": "Animation",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-11T07:16:47.520102Z",
+          "uuid": "ae9c5d1f-0de6-4382-9018-b4dd077794cd",
+          "version_index": 1,
+          "version_number": "v001",
+          "video_url": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "2c44da26-9188-4bbb-b8ac-73baafac1fce"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/?to_review=mine&checked=true"
+    },
+    "status": 200
+  },
+  "supervisor_queue_unchecked": {
+    "body": {
+      "_results_total_in_page": 0,
+      "count": 0,
+      "next": null,
+      "previous": null,
+      "results": []
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "cdf0e70b-3c2b-4f98-a9f5-f0c459b678c3"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/?to_review=mine&checked=false"
+    },
+    "status": 200
+  },
+  "task_after_check": {
+    "body": {
+      "asset_id": null,
+      "assignee_avatar": null,
+      "assignee_id": "7b1a44f1-82c2-440f-a1a9-c9b293461dc8",
+      "assignee_name": "user@example.test",
+      "assignee_role": "",
+      "code": "LCK_SH010_ANIM",
+      "created_at": "2026-12-11T07:16:46.554180Z",
+      "department": "",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "LCK_SH010",
+      "entity_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "entity_name": "LCK_SH010",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project_code": "LCK",
+      "project_id": "ed0516df-c493-4b2d-87ce-73a2f1cbb315",
+      "project_name": "Lead check",
+      "reviewer_avatar": null,
+      "reviewer_id": "f16a9879-4b54-418e-ba12-d1e5c6b04d8a",
+      "reviewer_name": "user@example.test",
+      "schedule": {},
+      "sequence_id": null,
+      "shot_id": "56f48eee-eacc-4d98-b88f-f7a47c8bd847",
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "Pending Review",
+      "tags": [],
+      "task_type_code": "",
+      "task_type_id": null,
+      "task_type_name": "",
+      "team_id": null,
+      "team_name": "",
+      "title": "Animation",
+      "updated_at": "2026-12-11T07:16:47.530326Z",
+      "uuid": "947fb0b5-a058-4a40-8420-31d4bb2deaed",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "work_path": null,
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "5efc76ea-0e81-429f-b0c0-49f9ec38c4ef"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/tasks/947fb0b5-a058-4a40-8420-31d4bb2deaed/"
+    },
+    "status": 200
+  }
+}

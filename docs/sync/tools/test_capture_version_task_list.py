@@ -99,6 +99,9 @@ def test_capture_version_task_list(django_user_model):
         assert resp.status_code in (200, 201), (path, resp.status_code, resp.content[:300])
         return resp.json()
 
+    # Since CR-60 a member's vendor and client, and a task's vendor, are real partners of the project.
+    client_id = make("/api/v1/clients/", {"code": "CLI-RVL", "name": "Client one"})["id"]
+    vendor_id = make("/api/v1/vendors/", {"code": "VEN-RVL", "name": "Vendor one"})["id"]
     project = make(
         "/api/v1/projects/",
         {
@@ -106,6 +109,8 @@ def test_capture_version_task_list(django_user_model):
             "name": "Version list",
             "workflow_type": "standard",
             "type": "Feature Film",
+            "client_id": client_id,
+            "vendor_ids": [vendor_id],
         },
     )
     other = make(
@@ -118,8 +123,8 @@ def test_capture_version_task_list(django_user_model):
         (artist, {"role": "Artist"}),
         (no_tasks, {"role": "Coordinator"}),
         (no_versions, {"role": "Coordinator"}),
-        (vendor, {"role": "Artist", "vendor_id": "vendor-1"}),
-        (client_user, {"role": "Client", "client_id": "client-1"}),
+        (vendor, {"role": "Artist", "vendor_id": vendor_id}),
+        (client_user, {"role": "Client", "client_id": client_id}),
     ):
         ProjectMembership.objects.create(user=u, project_id=pid, status="active", **extra)
     seq = make("/api/v1/sequences/", {"project": pid, "code": "RVL_SQ010", "name": "Opening"})
@@ -135,7 +140,8 @@ def test_capture_version_task_list(django_user_model):
         )
 
     comp = task("RVL_SH0010_COMP", "Comp", assignee=str(artist.id), reviewer=str(supervisor.id))
-    a.patch(f"/api/v1/tasks/{comp['id']}/", {"vendor_id": "vendor-1"}, format="json")
+    resp = a.patch(f"/api/v1/tasks/{comp['id']}/", {"vendor_id": vendor_id}, format="json")
+    assert resp.status_code == 200, resp.content[:300]
     light = task("RVL_SH0010_LIGHT", "Lighting", reviewer=str(supervisor.id))
     roto = task("RVL_SH0010_ROTO", "Roto")
 
@@ -149,8 +155,12 @@ def test_capture_version_task_list(django_user_model):
     version("RVL_SH0010_light_v001", light["id"], status="Pending Review")
     on_roto = version("RVL_SH0010_roto_v001", roto["id"])
     version("RVL_SH0010_plate_v001")
-    resp = a.delete(f"/api/v1/tasks/{roto['id']}/")
-    assert resp.status_code in (200, 204), resp.content[:300]
+    # The task alone is archived, as before CR-68: since then archiving a task through the API archives its versions too,
+    # so a live version on an archived task is left only by data archived earlier (RP-26 still answers it).
+    from apps.core.services.soft_delete import SoftDeleteService
+    from apps.production.models import Task
+
+    SoftDeleteService.delete(Task.objects.get(pk=roto["id"]))
 
     review = make(
         "/api/v1/reviews/",

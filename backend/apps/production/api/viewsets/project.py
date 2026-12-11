@@ -11,6 +11,8 @@ from rest_framework.response import Response
 from apps.core.api.pagination import StandardPagination
 from apps.identity.models import Role
 from apps.production.api.filtersets.project import ProjectFilterSet
+from apps.production.api.serializers.actions import AttentionQuerySerializer
+from apps.production.api.serializers.actions import validated as validated_body
 from apps.production.api.serializers.default_reviewer import (
     DefaultReviewersAppliedSerializer,
     DefaultReviewersApplySerializer,
@@ -33,9 +35,15 @@ from apps.production.api.serializers.review_media import (
 )
 from apps.production.api.viewsets.base import ProductionEntityViewSet
 from apps.production.constants import ProjectWorkflowType
-from apps.production.constants.permissions import ProjectPermissions, ShotPermissions
+from apps.production.constants.permissions import (
+    ProjectPermissions,
+    ShotPermissions,
+    TaskPermissions,
+    VersionPermissions,
+)
 from apps.production.models import Episode, Shot
 from apps.production.permissions.checks import has_permission_code
+from apps.production.selectors.attention import AttentionSelector
 from apps.production.selectors.base import ProductionBaseSelector
 from apps.production.selectors.dashboard import ProjectDashboardSelector
 from apps.production.selectors.default_reviewer import DefaultReviewerSelector, ReviewerPicker
@@ -74,6 +82,7 @@ class ProjectViewSet(ProductionEntityViewSet):  # pyright: ignore[reportMissingT
         "destroy": (ProjectPermissions.DELETE,),
         "statistics": (ProjectPermissions.VIEW,),
         "dashboard": (ProjectPermissions.VIEW,),
+        "attention": (ProjectPermissions.VIEW, TaskPermissions.VIEW, VersionPermissions.VIEW),
         "archived": (ProjectPermissions.VIEW,),
         "restore": (ProjectPermissions.UPDATE,),
         # Same as episodes and sequences: DELETE already archives, so archive needs the delete permission.
@@ -187,6 +196,23 @@ class ProjectViewSet(ProductionEntityViewSet):  # pyright: ignore[reportMissingT
                 instance,
                 include_deliveries=has_permission_code(request, delivery_figures().view_permission),
                 include_budget=has_permission_code(request, ProjectPermissions.VIEW_BUDGET),
+            )
+        )
+
+    @action(detail=True, methods=["get"], url_path="attention")
+    def attention(self, request, *args, **kwargs):
+        """
+        Work that needs attention (CR-89, D-65): versions waiting for review, tasks sent back again and again,
+        overdue tasks, and the next milestone; only the tasks and versions the caller may open.
+        """
+        instance = self.get_object()
+        query = validated_body(AttentionQuerySerializer, request.query_params)
+        return Response(
+            AttentionSelector.build(
+                request=request,
+                project=instance,
+                waiting_days=query["waiting_days"],
+                retakes=query["retakes"],
             )
         )
 

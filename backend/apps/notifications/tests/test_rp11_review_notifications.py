@@ -629,6 +629,8 @@ MUTABLE = [
     "milestone_completed",
     # RP-19 (C-RP-50, Q-RP-91): the reviewer's kind can be muted too
     "review_media_to_review",
+    # CR-88 (D-64): time approved in bulk can be muted; CR-90's dailies_notes cannot
+    "time_approved",
 ]
 
 

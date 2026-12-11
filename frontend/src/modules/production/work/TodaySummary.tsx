@@ -3,7 +3,7 @@ import type React from 'react';
 import { Link } from 'react-router-dom';
 import { notificationsApi } from '@/api/notifications/notifications';
 import type { NotificationSummary } from '@/api/notifications/notifications';
-import { formatDate, formatNumber } from '@/core/locale/studioLocale';
+import { formatDate, formatDateTime, formatNumber } from '@/core/locale/studioLocale';
 
 /** A `YYYY-MM-DD` date as the studio writes dates, read as a calendar day (not midnight UTC). */
 function day(iso: string): string {
@@ -14,13 +14,13 @@ function day(iso: string): string {
 const plural = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`;
 
 export function isQuiet(summary: NotificationSummary): boolean {
-  return summary.came_back.length === 0 && summary.due.length === 0 && summary.notes === 0 && summary.to_review === 0;
+  return summary.came_back.length === 0 && summary.due.length === 0 && summary.notes === 0 && summary.to_review === 0 && summary.team_overdue.total === 0;
 }
 
 /**
  * Today, at the top of My Work (CR-85, `GET notifications/summary/`): what came back (unread moves to Retake or
- * Approved), what is due today or overdue, unread notes and versions waiting for the person's review; the same as the
- * morning e-mail. Hidden when there is nothing to say or it cannot be read: the lists below still hold the work.
+ * Approved), what is due today or overdue, unread notes and versions waiting for the person's review; for a lead, the
+ * team's late tasks, and for a reviewer how long the queue has waited (CR-91); the same as the morning e-mail. Hidden when there is nothing to say or it cannot be read: the lists below still hold the work.
  */
 export const TodaySummary: React.FC = () => {
   const query = useQuery({ queryKey: notificationsApi.keys.summary(), queryFn: ({ signal }) => notificationsApi.summary(signal), staleTime: 60_000 });
@@ -34,7 +34,9 @@ export const TodaySummary: React.FC = () => {
     [overdue.length, `${formatNumber(overdue.length)} overdue`],
     [summary.notes, plural(summary.notes, 'unread note', 'unread notes'), '/notifications'],
     [summary.to_review, `${formatNumber(summary.to_review)} to review`, '/dailies'],
+    [summary.team_overdue.total, `${formatNumber(summary.team_overdue.total)} late in your team`],
   ];
+  const { oldest_since: oldest, over_days: over } = summary.review_waiting;
   return (
     <section aria-labelledby="today-summary" className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 text-xs">
       <div className="flex flex-wrap items-center gap-2">
@@ -65,6 +67,25 @@ export const TodaySummary: React.FC = () => {
               <span className="text-slate-500">({row.project_code})</span> <span className={row.status === 'Approved' ? 'text-emerald-300' : 'text-rose-300'}>{row.status === 'Approved' ? 'Approved' : 'Sent back'}</span>
             </li>
           ))}
+        </ul>
+      )}
+      {summary.to_review > 0 && oldest && (
+        <p aria-label="Review queue" className="text-slate-300">
+          {`Waiting for your review since ${formatDateTime(oldest)}`}
+          {over > 0 && <span className="text-amber-300">{`, ${plural(over, 'version', 'versions')} for more than 2 days`}</span>}
+        </p>
+      )}
+      {summary.team_overdue.total > 0 && (
+        <ul aria-label="Late in your team" className="space-y-1">
+          {summary.team_overdue.results.map((task) => (
+            <li key={task.id}>
+              <Link to={`/tasks/${task.id}`} className="text-cyan-300 hover:underline">
+                {task.code}
+              </Link>{' '}
+              <span className="text-slate-500">({task.project_code})</span> {task.assignee_name} <span className="text-amber-300">due {day(task.due_date)}</span>
+            </li>
+          ))}
+          {summary.team_overdue.total > summary.team_overdue.results.length && <li className="text-slate-400">{`and ${formatNumber(summary.team_overdue.total - summary.team_overdue.results.length)} more`}</li>}
         </ul>
       )}
       {overdue.length > 0 && (

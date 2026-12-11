@@ -43,6 +43,10 @@ export interface Version {
   published_at: string | null;
   published_by_id: string | null;
   publishing_info: Record<string, unknown>;
+  /** A lead passed it on for approval (CR-86): who and when; null and '' until then. A new version starts unchecked. */
+  checked_by_id: string | null;
+  checked_by_name: string;
+  checked_at: string | null;
   artist_id: string | null;
   artist_name: string;
   entity_type: string;
@@ -475,12 +479,22 @@ export interface DecisionInput {
   frame_number?: number;
   /** Retake only: up to 20 other tasks of the same shot or asset and task type, sent back too. */
   parts?: string[];
+  /** CR-90: made in this playlist's Dailies session (it must list the version): the artist is told once, by Send notes. */
+  playlist_id?: string;
 }
 export interface DecisionResult {
   version: Version;
   /** `moved: false`: left as it was (an older version's task, an approved one). */
   tasks: Array<{ id: string; code: string; status: string; moved: boolean }>;
   note_ids: string[];
+}
+
+export interface CheckInput {
+  /** Kept as an open note on the version and its task (needs `note.create`). */
+  note?: string;
+  frame_number?: number;
+  /** Who receives the task; omitted: the project's supervisor. Must hold `task.approve` and see the task (400 `no_approver`). */
+  reviewer_id?: string;
 }
 
 export const versionsApi = {
@@ -499,6 +513,12 @@ export const versionsApi = {
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/versions/${id}/status-history/`, { signal }),
   /** The version, its task and the note in one step (CR-72); 409 when the version is not in Pending Review any more. */
   decide: (id: string, input: DecisionInput) => apiClient.post<DecisionResult>(`${V1}/versions/${id}/decision/`, input),
+  /**
+   * A lead passes checked work on for approval (CR-86): recorded on the version, its task to the supervisor. Only the
+   * task's newest version in Pending Review (409 `status_conflict`), once (409 `already_checked`), never one's own work
+   * (403 `own_work`).
+   */
+  check: (id: string, input: CheckInput) => apiClient.post<Version>(`${V1}/versions/${id}/check/`, input),
 };
 
 // ----------------------------------------------------------------------------------------------- reviews
@@ -682,6 +702,10 @@ export interface Playlist {
   created_at: string;
   updated_at: string;
 }
+/** `GET playlists/{id}/`: a playlist and, CR-90, how many decisions of its Dailies session wait for Send notes. */
+export interface PlaylistDetail extends Playlist {
+  notes_waiting: number;
+}
 export interface PlaylistInput {
   project: string;
   name: string;
@@ -706,6 +730,13 @@ export const playlistsApi = {
   /** The listed entries come first in this order; unlisted ones follow in their old order. */
   reorder: (id: string, entryIds: string[]) => apiClient.post<Playlist>(`${playlistBase}${id}/reorder/`, { entries: entryIds.map((entryId) => ({ id: entryId })) }),
   share: (id: string, settings: PlaylistShareSettings) => apiClient.post<Playlist>(`${playlistBase}${id}/share/`, settings),
+  /**
+   * End the Dailies session (CR-90): each person is told once of the held decisions on their work. For who decided in
+   * it or holds `playlist.update` (403 otherwise), with `version.update`. Sent anyway an hour after the last decision.
+   */
+  /** The detail answer, with `notes_waiting` (CR-90). */
+  detail: (id: string, signal?: AbortSignal) => apiClient.get<PlaylistDetail>(`${playlistBase}${id}/`, { signal }),
+  sendNotes: (id: string) => apiClient.post<{ decisions: number; people: number }>(`${playlistBase}${id}/send-notes/`, {}),
 };
 
 // --------------------------------------------------------------------------------------------------- media

@@ -24,6 +24,12 @@ const pipelineRows = (key: string): Notification[] => pipelineFlow[key].body.res
 /** RP-19 (C-RP-50, C-RP-51): docs/sync/samples/notifications/_copy_to_review_flow.json (test_capture_copy_to_review.py). */
 const copyFlow = loadSample<Record<string, Captured>>('notifications/_copy_to_review_flow.json');
 const copyRows = (key: string): Notification[] => copyFlow[key].body.results;
+/** CR-86: docs/sync/samples/production/_version_check_flow.json (test_capture_version_check.py). */
+const checkFlow = loadSample<Record<string, Captured>>('production/_version_check_flow.json');
+/** CR-88 and CR-90: docs/sync/samples/production/_lead_roadmap_flow.json (test_capture_lead_roadmap_flow.py). */
+const roadmapFlow = loadSample<Record<string, Captured>>('production/_lead_roadmap_flow.json');
+/** Addressed to the person by name, so they cannot be muted (C-RP-30, CR-86, CR-90). */
+const UNMUTABLE: readonly string[] = ['note_mention', 'review_invited', 'version_checked', 'dailies_notes'];
 const PIPELINE_LISTS = ['producer_list', 'supervisor_list', 'coordinator_list', 'td_list', 'artist_list'];
 const sorted = (o: object) => Object.keys(o).sort();
 
@@ -48,7 +54,7 @@ describe('C-RP-23: the row shape', () => {
   });
 
   it('the kinds and target types the frontend lists are the server’s, and every kind was captured', () => {
-    const all = [...rows('artist_list'), ...rows('lead_list'), ...rows('supervisor_list'), ...reviewRows('artist_list'), ...reviewRows('lead_list'), ...reviewRows('supervisor_list'), ...reviewRows('client_list'), ...PIPELINE_LISTS.flatMap(pipelineRows), ...copyRows('supervisor_list'), ...copyRows('artist_list')];
+    const all = [...rows('artist_list'), ...rows('lead_list'), ...rows('supervisor_list'), ...reviewRows('artist_list'), ...reviewRows('lead_list'), ...reviewRows('supervisor_list'), ...reviewRows('client_list'), ...PIPELINE_LISTS.flatMap(pipelineRows), ...copyRows('supervisor_list'), ...copyRows('artist_list'), ...(checkFlow.supervisor_inbox.body.results as Notification[]), ...(roadmapFlow.ana_inbox_time.body.results as Notification[]), ...(roadmapFlow.ana_inbox_after_session.body.results as Notification[])];
     for (const n of all) {
       expect(NOTIFICATION_KINDS).toContain(n.kind);
       expect(NOTIFICATION_TARGET_TYPES).toContain(n.target.type);
@@ -213,7 +219,12 @@ describe('C-RP-30: preferences', () => {
     const prefs = reviewFlow.preferences_default.body;
     expect(sorted(prefs)).toEqual(sorted(NOTIFICATIONPREFERENCES_KEYS));
     expect(prefs.muted_kinds).toEqual([]);
-    expect(prefs.mutable_kinds).toEqual(NOTIFICATION_KINDS.filter((k) => k !== 'note_mention' && k !== 'review_invited'));
+    expect(prefs.mutable_kinds).toEqual(NOTIFICATION_KINDS.filter((k) => !UNMUTABLE.includes(k)));
+    // CR-86: the server also leaves the new kind out
+    expect(checkFlow.supervisor_preferences.body.mutable_kinds).toEqual(NOTIFICATION_KINDS.filter((k) => !UNMUTABLE.includes(k)));
+    // CR-88 can be muted, CR-90 cannot
+    expect(roadmapFlow.ana_preferences.body.mutable_kinds).toEqual(NOTIFICATION_KINDS.filter((k) => !UNMUTABLE.includes(k)));
+    expect(roadmapFlow.mute_dailies_notes_400.status).toBe(400);
   });
 
   it('a save answers the list in the kinds’ order, each once; a refused kind is a 400 on the field', () => {
@@ -318,7 +329,7 @@ describe('RP-19: a copy ready to review (C-RP-50, C-RP-51)', () => {
 
   it('the new kind can be muted, and a muted reviewer gets no row for the next copy', () => {
     expect(copyFlow.supervisor_preferences.body.mutable_kinds).toContain('review_media_to_review');
-    expect(copyFlow.supervisor_preferences.body.mutable_kinds).toEqual(NOTIFICATION_KINDS.filter((k) => k !== 'note_mention' && k !== 'review_invited'));
+    expect(copyFlow.supervisor_preferences.body.mutable_kinds).toEqual(NOTIFICATION_KINDS.filter((k) => !UNMUTABLE.includes(k)));
     expect(copyFlow.supervisor_mute_200.body.muted_kinds).toEqual(['review_media_to_review']);
     expect(summary('supervisor_list_after_mute')).toEqual(summary('supervisor_list'));
     expect(copyRows('artist_list_after_mute').map((n) => n.target.code)[0]).toBe('RPR_SH030_COMP_V003');

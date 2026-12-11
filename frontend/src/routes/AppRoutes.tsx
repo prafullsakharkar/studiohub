@@ -124,6 +124,8 @@ const PlaylistFormPage = lazyNamed(() => import('@/modules/playlists'), 'Playlis
 const PlaylistsPage = lazyNamed(() => import('@/modules/playlists'), 'PlaylistsPage');
 const PlaylistWorkspacePage = lazyNamed(() => import('@/modules/playlists'), 'PlaylistWorkspacePage');const ReviewFormPage = lazyNamed(() => import('@/modules/reviews'), 'ReviewFormPage');
 const DailiesPage = lazyNamed(() => import('@/modules/reviews'), 'DailiesPage');
+const SignOffPage = lazyNamed(() => import('@/modules/reviews'), 'SignOffPage');
+const AttentionPage = lazyNamed(() => import('@/modules/production'), 'AttentionPage');
 const ReviewsPage = lazyNamed(() => import('@/modules/reviews'), 'ReviewsPage');
 const ReviewWorkspacePage = lazyNamed(() => import('@/modules/reviews'), 'ReviewWorkspacePage');
 const AssetFormPage = lazyNamed(() => import('@/modules/assets'), 'AssetFormPage');
@@ -142,6 +144,7 @@ const ShotFormPage = lazyNamed(() => import('@/modules/shots'), 'ShotFormPage');
 const ShotsPage = lazyNamed(() => import('@/modules/shots'), 'ShotsPage');
 const ShotWorkspacePage = lazyNamed(() => import('@/modules/shots'), 'ShotWorkspacePage');
 const MyWorkPage = lazyNamed(() => import('@/modules/tasks'), 'MyWorkPage');
+const MyTeamPage = lazyNamed(() => import('@/modules/tasks'), 'MyTeamPage');
 const TasksPage = lazyNamed(() => import('@/modules/tasks'), 'TasksPage');
 const TaskDetailPage = lazyNamed(() => import('@/modules/tasks'), 'TaskDetailPage');
 const TaskFormPage = lazyNamed(() => import('@/modules/tasks'), 'TaskFormPage');
@@ -195,6 +198,7 @@ export const AppRoutes: React.FC = () => {
           {/* HOME & WORKSPACE */}
 
           <Route path="/my-work" element={<MyWorkPage />} />
+          <Route path="/my-team" element={<MyTeamPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
 
           <Route path="/workspace" element={<Navigate to="/dashboard" replace />} />
@@ -481,6 +485,8 @@ export const AppRoutes: React.FC = () => {
           <Route path="/deliveries/:deliveryId" element={<DeliveryWorkspacePage />} />
 
           <Route path="/dailies" element={<DailiesPage />} />
+          <Route path="/sign-off" element={<SignOffPage />} />
+          <Route path="/attention" element={<AttentionPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
 
           <Route path="/reviews/new" element={<ReviewFormPage />} />

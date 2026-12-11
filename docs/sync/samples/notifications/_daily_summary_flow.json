@@ -6,13 +6,13 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "b6596e02-bbf0-4d19-9589-3b4e45310e31"
+        "request_id": "9a52feda-cee4-4895-86d9-50f4b6aff86e"
       }
     },
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "b6596e02-bbf0-4d19-9589-3b4e45310e31"
+      "X-Request-ID": "9a52feda-cee4-4895-86d9-50f4b6aff86e"
     },
     "request": {
       "body": {},
@@ -42,14 +42,15 @@
         "published_file_revoked",
         "milestone_due",
         "milestone_completed",
-        "review_media_to_review"
+        "review_media_to_review",
+        "time_approved"
       ],
       "muted_kinds": []
     },
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "70673e6d-68e5-444e-b168-f12ddac7b3b2"
+      "X-Request-ID": "f359d75b-1cf8-42e9-b79d-10f754908c44"
     },
     "request": {
       "body": null,
@@ -62,31 +63,39 @@
     "body": {
       "came_back": [
         {
-          "at": "2026-12-10T16:32:30.761859Z",
+          "at": "2026-12-11T07:17:10.824209Z",
           "code": "DAY_SH010_V001",
-          "id": "35315966-1c95-4c52-8a68-ae1b7248005a",
+          "id": "f3a83417-fde8-42cf-950a-94480f24b161",
           "project_code": "DAY",
           "status": "Retake",
           "type": "version"
         }
       ],
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "due": [
         {
           "code": "DAY_SH010_FX",
-          "due_date": "2026-12-10",
-          "id": "84072a8c-d45d-4d5e-8500-e10af77467ad",
+          "due_date": "2026-12-11",
+          "id": "76b31f13-9caa-4b7a-9b0c-6db1b174d151",
           "project_code": "DAY",
           "status": "In Progress"
         }
       ],
       "notes": 0,
+      "review_waiting": {
+        "oldest_since": null,
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
       "to_review": 0
     },
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "91d8d7d0-6c23-442b-b9b1-c7a8c976c74d"
+      "X-Request-ID": "a1d7dd39-f0b3-4c7e-b620-bfb87fbcdf1b"
     },
     "request": {
       "body": null,
@@ -116,14 +125,15 @@
         "published_file_revoked",
         "milestone_due",
         "milestone_completed",
-        "review_media_to_review"
+        "review_media_to_review",
+        "time_approved"
       ],
       "muted_kinds": []
     },
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "4ee1aa38-9aa1-48ee-a76f-78b8306a34bd"
+      "X-Request-ID": "6c7711ca-70f1-4d1e-9c9e-f37b2f389756"
     },
     "request": {
       "body": {
@@ -136,7 +146,7 @@
   },
   "email_to_artist": {
     "body": {
-      "body": "Your StudioHub summary for Thursday 2026-12-10.\n\nCame back\n- DAY_SH010_V001 (DAY): Retake\n\nDue\n- DAY_SH010_FX (DAY): due today, In Progress\n\u2026<truncated>",
+      "body": "Your StudioHub summary for Friday 2026-12-11.\n\nCame back\n- DAY_SH010_V001 (DAY): Retake\n\nDue\n- DAY_SH010_FX (DAY): due today, In Progress\n\nT\u2026<truncated>",
       "subject": "StudioHub: 1 back, 1 due today",
       "to": [
         "user@example.test"
@@ -147,15 +157,23 @@
   "lead_summary_quiet": {
     "body": {
       "came_back": [],
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "due": [],
       "notes": 0,
+      "review_waiting": {
+        "oldest_since": null,
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
       "to_review": 0
     },
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "512822a0-9c3e-4841-b76a-2058ee3db82f"
+      "X-Request-ID": "ba512421-abd6-44ea-bc35-344aaa95f297"
     },
     "request": {
       "body": null,
@@ -167,15 +185,23 @@
   "supervisor_summary": {
     "body": {
       "came_back": [],
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "due": [],
       "notes": 0,
+      "review_waiting": {
+        "oldest_since": "2026-12-11T07:17:10.901107Z",
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
       "to_review": 1
     },
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "f70cb43b-7f01-4395-b21b-f9788c0f02de"
+      "X-Request-ID": "0d2049c6-061f-4cd6-9c97-757192c445c3"
     },
     "request": {
       "body": null,

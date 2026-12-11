@@ -13,17 +13,23 @@ import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { describeNotification } from '../describe';
 import { DesktopNotices, DesktopNoticesSwitch } from '../DesktopNotices';
-import { cameBack, desktopNotices, noticeOf } from '../desktopNotices';
+import { announced, cameBack, desktopNotices, noticeOf, toReview } from '../desktopNotices';
 
 /**
  * B6a: desktop notices when work is sent back or approved, served from
  * docs/sync/samples/notifications/_desktop_notices_flow.json (docs/sync/tools/test_capture_desktop_notices.py) and the
- * mixed inbox of _notifications_flow.json.
+ * mixed inbox of _notifications_flow.json; R1: the reviewer's row of _copy_to_review_flow.json
+ * (docs/sync/tools/test_capture_copy_to_review.py).
  */
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('notifications/_desktop_notices_flow.json');
 const mixed = loadSample<Record<string, Captured>>('notifications/_notifications_flow.json');
 const reviews = loadSample<Record<string, Captured>>('notifications/_review_notifications_flow.json');
+const copies = loadSample<Record<string, Captured>>('notifications/_copy_to_review_flow.json');
+// CR-86: a lead passes checked work on to the supervisor (docs/sync/tools/test_capture_version_check.py)
+const checks = loadSample<Record<string, Captured>>('production/_version_check_flow.json');
+const checked = (checks.supervisor_inbox.body.results as Notification[]).find((n) => n.kind === 'version_checked') as Notification;
+const ready = (copies.supervisor_list.body.results as Notification[]).find((n) => n.kind === 'review_media_to_review') as Notification;
 const artist = flow.artist_me.body as User;
 const lead = flow.lead_me.body as User;
 const [approved, retake] = flow.artist_unread.body.results as [Notification, Notification];
@@ -110,6 +116,44 @@ describe('which rows make a notice, and what it says', () => {
   });
 });
 
+describe('work ready to review (R1)', () => {
+  it('a lead passing checked work on tells the supervisor on the desktop (CR-86)', () => {
+    expect(toReview(checked)).toBe(true);
+    expect(announced(checked)).toBe(true);
+    expect(cameBack(checked)).toBe(false);
+    expect(noticeOf(checked).title).toBe(`To review: ${checked.target.code || checked.target.name}`);
+  });
+
+  it('the reviewer\'s row makes a notice; the artist\'s own copy-ready row does not', () => {
+    expect(toReview(ready)).toBe(true);
+    expect(announced(ready)).toBe(true);
+    expect(cameBack(ready)).toBe(false);
+    const own = Object.values(copies)
+      .flatMap((c) => (c.body && Array.isArray(c.body.results) ? (c.body.results as Notification[]) : []))
+      .filter((n) => n.kind === 'review_media_ready');
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.some(announced)).toBe(false);
+  });
+
+  it('says it is to review, names the version and the project', () => {
+    expect(noticeOf(ready)).toEqual({ title: 'To review: RPR_SH010_COMP_V003', body: `${describeNotification(ready)} (RPR)`, tag: `studiohub-notice-${ready.id}` });
+    expect(noticeOf(ready).body).toBe('RPR_SH010_COMP_V003 is ready for you to review (RPR)');
+  });
+
+  it('a click opens the version\'s Media tab and marks the row read', async () => {
+    desktopNotices.setOn(lead.id, true);
+    desktopNotices.setSeen(lead.id, '');
+    const { calls } = inbox([ready]);
+    mount(lead, <DesktopNotices />);
+    await waitFor(() => expect(FakeNotice.shown.map((n) => n.title)).toEqual(['To review: RPR_SH010_COMP_V003']));
+    const focus = vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+    act(() => FakeNotice.shown[0].onclick?.());
+    expect(screen.getByLabelText('Location').textContent).toBe(`/versions/${ready.target.id}`);
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && path(c) === `/api/v1/notifications/${ready.id}/read/`)).toBe(true));
+    focus.mockRestore();
+  });
+});
+
 describe('the watcher', () => {
   it('only marks where to start on its first answer: rows already waiting are not announced', async () => {
     desktopNotices.setOn(artist.id, true);
@@ -171,7 +215,7 @@ describe('the watcher', () => {
     inbox(many);
     mount(artist, <DesktopNotices />);
     await waitFor(() => expect(FakeNotice.shown).toHaveLength(4));
-    expect(FakeNotice.shown.map((n) => n.title)).toEqual(['Sent back: DSK_SH010_V003', 'Sent back: DSK_SH010_V004', 'Sent back: DSK_SH010_V005', '2 more of your work came back']);
+    expect(FakeNotice.shown.map((n) => n.title)).toEqual(['Sent back: DSK_SH010_V003', 'Sent back: DSK_SH010_V004', 'Sent back: DSK_SH010_V005', '2 more for you']);
     vi.spyOn(window, 'focus').mockImplementation(() => undefined);
     act(() => FakeNotice.shown[3].onclick?.());
     expect(screen.getByLabelText('Location').textContent).toBe('/notifications');
@@ -190,7 +234,7 @@ describe('the watcher', () => {
 });
 
 describe('the switch on the notifications page', () => {
-  const box = () => screen.getByRole('checkbox', { name: 'Tell me on the desktop when my work is sent back or approved' }) as HTMLInputElement;
+  const box = () => screen.getByRole('checkbox', { name: 'Tell me on the desktop when my work is sent back or approved, or work is ready for me to review' }) as HTMLInputElement;
 
   it('asks the browser the first time, and is on once allowed', async () => {
     FakeNotice.permission = 'default';

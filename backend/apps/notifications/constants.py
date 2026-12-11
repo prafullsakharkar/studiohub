@@ -31,6 +31,10 @@ class Kind(models.TextChoices):
     MILESTONE_COMPLETED = "milestone_completed", "Your milestone was completed"
     # RP-19 (C-RP-50): to the reviewer of the version's task
     REVIEW_MEDIA_TO_REVIEW = "review_media_to_review", "A copy is ready for you to review"
+    # CR-86 (D-62): to the person a lead passed checked work to
+    VERSION_CHECKED = "version_checked", "Work was passed to you for approval"
+    TIME_APPROVED = "time_approved", "Your time was approved"
+    DAILIES_NOTES = "dailies_notes", "Notes from Dailies"
 
 
 class TargetType(models.TextChoices):
@@ -48,7 +52,9 @@ class TargetType(models.TextChoices):
 KIND_PRIORITY = (Kind.NOTE_MENTION,)
 
 #: kinds addressed to a person by name: a request for action, so they cannot be muted (Q-RP-48, C-RP-30)
-UNMUTABLE_KINDS = frozenset({Kind.NOTE_MENTION, Kind.REVIEW_INVITED})
+UNMUTABLE_KINDS = frozenset(
+    {Kind.NOTE_MENTION, Kind.REVIEW_INVITED, Kind.VERSION_CHECKED, Kind.DAILIES_NOTES}
+)
 #: every kind a person may mute, in the kinds' order
 MUTABLE_KINDS = tuple(kind for kind in Kind.values if kind not in UNMUTABLE_KINDS)
 

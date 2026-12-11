@@ -37,6 +37,12 @@ export const NOTIFICATION_KINDS = [
   'milestone_completed',
   // RP-19 (C-RP-50): to the reviewer of the version's task
   'review_media_to_review',
+  // CR-86: to the person a lead passed checked work to; cannot be muted
+  'version_checked',
+  // CR-88: some of your time approved in one action (count and hours), one row per person and project
+  'time_approved',
+  // CR-90: a Dailies session's notes on your work, one row per person and session; cannot be muted
+  'dailies_notes',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -87,6 +93,23 @@ export interface NotificationData {
   stage?: 'due' | 'overdue' | null;
   /** An ISO date (`YYYY-MM-DD`), the milestone's due date when the reminder was written. */
   due_date?: string | null;
+  /** `time_approved` (CR-88): how many logs, and their hours as a decimal string. */
+  count?: number;
+  hours?: string;
+  /** `dailies_notes` (CR-90): the session's playlist and every decision on the person's work. */
+  playlist_id?: string;
+  playlist_name?: string;
+  items?: DailiesNoteItem[];
+}
+/** One decision of a Dailies session (CR-90); `task_id` is null when the version's task was deleted. */
+export interface DailiesNoteItem {
+  version_id: string;
+  version_code: string;
+  task_id: string | null;
+  task_code: string;
+  decision: 'approve' | 'retake' | 'keep_going';
+  note: string;
+  frame_number: number | null;
 }
 export interface Notification {
   id: string;
@@ -111,8 +134,8 @@ export interface NotificationFilters {
 }
 
 /**
- * What the caller muted, and every kind that can be muted (C-RP-30): all kinds except `note_mention` and
- * `review_invited`, which ask the person to act. A muted kind is not written for them; unmuting brings nothing back.
+ * What the caller muted, and every kind that can be muted (C-RP-30): all kinds except `note_mention`,
+ * `review_invited`, `version_checked` (CR-86) and `dailies_notes` (CR-90), which ask the person to act. A muted kind is not written for them; unmuting brings nothing back.
  */
 export interface NotificationPreferences {
   muted_kinds: NotificationKind[];
@@ -147,6 +170,15 @@ export interface NotificationSummary {
   notes: number;
   due: SummaryDue[];
   to_review: number;
+  /** CR-91: the late tasks of the people the caller leads (as My Team), up to 10, with the total. */
+  team_overdue: { total: number; results: SummaryTeamTask[] };
+  /** CR-91: when the oldest version waiting for the caller's review reached it, and how many waited over 2 days. */
+  review_waiting: { oldest_since: string | null; over_days: number };
+}
+/** A late task of someone the caller leads (CR-91). */
+export interface SummaryTeamTask extends SummaryDue {
+  assignee_id: string;
+  assignee_name: string;
 }
 
 /** The browser checks the unread count this often while the tab is visible, and again on focus (Q-RP-36). */

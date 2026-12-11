@@ -141,7 +141,7 @@ export const SplitTaskDialog: React.FC<{ task: Task; onClose: () => void }> = ({
             <input type="text" value={part.name} maxLength={100} onChange={(e) => edit(i, { name: e.target.value })} className={FIELD} />
             <span className="mt-1 block font-mono text-[10px] text-slate-500">{partCode(task, part.name)}</span>
           </label>
-          <MemberSelect projectId={task.project_id} value={part.assignee} onChange={(assignee) => edit(i, { assignee })} label="Assignee" />
+          <MemberSelect projectId={task.project_id} value={part.assignee} onChange={(assignee) => edit(i, { assignee })} label="Assignee" workload />
           <label className="block text-xs text-slate-400">
             Hours
             <input type="number" min={0} step="any" value={part.hours ?? String(hours.parts[i])} onChange={(e) => edit(i, { hours: e.target.value })} className={FIELD} />

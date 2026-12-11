@@ -15,10 +15,28 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'My Work',
     permissions: ['task.view'],
   },
+  // L1: a lead's department, person by person; for those who plan work (task.create)
+  '/my-team': {
+    path: '/my-team',
+    name: 'My Team',
+    permissions: ['task.view', 'task.create'],
+  },
   '/dailies': {
     path: '/dailies',
     name: 'Dailies',
     permissions: ['version.view', 'version.update'],
+  },
+  // S3: the supervisor approves shots once their tasks are approved (CR-87)
+  '/sign-off': {
+    path: '/sign-off',
+    name: 'Shot sign-off',
+    permissions: ['shot.view', 'shot.approve'],
+  },
+  // S1 (CR-89): work at risk, for whoever reads a project's tasks and versions
+  '/attention': {
+    path: '/attention',
+    name: 'Needs attention',
+    permissions: ['project.view', 'task.view', 'version.view'],
   },
   '/workspace': {
     path: '/workspace',

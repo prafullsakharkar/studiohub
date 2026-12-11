@@ -168,7 +168,10 @@ export interface StatusHistoryRow {
 
 export const shotsApi = {
   ...archivable<Shot, ShotInput>('shots', `${V1}/shots/`),
-  /** Only from Pending Review, and needs `shot.approve`; any other state is 400 `invalid_transition`. */
+  /**
+   * Only from Pending Review, and needs `shot.approve` (the supervisor's, not leads': CR-87); any other state is 400
+   * `invalid_transition`. 409 `tasks_open` while a live task of the shot is not approved; the message names them.
+   */
   approve: (id: string) => apiClient.post<Shot>(`${V1}/shots/${id}/approve/`, {}),
   /** An approved shot goes back to Retake; needs `shot.approve` and a reason (CR-76). Its tasks are not touched. */
   reopen: (id: string, reason: string) => apiClient.post<Shot>(`${V1}/shots/${id}/reopen/`, { reason }),
@@ -492,11 +495,22 @@ export interface TimelogInput {
   person_id?: string;
 }
 
+export type BulkApproveSkip = 'not_found' | 'not_submitted' | 'own_time';
+export interface BulkApproveResult {
+  approved: string[];
+  skipped: Array<{ id: string; reason: BulkApproveSkip }>;
+}
+
 export const timelogsApi = {
   ...resourceApi<Timelog, TimelogInput>('timelogs', `${V1}/timelogs/`),
   /** Needs `timelog.approve`, and the approver may not be the person who logged it. */
   approve: (id: string, overrideReason?: string) => apiClient.post<Timelog>(`${V1}/timelogs/${id}/approve/`, overrideReason ? { override_reason: overrideReason } : {}),
   reject: (id: string, rejectionReason: string) => apiClient.post<Timelog>(`${V1}/timelogs/${id}/reject/`, { rejection_reason: rejectionReason }),
+  /**
+   * Approve up to 500 logs in one action (CR-88), each by the single approval's rules; the others are skipped with a
+   * reason and never stop the rest. Needs `timelog.approve`.
+   */
+  bulkApprove: (ids: string[]) => apiClient.post<BulkApproveResult>(`${V1}/timelogs/bulk-approve/`, { ids }),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/timelogs/${id}/status-history/`, { signal }),
 };
 

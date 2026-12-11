@@ -19,6 +19,18 @@ def _display_name(user) -> str:
     return getattr(user, "email", "") or ""
 
 
+#: what each decision of a ``dailies_notes`` row says (CR-90, C-122)
+DAILIES_ITEM_KEYS = (
+    "version_id",
+    "version_code",
+    "task_id",
+    "task_code",
+    "decision",
+    "note",
+    "frame_number",
+)
+
+
 class NotificationSerializer(serializers.ModelSerializer[Notification]):
     """
     One row. ``target`` and ``project`` are read from the live records of the page
@@ -105,6 +117,19 @@ class NotificationSerializer(serializers.ModelSerializer[Notification]):
             return {"status": stored.get("status")}
         if obj.kind == Kind.MILESTONE_DUE:
             return {"stage": stored.get("stage"), "due_date": stored.get("due_date")}
+        # CR-88 (C-120)
+        if obj.kind == Kind.TIME_APPROVED:
+            return {"count": stored.get("count"), "hours": stored.get("hours")}
+        # CR-90 (C-122)
+        if obj.kind == Kind.DAILIES_NOTES:
+            return {
+                "playlist_id": stored.get("playlist_id"),
+                "playlist_name": stored.get("playlist_name") or "",
+                "items": [
+                    {key: item.get(key) for key in DAILIES_ITEM_KEYS}
+                    for item in stored.get("items") or []
+                ],
+            }
         return {}
 
 
@@ -163,11 +188,28 @@ class SummaryDueSerializer(serializers.Serializer[Any]):
     status = serializers.CharField()
 
 
+class SummaryTeamTaskSerializer(SummaryDueSerializer):
+    assignee_id = serializers.UUIDField()
+    assignee_name = serializers.CharField(allow_blank=True)
+
+
+class SummaryTeamSerializer(serializers.Serializer[Any]):
+    total = serializers.IntegerField()
+    results = SummaryTeamTaskSerializer(many=True)
+
+
+class SummaryReviewWaitingSerializer(serializers.Serializer[Any]):
+    oldest_since = serializers.DateTimeField(allow_null=True)
+    over_days = serializers.IntegerField()
+
+
 class SummarySerializer(serializers.Serializer[Any]):
-    """CR-85: what the daily summary says, for the caller, now."""
+    """CR-85: what the daily summary says, for the caller, now; CR-91: the team's late tasks and the queue's age."""
 
     date = serializers.DateField()
     came_back = SummaryCameBackSerializer(many=True)
     notes = serializers.IntegerField()
     due = SummaryDueSerializer(many=True)
     to_review = serializers.IntegerField()
+    team_overdue = SummaryTeamSerializer()
+    review_waiting = SummaryReviewWaitingSerializer()

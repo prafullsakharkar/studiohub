@@ -12,6 +12,7 @@ from apps.production.api.serializers.actions import (
     AddToPlaylistSerializer,
     PromoteVersionSerializer,
     PublishVersionSerializer,
+    VersionCheckSerializer,
     VersionDecisionSerializer,
     validated,
 )
@@ -29,7 +30,7 @@ from apps.production.api.viewsets.base import ProductionEntityViewSet
 from apps.production.api.viewsets.status_history import StatusHistoryMixin
 from apps.production.constants.permissions import PlaylistPermissions, VersionPermissions
 from apps.production.exceptions import ReviewMediaDisabled
-from apps.production.models import Asset, Playlist, Shot, Task
+from apps.production.models import Asset, Playlist, PlaylistEntry, Shot, Task
 from apps.production.permissions.review_media import require_manage_review_media
 from apps.production.selectors.base import ProductionBaseSelector
 from apps.production.selectors.review_media import ReviewMediaSelector
@@ -37,6 +38,7 @@ from apps.production.selectors.version import VersionReadSelector
 from apps.production.services.playlist import PlaylistService
 from apps.production.services.review_media import ReviewMediaService
 from apps.production.services.version import VersionService
+from apps.production.services.version_check import VersionCheckService
 from apps.production.services.version_decision import VersionDecisionService
 from apps.production.validators.references import require_project_member, resolve_in_project
 
@@ -68,6 +70,8 @@ class VersionViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
         "promote": (VersionPermissions.PUBLISH,),
         # CR-72: approving also needs version.publish and task.approve (the service checks)
         "decision": (VersionPermissions.UPDATE,),
+        # CR-86: who may decide may pass checked work on (the service checks the rest)
+        "check": (VersionPermissions.UPDATE,),
         "add_to_playlist": (VersionPermissions.UPDATE, PlaylistPermissions.UPDATE),
         "archived": (VersionPermissions.VIEW,),
         "restore": (VersionPermissions.UPDATE,),
@@ -206,15 +210,17 @@ class VersionViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
         tasks = ProductionBaseSelector.scope_by_project_membership(
             Task.objects.all(), request=request
         )
+        version = self.get_object()
         result = VersionDecisionService.decide(
             actor=request.user,
-            version=self.get_object(),
+            version=version,
             decision=body["decision"],
             can=self.can,
             reachable=tasks,
             note=body["note"],
             frame_number=body["frame_number"],
             part_ids=body["parts"],
+            playlist=self._session_playlist(body["playlist_id"], version),
         )
         version = self.get_queryset().get(pk=result.version.pk)
         return Response(
@@ -234,6 +240,43 @@ class VersionViewSet(StatusHistoryMixin, ProductionEntityViewSet):  # pyright: i
                 "note_ids": [str(note.pk) for note in result.notes],
             }
         )
+
+    def _session_playlist(self, playlist_id, version):
+        """CR-90: the playlist a decision is made in, one the caller may open that lists ``version``; or ``None``."""
+        if not playlist_id:
+            return None
+        from rest_framework.exceptions import ValidationError
+
+        playlist = (
+            ProductionBaseSelector.scope_by_project_membership(Playlist.objects.all(), request=self.request)
+            .filter(pk=playlist_id)
+            .first()
+        )
+        if playlist is None:
+            raise ValidationError({"playlist_id": ["Unknown playlist."]})
+        if not PlaylistEntry.objects.filter(playlist=playlist, version=version, is_deleted=False).exists():
+            raise ValidationError({"playlist_id": ["This playlist does not list the version."]})
+        return playlist
+
+    @extend_schema(request=VersionCheckSerializer, responses=VersionDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="check")
+    def check(self, request, *args, **kwargs):
+        """Pass checked work on for approval: recorded on the version, the task to the approver (CR-86)."""
+        body = validated(VersionCheckSerializer, request.data)
+        tasks = ProductionBaseSelector.scope_by_project_membership(
+            Task.objects.all(), request=request
+        )
+        version, _task, _note = VersionCheckService.check(
+            actor=request.user,
+            version=self.get_object(),
+            can=self.can,
+            reachable=tasks,
+            note=body["note"],
+            frame_number=body["frame_number"],
+            reviewer_id=body["reviewer_id"],
+        )
+        version = self.get_queryset().get(pk=version.pk)
+        return Response(VersionDetailSerializer(version, context=self.get_serializer_context()).data)
 
     @extend_schema(request=AddToPlaylistSerializer)
     @action(detail=True, methods=["post"], url_path="add-to-playlist")
