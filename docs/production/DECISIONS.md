@@ -644,3 +644,13 @@ Approved by the owner on 2026-12-11, with the recommended answers (Q-92-1, Q-92-
 * **Unchanged:** a whole-project member and an administrator get every member; an external member, an inactive one and a stranger get 404; adding a member and changing or removing one by id (CR-37) still need whole-project access; the project's other whole-project views stay closed to narrowed members.
 * **Frontend:** My Team reads the members for a department lead too, and lists who in the department has no open task (Free).
 
+
+## D-69 My Reviews: the work nobody reviews, and a department's work by its tasks (CR-93)
+
+Approved by the owner on 2026-12-11: Q-93-1 = B (My department lists everything waiting in the department, passed on or not), Q-93-2 = A (the No reviewer queue is shown to holders of `task.approve` or `project.update`), Q-93-3 = A (a whole-project lead picks from the members' departments and those of the waiting work).
+
+* **`GET versions/?to_review=none`**: Pending Review versions on a live, not archived task with no reviewer, inside the caller's reach, as `to_review=mine` is read. Before, a version whose task had no reviewer was on nobody's Dailies and nothing listed it (70 of 73 on the development stack).
+* **`GET versions/?task_department=<name>`**: by the task's department, case ignored, as the narrowing matches a task's department. The version's own `department` filter is unchanged; Submit for review leaves that field empty, so it cannot find submitted work.
+* **Version responses** carry `task_department`, `task_reviewer_id` and `task_reviewer_name`, under the rule of `task_code` (C-RP-61): empty when the caller could not open the task. They show what the task already shows.
+* **Frontend:** My Reviews (`/my-reviews`): Assigned to me, Passed to me, My department (leads: `task.create`), No reviewer (Q-93-2); a row opens Dailies on the same queue; No reviewer sets the task's reviewer (`task.update`).
+* Step 2, routing by a lead per department and by a CG and a VFX supervisor, is a later CR.
