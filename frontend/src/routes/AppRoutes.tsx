@@ -124,6 +124,7 @@ const PlaylistFormPage = lazyNamed(() => import('@/modules/playlists'), 'Playlis
 const PlaylistsPage = lazyNamed(() => import('@/modules/playlists'), 'PlaylistsPage');
 const PlaylistWorkspacePage = lazyNamed(() => import('@/modules/playlists'), 'PlaylistWorkspacePage');const ReviewFormPage = lazyNamed(() => import('@/modules/reviews'), 'ReviewFormPage');
 const DailiesPage = lazyNamed(() => import('@/modules/reviews'), 'DailiesPage');
+const SignOffPage = lazyNamed(() => import('@/modules/reviews'), 'SignOffPage');
 const ReviewsPage = lazyNamed(() => import('@/modules/reviews'), 'ReviewsPage');
 const ReviewWorkspacePage = lazyNamed(() => import('@/modules/reviews'), 'ReviewWorkspacePage');
 const AssetFormPage = lazyNamed(() => import('@/modules/assets'), 'AssetFormPage');
@@ -481,6 +482,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/deliveries/:deliveryId" element={<DeliveryWorkspacePage />} />
 
           <Route path="/dailies" element={<DailiesPage />} />
+          <Route path="/sign-off" element={<SignOffPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
 
           <Route path="/reviews/new" element={<ReviewFormPage />} />
