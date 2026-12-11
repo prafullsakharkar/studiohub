@@ -7,6 +7,9 @@ import { describeNotification } from './describe';
  * version's move to Retake or Approved. A Dailies decision tells the artist once, by the version's row (CR-72), and a
  * task moved on its own page by the task's row, so neither doubles up.
  *
+ * Reviewers (R1, frontend only): RP-19's row telling the reviewer of a version's task that its review copy is ready
+ * makes a notice too, so a lead or supervisor hears of new work without watching Dailies.
+ *
  * Turned on per person in this browser (the browser's permission is per site); nothing is sent to the server.
  */
 
@@ -19,6 +22,16 @@ export function cameBack(n: Notification): boolean {
   return (n.kind === 'task_status' || n.kind === 'version_status') && COME_BACK.has(n.data.to_status ?? '');
 }
 
+/** RP-19 (C-RP-50): a review copy is ready for the reviewer of the version's task (R1). */
+export function toReview(n: Notification): boolean {
+  return n.kind === 'review_media_to_review';
+}
+
+/** The rows that make a desktop notice. */
+export function announced(n: Notification): boolean {
+  return cameBack(n) || toReview(n);
+}
+
 export interface DesktopNotice {
   title: string;
   body: string;
@@ -28,7 +41,7 @@ export interface DesktopNotice {
 
 export function noticeOf(n: Notification): DesktopNotice {
   const what = n.target.code || n.target.name;
-  const to = n.data.to_status === 'Approved' ? 'Approved' : 'Sent back';
+  const to = toReview(n) ? 'To review' : n.data.to_status === 'Approved' ? 'Approved' : 'Sent back';
   return { title: `${to}: ${what}`, body: `${describeNotification(n)} (${n.project.code})`, tag: `studiohub-notice-${n.id}` };
 }
 

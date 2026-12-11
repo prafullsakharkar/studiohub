@@ -175,7 +175,7 @@ export const Header: React.FC = () => {
 
           {/* Notifications: the server's inbox (review pipeline RP-6) */}
           <NotificationBell />
-          {/* B6a: desktop notices when the person's work is sent back or approved, if they turned them on */}
+          {/* B6a and R1: desktop notices when the person's work is sent back or approved, or work is ready for them to review, if they turned them on */}
           <DesktopNotices />
 
           {/* User Account Persona Menu */}

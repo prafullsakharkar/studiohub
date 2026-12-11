@@ -90,7 +90,7 @@ describe('where a person starts', () => {
   const lead = { ...artist, permissions: [...artist.permissions, 'task.create', 'version.update', 'version.publish', 'shot.approve'] } as User;
   it.each([
     ['an artist', artist, '/my-work'],
-    ['a lead', lead, '/my-work'],
+    ['a lead', lead, '/my-team'],
     ['a supervisor', supervisor, '/dashboard'],
     ['a superuser', { ...artist, is_superuser: true } as User, '/dashboard'],
     ['a coordinator who moves tasks but makes no versions', { ...artist, permissions: artist.permissions.filter((p) => p !== 'version.create') } as User, '/dashboard'],

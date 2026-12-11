@@ -15,6 +15,12 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'My Work',
     permissions: ['task.view'],
   },
+  // L1: a lead's department, person by person; for those who plan work (task.create)
+  '/my-team': {
+    path: '/my-team',
+    name: 'My Team',
+    permissions: ['task.view', 'task.create'],
+  },
   '/dailies': {
     path: '/dailies',
     name: 'Dailies',
