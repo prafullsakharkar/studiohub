@@ -591,3 +591,46 @@ Approved by the owner on 2026-12-11. Replaces D-52's note that leads approve and
 * **Seeding:** `shot.approve` leaves the lead-artist role (`PRODUCTION_LEAD_PERMISSIONS`) and is in `WITHDRAWN_GRANTS["lead-artist"]`, so `init_platform` takes it from roles seeded before; the holders' cached permissions go with it. Leads keep `shot.update`. Supervisor, production admin, org admin and platform admin keep it.
 * **Tasks first:** a shot moves to Approved only once every live task of it (not deleted, not Archived) is Approved; otherwise 409 `tasks_open`, "Approve these tasks first: A, B." (codes in order, at most 10, then "and more"). In `StatusService.transition_status`, so the approve route, a `PATCH` of `status` and a bulk update all follow it; system moves (`enforce=False`) do not. A shot with no live task may be approved.
 * **Frontend:** Approve Shot and Reopen Shot already follow `shot.approve`; a refused approval shows the server's sentence; the confirmation says the tasks come first.
+
+## D-64 A lead approves the team's time in one action (CR-88)
+
+Approved by the owner on 2026-12-11, with the recommended answers (Q-88-1, Q-88-2, Q-88-3 = A).
+
+* **`POST timelogs/bulk-approve/ {"ids": [...]}`**, up to 500 distinct ids, needs `timelog.approve`. Each log goes through `TimelogService.approve`, so every rule of a single approval holds: Submitted only, never the approver's own time, the first of two racing approvals wins. Only logs a single call could reach count (`bulk_scope`, CR-46).
+* **Skipped, not refused** (Q-88-1): `{"approved": [ids], "skipped": [{"id", "reason"}]}`, in the order asked. The reasons are `own_time`, `not_submitted` (approved, rejected or draft, or approved meanwhile) and `not_found` (out of reach, deleted, unknown). The rest are approved in the same transaction. No `override_reason` is read from a bulk body.
+* **Rejecting stays one by one** (Q-88-2): a rejection needs its own reason.
+* **The person is told once** (Q-88-3): one `time_approved` row per person and project for each action, with the count and hours, pointing at the task of the newest approved log. It can be muted. Approving one log on its own route still tells nobody, as before.
+* **Frontend:** the Time logs page ticks rows and offers Approve (with `timelog.approve`), saying what was skipped and why. A "Logged from" filter (this week, since last week), with Status Submitted and every row ticked, approves the week.
+
+## D-65 Work that needs attention (CR-89)
+
+Approved by the owner on 2026-12-11, with the recommended answers (Q-89-1, Q-89-2, Q-89-3 = A).
+
+* **`GET projects/{id}/attention/`**, read-only, needs `project.view`, `task.view` and `version.view`. Only the tasks and versions the caller may open count (the single routes' narrowing), so a lead narrowed to a department sees that department's. Archived and deleted tasks never count.
+* **Three lists**, each the first 50 with a `total`:
+  * `waiting`: Pending Review versions waiting more than `waiting_days`, oldest first. `waiting_since` is the version's newest move to Pending Review in the status history, else its `created_at` (a submit makes the version in Pending Review and writes no history row for it).
+  * `retakes`: live tasks not yet approved sent to Retake at least `retakes` times, counted per task (Q-89-2) in the status history; a move from Archived is a restore, not a retake (as CR-69 counts). Most first.
+  * `overdue`: tasks past their due date in a working status (Not Started, In Progress, Retake), most overdue first. Due today is not late; a task with its reviewer (Pending Review) is not either.
+* **Limits** (Q-89-1): `waiting_days` and `retakes`, 1 to 30, 3 by default; the answer repeats them. Out of bounds is 400.
+* **Milestones** (Q-89-3): not linked to tasks, so the answer carries `next_milestone`, the project's next milestone not completed and due today or later, beside every overdue task.
+* **Frontend:** a Needs attention page (`/attention`) with the project picker and the two limits.
+
+## D-66 One summary per Dailies session (CR-90)
+
+Approved by the owner on 2026-12-11, with the recommended answers (Q-90-1, Q-90-2, Q-90-3 = A). Amends D-48 for decisions made in a session.
+
+* **A decision in a session** names its playlist: `POST versions/{id}/decision/` takes `playlist_id`, a playlist the caller may open that lists the version (a live entry); otherwise 400 on `playlist_id`. The decision is unchanged (the version, its task, its parts and the notes move as before). Its notices to the artist (the version's) and to the parts' assignees are not written; the decision is recorded in `production.SessionDecision` (migration `production.0026`), with its note text, its frame (kept only with a note) and its parts. A second held decision on the same version replaces the first.
+* **Sending** (Q-90-1): `POST playlists/{id}/send-notes/`, with `playlist.view` and `version.update`, by someone who decided in the session or who holds `playlist.update` (403 otherwise). Each person is told once with a `dailies_notes` row ("Notes from Dailies"), which cannot be muted: the session's decisions on their work, in order, each with the version and task codes, the decision, the note and the frame. It answers `{"decisions", "people"}`; sending again sends nothing.
+* **Who is told** (Q-90-3): each decision's version artist and task assignee, and the assignee of each part sent back with it, once each; only the decisions whose task they may open now (or the version, when its task was deleted). The row points at the task of the newest one.
+* **Nothing is lost** (Q-90-2): beat `production.send_session_notes`, every 15 minutes, sends every session whose newest held decision is an hour old, also when its playlist was archived.
+* **Without `playlist_id`** nothing changes: one notice per decision, as D-48 says.
+* **Frontend:** Dailies played from a playlist sends `playlist_id` and shows Send notes to artists with the count waiting (`notes_waiting` on the playlist's detail). The inbox lists a `dailies_notes` row's decisions, and desktop notices (B6a) announce it.
+
+## D-67 The daily summary for leads and reviewers (CR-91)
+
+Approved by the owner on 2026-12-11, with the recommended answers (Q-91-1, Q-91-2, Q-91-3 = A). Extends D-61.
+
+* **`team_overdue`**: for a holder of `task.create`, the late tasks (past due, in a working status) of the people they lead, as My Team (Q-91-1): on each project of an internal membership, the membership's department, or the whole project without one (the single routes' narrowing gives exactly that). Assigned to someone else only (the person's own tasks are in `due`); unassigned tasks are left out. The first 10, overdue first, with the total.
+* **`review_waiting`**: `oldest_since`, when the oldest version waiting for the person's review reached Pending Review (as D-65 reads it), and `over_days`, how many have waited more than 2 days.
+* **The e-mail** names codes, projects, statuses and dates of the team's late tasks, never the assignees (Q-91-2, as Q-85-2); the Today card on My Work shows the names. A summary whose only news is the team's is still sent.
+* **Who** (Q-91-3): everyone who turned the summary on; the sections are empty, and left out, for people who lead nobody.

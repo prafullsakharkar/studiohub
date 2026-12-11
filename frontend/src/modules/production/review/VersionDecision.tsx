@@ -36,6 +36,8 @@ interface Props {
   keys?: boolean;
   onNoteFocus?: () => void;
   onDecided?: (outcome: Outcome) => void;
+  /** CR-90: decided in this playlist's Dailies session, so the artist hears of it once, with the session's notes. */
+  playlistId?: string | null;
 }
 
 /**
@@ -54,7 +56,7 @@ export const VersionDecision: React.FC<Props> = (props) => {
   return <DecisionForm {...props} />;
 };
 
-const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, onNoteFocus, onDecided }) => {
+const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, onNoteFocus, onDecided, playlistId = null }) => {
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
   const about = { projectId: version.project_id };
@@ -104,7 +106,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
     setError(null);
     try {
       const chosen = decision === 'retake' ? parts.filter((id) => offered.some((t) => t.id === id)) : [];
-      await versionsApi.decide(version.id, { decision, note: text, ...(text && withFrame && frame !== null ? { frame_number: frame } : {}), ...(chosen.length > 0 ? { parts: chosen } : {}) });
+      await versionsApi.decide(version.id, { decision, note: text, ...(text && withFrame && frame !== null ? { frame_number: frame } : {}), ...(chosen.length > 0 ? { parts: chosen } : {}), ...(playlistId ? { playlist_id: playlistId } : {}) });
       notify.success(`${version.code} ${version.version_number} ${DONE[decision]}.`);
       onDecided?.(decision);
     } catch (e) {

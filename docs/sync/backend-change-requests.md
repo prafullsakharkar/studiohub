@@ -2555,3 +2555,143 @@ Owner's decision of 2026-12-11: take the recommended fix.
 **Tests.** A lead's approve and reopen are 403 after `init_platform`, and an earlier-seeded role loses the right (the withdrawn grant). The supervisor's approval succeeds when every live task is Approved, and gets 409 `tasks_open` with the codes otherwise. Archived and deleted tasks do not count. A shot without tasks can be approved. The cached permission is cleared.
 
 **Risk.** Medium: it takes access away from leads. A studio where leads close shots moves that to supervisors. Scripts that approve shots with tasks still open get a 409.
+
+### CR-88: a lead approves the team's time in one action (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-88-1, Q-88-2 and Q-88-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-64, C-120): `TimelogService.bulk_approve`, the event `TimeApproved`, the kind `time_approved` (migration `notifications.0007`); the Time logs page's Approve and "Logged from" filter. Verification: `docs/sync/backend-cr-88-91-verification.md`.
+
+Step L3 of the lead and supervisor workflow.
+
+**Problem.** A lead approves time one log at a time: `POST timelogs/{id}/approve/` per row, from the Time logs page. A team of five logging a line a day is 25 requests and 25 clicks every week. And the person whose time was approved is not told.
+
+**Evidence** (captured on the test database, 2026-12-11, `docs/sync/tools/test_capture_lead_roadmap.py` → `docs/sync/samples/production/_lead_roadmap_cr88_91.json`; Ana and Ben log three days each in the week of 2026-12-14, the lead one line of their own):
+- `GET timelogs/?project&status=Submitted&start_date&end_date` as the lead: 7 rows.
+- `POST timelogs/{id}/approve/`: 200, one row.
+- `POST timelogs/{id}/approve/` on the lead's own line: 403 `separation_of_duties`, "You cannot approve a timelog you produced."
+- `POST timelogs/bulk-approve/`: 405. The path is read as a time log id; there is no bulk route.
+- `GET notifications/?unread=true` as Ana after her log was approved: nothing.
+
+**Change.**
+- **`POST timelogs/bulk-approve/`**, body `{"ids": [uuid, …]}`, at most 500 (CR-48's cap). It needs `timelog.approve`, as the single route does. Each log goes through `TimelogService.approve`, with its rules (Submitted only, not the caller's own, the first of two racing approvals wins), and only logs the caller may open are touched.
+- The answer is `{"approved": [ids], "skipped": [{"id", "reason"}]}`. The reasons are `not_submitted`, `own_time` and `not_found` (out of reach or deleted). A log that is skipped never stops the others (Q-88-1).
+- One inbox row per person whose time was approved, of a new kind `time_approved` ("Your time was approved"): "3 logs, 24 h, approved by Lead", mutable (Q-88-3).
+- **Frontend:** on the Time logs page, a selection column and an **Approve selected** action, plus **Approve the week** for a lead's filter (person, week, Submitted). The skipped logs are listed with their reasons.
+
+**Questions.**
+- **Q-88-1. One log can't be approved: what happens to the rest?** A (recommended): **approve the others, and list the skipped ones with a reason**. The lead's own line or a log someone else just rejected shouldn't hold up the team's week. B: all or nothing (CR-48's rule for bulk writes), refused with the logs that blocked it.
+- **Q-88-2. Reject in bulk too?** A (recommended): **no.** A rejection needs a reason that fits the log, so rejecting stays one by one. B: `bulk-reject` with one reason for every log.
+- **Q-88-3. Is the person told?** A (recommended): **one row per person per action**, mutable, never one per log. B: no notice, as today.
+
+**Why not in the frontend.** The frontend could loop over the single route, 25 requests a week. But there would be no single answer saying what was skipped and why, and no single notice per person.
+
+**Tests.** Approves only Submitted logs in the caller's reach. The caller's own log is skipped as `own_time`. An already approved or rejected log is `not_submitted`. A log from another project out of reach, or deleted, is `not_found`. Over 500 ids is 400, and so are duplicate ids. Without `timelog.approve`, 403. A racing single approval wins once. One `time_approved` row per person, which can be muted. The status history has one row per log.
+
+**Risk.** Low. One new route, built on the existing service, so every rule of a single approval holds. One new notification kind.
+
+### CR-89: work that needs attention (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-89-1, Q-89-2 and Q-89-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-65, C-121): `AttentionSelector`, `GET projects/{id}/attention/`; the Needs attention page `/attention`. Verification: `docs/sync/backend-cr-88-91-verification.md`.
+
+Step S1 of the lead and supervisor workflow.
+
+**Problem.** Nothing lists work at risk. A supervisor finds versions waiting too long, tasks sent back again and again, and overdue work before a milestone by opening the Dailies queue, each task's history and the tasks list sorted by due date, one project at a time. The dashboard counts overdue tasks but doesn't list them, and doesn't count retakes at all.
+
+**Evidence** (same capture; Ana's Animation task is sent back three times, Ben's Compositing task is three days overdue, a Turnover milestone is in four days):
+- `GET tasks/{id}/status-history/`: 7 rows for Animation, three of them Retake. One request per task, and nothing counts them.
+- `GET versions/?project&status=Pending Review&ordering=created_at`: the waiting version. It has a `created_at` but no time it entered review, and no filter by age.
+- `GET tasks/?project&ordering=due_date`: the overdue task can be found only by sorting. There is no due-date filter.
+- `GET scheduling/milestones/?project_id`: the milestone, with no link to tasks.
+- `GET projects/{id}/dashboard/`: an `overdue` count, no list, no retakes.
+- `GET projects/{id}/attention/`: 404.
+
+**Change.**
+- **`GET projects/{id}/attention/`**, read-only, for anyone who may read the project's tasks, and only the tasks and versions in their reach (a lead narrowed to a department sees that department's). It returns three lists, each at most 50 rows with a total:
+  - **`waiting`**: Pending Review versions of live tasks waiting more than `waiting_days` (default 3), oldest first: code, task, reviewer, artist and `waiting_since`. `waiting_since` is when the version reached Pending Review, from the status history, or else its `created_at`.
+  - **`retakes`**: live, unapproved tasks sent to Retake at least `retakes` times (default 3), counted from `StatusHistory` (`to_status = Retake`, restores not counted, as CR-69 counts): code, shot or asset, assignee, count, last retake.
+  - **`overdue`**: tasks past their due date in a working status (Not Started, In Progress, Retake), overdue first: code, assignee, due date, days late.
+- Beside the lists, **`next_milestone`** (name, due date): the project's next open milestone, so the page can say "3 overdue tasks, Turnover in 4 days".
+- `waiting_days` and `retakes` are query parameters, from 1 to 30 (Q-89-1).
+- **Frontend:** a **Needs attention** page (`/attention`) with the three lists and the project picker, linked from My Team and the sidebar, for holders of `task.view` with `version.view`.
+
+**Questions.**
+- **Q-89-1. Where are the limits set?** A (recommended): **defaults of 3 days and 3 retakes, changeable per request**, so the page can offer a choice without a setting. B: one studio setting under Settings.
+- **Q-89-2. Retakes per task or per shot?** A (recommended): **per task**, as each task is someone's work and the list says who. B: per shot, summing its tasks.
+- **Q-89-3. Overdue near a milestone:** milestones are not linked to tasks. A (recommended): **list every overdue task and show the next milestone beside the list.** B: only tasks due before the next milestone, which needs a milestone to be set.
+
+**Why not in the frontend.** The retake counts need every task's status history: one request per task, hundreds on a show. And the age of a waiting version is in the status history, not the version. The server can read both in one query each.
+
+**Tests.** Each list in the caller's reach only (another project, a department narrowing, a deleted project, an archived task). The limits and their bounds (0 and 31 are 400). `waiting_since` from the history, or `created_at` without one. A restore doesn't count as a retake, and an approved task leaves the list. Ordering, the 50-row cap with totals, the next milestone (none, completed, past). 404 for a project out of reach.
+
+**Risk.** Low. Read-only, one new route, no model change.
+
+### CR-90: one summary per Dailies session (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-90-1, Q-90-2 and Q-90-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-66, C-122): `production.SessionDecision` (migration `production.0026`), `SessionNotesService`, beat `production.send_session_notes`, the kind `dailies_notes` (migration `notifications.0007`); Dailies' Send notes to artists. Verification: `docs/sync/backend-cr-88-91-verification.md`.
+
+Step S2 of the lead and supervisor workflow.
+
+**Problem.** In a Dailies session the supervisor decides version after version from a playlist. Each decision writes its own notice to the artist (CR-72), and its note is a separate project note. An artist with three versions in a session gets three notices that arrive during the meeting, and has to piece together what was said from the inbox, the notes and each version.
+
+**Evidence** (same capture; three of Ana's versions in the playlist RDM_THU, decided in turn: Retake with a note at frame 1012, Approve, Keep going with a note):
+- `GET playlists/{id}/`: entries and share settings; no session, no state, nothing that says it was reviewed.
+- Three `POST versions/{id}/decision/`: 200 each.
+- `GET notifications/?unread=true` as Ana: 3 rows, `version_status` In Progress, Approved and Retake, one per decision. None says which session it came from, and none carries the note.
+- `POST playlists/{id}/close/`: 404.
+
+**Change.**
+- **`POST versions/{id}/decision/`** takes an optional `playlist_id`, a playlist that lists the version. The decision itself is unchanged. The per-decision inbox rows for the artist (the version's and the task's) are held back and recorded as part of the session.
+- **`POST playlists/{id}/send-notes/`** ends the session. It needs `version.update`, and is the person who decided or anyone who may update the playlist. It writes one inbox row per artist, of a new kind `dailies_notes` ("Notes from Dailies"), listing each of their versions with its decision, the note's text and its frame. The row is addressed by name and cannot be muted, as a decision is today. It answers how many people were told.
+- **No notice is lost:** decisions held for an hour after the session's last one are sent the same way by an hourly beat job, `production.send_session_notes` (Q-90-2).
+- A new table, `production.SessionDecision` (playlist, version, decision, note, actor, decided_at, sent_at), with a migration. The decisions stay in the status history as they are now.
+- **Frontend:** Dailies opened from a playlist sends `playlist_id` with each decision, and shows **Send notes to artists** with the count waiting. The inbox and desktop notices (B6a, R1) show a `dailies_notes` row as one entry with its list.
+
+**Questions.**
+- **Q-90-1. Hold the decisions, or add a summary on top?** A (recommended): **hold them and send one summary per artist**, which is the step's point: fewer interruptions during the meeting and everything in one place. B: keep the per-decision notices and add the summary at the end. C: no new table: decisions carry `playlist_id` in their notices and the inbox groups them, but notices still arrive one by one.
+- **Q-90-2. If nobody presses Send notes?** A (recommended): **sent automatically an hour after the session's last decision.** B: held until someone sends them.
+- **Q-90-3. Who receives the summary?** A (recommended): **the version's artist and the task's assignee, once each**, as a decision notifies today. B: also the task's reviewer, when it isn't the person who decided.
+
+**Why not in the frontend.** The frontend can't stop the server writing a notice per decision, and a summary sent when nobody presses the button needs the server's schedule.
+
+**Tests.** A decision with `playlist_id` writes no per-decision row and records one held decision. A playlist that doesn't list the version is 400. Send notes writes one row per artist with every decision, the notes and the frames. Sending twice sends nothing new. The hourly job sends sessions idle for an hour, and only those. Without `playlist_id` nothing changes. Rows can't be muted. Parts of a split task (CR-72) are each listed. A later decision on the same version replaces the held one.
+
+**Risk.** Medium. A new table and a beat job, and it changes when artists hear about decisions made in a session. Decisions without `playlist_id` behave as now.
+
+### CR-91: the daily summary for leads and reviewers (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-91-1, Q-91-2 and Q-91-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-67, C-123): `NotificationSources.team_overdue` and `review_waiting`; the e-mail's "Late in your team" and the Today card. Verification: `docs/sync/backend-cr-88-91-verification.md`.
+
+Step R2 of the lead and supervisor workflow. It extends CR-85.
+
+**Problem.** The daily summary (CR-85) is about your own work: what came back, notes, your tasks due, and how many versions wait for your review. A lead's morning question is about the team, and the summary says nothing about it. A reviewer sees a count but not how long the oldest version has waited.
+
+**Evidence** (same capture; Ben, on the lead's project, has a task three days overdue; one version waits for the supervisor):
+- `GET notifications/summary/` as Ben: `due` lists his overdue task.
+- The same as the lead: `{"came_back": [], "due": [], "notes": 0, "to_review": 0}`. Nothing about Ben's task.
+- The same as the supervisor: `"to_review": 1`, with no age.
+- `GET tasks/?project&status=In Progress&ordering=due_date` as the lead: the overdue task can be found only by reading the project's task list.
+
+**Change.**
+- `NotificationSummaryService.build` gains two sections, in the answer of `GET notifications/summary/` and in the e-mail.
+- **`team_overdue`**: the overdue tasks (past due, in a working status) of the people the caller leads, up to 10 with a total: code, project code, assignee, due date. "The people the caller leads" is the same as My Team (L1): on each project where the caller holds `task.create`, their membership's department, or the whole project when the membership has no department (Q-91-1). The caller's own tasks stay in `due`.
+- **`review_waiting`**: for the versions counted in `to_review`, `oldest_since` (when the oldest reached Pending Review, as CR-89 reads it) and `over_days`, how many have waited more than 2 days.
+- An e-mail with only these sections is still sent: "nothing when empty" counts them too. The e-mail names codes and counts only (Q-85-2).
+- The Today card on My Work, and on My Team, shows them.
+
+**Questions.**
+- **Q-91-1. Whose team?** A (recommended): **as My Team: on projects where you hold `task.create`, your department there, or the whole project without one.** B: only projects where you are the supervisor or hold `task.approve`.
+- **Q-91-2. Names in the e-mail?** Q-85-2 keeps people's names out. A (recommended): **codes and due dates only, no assignee names, in the e-mail**; the Today card shows the names. B: assignee names in the e-mail too, amending Q-85-2.
+- **Q-91-3. Who gets it?** A (recommended): **everyone who turned the summary on.** The sections are empty, and left out, for people who lead nobody. B: a separate switch for the team sections.
+
+**Why not in the frontend.** The Today card could add team figures from the tasks list. But the e-mail is written on the server, and reaching a lead before they open StudioHub is the summary's point.
+
+**Tests.** The team is the caller's department on a project where they hold `task.create`, or the whole project without a department. Nothing for an artist. Another department's tasks are not counted, nor another project's, nor a deleted project's. The caller's own tasks are not repeated. The 10-row cap with a total. `oldest_since` from the history. `over_days`. "Nothing when empty" counts the new sections. The e-mail has no names of people.
+
+**Risk.** Low. Read-only additions to an existing summary, and opt-in as before.

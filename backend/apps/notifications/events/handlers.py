@@ -257,6 +257,41 @@ class VersionCheckedHandler(_Handler):
         )
 
 
+class TimeApprovedHandler(_Handler):
+    """A lead approved some of a person's time in one action (CR-88): that person, once, pointing at the task."""
+
+    def notify(self, payload):
+        if not payload.get("task_id"):
+            return
+        FanoutService.notify(
+            kinds=merge(([payload.get("person_id")], Kind.TIME_APPROVED)),
+            actor_id=payload.get("actor_id"),
+            project_id=payload["project_id"],
+            target_type=TargetType.TASK,
+            target_id=payload["task_id"],
+            data={"count": payload.get("count"), "hours": payload.get("hours")},
+        )
+
+
+class SessionNotesReleasedHandler(_Handler):
+    """A Dailies session's notes (CR-90): one row per person, listing every decision on their work, by name."""
+
+    def notify(self, payload):
+        for note in payload.get("notes") or []:
+            FanoutService.notify(
+                kinds=merge(([note.get("recipient_id")], Kind.DAILIES_NOTES)),
+                actor_id=payload.get("actor_id"),
+                project_id=payload["project_id"],
+                target_type=note["target_type"],
+                target_id=note["target_id"],
+                data={
+                    "playlist_id": payload.get("playlist_id"),
+                    "playlist_name": payload.get("playlist_name") or "",
+                    "items": note.get("items") or [],
+                },
+            )
+
+
 class ReviewParticipantVerdictHandler(_Handler):
     """A participant gave a verdict (not ``Pending Review``): the lead reviewer and the review's creator."""
 

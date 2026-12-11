@@ -18,7 +18,7 @@ key's or token's scopes count), or a stand-in holding only the recipient when a 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
@@ -48,6 +48,10 @@ from apps.production.selectors.base import ProductionBaseSelector
 
 #: the most tasks a summary lists (CR-85)
 SUMMARY_LIMIT = 20
+#: the most late tasks of a lead's team a summary lists (CR-91)
+TEAM_LIMIT = 10
+#: a version waiting longer than this many days is counted apart in a summary (CR-91)
+REVIEW_OVER_DAYS = 2
 #: a task still in its assignee's hands
 WORKING_TASK_STATUSES = (TaskStatus.NOT_STARTED, TaskStatus.IN_PROGRESS, TaskStatus.RETAKE)
 
@@ -339,18 +343,74 @@ class NotificationSources:
         ]
 
     @classmethod
+    def _to_review(cls, user: Any) -> QuerySet[Any]:
+        """The versions waiting for ``user``'s review, as ``GET versions/?to_review=mine`` lists them, in their reach."""
+        return Version.objects.filter(
+            pk__in=cls.readable_query(as_request(user), VERSION),
+            status=ProductionStatus.PENDING_REVIEW,
+            task__reviewer=user,
+            task__is_deleted=False,
+        ).exclude(task__status=TaskStatus.ARCHIVED)
+
+    @classmethod
     def to_review_count(cls, user: Any) -> int:
-        """The versions waiting for ``user``'s review, as ``GET versions/?to_review=mine`` counts them, in their reach."""
-        return (
-            Version.objects.filter(
-                pk__in=cls.readable_query(as_request(user), VERSION),
-                status=ProductionStatus.PENDING_REVIEW,
-                task__reviewer=user,
-                task__is_deleted=False,
-            )
-            .exclude(task__status=TaskStatus.ARCHIVED)
-            .count()
+        return cls._to_review(user).count()
+
+    @classmethod
+    def review_waiting(cls, user: Any, now: datetime) -> dict[str, Any]:
+        """
+        How long ``user``'s review queue has waited (CR-91): ``oldest_since``, when the oldest version reached Pending
+        Review (as CR-89 reads it), and ``over_days``, how many have waited more than ``REVIEW_OVER_DAYS``.
+        """
+        from apps.production.selectors.attention import AttentionSelector
+
+        queue = AttentionSelector.with_waiting_since(cls._to_review(user))
+        oldest = queue.order_by("waiting_since").values_list("waiting_since", flat=True).first()
+        over = queue.filter(waiting_since__lte=now - timedelta(days=REVIEW_OVER_DAYS)).count()
+        return {"oldest_since": oldest, "over_days": over}
+
+    @classmethod
+    def team_overdue(cls, user: Any, today: date, limit: int = TEAM_LIMIT) -> dict[str, Any]:
+        """
+        The late tasks of the people ``user`` leads (CR-91, Q-91-1 = A, as My Team): with ``task.create``, on each
+        project of an internal membership, that membership's department, or the whole project without one (the
+        single routes' narrowing gives exactly that). Past due, in a working status, assigned to someone else:
+        ``{"total", "results": [{"id", "code", "project_code", "assignee_id", "assignee_name", "due_date",
+        "status"}]}``, overdue first.
+        """
+        if not has_permission_code(as_request(user), TaskPermissions.CREATE):
+            return {"total": 0, "results": []}
+        from apps.production.selectors.attention import _name
+
+        late = Task.objects.filter(
+            pk__in=cls.readable_query(as_request(user), TASK),
+            project_id__in=ProductionBaseSelector._internal_memberships(user).values("project_id"),
+            due_date__lt=today,
+            status__in=WORKING_TASK_STATUSES,
+            assignee__isnull=False,
+        ).exclude(assignee=user)
+        rows = (
+            late.annotate(assignee_name=_name("assignee"))
+            .order_by("due_date", "code")
+            .values_list(
+                "pk", "code", "project__code", "assignee_id", "assignee_name", "due_date", "status"
+            )[:limit]
         )
+        return {
+            "total": late.count(),
+            "results": [
+                {
+                    "id": str(pk),
+                    "code": code,
+                    "project_code": project_code,
+                    "assignee_id": str(assignee_id),
+                    "assignee_name": name or "",
+                    "due_date": due.isoformat(),
+                    "status": status,
+                }
+                for pk, code, project_code, assignee_id, name, due, status in rows
+            ],
+        }
 
     @classmethod
     def may_read_thread(cls, user: Any, project: Any) -> bool:

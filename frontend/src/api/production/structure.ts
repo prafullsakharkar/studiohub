@@ -455,8 +455,62 @@ export interface DefaultReviewersApplied {
   by_reviewer: Array<{ reviewer: ReviewerRef; tasks: number }>;
 }
 
+/** A row of Needs attention's `waiting` list (CR-89): a version waiting for review longer than the limit. */
+export interface AttentionWaiting {
+  id: string;
+  code: string;
+  task_id: string | null;
+  task_code: string;
+  reviewer_id: string | null;
+  reviewer_name: string;
+  artist_id: string | null;
+  artist_name: string;
+  /** When it reached Pending Review. */
+  waiting_since: string;
+  days: number;
+}
+/** A task sent back at least the limit's times (CR-89). */
+export interface AttentionRetake {
+  id: string;
+  code: string;
+  status: string;
+  /** Its shot's, asset's or sequence's code. */
+  link_code: string;
+  assignee_id: string | null;
+  assignee_name: string;
+  count: number;
+  last_retake: string;
+}
+export interface AttentionOverdue {
+  id: string;
+  code: string;
+  status: string;
+  link_code: string;
+  assignee_id: string | null;
+  assignee_name: string;
+  /** `YYYY-MM-DD` */
+  due_date: string;
+  days_late: number;
+}
+export interface AttentionList<T> {
+  /** Every match; `results` holds the first 50. */
+  total: number;
+  results: T[];
+}
+/** `GET projects/{id}/attention/` (CR-89, C-121): only the tasks and versions the caller may open. */
+export interface Attention {
+  waiting_days: number;
+  retakes_at_least: number;
+  waiting: AttentionList<AttentionWaiting>;
+  retakes: AttentionList<AttentionRetake>;
+  overdue: AttentionList<AttentionOverdue>;
+  next_milestone: { id: string; name: string; due_date: string } | null;
+}
+
 export const projectsApi = {
   ...resourceApi<Project, ProjectInput>('projects', `${V1}/projects/`),
+  /** Work that needs attention (CR-89): limits 1 to 30 (400 otherwise), 3 and 3 by default. */
+  attention: (id: string, limits: { waiting_days?: number; retakes?: number } = {}, signal?: AbortSignal) => apiClient.get<Attention>(`${V1}/projects/${id}/attention/`, { params: limits, signal }),
   /** Archive = `DELETE` (204). `POST {id}/archive/` does the same since CR-13 was applied; DELETE needs no body. */
   archive: (id: string) => apiClient.delete<void>(`${V1}/projects/${id}/`),
   restore: (id: string) => apiClient.post<Project>(`${V1}/projects/${id}/restore/`, {}),

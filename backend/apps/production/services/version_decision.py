@@ -9,6 +9,8 @@ One decision on a submitted version (CR-72, D-48): the version, its task and the
   by ``approve`` (nothing to do) or when it is named as a part to send back.
 * ``parts``: other tasks of the same shot or asset and the same task type, sent to Retake with their
   own copy of the note (the parts of a split task, CR-71).
+* ``playlist``: a decision made in a Dailies session (CR-90, D-66). Its notices to the artist and to the parts'
+  assignees are held, and the decision is recorded for ``SessionNotesService`` to tell each person once.
 
 The note is an open project note. Its text is also the reason in the task's status history, which an
 artist who cannot read project notes (a member of one department, a vendor) can still open. It is
@@ -75,6 +77,7 @@ class VersionDecisionService:
         note: str = "",
         frame_number: int | None = None,
         part_ids: Iterable[Any] = (),
+        playlist: Any = None,
     ) -> Decision:
         """
         Decide on ``version``. The caller has checked ``version.update``.
@@ -99,12 +102,14 @@ class VersionDecisionService:
         if wanted and not newest:
             raise ValidationError({"parts": [PARTS_OF_OLD_VERSION]})
 
+        held = playlist is not None
         StatusService.transition_status(
             actor=actor,
             entity=locked,
             to_status=OUTCOME[decision],
             has_permission=can,
             has_explicit=lambda code: False,
+            notify=not held,
         )
         moved = []
         if own is not None:
@@ -112,11 +117,23 @@ class VersionDecisionService:
                 moved.append(cls._approve(actor, own, can))
             else:
                 moved.append(cls._send_back(actor, own, decision, note, can, newest=newest))
-        moved += [cls._reopen_part(actor, part, note, can) for part in parts]
+        moved += [cls._reopen_part(actor, part, note, can, notify=not held) for part in parts]
         notes = []
         if note:
             for task in [own, *parts]:
                 notes.append(cls._note(actor, locked, task, decision, note, frame_number))
+        if held:
+            from apps.production.services.session_notes import SessionNotesService
+
+            SessionNotesService.hold(
+                actor=actor,
+                playlist=playlist,
+                version=locked,
+                decision=decision,
+                note=note,
+                frame_number=frame_number,
+                part_ids=[str(part.pk) for part in parts],
+            )
         return Decision(locked, moved, notes)
 
     @staticmethod
@@ -199,11 +216,13 @@ class VersionDecisionService:
         return cls._move(actor, task, OUTCOME[decision], note, notify=False)
 
     @classmethod
-    def _reopen_part(cls, actor: Any, part: Task, note: str, can: Callable[[str], bool]) -> Moved:
-        """Its assignee is told by the task's own notice."""
+    def _reopen_part(
+        cls, actor: Any, part: Task, note: str, can: Callable[[str], bool], *, notify: bool = True
+    ) -> Moved:
+        """Its assignee is told by the task's own notice, or by the session's notes (CR-90)."""
         if part.status == workflow.APPROVED and not can(TaskPermissions.APPROVE):
             raise TransitionNotPermitted(f"Reopening {part.code} requires task.approve.")
-        return cls._move(actor, part, TaskStatus.RETAKE.value, note, notify=True)
+        return cls._move(actor, part, TaskStatus.RETAKE.value, note, notify=notify)
 
     @staticmethod
     def _move(actor: Any, task: Task, to_status: str, reason: str, *, notify: bool) -> Moved:

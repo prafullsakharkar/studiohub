@@ -19,6 +19,8 @@ export const COME_BACK = new Set(['Retake', 'Approved']);
 export const MAX_AT_ONCE = 3;
 
 export function cameBack(n: Notification): boolean {
+  // CR-90: a Dailies session's decisions arrive in one row, once the session's notes are sent
+  if (n.kind === 'dailies_notes') return true;
   return (n.kind === 'task_status' || n.kind === 'version_status') && COME_BACK.has(n.data.to_status ?? '');
 }
 
@@ -40,6 +42,7 @@ export interface DesktopNotice {
 }
 
 export function noticeOf(n: Notification): DesktopNotice {
+  if (n.kind === 'dailies_notes') return { title: `Notes from Dailies: ${n.data.playlist_name || n.project.code}`, body: `${describeNotification(n)} (${n.project.code})`, tag: `studiohub-notice-${n.id}` };
   const what = n.target.code || n.target.name;
   const to = toReview(n) ? 'To review' : n.data.to_status === 'Approved' ? 'Approved' : 'Sent back';
   return { title: `${to}: ${what}`, body: `${describeNotification(n)} (${n.project.code})`, tag: `studiohub-notice-${n.id}` };

@@ -9,3 +9,4 @@ export { useActiveProjectIsEpisodic, useProjectIsEpisodic } from './hooks/usePro
 export { isEpisodicProject } from './projectWorkflow';
 export { EpisodeFormPage, EpisodesPage, SequenceFormPage, SequencesPage } from './pages/StructurePages';
 export { EpisodeWorkspacePage, SequenceWorkspacePage } from './structure/StructureWorkspace';
+export { AttentionPage } from './work/AttentionPage';
