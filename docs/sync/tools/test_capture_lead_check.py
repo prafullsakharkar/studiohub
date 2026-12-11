@@ -8,6 +8,9 @@ the lead looked). Then the lead puts the shot in Pending Review and approves it,
 Animation waiting: 200, ``supervisor_approved`` true and every pipeline step Approved. A second shot approved by the
 supervisor is reopened by the lead (200). Pytest test database only, rolled back; no ffmpeg.
 
+It records the behaviour before CR-86 and CR-87 were applied, and its assertions fail after: the built behaviour is
+captured by ``test_capture_version_check.py``. Run it only on a checkout before the change.
+
     cd backend
     SYNC_SAMPLES_OUT=../docs/sync/samples \
       uv run pytest -c pyproject.toml --rootdir . -p no:cacheprovider --no-cov -q \

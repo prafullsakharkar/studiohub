@@ -626,3 +626,19 @@ One migration (`production.0024`, one blank column). No setting or permission co
 
 One migration (`notifications.0005`, two columns on the preferences table). No setting or permission code; the beat entry is new.
 
+
+## CR-86: a lead passes checked work on (D-62)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-118 | `GET versions/`, `GET versions/{id}/`, `POST versions/{id}/check/` (new), `GET notifications/` | Nothing on a version said a lead had looked at it; handing the task to the supervisor was a plain reviewer change nobody was told about. | Versions carry `checked_by_id`, `checked_by_name`, `checked_at`; `?checked=true\|false` filters. `POST versions/{id}/check/ {note?, frame_number?, reviewer_id?}` (`version.update`) answers the version (as `GET versions/{id}/`): the task's reviewer becomes `reviewer_id` or the project's supervisor, the note an open project note on the task, and the receiver gets a `version_checked` row (not mutable). 400 `no_approver`/on `version`, 403 `own_work`, 409 `status_conflict`/`already_checked` (D-62). |
+
+Two migrations (`production.0025`, two nullable columns on the versions table; `notifications.0006`, the new kind in the choices). No setting or permission code.
+
+## CR-87: approving a shot is the supervisor's, after its tasks (D-63)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-119 | `POST shots/{id}/approve/`, `POST shots/{id}/reopen/`, `PATCH shots/{id}/` (`status: Approved`), `init_platform` | The lead-artist role held `shot.approve`; a shot was approved whatever its tasks. | Lead-artist no longer holds `shot.approve` (withdrawn by `init_platform`): their approve and reopen are 403. Any move of a shot to Approved is 409 `tasks_open` while a live task of it is not Approved, naming up to 10 codes (D-63). |
+
+No migration; run `init_platform` after deploying.

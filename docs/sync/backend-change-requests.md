@@ -2488,7 +2488,9 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 
 **Risk.** Medium: the first message StudioHub sends about work, and an amendment of Q-RP-7. It is opt-in per person, has no content beyond codes and counts (Q-85-2 A), goes through the configured mailer, and runs at most once a day per person.
 
-### CR-86: a lead passes checked work to the supervisor, recorded on the version (**feature**, **PROPOSED**)
+### CR-86: a lead passes checked work to the supervisor, recorded on the version (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers: Q-86-1 = A (the project's supervisor unless the lead names another approver), Q-86-2 = A (an open project note on the task), Q-86-3 = A (the check is information). **Applied** on `feature/lead-check` (D-62, C-118; `docs/sync/backend-cr-86-87-verification.md`).
 
 Step L2 of the lead and supervisor workflow. Owner's decision of 2026-12-11: the lead's check is **recorded on the version**.
 
@@ -2527,7 +2529,9 @@ Step L2 of the lead and supervisor workflow. Owner's decision of 2026-12-11: the
 
 **Risk.** Low. One new route and two nullable columns. It changes nothing a decision does.
 
-### CR-87: approving and reopening a shot is the supervisor's, and only once its tasks are approved (**fix**, **PROPOSED**)
+### CR-87: approving and reopening a shot is the supervisor's, and only once its tasks are approved (**fix**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11. **Applied** on `feature/lead-check` (D-63, C-119; `docs/sync/backend-cr-86-87-verification.md`). Settled while building: the task check sits in `StatusService.transition_status`, so a `PATCH` of the shot's status to Approved is held back as the approve route is; system moves (`enforce=False`) are not.
 
 Owner's decision of 2026-12-11: take the recommended fix.
 
@@ -2541,7 +2545,7 @@ Owner's decision of 2026-12-11: take the recommended fix.
 **Change.**
 - **Seeding:** `shot.approve` leaves `PRODUCTION_LEAD_PERMISSIONS`, and `WITHDRAWN_GRANTS["lead-artist"]` gains `("shot.approve",)`, so a lead-artist role seeded before this change loses it on the next `init_platform` run, as CR-53 did for artists. The supervisor, production admin, org admin and platform admin keep it. Leads keep `shot.update`.
 - **`approve_shot`** refuses with 409 `tasks_open` while any live task of the shot (not deleted, not archived) is not Approved, and names up to 10 of their codes: "Approve these tasks first: LCK_SH010_ANIM, LCK_SH010_COMP." A shot with no live task can still be approved.
-- D-62 replaces D-52's note that leads may approve and reopen shots. The pre-deploy checklist says to run `init_platform`.
+- D-63 replaces D-52's note that leads may approve and reopen shots. The pre-deploy checklist says to run `init_platform`.
 - **Frontend:** Approve shot and Reopen already follow `shot.approve`, so they disappear for leads. On a refused approval the shot page shows the server's sentence. The role smoke spec and the role matrix sample follow `init_platform`.
 
 **Questions.** None: the owner took the recommendation (no `shot.approve` for leads, and approval waits for the tasks).
