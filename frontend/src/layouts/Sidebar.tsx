@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   ClipboardList,
+  Inbox,
   LayoutDashboard,
   Film,
   Clapperboard,
@@ -95,6 +96,13 @@ export const Sidebar: React.FC = () => {
           label: 'My Team',
           icon: Users,
           permissions: ['task.view', 'task.create'],
+        },
+        {
+          id: 'my-reviews',
+          to: '/my-reviews',
+          label: 'My Reviews',
+          icon: Inbox,
+          permissions: ['version.view', 'version.update'],
         },
         {
           id: 'dashboard',

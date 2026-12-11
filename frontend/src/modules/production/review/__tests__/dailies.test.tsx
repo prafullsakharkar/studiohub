@@ -246,3 +246,31 @@ describe('the artist of a new version', () => {
     expect(pick(artist, '').mock.calls).toEqual([]);
   });
 });
+
+describe('Dailies on a queue of My Reviews (CR-93)', () => {
+  it('plays the queue it was opened on, from the version clicked', async () => {
+    const { calls } = backend({ queue: [one, two] });
+    show(supervisor, <DailiesPage />, '/dailies?queue=none&project=P1&start=two');
+    expect(await form(two)).toBeTruthy();
+    expect(screen.getByText('Waiting with no reviewer, oldest first.')).toBeTruthy();
+    const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('to_review'));
+    expect([list?.get('to_review'), list?.get('project'), list?.get('ordering')]).toEqual(['none', 'P1', 'created_at']);
+  });
+
+  it('plays a department queue by the task department', async () => {
+    const { calls } = backend({ queue: [one] });
+    show(supervisor, <DailiesPage />, '/dailies?queue=department&project=P1&department=Lighting');
+    expect(await form(one)).toBeTruthy();
+    expect(screen.getByText('Waiting in Lighting, oldest first.')).toBeTruthy();
+    const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('task_department'));
+    expect([list?.get('task_department'), list?.get('status'), list?.has('to_review')]).toEqual(['Lighting', 'Pending Review', false]);
+  });
+
+  it('falls back to its own queue for a queue it does not know', async () => {
+    const { calls } = backend({ queue: [one] });
+    show(supervisor, <DailiesPage />, '/dailies?queue=department&project=P1');
+    expect(await form(one)).toBeTruthy();
+    const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('to_review'));
+    expect([list?.get('to_review'), list?.has('checked')]).toEqual(['mine', false]);
+  });
+});
