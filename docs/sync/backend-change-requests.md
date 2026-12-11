@@ -2487,3 +2487,67 @@ In the seed (`init_platform`), `artist` is the only role with `task.update` but 
 **Tests.** The sections, each in the person's reach only (another project's task, a deleted project's, a version they cannot see); the since-last-summary window; overdue first; nothing sent when empty; once per day across hourly runs; weekends; the studio's time zone; off by default and per person; inactive or deleted users; mail not configured; the e-mail's text (codes only, no note text, no people's names); `GET notifications/summary/` for the caller only; the preference round trip.
 
 **Risk.** Medium: the first message StudioHub sends about work, and an amendment of Q-RP-7. It is opt-in per person, has no content beyond codes and counts (Q-85-2 A), goes through the configured mailer, and runs at most once a day per person.
+
+### CR-86: a lead passes checked work to the supervisor, recorded on the version (**feature**, **PROPOSED**)
+
+Step L2 of the lead and supervisor workflow. Owner's decision of 2026-12-11: the lead's check is **recorded on the version**.
+
+**Problem.** A lead may send a version back or tell the artist to keep going, but not approve it (CR-72 Q-72-1 = A, CR-71). Q-72-1 assumed that a version the lead likes "stays in the supervisor's queue". But that queue is `versions/?to_review=mine`, the versions of tasks whose **reviewer** is the caller, and a task reviewed by a lead (CR-75's rule for its type) never reaches the supervisor. The lead can change the task's reviewer to the supervisor, and the version then shows up in the supervisor's queue. But the version keeps no record that anyone looked at it. The supervisor cannot tell checked work from unchecked work, and nobody is told the work is waiting for them.
+
+**Evidence** (captured on the test database, 2026-12-11, `docs/sync/tools/test_capture_lead_check.py` → `docs/sync/samples/production/_lead_check_cr86_87.json`; the artist's Animation task, reviewed by the lead, is submitted):
+- `GET versions/{id}/` as the lead: 200, Pending Review. None of its 44 fields names a check or the person who checked it.
+- `POST versions/{id}/decision/ {"decision": "approve"}` as the lead: 403 `transition_not_permitted`, "Approving a version with a task requires task.approve."
+- `PATCH tasks/{id}/ {"reviewer": <supervisor>}` as the lead: 200. The version reads the same as before.
+- `GET versions/?to_review=mine` as the supervisor: the version is listed (count 1), with no sign that the lead passed it on.
+
+**Change.**
+- **`Version.checked_by`** (user, null) and **`checked_at`** (datetime, null); migration `production.0025`. Responses carry `checked_by_id`, `checked_by_name` and `checked_at`. The names are neutral: they record who passed the work on, whatever their role.
+- **`POST versions/{id}/check/`**, body `{"note"?: str, "frame_number"?: int, "reviewer_id"?: uuid}`. It needs `version.update`, the right a decision needs, and the version's task in the caller's reach. It is refused in these cases:
+  - 409: the version is not Pending Review, or it is already checked;
+  - 400: it is not the task's newest version;
+  - 403: the caller is the version's artist or the task's assignee (nobody checks their own work, D-47).
+
+  In one transaction it:
+  1. sets `checked_by` and `checked_at`;
+  2. sets the task's reviewer to `reviewer_id`, or by default to the project's supervisor. The person must hold `task.approve`, be an active internal member and see the task (CR-75's rules for a reviewer); otherwise 400 `no_approver`;
+  3. adds the note, if there is one, as an open project note on the task (as a decision's note, with its frame);
+  4. tells the new reviewer with an inbox row of a new kind, `version_checked` ("Work was passed to you for approval"), addressed by name and so not mutable (C-RP-30).
+- **`GET versions/?checked=true|false`**, so the supervisor can take checked work first.
+- A check stays on the version whatever is decided later. A new version starts unchecked.
+- **Frontend:** a **Pass to supervisor** button on Dailies and the version page, for people who may decide but not approve. "Checked by" is shown on the version, on Dailies and in the supervisor's queue.
+
+**Questions.**
+- **Q-86-1. Who receives the work?** A (recommended): **the project's supervisor, unless the lead picks someone else** who may approve (`reviewer_id`). B: always the project's supervisor.
+- **Q-86-2. Where does the lead's note go?** A (recommended): **an open project note on the task**, as a decision's note, so the artist reads it too. B: a text field on the version, which only reviewers read.
+- **Q-86-3. Must the supervisor wait for the check?** A (recommended): **no.** The check is information, and a supervisor may still approve unchecked work. B: a version whose task a lead reviewed cannot be approved until it is checked.
+
+**Why not in the frontend.** The frontend can already change the reviewer. But a record on the version that survives later changes, and a notice to the new reviewer, need the server.
+
+**Tests.** The check, its fields, and the reviewer change in one transaction. Each refusal: not Pending Review, already checked, not the newest version, your own work, a task out of reach, a reviewer who cannot approve, no supervisor. The note becomes a project note with its frame. One `version_checked` row, which cannot be muted. `?checked=` filters. A new version starts unchecked. A decision after the check leaves it in place.
+
+**Risk.** Low. One new route and two nullable columns. It changes nothing a decision does.
+
+### CR-87: approving and reopening a shot is the supervisor's, and only once its tasks are approved (**fix**, **PROPOSED**)
+
+Owner's decision of 2026-12-11: take the recommended fix.
+
+**Problem.** `ShotService.approve_shot` is the supervisor's approval: it moves the shot to Approved, sets `supervisor_approved`, and marks every pipeline step Approved. The seeded **lead-artist** role holds `shot.approve` (CR-76's seeding note), so a lead can approve a shot even though they may not approve its tasks (CR-71, D-47). The shot then claims a supervisor approved it and that every step is done. The same code reopens an approved shot (CR-76), so a lead can also undo a supervisor's sign-off. And nothing checks the shot's tasks: a shot whose tasks are still being worked on is approved all the same.
+
+**Evidence** (same capture, `_lead_check_cr86_87.json`; shot `LCK_SH010` has Animation in Pending Review and Compositing In Progress):
+- `PATCH shots/{id}/ {"status": "Pending Review"}` then `POST shots/{id}/approve/` as the lead: 200. The shot is Approved with `supervisor_approved: true`, and its pipeline reads `animation`, `comp`, `fx`, `layout` and `lighting` all Approved.
+- `GET tasks/?entity_id=<shot>` after that: Animation Pending Review, Compositing In Progress.
+- `POST shots/{id}/reopen/ {"reason": …}` as the lead, on a shot the supervisor approved: 200. The shot is in Retake and `supervisor_approved` is false.
+
+**Change.**
+- **Seeding:** `shot.approve` leaves `PRODUCTION_LEAD_PERMISSIONS`, and `WITHDRAWN_GRANTS["lead-artist"]` gains `("shot.approve",)`, so a lead-artist role seeded before this change loses it on the next `init_platform` run, as CR-53 did for artists. The supervisor, production admin, org admin and platform admin keep it. Leads keep `shot.update`.
+- **`approve_shot`** refuses with 409 `tasks_open` while any live task of the shot (not deleted, not archived) is not Approved, and names up to 10 of their codes: "Approve these tasks first: LCK_SH010_ANIM, LCK_SH010_COMP." A shot with no live task can still be approved.
+- D-62 replaces D-52's note that leads may approve and reopen shots. The pre-deploy checklist says to run `init_platform`.
+- **Frontend:** Approve shot and Reopen already follow `shot.approve`, so they disappear for leads. On a refused approval the shot page shows the server's sentence. The role smoke spec and the role matrix sample follow `init_platform`.
+
+**Questions.** None: the owner took the recommendation (no `shot.approve` for leads, and approval waits for the tasks).
+
+**Why not in the frontend.** Hiding the button leaves the right on the role, and the route still answers 200 to a script.
+
+**Tests.** A lead's approve and reopen are 403 after `init_platform`, and an earlier-seeded role loses the right (the withdrawn grant). The supervisor's approval succeeds when every live task is Approved, and gets 409 `tasks_open` with the codes otherwise. Archived and deleted tasks do not count. A shot without tasks can be approved. The cached permission is cleared.
+
+**Risk.** Medium: it takes access away from leads. A studio where leads close shots moves that to supervisors. Scripts that approve shots with tasks still open get a 409.
