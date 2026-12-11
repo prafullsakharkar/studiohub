@@ -168,7 +168,10 @@ export interface StatusHistoryRow {
 
 export const shotsApi = {
   ...archivable<Shot, ShotInput>('shots', `${V1}/shots/`),
-  /** Only from Pending Review, and needs `shot.approve`; any other state is 400 `invalid_transition`. */
+  /**
+   * Only from Pending Review, and needs `shot.approve` (the supervisor's, not leads': CR-87); any other state is 400
+   * `invalid_transition`. 409 `tasks_open` while a live task of the shot is not approved; the message names them.
+   */
   approve: (id: string) => apiClient.post<Shot>(`${V1}/shots/${id}/approve/`, {}),
   /** An approved shot goes back to Retake; needs `shot.approve` and a reason (CR-76). Its tasks are not touched. */
   reopen: (id: string, reason: string) => apiClient.post<Shot>(`${V1}/shots/${id}/reopen/`, { reason }),

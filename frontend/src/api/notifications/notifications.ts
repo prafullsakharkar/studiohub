@@ -37,6 +37,8 @@ export const NOTIFICATION_KINDS = [
   'milestone_completed',
   // RP-19 (C-RP-50): to the reviewer of the version's task
   'review_media_to_review',
+  // CR-86: to the person a lead passed checked work to; cannot be muted
+  'version_checked',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -111,8 +113,8 @@ export interface NotificationFilters {
 }
 
 /**
- * What the caller muted, and every kind that can be muted (C-RP-30): all kinds except `note_mention` and
- * `review_invited`, which ask the person to act. A muted kind is not written for them; unmuting brings nothing back.
+ * What the caller muted, and every kind that can be muted (C-RP-30): all kinds except `note_mention`,
+ * `review_invited` and `version_checked` (CR-86), which ask the person to act. A muted kind is not written for them; unmuting brings nothing back.
  */
 export interface NotificationPreferences {
   muted_kinds: NotificationKind[];

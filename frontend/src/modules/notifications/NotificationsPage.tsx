@@ -33,6 +33,7 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   milestone_due: 'Milestones due',
   milestone_completed: 'My milestones completed',
   review_media_to_review: 'Copies to review',
+  version_checked: 'Checked work passed to me',
 };
 
 /** The Versions list filtered to what waits for the signed-in person's review (RP-24). */

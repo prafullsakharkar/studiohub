@@ -182,7 +182,7 @@ describe('a decision', () => {
       return found;
     };
     expect(names(supervisor)).toEqual(['Approve', 'Retake', 'Keep going']);
-    expect(names(lead)).toEqual(['Retake', 'Keep going']);
+    expect(names(lead)).toEqual(['Pass to supervisor', 'Retake', 'Keep going']); // CR-86: a lead passes it on
     expect(names(supervisor, { ...one, artist_id: supervisor.id })).toEqual(['Retake', 'Keep going']);
     expect(names(artist)).toEqual([]);
     expect(names(supervisor, { ...one, status: 'Retake' })).toEqual([]);

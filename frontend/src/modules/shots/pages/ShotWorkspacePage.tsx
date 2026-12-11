@@ -86,7 +86,7 @@ export const ShotWorkspacePage: React.FC = () => {
         permission: 'shot.approve',
         // The server approves only from Pending Review; any other state answers 400 invalid_transition.
         visible: shot.status === 'Pending Review',
-        confirm: { title: `Approve ${shot.code}?`, message: 'The shot is approved by the supervisor.', confirmText: 'Approve', variant: 'primary' },
+        confirm: { title: `Approve ${shot.code}?`, message: 'The shot is approved by the supervisor. Every task of the shot must be approved first.', confirmText: 'Approve', variant: 'primary' },
         onClick: () => attempt(async () => { await shotsApi.approve(shot.id); await refresh(); notify.success(`${shot.code} approved.`); }),
       },
       {

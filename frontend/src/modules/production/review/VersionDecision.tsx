@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Play, RotateCcw } from 'lucide-react';
+import { Check, Play, RotateCcw, Send } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { auditKeys } from '@/api/audit/audit';
@@ -13,10 +13,20 @@ import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { noteKeys } from '@/modules/production/notes/NoteBoard';
 import { newestVersionQuery } from '@/modules/production/work/newestVersion';
+import { formatDateTime } from '@/core/locale/studioLocale';
 import { Button } from '@/shared/components/Button';
 import { decisionKey } from './decisionKeys';
 
 const DONE: Record<Decision, string> = { approve: 'approved', retake: 'sent back for a retake', keep_going: 'sent back to keep going' };
+
+/** What happened to a version here: a decision, or passed on for approval by a lead (CR-86). */
+export type Outcome = Decision | 'check';
+
+/** "Checked by Lena, 11 Dec 2026 10:00" once a lead passed the version on (CR-86); nothing before. */
+export function checkedLine(version: Pick<Version, 'checked_by_name' | 'checked_at'>): string {
+  if (!version.checked_at) return '';
+  return `Checked by ${version.checked_by_name || 'a lead'}, ${formatDateTime(version.checked_at, '')}`;
+}
 
 interface Props {
   version: Version;
@@ -25,12 +35,16 @@ interface Props {
   /** A, R and K decide while nothing is being typed (the Dailies screen). */
   keys?: boolean;
   onNoteFocus?: () => void;
-  onDecided?: (decision: Decision) => void;
+  onDecided?: (outcome: Outcome) => void;
 }
 
 /**
  * Approve, Retake or Keep going on a submitted version (`POST versions/{id}/decision/`, CR-72): the server moves the
  * version and its task together and keeps the note. Nothing once the version is decided. Key it by the version's id.
+ *
+ * Someone who may decide but not approve (a lead) gets Pass to supervisor instead of Approve (`POST versions/{id}/check/`,
+ * CR-86): the check is recorded on the version and its task goes to the project's supervisor, with the note if one is
+ * typed. Once passed on, everyone sees who checked it.
  */
 export const VersionDecision: React.FC<Props> = (props) => {
   const { version } = props;
@@ -50,6 +64,9 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
   const canTasks = useCan('task.view', about);
   const own = Boolean(user) && version.artist_id === user?.id;
   const canApprove = mayApprove && !own;
+  // A lead passes the task's newest version on, once, and never their own (the server also refuses the assignee: 403).
+  const checked = checkedLine(version);
+  const canPass = Boolean(version.task_id) && !mayApprove && !own && !checked;
   const box = useRef<HTMLTextAreaElement>(null);
   const busy = useRef(false);
   const [note, setNote] = useState('');
@@ -60,6 +77,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
 
   const newest = useQuery({ ...newestVersionQuery(version.task_id ?? ''), enabled: Boolean(version.task_id) });
   const newer = newest.data && newest.data.version_index > version.version_index ? newest.data : null;
+  const offerPass = canPass && !newer;
   // The other parts of a split task: same shot or asset, same task type (CR-71).
   const record = version.shot_id ? { shot_id: version.shot_id } : version.asset_id ? { asset_id: version.asset_id } : null;
   const siblings = useQuery({
@@ -101,6 +119,26 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
     }
   };
 
+  const pass = async () => {
+    if (busy.current || !offerPass) return;
+    const text = note.trim();
+    busy.current = true;
+    setSending(true);
+    setError(null);
+    try {
+      await versionsApi.check(version.id, { ...(text ? { note: text } : {}), ...(text && withFrame && frame !== null ? { frame_number: frame } : {}) });
+      notify.success(`${version.code} ${version.version_number} passed to the supervisor.`);
+      onDecided?.('check');
+    } catch (e) {
+      setError(serverMessage(e));
+      if (mapHttpError(e).status === 409) notify.error(serverMessage(e));
+    } finally {
+      busy.current = false;
+      setSending(false);
+      for (const queryKey of [versionsApi.keys.all, tasksApi.keys.all, noteKeys.project(version.project_id)]) void queryClient.invalidateQueries({ queryKey });
+    }
+  };
+
   const latest = useRef(decide);
   latest.current = decide;
   useEffect(() => {
@@ -122,7 +160,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
             maxLength={5000}
             value={note}
             disabled={sending}
-            placeholder="What to fix. A retake needs a note."
+            placeholder={offerPass ? 'What to fix, or what the supervisor should look at. A retake needs a note.' : 'What to fix. A retake needs a note.'}
             onFocus={onNoteFocus}
             onChange={(e) => {
               setNote(e.target.value);
@@ -156,6 +194,11 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
             Approve{hint('A')}
           </Button>
         )}
+        {offerPass && (
+          <Button size="sm" variant="primary" disabled={sending} leftIcon={<Send className="h-3.5 w-3.5" aria-hidden />} onClick={() => void pass()}>
+            Pass to supervisor
+          </Button>
+        )}
         {canNote && (
           <Button size="sm" variant="danger" disabled={sending} leftIcon={<RotateCcw className="h-3.5 w-3.5" aria-hidden />} onClick={() => void decide('retake')}>
             Retake{hint('R')}
@@ -172,7 +215,9 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
         {keys && canNote && <span className="text-[11px] text-slate-500">Ctrl+Enter in the note sends a retake</span>}
         {mayApprove && own && <span className="text-xs text-slate-500">You made this version, so someone else approves it.</span>}
         {canApprove && version.task_id && <span className="text-xs text-slate-500">Approving closes the task's open notes.</span>}
+        {offerPass && <span className="text-xs text-slate-500">You checked it: the supervisor approves it.</span>}
       </div>
+      {checked && <p className="text-xs text-emerald-300">{checked}</p>}
       {error && (
         <p role="alert" className="text-xs text-rose-300">
           {error}

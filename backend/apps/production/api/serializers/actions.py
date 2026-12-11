@@ -146,6 +146,17 @@ class VersionDecisionSerializer(StrictSerializer):
         return attrs
 
 
+class VersionCheckSerializer(StrictSerializer):
+    """``POST versions/{id}/check/`` (CR-86): pass checked work on for approval."""
+
+    note = serializers.CharField(required=False, allow_blank=True, default="", max_length=5000)
+    frame_number = serializers.IntegerField(
+        required=False, allow_null=True, default=None, min_value=0, max_value=2147483647
+    )
+    # Omitted or null: the project's supervisor (Q-86-1 = A)
+    reviewer_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
 class AddToPlaylistSerializer(StrictSerializer):
     playlist_id = serializers.UUIDField(required=False, allow_null=True)
     playlist_name = serializers.CharField(required=False, allow_blank=True, max_length=255)

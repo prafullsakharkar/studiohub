@@ -464,7 +464,7 @@ Approved by the owner on 2026-12-09, with the recommended answers (Q-75-1 = A, Q
 
 Approved by the owner on 2026-12-09, with the recommended answers (Q-76-1 = A, Q-76-2 = A, Q-76-3 = A). Amends D-48 for Q-72-2.
 
-* **An approved shot can be reopened:** `POST shots/{id}/reopen/` with a reason, by a holder of `shot.approve` (who may approve a shot, leads included). It goes to **Retake** (Q-76-1), `supervisor_approved` is cleared, and the reason is in its status history. Its tasks and versions are not touched. Only an approved shot (400 otherwise). The status map is unchanged: like a task's Reopen (D-47), this move is made only by the action.
+* **An approved shot can be reopened:** `POST shots/{id}/reopen/` with a reason, by a holder of `shot.approve` (who may approve a shot; leads included until D-63 took it from them). It goes to **Retake** (Q-76-1), `supervisor_approved` is cleared, and the reason is in its status history. Its tasks and versions are not touched. Only an approved shot (400 otherwise). The status map is unchanged: like a task's Reopen (D-47), this move is made only by the action.
 * **A shot or asset follows its reopened task** (Q-76-2). When a live task leaves Approved for a working status, by any path (the task's Reopen, a part sent back by a Dailies decision, a status override), its approved shot and its approved asset move to Retake in the same transaction, with the reason "Task {code} reopened". A shot's `supervisor_approved` is cleared. A parent that is not approved, and an approved task that is archived, change nothing. `StatusService.transition_status` calls it for every task move, so no caller can leave it out.
 * **The version menu is the Dailies decision for a task's newest version waiting for review** (Q-76-3, revising Q-72-2). A single `PATCH` of such a version's status is made as the decision:
   * Approved is `approve`: it needs `task.approve` (a lead is refused, 403), nobody approves their own work, and the task is approved too, whatever the project's roll-up switch says.
@@ -571,3 +571,23 @@ Approved by the owner on 2026-12-10, with the recommended answers (Q-85-1 = A, Q
   * Everything is in the person's reach now (the inbox's and the task and version selectors' rules, CR-73 included), at most 20 of each list.
 * **`GET notifications/summary/`** answers the same for the caller, without the since-last-summary window (every unread move that came back), with the studio's `date`; My Work shows it as a **Today** card (hidden when quiet).
 * Details settled while building: `summary_at` (a time, not a date) also marks where the next summary's window starts; a due task carries its `id` so the card links it; "mail not configured" is not a state (every environment has a mailer: development mailpit, tests locmem), so a failed send is what retries.
+
+## D-62 A lead passes checked work on, recorded on the version (CR-86)
+
+Approved by the owner on 2026-12-11 with the recommended answers (Q-86-1 = A, Q-86-2 = A, Q-86-3 = A). Step L2 of the lead and supervisor workflow.
+
+* **`Version.checked_by`, `checked_at`** (migration `production.0025`): who passed the version on for approval and when, set once, never cleared; responses carry `checked_by_id`, `checked_by_name` (profile name, else e-mail; `""` when unchecked) and `checked_at`. A new version starts unchecked.
+* **`POST versions/{id}/check/`** (`version.update`, the right a decision needs; `VersionCheckService`), body `{note?, frame_number?, reviewer_id?}`. Refused: the task out of the caller's reach 403; not Pending Review 409 `status_conflict`; already checked 409 `already_checked` (naming who); a version with no task or not the task's newest 400 on `version`; the caller is the version's artist or the task's assignee 403 `own_work` (D-47); a note without `note.create` 403.
+* **Who receives it (Q-86-1):** `reviewer_id`, else the project's supervisor. The person must hold `task.approve`, fit CR-75's rule for a reviewer of the task (active, internal, a member who sees it) and not be its assignee; otherwise 400 `no_approver` on `reviewer_id`, and nothing changes.
+* **The note (Q-86-2):** an open project note on the task linking the version, subject `Checked: <code>`, with its frame, as a decision's note; the artist reads it too.
+* **Telling (C-RP-30):** `VersionChecked` → one `version_checked` row to the new reviewer ("Work was passed to you for approval"), addressed by name, so not mutable (`UNMUTABLE_KINDS`, migration `notifications.0006`).
+* **Information only (Q-86-3):** a supervisor may approve unchecked work; a decision after the check leaves it in place. `GET versions/?checked=true|false` takes checked work first.
+* **Frontend:** Pass to supervisor in the decision panel (Dailies, the version page) for people who may decide but not approve, on the task's newest version, not their own; "Checked by … , <time>" on the panel, on Dailies, on the version's overview, and a Checked badge and filter on the Versions list.
+
+## D-63 Approving a shot is the supervisor's, after its tasks (CR-87)
+
+Approved by the owner on 2026-12-11. Replaces D-52's note that leads approve and reopen shots.
+
+* **Seeding:** `shot.approve` leaves the lead-artist role (`PRODUCTION_LEAD_PERMISSIONS`) and is in `WITHDRAWN_GRANTS["lead-artist"]`, so `init_platform` takes it from roles seeded before; the holders' cached permissions go with it. Leads keep `shot.update`. Supervisor, production admin, org admin and platform admin keep it.
+* **Tasks first:** a shot moves to Approved only once every live task of it (not deleted, not Archived) is Approved; otherwise 409 `tasks_open`, "Approve these tasks first: A, B." (codes in order, at most 10, then "and more"). In `StatusService.transition_status`, so the approve route, a `PATCH` of `status` and a bulk update all follow it; system moves (`enforce=False`) do not. A shot with no live task may be approved.
+* **Frontend:** Approve Shot and Reopen Shot already follow `shot.approve`; a refused approval shows the server's sentence; the confirmation says the tasks come first.

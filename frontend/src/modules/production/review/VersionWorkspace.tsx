@@ -247,6 +247,7 @@ export const VersionWorkspace: React.FC = () => {
                 <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <Fact label="Department">{v.department}</Fact>
                   <Fact label="Artist">{v.artist_name}</Fact>
+                  <Fact label="Checked by">{v.checked_at ? `${v.checked_by_name}, ${formatDateTime(v.checked_at, '')}` : ''}</Fact>
                   <VersionTaskFacts version={v} />
                   <Fact label="Frames">{v.frame_range}</Fact>
                   <Fact label="Resolution">{v.resolution}</Fact>

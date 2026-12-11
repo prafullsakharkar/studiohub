@@ -30,6 +30,7 @@ from apps.production.exceptions import (
     InvalidTransition,
     SeparationOfDuties,
     StatusConflict,
+    TasksOpen,
     TransitionNotPermitted,
 )
 from apps.production.models import StatusHistory
@@ -45,6 +46,8 @@ PermissionCheck = Callable[[str], bool]
 
 OVERRIDE_STATUS = "status"
 OVERRIDE_SELF_APPROVAL = "self_approval"
+#: a refused shot approval names at most this many of its open tasks (CR-87)
+OPEN_TASKS_NAMED = 10
 
 
 class StatusService:
@@ -228,6 +231,8 @@ class StatusService:
                 has_explicit=has_explicit,
                 override_reason=override_reason,
             )
+            if type(entity).__name__ == "Shot" and to_status == workflow.APPROVED:
+                cls.require_shot_tasks_approved(locked)
         entity.status = to_status
         fields = ["status"]
         if hasattr(entity, "updated_at"):
@@ -253,6 +258,25 @@ class StatusService:
             if StatusFollowService.approves(from_status=from_status, to_status=to_status):
                 StatusFollowService.task_approved(actor=actor, task=entity)
         return entity
+
+    @staticmethod
+    def require_shot_tasks_approved(shot: Any) -> None:
+        """
+        A shot is approved only once every live task of it (not deleted, not archived) is: otherwise
+        409 ``tasks_open`` naming up to ten (CR-87, D-63). A shot without live tasks may be approved.
+        """
+        from apps.production.models import Task
+
+        open_codes = list(
+            Task.objects.filter(shot=shot, is_deleted=False)
+            .exclude(status__in=(workflow.APPROVED, workflow.ARCHIVED))
+            .order_by("code")
+            .values_list("code", flat=True)[: OPEN_TASKS_NAMED + 1]
+        )
+        if open_codes:
+            named = ", ".join(open_codes[:OPEN_TASKS_NAMED])
+            more = " and more" if len(open_codes) > OPEN_TASKS_NAMED else ""
+            raise TasksOpen(f"Approve these tasks first: {named}{more}.")
 
     @classmethod
     def record_override(

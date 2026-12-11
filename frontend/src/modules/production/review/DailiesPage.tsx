@@ -4,7 +4,7 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { playlistsApi, reviewMediaInFlight, reviewMediaRefetchInterval, versionPlayback, versionsApi } from '@/api/production/review';
-import type { Decision, Version } from '@/api/production/review';
+import type { Version } from '@/api/production/review';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatDateTime } from '@/core/locale/studioLocale';
@@ -19,9 +19,9 @@ import { fetchAllRows } from '@/shared/data/listing';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { cn } from '@/shared/utils/cn';
 import { PlaylistPicker } from './pickers';
-import { VersionDecision } from './VersionDecision';
+import { type Outcome, VersionDecision, checkedLine } from './VersionDecision';
 
-const WORD: Record<Decision, string> = { approve: 'Approved', retake: 'Retake', keep_going: 'Keep going' };
+const WORD: Record<Outcome, string> = { approve: 'Approved', retake: 'Retake', keep_going: 'Keep going', check: 'Passed on' };
 const AT_ONCE = 5;
 
 interface Reel {
@@ -97,7 +97,7 @@ const Rounds: React.FC<{ version: Version; onFrame?: (frame: number) => void }> 
 };
 
 /** One version on screen. Keyed by its id, so a note never carries over to the next one. */
-const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> = ({ id, onDecided }) => {
+const Screen: React.FC<{ id: string; onDecided: (outcome: Outcome) => void }> = ({ id, onDecided }) => {
   const query = useQuery({ queryKey: versionsApi.keys.detail(id), queryFn: ({ signal }) => versionsApi.get(id, signal), refetchInterval: (q) => reviewMediaRefetchInterval([q.state.data]) });
   const version = query.data;
   const player = useRef<MediaPlayerHandle>(null);
@@ -120,6 +120,7 @@ const Screen: React.FC<{ id: string; onDecided: (decision: Decision) => void }> 
               </Link>
               <span>{[version.project_code, version.task_title, version.artist_name].filter(Boolean).join(' · ')}</span>
               <StatusBadge status={version.status} />
+              {version.checked_at && <span className="text-emerald-300">{checkedLine(version)}</span>}
             </div>
             <MediaPlayer ref={player} label={version.code} src={shown.src} poster={shown.poster} sourceId={shown.sourceId} fps={toFps(shown.fps)} startFrame={version.start_frame ?? 1} onFrameChange={setFrame} />
             {reviewMediaInFlight(version.review_media_job) && <p className="text-xs text-amber-300">The review copy is still being made.</p>}
@@ -143,7 +144,7 @@ export const DailiesPage: React.FC = () => {
   const playlist = params.get('playlist');
   const canPlaylists = useCan('playlist.view');
   const [current, setCurrent] = useState<string | null>(null);
-  const [decided, setDecided] = useState<Record<string, Decision>>({});
+  const [decided, setDecided] = useState<Record<string, Outcome>>({});
   const reel = useQuery({
     queryKey: ['dailies', playlist],
     queryFn: async ({ signal }): Promise<Reel> => (playlist ? loadPlaylist(playlist, signal) : { versions: await fetchAllRows(versionsApi.list, { to_review: 'mine', ordering: 'created_at' }, { signal }), missing: 0 }),
@@ -161,7 +162,7 @@ export const DailiesPage: React.FC = () => {
     setCurrent(null);
     setDecided({});
   };
-  const onDecided = (id: string, decision: Decision) => {
+  const onDecided = (id: string, decision: Outcome) => {
     setDecided((was) => ({ ...was, [id]: decision }));
     // The next one still waiting, from here on and then from the top.
     const next = [...versions.slice(at + 1), ...versions.slice(0, at)].find(waits);

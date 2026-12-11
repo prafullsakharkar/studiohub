@@ -15,7 +15,10 @@ class ShotService(ArchiveCascadeMixin, BulkOperationService):
     @classmethod
     @transaction.atomic
     def approve_shot(cls, *, actor, shot, has_permission=None, has_explicit=None):
-        """Supervisor approval: status Approved, flag set, every pipeline step Approved."""
+        """
+        Supervisor approval: status Approved, flag set, every pipeline step Approved. The status move
+        refuses while a live task of the shot is not Approved (``StatusService``, CR-87, D-63).
+        """
         StatusService.transition_status(
             actor=actor,
             entity=shot,

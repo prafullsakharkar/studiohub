@@ -325,6 +325,8 @@ WITHDRAWN_GRANTS: dict[str, tuple[str, ...]] = {
     "vfx-supervisor": tuple(sorted(VFX_SUPERVISOR_WITHHELD)),
     # Artists no longer read deliveries: they carry the client's name and answer (docs/sync CR-53).
     "artist": ("delivery.view",),
+    # Leads no longer approve or reopen shots: that is the supervisor's sign-off (docs/sync CR-87).
+    "lead-artist": ("shot.approve",),
 }
 
 # Production admins track contract and budget figures; supervisors, leads and
@@ -338,13 +340,13 @@ PRODUCTION_ADMIN_PERMISSIONS = PRODUCTION_FULL_PERMISSIONS + [
     "settings.view",
 ]
 
-# A lead builds and publishes the team's work and approves its time and shots; no deletes,
-# no reviews' final say, no workflow design.
+# A lead builds and publishes the team's work and approves its time; no deletes, no reviews' final
+# say, no workflow design. Approving and reopening a shot is the supervisor's (docs/sync CR-87).
 PRODUCTION_LEAD_PERMISSIONS = _production_codes(
     project="view",
     sequence="view",
     episode="view",
-    shot="view update approve",
+    shot="view update",
     asset="view create update",
     task="view create update",
     timelog="view view_all create update approve",

@@ -42,6 +42,9 @@ export function describeNotification(n: Notification): string {
     case 'review_media_to_review':
       // RP-19 (C-RP-50): the reviewer of the version's task; nobody acted, the worker finished the copy
       return `${target} is ready for you to review`;
+    case 'version_checked':
+      // CR-86: a lead checked the work and passed its task to you
+      return `${who} checked ${target} and passed it to you for approval`;
     case 'review_media_failed':
       return `The review movie of ${target} failed: ${MEDIA_FAILURES[n.data.error_code ?? ''] ?? 'it could not be processed'}`;
     case 'review_decision':

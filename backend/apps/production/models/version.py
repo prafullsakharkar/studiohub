@@ -78,6 +78,15 @@ class Version(EntityModel):
         blank=True,
         related_name="published_versions",
     )
+    # CR-86 (D-62): who passed the version on for approval and when, set once by ``VersionCheckService``.
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="checked_versions",
+    )
+    checked_at = models.DateTimeField(null=True, blank=True)
     is_hero = models.BooleanField(default=False)
     thumbnail_url = models.URLField(max_length=500, blank=True, default="")
     video_url = models.URLField(max_length=500, blank=True, default="")
