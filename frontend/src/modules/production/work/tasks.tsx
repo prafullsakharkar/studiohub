@@ -132,7 +132,7 @@ function bulkTaskActions(canApprove: boolean, canSendBack: boolean): ReadonlyArr
       // Each assignee must belong to the task's project, so members can only be offered for one project.
       available: (filters) => Boolean(filters.project_id),
       confirm: (n) => `Assign ${n} task${n === 1 ? '' : 's'} to a member of the project.`,
-      input: { label: 'Assignee', required: true, render: ({ value, onChange, filters }) => <MemberSelect projectId={String(filters.project_id)} value={value} onChange={onChange} label="Assignee" /> },
+      input: { label: 'Assignee', required: true, render: ({ value, onChange, filters }) => <MemberSelect projectId={String(filters.project_id)} value={value} onChange={onChange} label="Assignee" workload /> },
       run: async (ids, assignee) => {
         const result = await tasksApi.bulkAssign(ids, { assignee_id: assignee });
         return `${result.updated_count} assigned.`;
@@ -178,7 +178,7 @@ export const tasksFormFields: ReadonlyArray<FieldDef> = [
     render: (p) => <TaskLinkField type={String(p.values.entity_type)} project={String(p.values.project ?? '')} value={p.value} onChange={p.onChange} error={p.error} />,
   },
   { kind: 'entity', name: 'task_type_id', rowKey: 'task_type_id', label: 'Task type', render: (p) => <TaskTypePicker label="Task type" value={p.value} onChange={(id) => p.onChange(id ?? '')} error={p.error} /> },
-  { kind: 'entity', name: 'assignee', rowKey: 'assignee_id', label: 'Assignee', render: (p) => <MemberSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} label="Assignee" error={p.error} /> },
+  { kind: 'entity', name: 'assignee', rowKey: 'assignee_id', label: 'Assignee', render: (p) => <MemberSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} label="Assignee" error={p.error} workload /> },
   { kind: 'entity', name: 'reviewer', rowKey: 'reviewer_id', label: 'Reviewer', render: (p) => <MemberSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} label="Reviewer" error={p.error} emptyLabel="— Project default —" hint={REVIEWER_HINT} /> },
   // CR-60: outsourced work goes to one of the project's vendors; the server fills the vendor's name and code.
   { kind: 'entity', name: 'vendor_id', label: 'Vendor', textValue: true, render: (p) => <ProjectVendorSelect projectId={String(p.values.project ?? '') || undefined} value={p.value} onChange={p.onChange} error={p.error} /> },

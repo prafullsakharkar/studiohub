@@ -26,6 +26,12 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'Dailies',
     permissions: ['version.view', 'version.update'],
   },
+  // S3: the supervisor approves shots once their tasks are approved (CR-87)
+  '/sign-off': {
+    path: '/sign-off',
+    name: 'Shot sign-off',
+    permissions: ['shot.view', 'shot.approve'],
+  },
   '/workspace': {
     path: '/workspace',
     name: 'Workspace',

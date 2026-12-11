@@ -6,6 +6,7 @@ import {
   Film,
   Clapperboard,
   Projector,
+  BadgeCheck,
   Box,
   CheckSquare,
   Clock,
@@ -278,6 +279,13 @@ export const Sidebar: React.FC = () => {
           label: 'Dailies',
           icon: Projector,
           permissions: ['version.view', 'version.update'],
+        },
+        {
+          id: 'sign-off',
+          to: '/sign-off',
+          label: 'Shot sign-off',
+          icon: BadgeCheck,
+          permissions: ['shot.view', 'shot.approve'],
         },
         {
           id: 'reviews',
