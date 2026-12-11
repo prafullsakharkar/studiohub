@@ -1,13 +1,42 @@
 import { useContext } from 'react';
 import { tasksApi, timelogsApi } from '@/api/production/work';
-import type { Timelog } from '@/api/production/work';
+import type { BulkApproveResult, BulkApproveSkip, Timelog } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import { useCan } from '@/core/permissions/useCan';
-import type { DirectoryFormConfig, DirectoryListConfig, FieldDef, RowAction } from '@/modules/directory/types';
+import type { BulkAction, DirectoryFormConfig, DirectoryListConfig, FieldDef, RowAction } from '@/modules/directory/types';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { formatHours, todayIso, toHours } from './format';
 import { TaskPicker } from './pickers';
 
+
+/** Why `bulk-approve` left a log alone (CR-88), in words. */
+const SKIPPED: Record<BulkApproveSkip, string> = {
+  own_time: 'your own time',
+  not_submitted: 'not waiting for approval',
+  not_found: 'not found',
+};
+
+/** "5 approved." or "5 approved, 2 skipped (1 your own time, 1 not waiting for approval)." */
+export function bulkApproveSentence(result: BulkApproveResult): string {
+  const approved = `${result.approved.length} approved`;
+  if (result.skipped.length === 0) return `${approved}.`;
+  const counts = new Map<string, number>();
+  for (const { reason } of result.skipped) counts.set(SKIPPED[reason] ?? reason, (counts.get(SKIPPED[reason] ?? reason) ?? 0) + 1);
+  return `${approved}, ${result.skipped.length} skipped (${[...counts].map(([why, n]) => `${n} ${why}`).join(', ')}).`;
+}
+
+/** Approve the ticked logs in one action (CR-88): the server skips what it may not approve and says why. */
+export const approveTimeAction: BulkAction = {
+  label: 'Approve',
+  confirm: (n) => `Approve ${n} time log${n === 1 ? '' : 's'}? Your own time and logs no longer waiting are skipped. Each person is told once.`,
+  run: async (ids) => bulkApproveSentence(await timelogsApi.bulkApprove(ids)),
+};
+
+/** Monday of the week `weeksAgo` before today's, `YYYY-MM-DD` in the browser's time. */
+export function mondayOf(today: Date, weeksAgo = 0): string {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - 7 * weeksAgo);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+}
 
 /**
  * Time logged against tasks. An artist sees only their own logs; a holder of `timelog.view_all` (leads,
@@ -39,7 +68,17 @@ export function useTimelogsListConfig(scope?: { projectId: string }): DirectoryL
       { key: 'status', label: 'Status', options: ['Submitted', 'Approved', 'Rejected', 'Draft'].map((value) => ({ value, label: value })) },
       ...(canViewAll && me ? [{ key: 'person', label: 'Person', options: [{ value: me, label: 'Me' }] }] : []),
       { key: 'billable', label: 'Billing', options: [{ value: 'true', label: 'Billable' }, { value: 'false', label: 'Non-billable' }] },
+      // With Status Submitted and every row ticked: approve the week (CR-88)
+      {
+        key: 'start_date',
+        label: 'Logged from',
+        options: [
+          { value: mondayOf(new Date()), label: 'This week' },
+          { value: mondayOf(new Date(), 1), label: 'Since last week' },
+        ],
+      },
     ],
+    bulk: canApprove ? { actions: [approveTimeAction] } : undefined,
     columns: [
       { header: 'Task', cell: (row) => `${row.task_code} · ${row.task_title}` },
       ...(canViewAll ? [{ header: 'Person', cell: (row: Timelog) => row.person_name || '—' }] : []),

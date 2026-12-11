@@ -495,11 +495,22 @@ export interface TimelogInput {
   person_id?: string;
 }
 
+export type BulkApproveSkip = 'not_found' | 'not_submitted' | 'own_time';
+export interface BulkApproveResult {
+  approved: string[];
+  skipped: Array<{ id: string; reason: BulkApproveSkip }>;
+}
+
 export const timelogsApi = {
   ...resourceApi<Timelog, TimelogInput>('timelogs', `${V1}/timelogs/`),
   /** Needs `timelog.approve`, and the approver may not be the person who logged it. */
   approve: (id: string, overrideReason?: string) => apiClient.post<Timelog>(`${V1}/timelogs/${id}/approve/`, overrideReason ? { override_reason: overrideReason } : {}),
   reject: (id: string, rejectionReason: string) => apiClient.post<Timelog>(`${V1}/timelogs/${id}/reject/`, { rejection_reason: rejectionReason }),
+  /**
+   * Approve up to 500 logs in one action (CR-88), each by the single approval's rules; the others are skipped with a
+   * reason and never stop the rest. Needs `timelog.approve`.
+   */
+  bulkApprove: (ids: string[]) => apiClient.post<BulkApproveResult>(`${V1}/timelogs/bulk-approve/`, { ids }),
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/timelogs/${id}/status-history/`, { signal }),
 };
 

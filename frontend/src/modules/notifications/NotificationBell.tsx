@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Notification } from '@/api/notifications/notifications';
 import { formatDateTime } from '@/core/locale/studioLocale';
-import { describeNotification, notificationPath } from './describe';
+import { DECISION_WORDS, describeNotification, notificationPath } from './describe';
 import { newestSeen, useLatestNotifications, useNotificationActions, useUnreadCount } from './hooks';
 
 /** One row: what happened, the project and when; unread rows are tinted. */
@@ -26,6 +26,17 @@ export const NotificationRow: React.FC<{ n: Notification; onOpen: (n: Notificati
         {describeNotification(n)}
       </p>
     </div>
+    {n.kind === 'dailies_notes' && (n.data.items ?? []).length > 0 && (
+      <ul className="mt-1 space-y-0.5 text-[11px] text-slate-300" aria-label="Decisions">
+        {(n.data.items ?? []).map((item) => (
+          <li key={`${item.version_id}-${item.task_id}`}>
+            <span className="font-mono">{item.version_code}</span> · {DECISION_WORDS[item.decision]}
+            {item.note ? `: ${item.note}` : ''}
+            {item.frame_number !== null && item.note ? ` (frame ${item.frame_number})` : ''}
+          </li>
+        ))}
+      </ul>
+    )}
     <p className="text-[10px] text-slate-500 mt-1">
       {n.project.code} · {formatDateTime(n.created_at)}
     </p>

@@ -26,6 +26,12 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'Shot sign-off',
     permissions: ['shot.view', 'shot.approve'],
   },
+  // S1 (CR-89): work at risk, for whoever reads a project's tasks and versions
+  '/attention': {
+    path: '/attention',
+    name: 'Needs attention',
+    permissions: ['project.view', 'task.view', 'version.view'],
+  },
   '/workspace': {
     path: '/workspace',
     name: 'Workspace',

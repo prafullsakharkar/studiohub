@@ -479,6 +479,8 @@ export interface DecisionInput {
   frame_number?: number;
   /** Retake only: up to 20 other tasks of the same shot or asset and task type, sent back too. */
   parts?: string[];
+  /** CR-90: made in this playlist's Dailies session (it must list the version): the artist is told once, by Send notes. */
+  playlist_id?: string;
 }
 export interface DecisionResult {
   version: Version;
@@ -700,6 +702,10 @@ export interface Playlist {
   created_at: string;
   updated_at: string;
 }
+/** `GET playlists/{id}/`: a playlist and, CR-90, how many decisions of its Dailies session wait for Send notes. */
+export interface PlaylistDetail extends Playlist {
+  notes_waiting: number;
+}
 export interface PlaylistInput {
   project: string;
   name: string;
@@ -724,6 +730,13 @@ export const playlistsApi = {
   /** The listed entries come first in this order; unlisted ones follow in their old order. */
   reorder: (id: string, entryIds: string[]) => apiClient.post<Playlist>(`${playlistBase}${id}/reorder/`, { entries: entryIds.map((entryId) => ({ id: entryId })) }),
   share: (id: string, settings: PlaylistShareSettings) => apiClient.post<Playlist>(`${playlistBase}${id}/share/`, settings),
+  /**
+   * End the Dailies session (CR-90): each person is told once of the held decisions on their work. For who decided in
+   * it or holds `playlist.update` (403 otherwise), with `version.update`. Sent anyway an hour after the last decision.
+   */
+  /** The detail answer, with `notes_waiting` (CR-90). */
+  detail: (id: string, signal?: AbortSignal) => apiClient.get<PlaylistDetail>(`${playlistBase}${id}/`, { signal }),
+  sendNotes: (id: string) => apiClient.post<{ decisions: number; people: number }>(`${playlistBase}${id}/send-notes/`, {}),
 };
 
 // --------------------------------------------------------------------------------------------------- media
