@@ -2556,7 +2556,11 @@ Owner's decision of 2026-12-11: take the recommended fix.
 
 **Risk.** Medium: it takes access away from leads. A studio where leads close shots moves that to supervisors. Scripts that approve shots with tasks still open get a 409.
 
-### CR-88: a lead approves the team's time in one action (**feature**, **PROPOSED**)
+### CR-88: a lead approves the team's time in one action (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-88-1, Q-88-2 and Q-88-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-64, C-120): `TimelogService.bulk_approve`, the event `TimeApproved`, the kind `time_approved` (migration `notifications.0007`); the Time logs page's Approve and "Logged from" filter. Verification: `docs/sync/backend-cr-88-91-verification.md`.
 
 Step L3 of the lead and supervisor workflow.
 
@@ -2586,7 +2590,11 @@ Step L3 of the lead and supervisor workflow.
 
 **Risk.** Low. One new route, built on the existing service, so every rule of a single approval holds. One new notification kind.
 
-### CR-89: work that needs attention (**feature**, **PROPOSED**)
+### CR-89: work that needs attention (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-89-1, Q-89-2 and Q-89-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-65, C-121): `AttentionSelector`, `GET projects/{id}/attention/`; the Needs attention page `/attention`. Verification: `docs/sync/backend-cr-88-91-verification.md`.
 
 Step S1 of the lead and supervisor workflow.
 
@@ -2620,7 +2628,11 @@ Step S1 of the lead and supervisor workflow.
 
 **Risk.** Low. Read-only, one new route, no model change.
 
-### CR-90: one summary per Dailies session (**feature**, **PROPOSED**)
+### CR-90: one summary per Dailies session (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-90-1, Q-90-2 and Q-90-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-66, C-122): `production.SessionDecision` (migration `production.0026`), `SessionNotesService`, beat `production.send_session_notes`, the kind `dailies_notes` (migration `notifications.0007`); Dailies' Send notes to artists. Verification: `docs/sync/backend-cr-88-91-verification.md`.
 
 Step S2 of the lead and supervisor workflow.
 
@@ -2650,7 +2662,11 @@ Step S2 of the lead and supervisor workflow.
 
 **Risk.** Medium. A new table and a beat job, and it changes when artists hear about decisions made in a session. Decisions without `playlist_id` behave as now.
 
-### CR-91: the daily summary for leads and reviewers (**feature**, **PROPOSED**)
+### CR-91: the daily summary for leads and reviewers (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11 with the recommended answers (Q-91-1, Q-91-2 and Q-91-3 = A).
+
+**Applied** on `feature/lead-roadmap` (D-67, C-123): `NotificationSources.team_overdue` and `review_waiting`; the e-mail's "Late in your team" and the Today card. Verification: `docs/sync/backend-cr-88-91-verification.md`.
 
 Step R2 of the lead and supervisor workflow. It extends CR-85.
 

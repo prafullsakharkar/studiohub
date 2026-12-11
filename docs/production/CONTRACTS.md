@@ -642,3 +642,36 @@ Two migrations (`production.0025`, two nullable columns on the versions table; `
 | C-119 | `POST shots/{id}/approve/`, `POST shots/{id}/reopen/`, `PATCH shots/{id}/` (`status: Approved`), `init_platform` | The lead-artist role held `shot.approve`; a shot was approved whatever its tasks. | Lead-artist no longer holds `shot.approve` (withdrawn by `init_platform`): their approve and reopen are 403. Any move of a shot to Approved is 409 `tasks_open` while a live task of it is not Approved, naming up to 10 codes (D-63). |
 
 No migration; run `init_platform` after deploying.
+
+## CR-88: approving time in one action (D-64)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-120 | `POST timelogs/bulk-approve/` (new), `GET notifications/` | Time was approved one log per request (`POST timelogs/{id}/approve/`), and the person was not told. | `{"ids": [...]}` (1 to 500, distinct; 400 otherwise), `timelog.approve`: answers `{"approved": [ids], "skipped": [{"id", "reason": "own_time"\|"not_submitted"\|"not_found"}]}`. One `time_approved` row per person and project (`data`: `count`, `hours`), mutable, target the newest log's task (D-64). |
+
+One migration (`notifications.0007`, the kinds `time_approved` and `dailies_notes` in the choices). No setting or permission code.
+
+## CR-89: needs attention (D-65)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-121 | `GET projects/{id}/attention/` (new) | 404. | `project.view` + `task.view` + `version.view`; `?waiting_days=&retakes=` (1 to 30, default 3; 400 otherwise). Answers `{"waiting_days", "retakes_at_least", "waiting": {"total", "results": [{"id", "code", "task_id", "task_code", "reviewer_id", "reviewer_name", "artist_id", "artist_name", "waiting_since", "days"}]}, "retakes": {"total", "results": [{"id", "code", "status", "link_code", "assignee_id", "assignee_name", "count", "last_retake"}]}, "overdue": {"total", "results": [{"id", "code", "status", "link_code", "assignee_id", "assignee_name", "due_date", "days_late"}]}, "next_milestone": {"id", "name", "due_date"}\|null}`, 50 rows at most per list, in the caller's reach (D-65). |
+
+No migration, setting or permission code.
+
+## CR-90: one summary per Dailies session (D-66)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-122 | `POST versions/{id}/decision/`, `POST playlists/{id}/send-notes/` (new), `GET playlists/{id}/`, `GET notifications/` | One notice per decision; a playlist kept nothing about a session. | The decision takes `playlist_id` (a playlist in reach listing the version; 400 on `playlist_id` otherwise): its per-decision notices are held. `send-notes` (`playlist.view` + `version.update`; who decided in it, or `playlist.update`; 403 otherwise) answers `{"decisions", "people"}` and writes one `dailies_notes` row per person (`data`: `playlist_id`, `playlist_name`, `items`: `[{"version_id", "version_code", "task_id", "task_code", "decision", "note", "frame_number"}]`), not mutable. The playlist's detail adds `notes_waiting`. Beat `production.send_session_notes` sends sessions idle for an hour (D-66). |
+
+One migration (`production.0026`, the table `production_sessiondecision`). No setting or permission code; the beat entry is new.
+
+## CR-91: the daily summary for leads and reviewers (D-67)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-123 | `GET notifications/summary/`, the daily summary e-mail | The summary named the person's own work only, and the review queue as a count. | Adds `team_overdue: {"total", "results": [{"id", "code", "project_code", "assignee_id", "assignee_name", "due_date", "status"}]}` (10 at most) and `review_waiting: {"oldest_since", "over_days"}`. The e-mail adds "Late in your team" (codes, no names) and the queue's age (D-67). |
+
+No migration, setting or permission code.
+
