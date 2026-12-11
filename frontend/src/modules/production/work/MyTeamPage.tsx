@@ -127,6 +127,9 @@ export const MyTeamPage: React.FC = () => {
             <SearchableSelect aria-label="Project" value={projectId} onChange={setPicked} options={memberships.map((m) => ({ value: m.project_id, label: m.project_code ?? m.project_id }))} />
           )}
           {!fixed && departments.length > 0 && <SearchableSelect aria-label="Department" value={department} onChange={choose} placeholder="Choose your department" options={departments.map((d) => ({ value: d, label: d }))} />}
+          <Link to={`/attention?project=${projectId}`} className="text-xs text-cyan-300 hover:underline">
+            Needs attention
+          </Link>
           <Link to="/my-work" className="text-xs text-cyan-300 hover:underline">
             My own work
           </Link>

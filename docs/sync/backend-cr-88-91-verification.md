@@ -87,9 +87,12 @@ Migrations: `production.0026`, `notifications.0007` (the two kinds). New beat en
 - Restart Celery beat to load `production-send-session-notes`.
 - No `init_platform` is needed: no permission code changed.
 
-## Left for when the branches meet
+## When the branches met
 
-- `feature/my-team` (L1, R1) is not under this branch:
-  - My Team should link to Needs attention;
-  - R1's desktop notices for work to review should add `version_checked`.
-- CLAUDE.md lines of the stacked branches to merge.
+Done on `feature/lead-followups` (from develop 67247055, frontend only), after all four branches were merged into develop:
+- **My Team links to Needs attention** for the same project: `/attention?project=`. Needs attention now opens the project it is given, ahead of the header's active project.
+- **R1's desktop notices also announce CR-86's `version_checked` row** ("To review: …"), as well as RP-19's ready copy: a lead passing checked work on tells the supervisor on the desktop.
+- **Tests and gates:**
+  - tests: from the captured samples (`_version_check_flow.json`'s supervisor inbox; My Team's and the roadmap's samples);
+  - mutation checks: 3, all caught;
+  - frontend gates: 2590 tests pass; typecheck, biome and the build are clean; `unreachable.mjs` lists only allowed files.

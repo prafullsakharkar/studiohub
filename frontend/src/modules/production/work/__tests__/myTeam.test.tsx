@@ -138,6 +138,8 @@ describe('My Team, for a lead whose membership names a department', () => {
     expect(asked.every((p) => p.project === project && p.department === 'Animation' && p.ordering === 'due_date' && p.page_size === '200')).toBe(true);
     expect(calls.filter(asksMembers)).toEqual([]);
     expect(screen.getByText('Animation on TEAM')).toBeTruthy();
+    // the project's work at risk, for the same project (CR-89)
+    expect(screen.getByRole('link', { name: 'Needs attention' }).getAttribute('href')).toBe(`/attention?project=${project}`);
   });
 
   it('shows each person’s work, the figures, the unassigned task, and why nobody is listed as free', async () => {

@@ -26,6 +26,9 @@ const flow = loadSample<Record<string, Captured>>('notifications/_desktop_notice
 const mixed = loadSample<Record<string, Captured>>('notifications/_notifications_flow.json');
 const reviews = loadSample<Record<string, Captured>>('notifications/_review_notifications_flow.json');
 const copies = loadSample<Record<string, Captured>>('notifications/_copy_to_review_flow.json');
+// CR-86: a lead passes checked work on to the supervisor (docs/sync/tools/test_capture_version_check.py)
+const checks = loadSample<Record<string, Captured>>('production/_version_check_flow.json');
+const checked = (checks.supervisor_inbox.body.results as Notification[]).find((n) => n.kind === 'version_checked') as Notification;
 const ready = (copies.supervisor_list.body.results as Notification[]).find((n) => n.kind === 'review_media_to_review') as Notification;
 const artist = flow.artist_me.body as User;
 const lead = flow.lead_me.body as User;
@@ -114,6 +117,13 @@ describe('which rows make a notice, and what it says', () => {
 });
 
 describe('work ready to review (R1)', () => {
+  it('a lead passing checked work on tells the supervisor on the desktop (CR-86)', () => {
+    expect(toReview(checked)).toBe(true);
+    expect(announced(checked)).toBe(true);
+    expect(cameBack(checked)).toBe(false);
+    expect(noticeOf(checked).title).toBe(`To review: ${checked.target.code || checked.target.name}`);
+  });
+
   it('the reviewer\'s row makes a notice; the artist\'s own copy-ready row does not', () => {
     expect(toReview(ready)).toBe(true);
     expect(announced(ready)).toBe(true);

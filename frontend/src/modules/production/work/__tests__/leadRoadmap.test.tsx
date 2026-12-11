@@ -26,11 +26,11 @@ const [lead, supervisor, ana] = ['me_lead', 'me_supervisor', 'me_ana'].map((k) =
 const attention = flow.attention.body as Attention;
 const reply = (c: Captured): MockReply => ({ status: c.status, body: c.body });
 
-function wrap(user: User) {
+function wrap(user: User, at = '/') {
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <AuthContext.Provider value={{ user, refreshUser: vi.fn() } as unknown as AuthContextValue}>
-        <MemoryRouter>{children}</MemoryRouter>
+        <MemoryRouter initialEntries={[at]}>{children}</MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>
   );
@@ -104,6 +104,14 @@ describe('Needs attention (CR-89)', () => {
     expect(screen.getByLabelText('Next milestone').textContent).toMatch(/^Turnover in 4 days/);
     const asked = new URL(calls.find((c) => c.url.includes('/attention/'))?.url ?? '');
     expect([asked.pathname, asked.searchParams.get('waiting_days'), asked.searchParams.get('retakes')]).toEqual([`/api/v1/projects/${projectId}/attention/`, '3', '3']);
+  });
+
+  it('opens the project My Team links to, over the header’s', async () => {
+    useProductionStore.setState({ activeProjectId: 'another' });
+    const { calls } = backend();
+    render(<AttentionPage />, { wrapper: wrap(supervisor, `/attention?project=${projectId}`) });
+    await screen.findByRole('region', { name: 'Overdue' });
+    expect(calls.filter((c) => c.url.includes('/attention/')).map((c) => new URL(c.url).pathname)).toEqual([`/api/v1/projects/${projectId}/attention/`]);
   });
 
   it('asks again with the chosen limits', async () => {
