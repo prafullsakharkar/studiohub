@@ -29,9 +29,14 @@ export function versionActions(row: Pick<Version, 'id' | 'code' | 'status' | 'is
   return actions;
 }
 
-export const versionBadges = (row: Pick<Version, 'is_published' | 'is_hero'>) =>
-  row.is_published || row.is_hero ? (
+export const versionBadges = (row: Pick<Version, 'is_published' | 'is_hero'> & Partial<Pick<Version, 'checked_at' | 'checked_by_name'>>) =>
+  row.is_published || row.is_hero || row.checked_at ? (
     <span className="inline-flex gap-1">
+      {row.checked_at && (
+        <Badge variant="info" title={`Checked by ${row.checked_by_name || 'a lead'}`}>
+          Checked
+        </Badge>
+      )}
       {row.is_published && <Badge variant="success">Published</Badge>}
       {row.is_hero && <Badge variant="purple">Hero</Badge>}
     </span>
@@ -76,6 +81,8 @@ export function useVersionsListConfig(scope?: { projectId: string }): DirectoryL
       { key: 'is_published', label: 'Published', options: [{ value: 'true', label: 'Published' }, { value: 'false', label: 'Not published' }] },
       // RP-24 (C-RP-58): in Pending Review, on a task the signed-in person reviews; the server reads who from the session
       { key: 'to_review', label: 'To review', options: [{ value: 'mine', label: 'Mine' }] },
+      // CR-86: passed on for approval by a lead, or not
+      { key: 'checked', label: 'Checked by a lead', options: [{ value: 'true', label: 'Checked' }, { value: 'false', label: 'Not checked' }] },
     ],
     columns: [
       { header: 'Version', cell: (row) => `${row.code} · ${row.version_number}`, sortField: 'created_at' },

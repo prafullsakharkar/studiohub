@@ -43,6 +43,10 @@ export interface Version {
   published_at: string | null;
   published_by_id: string | null;
   publishing_info: Record<string, unknown>;
+  /** A lead passed it on for approval (CR-86): who and when; null and '' until then. A new version starts unchecked. */
+  checked_by_id: string | null;
+  checked_by_name: string;
+  checked_at: string | null;
   artist_id: string | null;
   artist_name: string;
   entity_type: string;
@@ -483,6 +487,14 @@ export interface DecisionResult {
   note_ids: string[];
 }
 
+export interface CheckInput {
+  /** Kept as an open note on the version and its task (needs `note.create`). */
+  note?: string;
+  frame_number?: number;
+  /** Who receives the task; omitted: the project's supervisor. Must hold `task.approve` and see the task (400 `no_approver`). */
+  reviewer_id?: string;
+}
+
 export const versionsApi = {
   ...resourceApi<Version, VersionInput>('versions', `${V1}/versions/`),
   /** Versions have no bulk routes. Archiving a published version is a 400: unpublish first. */
@@ -499,6 +511,12 @@ export const versionsApi = {
   statusHistory: (id: string, signal?: AbortSignal) => apiClient.get<StatusHistoryRow[]>(`${V1}/versions/${id}/status-history/`, { signal }),
   /** The version, its task and the note in one step (CR-72); 409 when the version is not in Pending Review any more. */
   decide: (id: string, input: DecisionInput) => apiClient.post<DecisionResult>(`${V1}/versions/${id}/decision/`, input),
+  /**
+   * A lead passes checked work on for approval (CR-86): recorded on the version, its task to the supervisor. Only the
+   * task's newest version in Pending Review (409 `status_conflict`), once (409 `already_checked`), never one's own work
+   * (403 `own_work`).
+   */
+  check: (id: string, input: CheckInput) => apiClient.post<Version>(`${V1}/versions/${id}/check/`, input),
 };
 
 // ----------------------------------------------------------------------------------------------- reviews
