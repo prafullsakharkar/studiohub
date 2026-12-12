@@ -10,6 +10,7 @@ import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { partialMembershipOf } from '@/core/permissions/access';
 import { useCan } from '@/core/permissions/useCan';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { notify } from '@/core/notifications/notify';
 import { loadFeedback } from '@/modules/production/work/feedback';
 import { Button } from '@/shared/components/Button';
@@ -145,14 +146,17 @@ const Screen: React.FC<{ id: string; playlistId: string | null; onDecided: (outc
 export const DailiesPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const playlist = params.get('playlist');
-  const queue = playlist ? null : queueFromSearch(params);
+  // The toolbar's project, as on every production page; a playlist belongs to one project already.
+  const project = useToolbarProject();
+  const queue = playlist ? null : queueFromSearch(params, project);
   const canPlaylists = useCan('playlist.view');
   const [current, setCurrent] = useState<string | null>(params.get('start'));
   const [decided, setDecided] = useState<Record<string, Outcome>>({});
   const reel = useQuery({
-    queryKey: ['dailies', playlist, queue],
+    queryKey: ['dailies', playlist, queue, project],
     queryFn: async ({ signal }): Promise<Reel> =>
-      playlist ? loadPlaylist(playlist, signal) : { versions: await fetchAllRows(versionsApi.list, (queue && queueParams(queue)) || { to_review: 'mine', ordering: 'created_at' }, { signal }), missing: 0 },
+      playlist ? loadPlaylist(playlist, signal) : { versions: await fetchAllRows(versionsApi.list, (queue && queueParams(queue)) || { to_review: 'mine', ordering: 'created_at', project: project as string }, { signal }), missing: 0 },
+    enabled: Boolean(playlist || project),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
   });

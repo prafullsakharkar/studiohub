@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import type React from 'react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { Attention, AttentionList } from '@/api/production/structure';
 import { projectsApi } from '@/api/production/structure';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { formatDate, formatDateTime } from '@/core/locale/studioLocale';
-import { useProductionStore } from '@/core/production/useProductionStore';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { ProjectPicker } from './pickers';
 
 /** The limits offered (the server takes 1 to 30). */
 const DAYS = [1, 2, 3, 5, 7, 14];
@@ -37,11 +36,8 @@ export function milestoneLine(next: Attention['next_milestone'], today: Date): s
  * a lead of one department sees that department's.
  */
 export const AttentionPage: React.FC = () => {
-  const active = useProductionStore((s) => s.activeProjectId) || null;
-  // My Team links here with its project (`?project=`); otherwise the header's active project
-  const [params] = useSearchParams();
-  const [picked, setPicked] = useState<string | null>(params.get('project'));
-  const project = picked ?? active;
+  // The toolbar's project, as on every production page.
+  const project = useToolbarProject();
   const [waitingDays, setWaitingDays] = useState(3);
   const [retakes, setRetakes] = useState(3);
   const query = useQuery({
@@ -59,15 +55,12 @@ export const AttentionPage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-400">Work waiting too long, sent back again and again, or late.</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-64">
-            <ProjectPicker value={project} onChange={setPicked} />
-          </div>
           <Limit id="attention-days" label="Waiting more than" value={waitingDays} onChange={setWaitingDays} options={DAYS.map((n) => ({ value: n, label: plural(n, 'day') }))} />
           <Limit id="attention-retakes" label="Sent back at least" value={retakes} onChange={setRetakes} options={RETAKES.map((n) => ({ value: n, label: plural(n, 'time') }))} />
         </div>
       </div>
       {!project ? (
-        <p className="text-sm text-slate-400">Choose a project.</p>
+        <p className="text-sm text-slate-400">Choose a project in the toolbar.</p>
       ) : (
         <QueryBoundary isLoading={query.isLoading} error={query.error} onRetry={() => void query.refetch()} entityName="work that needs attention">
           {data && (

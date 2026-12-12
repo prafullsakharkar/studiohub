@@ -17,6 +17,7 @@ import { DeliveryWorkspace } from '../DeliveryWorkspace';
 import { deliveriesFormConfig, useDeliveriesListConfig } from '../deliveries';
 import { pickEntity } from '@/test/picker';
 import { chooseValue } from '@/test/select';
+import { useProductionStore } from '@/core/production/useProductionStore';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('deliveries/_flow.json');
@@ -393,8 +394,10 @@ describe('delivery form', () => {
 
   it('a new delivery names its project and sends the due day as a time; blank optional fields are left to the server', async () => {
     const { calls } = mockFetch((c) => (c.method === 'POST' ? { status: 201, body: flow.create.body } : projects));
+    useProductionStore.setState({ activeProjectId: project.id });
     renderAt('/deliveries/new', supervisor, formRoute);
-    await pickEntity(/^Project/, new RegExp(project.code));
+    // the toolbar's project, fixed on the form
+    expect(await screen.findByLabelText(/^Project/)).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Reel 1 turnover' } });
     fireEvent.change(screen.getByLabelText('Due date'), { target: { value: '2026-12-01' } });
     fireEvent.click(screen.getByRole('button', { name: /create delivery/i }));
@@ -419,3 +422,6 @@ describe('delivery form', () => {
     expect(writes(calls)[0].body).toEqual({ name: 'Renamed' });
   });
 });
+
+// The toolbar's project, set by the form tests, is not carried into the next test.
+afterEach(() => useProductionStore.setState({ activeProjectId: null }));

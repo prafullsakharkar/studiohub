@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { freshTotp } from '../../src/test/live/liveBackend';
-import { expect, live, open, signIn, test, watch } from './fixtures';
+import { chooseToolbarProject, expect, live, open, signIn, test, watch } from './fixtures';
 
 /**
  * The create forms and the staged "Bulk add" (v4.4.0), through the browser against the real backend, as the MFA superuser:
@@ -34,18 +34,8 @@ const pill = (page: Page, label: RegExp) => page.getByRole('dialog').getByRole('
 const hasValue = (page: Page, value: string) =>
   expect.poll(() => page.getByRole('dialog').locator('input').evaluateAll((inputs, wanted) => inputs.some((input) => (input as HTMLInputElement).value === wanted), value)).toBe(true);
 
-/**
- * The project lists follow the project switcher in the header (25f9512c), which has no Project filter of their own:
- * choose the project there, as a user does, and wait for the switcher to show it.
- */
-async function chooseProjectByCode(page: Page, code: string) {
-  const trigger = page.locator('#project-switcher-btn');
-  const switcher = trigger.locator('xpath=..');
-  await trigger.click();
-  await switcher.getByPlaceholder('Search show title, code, client...').fill(code);
-  await switcher.locator('div.cursor-pointer').filter({ has: page.getByText(code, { exact: true }) }).click();
-  await expect(trigger).toContainText(code);
-}
+/** The project lists follow the project switcher in the header (25f9512c): choose the project there. */
+const chooseProjectByCode = chooseToolbarProject;
 const chooseProject = (page: Page) => chooseProjectByCode(page, CODE);
 
 // A click that cannot land (a covered button, a renamed control) must fail in seconds, not hold the run for minutes.

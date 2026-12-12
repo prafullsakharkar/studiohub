@@ -1,4 +1,4 @@
-import { expect, live, signIn, test, watch } from './fixtures';
+import { chooseToolbarProject, expect, live, signIn, test, watch } from './fixtures';
 
 /**
  * My Work and Submit for review through the browser, against the real backend with review movies on
@@ -34,6 +34,8 @@ test('My Work: an artist submits, a supervisor sends it back, the artist reads w
 
     await signIn(page, 'artist');
     await page.waitForURL(/\/my-work$/);
+    // My Work shows the toolbar's project only
+    await chooseToolbarProject(page, 'SMKMYW');
     const section = (name: string) => page.getByRole('region', { name }).getByRole('listitem', { name: 'SMKMYW_ANIM' });
     await expect(section('Working on')).toBeVisible();
     await section('Working on').getByRole('button', { name: 'Submit SMKMYW_ANIM for review' }).click();
@@ -79,6 +81,7 @@ test('My Work: the timer starts the task, and the submit logs its time', async (
 
     await signIn(page, 'artist');
     await page.waitForURL(/\/my-work$/);
+    await chooseToolbarProject(page, 'SMKTIM');
     const section = (name: string) => page.getByRole('region', { name }).getByRole('listitem', { name: 'SMKTIM_LAYOUT' });
     await section('Up next').getByRole('button', { name: 'Start timer on SMKTIM_LAYOUT' }).click();
     await expect(section('Working on')).toBeVisible();

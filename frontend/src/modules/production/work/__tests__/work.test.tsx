@@ -18,6 +18,7 @@ import { tasksApi } from '@/api/production/work';
 import { timelogsFormConfig, useTimelogsListConfig } from '../timelogs';
 import { pickEntity } from '@/test/picker';
 import { chooseValue, optionValues } from '@/test/select';
+import { useProductionStore } from '@/core/production/useProductionStore';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('production/_work_flow.json');
@@ -288,13 +289,14 @@ describe('forms', () => {
       if (p.startsWith('/api/v1/projects')) return { status: 200, body: { count: 1, next: null, previous: null, results: [projectRow] } };
       return { status: 200, body: { count: 0, next: null, previous: null, results: [] } };
     });
+    useProductionStore.setState({ activeProjectId: projectRow.id });
     renderAt('/tasks/new', lead, <Route path="/tasks/new" element={<DirectoryFormPage config={tasksFormConfig} />} />);
     await screen.findByLabelText(/^Code/);
     expect(screen.queryByLabelText(/^Shot/)).toBeNull(); // General by default: nothing to link
     fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'T900' } });
     fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Comp the walk' } });
     chooseValue(screen.getByLabelText('About'), 'Shot');
-    await pickEntity(/^Project/, new RegExp(projectRow.code));
+    expect(screen.getByLabelText(/^Project/)).toBeDisabled(); // the toolbar's project, fixed
     await pickEntity(/^Shot/, new RegExp(shot.code)); // the picker lists the project's shots once a project is chosen
     fireEvent.click(screen.getByRole('button', { name: /create task/i }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
@@ -304,3 +306,6 @@ describe('forms', () => {
     expect(q(calls.find((c) => path(c) === '/api/v1/shots/')!).project_id).toBe(projectRow.id); // the picker lists that project's shots only
   });
 });
+
+// The toolbar's project, set by the form tests, is not carried into the next test.
+afterEach(() => useProductionStore.setState({ activeProjectId: null }));

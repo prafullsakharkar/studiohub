@@ -8,6 +8,7 @@ import type { Task } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { useProductionStore } from '@/core/production/useProductionStore';
 import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
@@ -142,6 +143,8 @@ describe('where a lead starts', () => {
 });
 
 describe('My Team, for a lead whose membership names a department', () => {
+  // The toolbar's project: the lead's team is their department on it.
+  beforeEach(() => useProductionStore.setState({ activeProjectId: departmentProject }));
   it('asks the department’s open tasks one status at a time, and the members once (CR-92)', async () => {
     const { calls } = backend(departmentMembers, departmentTasks);
     show(departmentLead, <MyTeamPage />);
@@ -154,7 +157,8 @@ describe('My Team, for a lead whose membership names a department', () => {
     // the department is the membership's: no choice is offered
     expect(screen.queryByRole('combobox', { name: 'Department' })).toBeNull();
     // the project's work at risk, for the same project (CR-89)
-    expect(screen.getByRole('link', { name: 'Needs attention' }).getAttribute('href')).toBe(`/attention?project=${departmentProject}`);
+    expect(screen.getByRole('link', { name: 'Needs attention' }).getAttribute('href')).toBe('/attention');
+    expect(screen.queryByRole('combobox', { name: 'Project' })).toBeNull();
   });
 
   it('shows each person’s work, the figures, the unassigned task, and who in the department is free', async () => {
@@ -213,6 +217,7 @@ describe('My Team, for a lead whose membership names a department', () => {
 });
 
 describe('My Team, for a lead of the whole project', () => {
+  beforeEach(() => useProductionStore.setState({ activeProjectId: lena.project_memberships?.[0]?.project_id ?? null }));
   it('reads the members, asks for a department when there are several, then shows it with who is free', async () => {
     const { calls } = backend();
     show(lena, <MyTeamPage />);
@@ -253,6 +258,14 @@ describe('without a project', () => {
     const { calls } = backend();
     show({ ...lead, project_memberships: [] }, <MyTeamPage />);
     expect(screen.getByText('You are not a member of any project, so you have no team yet.')).toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+
+  it('on a toolbar project the lead is not a member of, says so and asks nothing', () => {
+    const { calls } = backend();
+    useProductionStore.setState({ activeProjectId: 'someone-elses-project' });
+    show(lead, <MyTeamPage />);
+    expect(screen.getByText(/You are not a member of the project chosen in the toolbar/)).toBeTruthy();
     expect(calls).toEqual([]);
   });
 });

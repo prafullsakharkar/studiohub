@@ -8,6 +8,7 @@ import type { Task } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { useProductionStore } from '@/core/production/useProductionStore';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { fakeClock } from '@/test/mediaElement';
@@ -60,6 +61,8 @@ const form = (v: Version) => screen.findByRole('region', { name: `Decide on ${v.
 beforeEach(() => {
   localStorage.clear();
   tokenStorage.setTokens({ access: 'a', refresh: 'r' });
+  // The toolbar's project: Dailies plays its versions.
+  useProductionStore.setState({ activeProjectId: 'P1' });
 });
 afterEach(() => {
   cleanup();
@@ -76,7 +79,7 @@ describe('Dailies', () => {
     expect(await screen.findByText('All decided.')).toBeTruthy();
     expect(sent(calls)).toEqual([[one.id, { decision: 'approve', note: '' }], ['two', { decision: 'keep_going', note: '' }]]);
     const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('to_review'));
-    expect([list?.get('to_review'), list?.get('ordering'), list?.get('project')]).toEqual(['mine', 'created_at', null]);
+    expect([list?.get('to_review'), list?.get('ordering'), list?.get('project')]).toEqual(['mine', 'created_at', 'P1']);
   });
 
   it('shows what the artist wrote and the open notes of the last round, the caller’s own too, each once', async () => {
@@ -147,6 +150,22 @@ describe('Dailies', () => {
     await form(two);
     fireEvent.keyDown(document.body, { key: 'k' });
     await waitFor(() => expect(sent(calls)).toEqual([[one.id, { decision: 'retake', note: 'Feet' }], ['two', { decision: 'keep_going', note: '' }]]));
+  });
+});
+
+describe('Dailies on the toolbar’s project', () => {
+  it('asks nothing without one, and follows a switch', async () => {
+    useProductionStore.setState({ activeProjectId: null });
+    const { calls } = backend();
+    show(supervisor, <DailiesPage />);
+    const asked = () => calls.map((c) => new URL(c.url)).filter((u) => u.pathname === '/api/v1/versions/' && u.searchParams.has('to_review'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(asked()).toEqual([]);
+    act(() => useProductionStore.setState({ activeProjectId: 'P2' }));
+    await waitFor(() => expect(asked().map((u) => u.searchParams.get('project'))).toContain('P2'));
+    // from one project to another, the reel is read again for the new one
+    act(() => useProductionStore.setState({ activeProjectId: 'P3' }));
+    await waitFor(() => expect(asked().map((u) => u.searchParams.get('project'))).toContain('P3'));
   });
 });
 
@@ -250,7 +269,8 @@ describe('the artist of a new version', () => {
 describe('Dailies on a queue of My Reviews (CR-93)', () => {
   it('plays the queue it was opened on, from the version clicked', async () => {
     const { calls } = backend({ queue: [one, two] });
-    show(supervisor, <DailiesPage />, '/dailies?queue=none&project=P1&start=two');
+    // the toolbar's project, not the address's
+    show(supervisor, <DailiesPage />, '/dailies?queue=none&project=ELSEWHERE&start=two');
     expect(await form(two)).toBeTruthy();
     expect(screen.getByText('Waiting with no reviewer, oldest first.')).toBeTruthy();
     const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('to_review'));
@@ -259,7 +279,7 @@ describe('Dailies on a queue of My Reviews (CR-93)', () => {
 
   it('plays a department queue by the task department', async () => {
     const { calls } = backend({ queue: [one] });
-    show(supervisor, <DailiesPage />, '/dailies?queue=department&project=P1&department=Lighting');
+    show(supervisor, <DailiesPage />, '/dailies?queue=department&department=Lighting');
     expect(await form(one)).toBeTruthy();
     expect(screen.getByText('Waiting in Lighting, oldest first.')).toBeTruthy();
     const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('task_department'));
@@ -268,7 +288,7 @@ describe('Dailies on a queue of My Reviews (CR-93)', () => {
 
   it('falls back to its own queue for a queue it does not know', async () => {
     const { calls } = backend({ queue: [one] });
-    show(supervisor, <DailiesPage />, '/dailies?queue=department&project=P1');
+    show(supervisor, <DailiesPage />, '/dailies?queue=department');
     expect(await form(one)).toBeTruthy();
     const list = calls.map((c) => new URL(c.url).searchParams).find((p) => p.has('to_review'));
     expect([list?.get('to_review'), list?.has('checked')]).toEqual(['mine', false]);
