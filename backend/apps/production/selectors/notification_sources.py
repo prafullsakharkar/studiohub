@@ -70,6 +70,11 @@ def as_request(user: Any) -> Any:
     return SimpleNamespace(user=user, auth=None)
 
 
+def _on(rows: QuerySet[Any], project: UUID | None) -> QuerySet[Any]:
+    """``rows`` of ``project`` only, or all of them without one (the summary on the toolbar's project, CR-95)."""
+    return rows if project is None else rows.filter(project_id=project)
+
+
 def _uuids(values: Iterable[Any]) -> list[UUID]:
     found = []
     for value in values:
@@ -316,17 +321,23 @@ class NotificationSources:
     # ------------------------------------------------------------------ the daily summary (CR-85)
 
     @classmethod
-    def due_tasks(cls, user: Any, today: date, limit: int = SUMMARY_LIMIT) -> list[dict[str, Any]]:
+    def due_tasks(
+        cls, user: Any, today: date, limit: int = SUMMARY_LIMIT, project: UUID | None = None
+    ) -> list[dict[str, Any]]:
         """
         ``user``'s tasks due by ``today`` that are still theirs to work on (Not Started, In Progress, Retake), in their
-        reach, overdue first: ``{"id", "code", "project_code", "due_date", "status"}``.
+        reach, overdue first: ``{"id", "code", "project_code", "due_date", "status"}``. ``project``: that one only
+        (CR-95).
         """
         rows = (
-            Task.objects.filter(
-                pk__in=cls.readable_query(as_request(user), TASK),
-                assignee=user,
-                due_date__lte=today,
-                status__in=WORKING_TASK_STATUSES,
+            _on(
+                Task.objects.filter(
+                    pk__in=cls.readable_query(as_request(user), TASK),
+                    assignee=user,
+                    due_date__lte=today,
+                    status__in=WORKING_TASK_STATUSES,
+                ),
+                project,
             )
             .order_by("due_date", "code")
             .values_list("pk", "code", "project__code", "due_date", "status")[:limit]
@@ -343,34 +354,41 @@ class NotificationSources:
         ]
 
     @classmethod
-    def _to_review(cls, user: Any) -> QuerySet[Any]:
+    def _to_review(cls, user: Any, project: UUID | None = None) -> QuerySet[Any]:
         """The versions waiting for ``user``'s review, as ``GET versions/?to_review=mine`` lists them, in their reach."""
-        return Version.objects.filter(
-            pk__in=cls.readable_query(as_request(user), VERSION),
-            status=ProductionStatus.PENDING_REVIEW,
-            task__reviewer=user,
-            task__is_deleted=False,
-        ).exclude(task__status=TaskStatus.ARCHIVED)
+        return _on(
+            Version.objects.filter(
+                pk__in=cls.readable_query(as_request(user), VERSION),
+                status=ProductionStatus.PENDING_REVIEW,
+                task__reviewer=user,
+                task__is_deleted=False,
+            ).exclude(task__status=TaskStatus.ARCHIVED),
+            project,
+        )
 
     @classmethod
-    def to_review_count(cls, user: Any) -> int:
-        return cls._to_review(user).count()
+    def to_review_count(cls, user: Any, project: UUID | None = None) -> int:
+        return cls._to_review(user, project).count()
 
     @classmethod
-    def review_waiting(cls, user: Any, now: datetime) -> dict[str, Any]:
+    def review_waiting(
+        cls, user: Any, now: datetime, project: UUID | None = None
+    ) -> dict[str, Any]:
         """
         How long ``user``'s review queue has waited (CR-91): ``oldest_since``, when the oldest version reached Pending
         Review (as CR-89 reads it), and ``over_days``, how many have waited more than ``REVIEW_OVER_DAYS``.
         """
         from apps.production.selectors.attention import AttentionSelector
 
-        queue = AttentionSelector.with_waiting_since(cls._to_review(user))
+        queue = AttentionSelector.with_waiting_since(cls._to_review(user, project))
         oldest = queue.order_by("waiting_since").values_list("waiting_since", flat=True).first()
         over = queue.filter(waiting_since__lte=now - timedelta(days=REVIEW_OVER_DAYS)).count()
         return {"oldest_since": oldest, "over_days": over}
 
     @classmethod
-    def team_overdue(cls, user: Any, today: date, limit: int = TEAM_LIMIT) -> dict[str, Any]:
+    def team_overdue(
+        cls, user: Any, today: date, limit: int = TEAM_LIMIT, project: UUID | None = None
+    ) -> dict[str, Any]:
         """
         The late tasks of the people ``user`` leads (CR-91, Q-91-1 = A, as My Team): with ``task.create``, on each
         project of an internal membership, that membership's department, or the whole project without one (the
@@ -382,13 +400,18 @@ class NotificationSources:
             return {"total": 0, "results": []}
         from apps.production.selectors.attention import _name
 
-        late = Task.objects.filter(
-            pk__in=cls.readable_query(as_request(user), TASK),
-            project_id__in=ProductionBaseSelector._internal_memberships(user).values("project_id"),
-            due_date__lt=today,
-            status__in=WORKING_TASK_STATUSES,
-            assignee__isnull=False,
-        ).exclude(assignee=user)
+        late = _on(
+            Task.objects.filter(
+                pk__in=cls.readable_query(as_request(user), TASK),
+                project_id__in=ProductionBaseSelector._internal_memberships(user).values(
+                    "project_id"
+                ),
+                due_date__lt=today,
+                status__in=WORKING_TASK_STATUSES,
+                assignee__isnull=False,
+            ).exclude(assignee=user),
+            project,
+        )
         rows = (
             late.annotate(assignee_name=_name("assignee"))
             .order_by("due_date", "code")

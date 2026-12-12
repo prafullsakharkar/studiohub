@@ -2906,3 +2906,56 @@ Three gaps follow:
 - Setting either changes who **new** tasks and submits go to. Tasks that already have a reviewer keep them: `apply` fills only empty reviewers, so only a change by hand moves them.
 - Pass to supervisor on an asset's task goes to someone else once a CG supervisor is set: the receiver's name is shown on the button for that reason.
 - No permission code changes.
+
+### CR-95: the Today card on the toolbar's project (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-12: Q-95-1 = A (the e-mail keeps covering every project), Q-95-2 = A (the empty summary). **Applied** on `feature/today-by-project` (D-71, C-127; `docs/sync/backend-cr-95-verification.md`). Settled while building:
+- **An empty `?project=`** is read as left out by the field itself, which isn't required. An explicit branch for it, and `allow_null`, were removed when a deliberate break showed they did nothing.
+- **`SummaryService.build`'s `came_back` loop** named its project label `project`, which would have overwritten the new parameter. It is `label` now.
+
+Follows the owner's rule of 2026-12-12: every production page shows the project chosen in the toolbar's switcher, and only that one (released in 4.47.0; `frontend/CLAUDE.md`, "The project comes from the toolbar"). My Work now lists the caller's tasks on that project, but its **Today** card still counts every project, because its route takes no project. The frontend can't narrow it: the card shows counts the server worked out (`notes`, `to_review`, `team_overdue.total`), not lists it could filter.
+
+**Problem.** `GET notifications/summary/` (CR-85, CR-91; `SummaryService.build`) answers, for the caller, across every project they can reach:
+- `came_back`: unread task and version rows moved to Retake or Approved, up to 20, each with `project_code`;
+- `notes`: a count of unread note rows;
+- `due`: tasks due by today that are still theirs to work on;
+- `to_review` and `review_waiting`: how many versions wait for their review, and for how long;
+- `team_overdue`: the late tasks of the people they lead.
+
+On My Work, with the toolbar on project A, the card can say "3 to review" when all three are on project B. Its links then open Dailies on A, which shows none of them.
+
+**Evidence** (the development stack, read only, 2026-12-12): 2 projects, and none of the 51 people with open tasks has them on both. So today the card's counts and the page agree in practice. The gap opens as soon as someone works on two projects, which is how a studio staffs people between shows.
+
+**Change** (no migration, no new field in the answer):
+- `GET notifications/summary/?project=<id>` narrows every section to that project:
+  - `came_back` and `notes` by the inbox row's `project`;
+  - `due`, `team_overdue`, `to_review` and `review_waiting` by the task's project.
+
+  Each is still read inside the caller's reach, as today.
+- **Without `project`** the answer is unchanged. The **daily e-mail** (beat `notifications.daily_summary`) keeps covering every project (Q-95-1).
+- **A project the caller can't see, or one that doesn't exist,** answers the empty summary, as a list filtered by such a project answers no rows. A value that isn't a UUID is 400 on the field (Q-95-2).
+- **Frontend:** the Today card sends the toolbar's project, keys its query by it, and reads it again on a switch. With no project chosen it isn't shown.
+
+**Why no frontend workaround.** Three of the five sections are counts the server worked out under the reach rules (`notes`, `to_review`, `team_overdue.total`). Narrowing them in the browser would mean reading every row behind each count: the inbox, the review queue and the team's tasks, on every My Work load.
+
+**Questions for the owner:**
+- **Q-95-1, the daily e-mail.**
+  - **A (recommended):** it keeps covering every project. It arrives outside the app, where there's no toolbar, and one e-mail a day is the point of the opt-in.
+  - **B:** one e-mail per project with something in it.
+- **Q-95-2, a project the caller can't see.**
+  - **A (recommended):** the empty summary, as the list routes answer.
+  - **B:** 404.
+
+**Tests.**
+- **Backend:**
+  - each section narrowed by `project`, with rows on two projects;
+  - no `project` gives today's answer;
+  - an unreachable or unknown project gives the empty summary; a value that isn't a UUID is 400;
+  - the e-mail still covers every project;
+  - no extra query per section.
+- **Frontend:**
+  - the card asks with the toolbar's project and again after a switch;
+  - it isn't shown without a project.
+- **Captured** from the test database: a person with work on two projects, the summary read for each project and without one.
+
+**Risk.** Low. The route is read only. Without `project` nothing changes, and the e-mail keeps its meaning under Q-95-1 = A. No permission code changes.

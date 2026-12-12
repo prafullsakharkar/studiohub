@@ -1,0 +1,185 @@
+{
+  "artist_summary_alpha": {
+    "body": {
+      "came_back": [
+        {
+          "at": "2026-12-12T18:12:55.208810Z",
+          "code": "ALP_SH010_V001",
+          "id": "bfe2b9d4-1835-45c1-9def-e2150c40f9f6",
+          "project_code": "ALP",
+          "status": "Retake",
+          "type": "version"
+        }
+      ],
+      "date": "2026-12-12",
+      "due": [
+        {
+          "code": "ALP_SH010_ANIM",
+          "due_date": "2026-12-12",
+          "id": "53866467-8666-447c-a25e-3a9910dd8c5b",
+          "project_code": "ALP",
+          "status": "Retake"
+        }
+      ],
+      "notes": 0,
+      "review_waiting": {
+        "oldest_since": null,
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
+      "to_review": 0
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "05bdfb44-3472-4761-aa09-ac997c88e996"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/?project=62691611-bfba-4f12-bca2-ee972f5e52a7"
+    },
+    "status": 200
+  },
+  "artist_summary_bad_project_400": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "c0403d70-e510-4bdf-886d-9927a0b5b834"
+      },
+      "project": [
+        "Must be a valid UUID."
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c0403d70-e510-4bdf-886d-9927a0b5b834"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/?project=ALP"
+    },
+    "status": 400
+  },
+  "artist_summary_bravo": {
+    "body": {
+      "came_back": [],
+      "date": "2026-12-12",
+      "due": [
+        {
+          "code": "BRV_SH010_ANIM",
+          "due_date": "2026-12-12",
+          "id": "d56ad84f-54ef-463b-bc31-1d12ae644e23",
+          "project_code": "BRV",
+          "status": "In Progress"
+        }
+      ],
+      "notes": 0,
+      "review_waiting": {
+        "oldest_since": null,
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
+      "to_review": 0
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "08beba94-8579-4525-9601-30a0fbe78d2d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/?project=abc6721a-90d2-4d10-9cd9-c6170e23ea50"
+    },
+    "status": 200
+  },
+  "artist_summary_every_project": {
+    "body": {
+      "came_back": [
+        {
+          "at": "2026-12-12T18:12:55.208810Z",
+          "code": "ALP_SH010_V001",
+          "id": "bfe2b9d4-1835-45c1-9def-e2150c40f9f6",
+          "project_code": "ALP",
+          "status": "Retake",
+          "type": "version"
+        }
+      ],
+      "date": "2026-12-12",
+      "due": [
+        {
+          "code": "ALP_SH010_ANIM",
+          "due_date": "2026-12-12",
+          "id": "53866467-8666-447c-a25e-3a9910dd8c5b",
+          "project_code": "ALP",
+          "status": "Retake"
+        },
+        {
+          "code": "BRV_SH010_ANIM",
+          "due_date": "2026-12-12",
+          "id": "d56ad84f-54ef-463b-bc31-1d12ae644e23",
+          "project_code": "BRV",
+          "status": "In Progress"
+        }
+      ],
+      "notes": 0,
+      "review_waiting": {
+        "oldest_since": null,
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
+      "to_review": 0
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "9ddd7c5f-b1ac-4c51-a938-67a0fe471963"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/"
+    },
+    "status": 200
+  },
+  "artist_summary_not_their_project": {
+    "body": {
+      "came_back": [],
+      "date": "2026-12-12",
+      "due": [],
+      "notes": 0,
+      "review_waiting": {
+        "oldest_since": null,
+        "over_days": 0
+      },
+      "team_overdue": {
+        "results": [],
+        "total": 0
+      },
+      "to_review": 0
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "07a1e06b-a298-40b8-82b5-5219166aeeb6"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/summary/?project=dbed4513-209f-4678-84e4-7c4d54a3cf2e"
+    },
+    "status": 200
+  }
+}
