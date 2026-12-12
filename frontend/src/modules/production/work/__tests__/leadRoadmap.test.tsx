@@ -92,9 +92,10 @@ describe('Needs attention (CR-89)', () => {
   const projectId = flow.ana_inbox_time.body.results[0].project.id as string;
 
   it('lists the three kinds of work at risk with the next milestone', async () => {
-    // the countdown is from today: pin the clock to the day the sample was captured (milestone due 2026-12-15)
+    // the countdown is from today: pin the clock to the day the sample was captured, which put the milestone four days on
+    const [y, m, d] = (attention.next_milestone?.due_date ?? '').split('-').map(Number);
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 11, 11, 12));
+    vi.setSystemTime(new Date(y, m - 1, d - 4, 12));
     useProductionStore.setState({ activeProjectId: projectId });
     const { calls } = backend();
     show(supervisor, <AttentionPage />);

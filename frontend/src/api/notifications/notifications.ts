@@ -43,6 +43,8 @@ export const NOTIFICATION_KINDS = [
   'time_approved',
   // CR-90: a Dailies session's notes on your work, one row per person and session; cannot be muted
   'dailies_notes',
+  // CR-94: to the project's coordinator, CG supervisor and supervisor when a submit found no reviewer
+  'review_unrouted',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
