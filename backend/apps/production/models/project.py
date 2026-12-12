@@ -148,6 +148,15 @@ class Project(EntityModel):
         blank=True,
         related_name="supervised_projects",
     )
+    # CR-94 (Q-94-1, D-70): reviews the work of assets; ``supervisor`` is the VFX supervisor, who
+    # reviews shots and sequences, and assets too while this is empty
+    cg_supervisor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cg_supervised_projects",
+    )
     coordinator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

@@ -249,13 +249,19 @@ class ProjectViewSet(ProductionEntityViewSet):  # pyright: ignore[reportMissingT
     def _default_reviewers(self, project):
         picker = ReviewerPicker(project)
         return Response(
-            DefaultReviewersSerializer((DefaultReviewerSelector.rules(project), picker.supervisor())).data
+            DefaultReviewersSerializer(
+                (
+                    DefaultReviewerSelector.rules(project),
+                    picker.supervisor(),
+                    picker.supervisor("cg_supervisor"),  # CR-94
+                )
+            ).data
         )
 
     @extend_schema(request=None, responses={200: DefaultReviewersSerializer})
     @action(detail=True, methods=["get"], url_path="default-reviewers")
     def default_reviewers(self, request, *args, **kwargs):
-        """The project's default reviewers and the supervisor who stands in (CR-75, C-99)."""
+        """The project's default reviewers and the supervisors who stand in (CR-75, C-99; CR-94, C-126)."""
         instance = self.get_object()
         self._require_full_access(instance)
         return self._default_reviewers(instance)

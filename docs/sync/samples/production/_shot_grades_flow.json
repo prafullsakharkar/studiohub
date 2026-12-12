@@ -19,7 +19,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/review-copies/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/review-copies/"
     },
     "status": 200
   },
@@ -43,7 +43,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/review-copies/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/review-copies/"
     },
     "status": 200
   },
@@ -52,16 +52,16 @@
       "colour_out_of_date": 0,
       "differing": [
         {
-          "frames_until": "2026-12-24T13:07:54.835319Z",
+          "frames_until": "2026-12-26T14:07:54.758028Z",
           "kind": "sequence",
           "published_file_id": null,
           "record_code": "RPG_SH0010",
           "remakable": true,
-          "review_media_id": "7de1da3b-ccb2-4b43-b732-e4bbc76b2354",
+          "review_media_id": "bbc012b4-7340-478a-9d42-2326875f9137",
           "source": "upload",
           "version": {
             "code": "RPG_SH0010_COMP_V001",
-            "id": "512b39ac-9f81-4401-8b9a-12283575bdfc"
+            "id": "06bf10d3-4076-4531-aeb9-61f326af5dc0"
           },
           "why": [
             "grade"
@@ -84,7 +84,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/review-copies/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/review-copies/"
     },
     "status": 200
   },
@@ -108,22 +108,22 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/review-copies/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/review-copies/"
     },
     "status": 200
   },
   "ids": {
-    "first": "512b39ac-9f81-4401-8b9a-12283575bdfc",
-    "graded": "7de1da3b-ccb2-4b43-b732-e4bbc76b2354",
-    "movie": "86c16781-30b3-4418-8bb9-f3be28251ddd",
-    "project": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
-    "second": "db6f1dd0-eb69-4ecd-8236-10132e39664d",
+    "first": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
+    "graded": "bbc012b4-7340-478a-9d42-2326875f9137",
+    "movie": "80c11139-6159-45eb-96cb-eb6e8c4c7efb",
+    "project": "deee6503-8b64-4f48-b828-77292cdd6ece",
+    "second": "1b6265fa-6dcf-4a5e-bbff-d780c29e4d31",
     "shots": {
-      "1": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
-      "2": "631ea8df-0070-4113-bfed-e3db0aad7f0c",
-      "3": "a33a84f7-08cc-4260-8b4b-b017ebe83300"
+      "1": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
+      "2": "11599168-e8e8-4c7b-99d4-656af0136764",
+      "3": "5c22287e-1904-4200-af28-c0fb33319931"
     },
-    "third": "ec28f061-ad3b-4610-a732-474f35336fa4"
+    "third": "cc14d16f-763d-4d55-ab3a-83aa448dd615"
   },
   "import_again_200": {
     "body": {
@@ -144,21 +144,21 @@
           "id": "SH0010",
           "shot": {
             "code": "RPG_SH0010",
-            "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0"
+            "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea"
           }
         },
         {
           "id": "RPG_SH0020",
           "shot": {
             "code": "RPG_SH0020",
-            "id": "631ea8df-0070-4113-bfed-e3db0aad7f0c"
+            "id": "11599168-e8e8-4c7b-99d4-656af0136764"
           }
         },
         {
           "id": "SH0030",
           "shot": {
             "code": "RPG_SH0030",
-            "id": "a33a84f7-08cc-4260-8b4b-b017ebe83300"
+            "id": "5c22287e-1904-4200-af28-c0fb33319931"
           }
         }
       ],
@@ -176,7 +176,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 200
   },
@@ -228,7 +228,7 @@
           },
           "shot": {
             "code": "RPG_SH0010",
-            "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0"
+            "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea"
           }
         }
       ],
@@ -247,7 +247,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 200
   },
@@ -269,7 +269,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 400
   },
@@ -310,7 +310,7 @@
           "old": null,
           "shot": {
             "code": "RPG_SH0010",
-            "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0"
+            "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea"
           }
         },
         {
@@ -336,7 +336,7 @@
           "old": null,
           "shot": {
             "code": "RPG_SH0020",
-            "id": "631ea8df-0070-4113-bfed-e3db0aad7f0c"
+            "id": "11599168-e8e8-4c7b-99d4-656af0136764"
           }
         }
       ],
@@ -345,7 +345,7 @@
           "id": "SH0030",
           "shot": {
             "code": "RPG_SH0030",
-            "id": "a33a84f7-08cc-4260-8b4b-b017ebe83300"
+            "id": "5c22287e-1904-4200-af28-c0fb33319931"
           }
         }
       ],
@@ -364,7 +364,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 200
   },
@@ -384,7 +384,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 403
   },
@@ -406,7 +406,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 400
   },
@@ -447,7 +447,7 @@
           "old": null,
           "shot": {
             "code": "RPG_SH0010",
-            "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0"
+            "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea"
           }
         },
         {
@@ -473,7 +473,7 @@
           "old": null,
           "shot": {
             "code": "RPG_SH0020",
-            "id": "631ea8df-0070-4113-bfed-e3db0aad7f0c"
+            "id": "11599168-e8e8-4c7b-99d4-656af0136764"
           }
         }
       ],
@@ -482,7 +482,7 @@
           "id": "SH0030",
           "shot": {
             "code": "RPG_SH0030",
-            "id": "a33a84f7-08cc-4260-8b4b-b017ebe83300"
+            "id": "5c22287e-1904-4200-af28-c0fb33319931"
           }
         }
       ],
@@ -500,7 +500,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 200
   },
@@ -568,7 +568,7 @@
           },
           "shot": {
             "code": "RPG_SH0010",
-            "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0"
+            "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea"
           }
         }
       ],
@@ -577,7 +577,7 @@
           "id": "event 3: SH0020",
           "shot": {
             "code": "RPG_SH0020",
-            "id": "631ea8df-0070-4113-bfed-e3db0aad7f0c"
+            "id": "11599168-e8e8-4c7b-99d4-656af0136764"
           }
         }
       ],
@@ -596,7 +596,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 200
   },
@@ -664,7 +664,7 @@
           },
           "shot": {
             "code": "RPG_SH0010",
-            "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0"
+            "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea"
           }
         }
       ],
@@ -673,7 +673,7 @@
           "id": "event 3: SH0020",
           "shot": {
             "code": "RPG_SH0020",
-            "id": "631ea8df-0070-4113-bfed-e3db0aad7f0c"
+            "id": "11599168-e8e8-4c7b-99d4-656af0136764"
           }
         }
       ],
@@ -691,7 +691,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 200
   },
@@ -713,7 +713,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 400
   },
@@ -735,7 +735,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/grades/import/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/grades/import/"
     },
     "status": 400
   },
@@ -745,6 +745,8 @@
       "approved_shots": 0,
       "aspect_ratio": "2.39:1",
       "budget_usd": "0.00",
+      "cg_supervisor_id": null,
+      "cg_supervisor_name": "",
       "client_contact_id": "",
       "client_contact_name": "",
       "client_id": "",
@@ -753,11 +755,11 @@
       "color_space": "ACEScg",
       "coordinator_id": null,
       "coordinator_name": "",
-      "created_at": "2026-12-10T13:07:50.614680Z",
+      "created_at": "2026-12-12T14:07:50.492594Z",
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "in_progress_shots": 0,
       "name": "Shot grades",
       "project_code": "RPG",
@@ -780,8 +782,8 @@
       "total_assets": 0,
       "total_shots": 0,
       "type": "Feature Film",
-      "updated_at": "2026-12-10T13:07:50.614689Z",
-      "uuid": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "updated_at": "2026-12-12T14:07:50.492604Z",
+      "uuid": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -796,7 +798,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/"
     },
     "status": 200
   },
@@ -806,6 +808,8 @@
       "approved_shots": 0,
       "aspect_ratio": "2.39:1",
       "budget_usd": "0.00",
+      "cg_supervisor_id": null,
+      "cg_supervisor_name": "",
       "client_contact_id": "",
       "client_contact_name": "",
       "client_id": "",
@@ -814,11 +818,11 @@
       "color_space": "ACEScg",
       "coordinator_id": null,
       "coordinator_name": "",
-      "created_at": "2026-12-10T13:07:50.614680Z",
+      "created_at": "2026-12-12T14:07:50.492594Z",
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "in_progress_shots": 0,
       "name": "Shot grades",
       "project_code": "RPG",
@@ -841,8 +845,8 @@
       "total_assets": 0,
       "total_shots": 0,
       "type": "Feature Film",
-      "updated_at": "2026-12-10T13:07:51.845332Z",
-      "uuid": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "updated_at": "2026-12-12T14:07:51.749050Z",
+      "uuid": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -857,7 +861,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/"
     },
     "status": 200
   },
@@ -866,6 +870,7 @@
       "approve_task_on_version_approval": false,
       "aspect_ratio": "2.39:1",
       "budget_usd": "0.00",
+      "cg_supervisor": null,
       "client_contact_id": "",
       "client_contact_name": "",
       "client_id": "",
@@ -908,7 +913,7 @@
       },
       "method": "PATCH",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/"
     },
     "status": 200
   },
@@ -927,7 +932,7 @@
       "body": null,
       "method": "POST",
       "params": null,
-      "path": "/api/v1/projects/ce05ddf0-70c7-4e5f-9db6-874679e82182/review-copies/remake/"
+      "path": "/api/v1/projects/deee6503-8b64-4f48-b828-77292cdd6ece/review-copies/remake/"
     },
     "status": 200
   },
@@ -937,9 +942,9 @@
       "assigned_artist_name": "",
       "client_approved": false,
       "code": "RPG_SH0010",
-      "created_at": "2026-12-10T13:07:51.276731Z",
+      "created_at": "2026-12-12T14:07:51.087481Z",
       "current_version": "v001",
-      "current_version_id": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "current_version_id": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "description": "",
       "episode_id": null,
       "frame_count": 100,
@@ -964,9 +969,9 @@
         ]
       },
       "grade_source": "cut4.edl (event 2: SH0010)",
-      "grade_updated_at": "2026-12-10T13:08:02.645383Z",
+      "grade_updated_at": "2026-12-12T14:08:02.375795Z",
       "handle_frames": 8,
-      "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "name": "Shot 1",
       "pipeline": {
         "animation": "Not Started",
@@ -976,15 +981,15 @@
         "lighting": "Not Started"
       },
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "sequence_code": "RPG_SQ010",
-      "sequence_id": "72ba820d-289d-447a-acf0-28fe9a0c9715",
+      "sequence_id": "1c0d7e73-6004-4e3a-ae5d-a8447f8bad34",
       "show_id": null,
       "status": "Not Started",
       "supervisor_approved": false,
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:08:02.649419Z",
-      "uuid": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "updated_at": "2026-12-12T14:08:02.378952Z",
+      "uuid": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "video_url": ""
     },
     "headers": {
@@ -994,7 +999,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/shots/c1fe5c30-d41c-47d4-b263-fc0bcc6900c0/"
+      "path": "/api/v1/shots/7c9ac7af-f0b0-4bbb-8605-b73ee63303ea/"
     },
     "status": 200
   },
@@ -1004,7 +1009,7 @@
       "client_approved": false,
       "code": "RPG_SH0030",
       "current_version": "v001",
-      "current_version_id": "ec28f061-ad3b-4610-a732-474f35336fa4",
+      "current_version_id": "cc14d16f-763d-4d55-ab3a-83aa448dd615",
       "description": "",
       "frame_in": 1001,
       "frame_out": 1100,
@@ -1067,7 +1072,7 @@
       },
       "method": "PATCH",
       "params": null,
-      "path": "/api/v1/shots/a33a84f7-08cc-4260-8b4b-b017ebe83300/"
+      "path": "/api/v1/shots/5c22287e-1904-4200-af28-c0fb33319931/"
     },
     "status": 200
   },
@@ -1105,7 +1110,7 @@
       },
       "method": "PATCH",
       "params": null,
-      "path": "/api/v1/shots/a33a84f7-08cc-4260-8b4b-b017ebe83300/"
+      "path": "/api/v1/shots/5c22287e-1904-4200-af28-c0fb33319931/"
     },
     "status": 400
   },
@@ -1115,9 +1120,9 @@
       "assigned_artist_name": "",
       "client_approved": false,
       "code": "RPG_SH0010",
-      "created_at": "2026-12-10T13:07:51.276731Z",
+      "created_at": "2026-12-12T14:07:51.087481Z",
       "current_version": "v001",
-      "current_version_id": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "current_version_id": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "description": "",
       "episode_id": null,
       "frame_count": 100,
@@ -1142,9 +1147,9 @@
         ]
       },
       "grade_source": "reel1.ccc (SH0010)",
-      "grade_updated_at": "2026-12-10T13:07:51.640827Z",
+      "grade_updated_at": "2026-12-12T14:07:51.482792Z",
       "handle_frames": 8,
-      "id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "name": "Shot 1",
       "pipeline": {
         "animation": "Not Started",
@@ -1154,15 +1159,15 @@
         "lighting": "Not Started"
       },
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "sequence_code": "RPG_SQ010",
-      "sequence_id": "72ba820d-289d-447a-acf0-28fe9a0c9715",
+      "sequence_id": "1c0d7e73-6004-4e3a-ae5d-a8447f8bad34",
       "show_id": null,
       "status": "Not Started",
       "supervisor_approved": false,
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.643073Z",
-      "uuid": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "updated_at": "2026-12-12T14:07:51.485524Z",
+      "uuid": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "video_url": ""
     },
     "headers": {
@@ -1172,7 +1177,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/shots/c1fe5c30-d41c-47d4-b263-fc0bcc6900c0/"
+      "path": "/api/v1/shots/7c9ac7af-f0b0-4bbb-8605-b73ee63303ea/"
     },
     "status": 200
   },
@@ -1182,9 +1187,9 @@
       "assigned_artist_name": "",
       "client_approved": false,
       "code": "RPG_SH0030",
-      "created_at": "2026-12-10T13:07:51.421986Z",
+      "created_at": "2026-12-12T14:07:51.213844Z",
       "current_version": "v001",
-      "current_version_id": "ec28f061-ad3b-4610-a732-474f35336fa4",
+      "current_version_id": "cc14d16f-763d-4d55-ab3a-83aa448dd615",
       "description": "",
       "episode_id": null,
       "frame_count": 100,
@@ -1194,7 +1199,7 @@
       "grade_source": "",
       "grade_updated_at": null,
       "handle_frames": 8,
-      "id": "a33a84f7-08cc-4260-8b4b-b017ebe83300",
+      "id": "5c22287e-1904-4200-af28-c0fb33319931",
       "name": "Shot 3",
       "pipeline": {
         "animation": "Not Started",
@@ -1204,15 +1209,15 @@
         "lighting": "Not Started"
       },
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "sequence_code": "RPG_SQ010",
-      "sequence_id": "72ba820d-289d-447a-acf0-28fe9a0c9715",
+      "sequence_id": "1c0d7e73-6004-4e3a-ae5d-a8447f8bad34",
       "show_id": null,
       "status": "Not Started",
       "supervisor_approved": false,
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.421993Z",
-      "uuid": "a33a84f7-08cc-4260-8b4b-b017ebe83300",
+      "updated_at": "2026-12-12T14:07:51.213850Z",
+      "uuid": "5c22287e-1904-4200-af28-c0fb33319931",
       "video_url": ""
     },
     "headers": {
@@ -1222,7 +1227,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/shots/a33a84f7-08cc-4260-8b4b-b017ebe83300/"
+      "path": "/api/v1/shots/5c22287e-1904-4200-af28-c0fb33319931/"
     },
     "status": 200
   },
@@ -1232,7 +1237,7 @@
       "client_approved": false,
       "code": "RPG_SH0010",
       "current_version": "v001",
-      "current_version_id": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "current_version_id": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "description": "",
       "frame_in": 1001,
       "frame_out": 1100,
@@ -1295,7 +1300,7 @@
       },
       "method": "PATCH",
       "params": null,
-      "path": "/api/v1/shots/c1fe5c30-d41c-47d4-b263-fc0bcc6900c0/"
+      "path": "/api/v1/shots/7c9ac7af-f0b0-4bbb-8605-b73ee63303ea/"
     },
     "status": 200
   },
@@ -1305,9 +1310,9 @@
       "assigned_artist_name": "",
       "client_approved": false,
       "code": "RPG_SH0030",
-      "created_at": "2026-12-10T13:07:51.421986Z",
+      "created_at": "2026-12-12T14:07:51.213844Z",
       "current_version": "v001",
-      "current_version_id": "ec28f061-ad3b-4610-a732-474f35336fa4",
+      "current_version_id": "cc14d16f-763d-4d55-ab3a-83aa448dd615",
       "description": "",
       "episode_id": null,
       "frame_count": 100,
@@ -1332,9 +1337,9 @@
         ]
       },
       "grade_source": "",
-      "grade_updated_at": "2026-12-10T13:07:51.538222Z",
+      "grade_updated_at": "2026-12-12T14:07:51.363385Z",
       "handle_frames": 8,
-      "id": "a33a84f7-08cc-4260-8b4b-b017ebe83300",
+      "id": "5c22287e-1904-4200-af28-c0fb33319931",
       "name": "Shot 3",
       "pipeline": {
         "animation": "Not Started",
@@ -1344,15 +1349,15 @@
         "lighting": "Not Started"
       },
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "sequence_code": "RPG_SQ010",
-      "sequence_id": "72ba820d-289d-447a-acf0-28fe9a0c9715",
+      "sequence_id": "1c0d7e73-6004-4e3a-ae5d-a8447f8bad34",
       "show_id": null,
       "status": "Not Started",
       "supervisor_approved": false,
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.540649Z",
-      "uuid": "a33a84f7-08cc-4260-8b4b-b017ebe83300",
+      "updated_at": "2026-12-12T14:07:51.366784Z",
+      "uuid": "5c22287e-1904-4200-af28-c0fb33319931",
       "video_url": ""
     },
     "headers": {
@@ -1362,7 +1367,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/shots/a33a84f7-08cc-4260-8b4b-b017ebe83300/"
+      "path": "/api/v1/shots/5c22287e-1904-4200-af28-c0fb33319931/"
     },
     "status": 200
   },
@@ -1372,26 +1377,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPG_SH0020_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:07:51.403924Z",
+      "created_at": "2026-12-12T14:07:51.195784Z",
       "department": "",
       "end_frame": 1004,
       "entity_code": "RPG_SH0020",
-      "entity_id": "631ea8df-0070-4113-bfed-e3db0aad7f0c",
+      "entity_id": "11599168-e8e8-4c7b-99d4-656af0136764",
       "entity_name": "Shot 2",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "db6f1dd0-eb69-4ecd-8236-10132e39664d",
+      "id": "1b6265fa-6dcf-4a5e-bbff-d780c29e4d31",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -1400,19 +1408,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "1145c860-ffcd-41e0-800f-e8fc1798f7b0",
+          "id": "767ed29d-1387-48cc-9e3f-c36ba8ccd47a",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/86c16781-30b3-4418-8bb9-f3be28251ddd/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/80c11139-6159-45eb-96cb-eb6e8c4c7efb/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 24,
-        "filmstrip_url": "/api/v1/review-media/86c16781-30b3-4418-8bb9-f3be28251ddd/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:07:56.256641Z",
+        "filmstrip_url": "/api/v1/review-media/80c11139-6159-45eb-96cb-eb6e8c4c7efb/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:07:55.900599Z",
         "frames_until": null,
-        "id": "86c16781-30b3-4418-8bb9-f3be28251ddd",
+        "id": "80c11139-6159-45eb-96cb-eb6e8c4c7efb",
         "kind": "movie",
-        "links_expire_at": "2026-12-10T14:07:56.337957Z",
+        "links_expire_at": "2026-12-12T15:07:55.988173Z",
         "probe": {
           "burn_ins": false,
           "colour": "as_stored",
@@ -1433,32 +1441,35 @@
           "video_codec": "h264",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/86c16781-30b3-4418-8bb9-f3be28251ddd/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/80c11139-6159-45eb-96cb-eb6e8c4c7efb/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:07:55.239528Z",
+        "queued_at": "2026-12-12T14:07:54.896482Z",
         "remake_of": null,
         "sequence": null,
         "source": "upload",
         "source_name": "graded.mp4",
         "source_size": 90524,
-        "started_at": "2026-12-10T13:07:55.251179Z",
+        "started_at": "2026-12-12T14:07:54.907109Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/86c16781-30b3-4418-8bb9-f3be28251ddd/thumbnail/?token=SAMPLE",
-        "version_id": "db6f1dd0-eb69-4ecd-8236-10132e39664d"
+        "thumbnail_url": "/api/v1/review-media/80c11139-6159-45eb-96cb-eb6e8c4c7efb/thumbnail/?token=SAMPLE",
+        "version_id": "1b6265fa-6dcf-4a5e-bbff-d780c29e4d31"
       },
       "review_media_job": null,
-      "shot_id": "631ea8df-0070-4113-bfed-e3db0aad7f0c",
+      "shot_id": "11599168-e8e8-4c7b-99d4-656af0136764",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPG_T_COMP2",
-      "task_id": "7be2a314-5bb3-405f-acac-a8f74ec170b1",
+      "task_department": "Comp",
+      "task_id": "b9594717-9013-4635-aa5a-33b59a90ed53",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.403931Z",
-      "uuid": "db6f1dd0-eb69-4ecd-8236-10132e39664d",
+      "updated_at": "2026-12-12T14:07:51.195791Z",
+      "uuid": "1b6265fa-6dcf-4a5e-bbff-d780c29e4d31",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1470,7 +1481,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/db6f1dd0-eb69-4ecd-8236-10132e39664d/"
+      "path": "/api/v1/versions/1b6265fa-6dcf-4a5e-bbff-d780c29e4d31/"
     },
     "status": 200
   },
@@ -1480,26 +1491,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPG_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:07:51.343252Z",
+      "created_at": "2026-12-12T14:07:51.137904Z",
       "department": "",
       "end_frame": 1004,
       "entity_code": "RPG_SH0010",
-      "entity_id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "entity_id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "entity_name": "Shot 1",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "id": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -1508,19 +1522,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "1145c860-ffcd-41e0-800f-e8fc1798f7b0",
+          "id": "767ed29d-1387-48cc-9e3f-c36ba8ccd47a",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/7de1da3b-ccb2-4b43-b732-e4bbc76b2354/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/bbc012b4-7340-478a-9d42-2326875f9137/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 4,
-        "filmstrip_url": "/api/v1/review-media/7de1da3b-ccb2-4b43-b732-e4bbc76b2354/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:07:54.835319Z",
-        "frames_until": "2026-12-24T13:07:54.835319Z",
-        "id": "7de1da3b-ccb2-4b43-b732-e4bbc76b2354",
+        "filmstrip_url": "/api/v1/review-media/bbc012b4-7340-478a-9d42-2326875f9137/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:07:54.758028Z",
+        "frames_until": "2026-12-26T14:07:54.758028Z",
+        "id": "bbc012b4-7340-478a-9d42-2326875f9137",
         "kind": "sequence",
-        "links_expire_at": "2026-12-10T14:07:55.204160Z",
+        "links_expire_at": "2026-12-12T15:07:54.847647Z",
         "probe": {
           "burn_ins": false,
           "colour": "ocio",
@@ -1564,9 +1578,9 @@
           "video_codec": "exr",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/7de1da3b-ccb2-4b43-b732-e4bbc76b2354/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/bbc012b4-7340-478a-9d42-2326875f9137/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:07:51.997623Z",
+        "queued_at": "2026-12-12T14:07:51.900983Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -1578,24 +1592,27 @@
         "source": "upload",
         "source_name": "rpg_comp.[1001-1004].exr",
         "source_size": 11083808,
-        "started_at": "2026-12-10T13:07:52.007769Z",
+        "started_at": "2026-12-12T14:07:51.911387Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/7de1da3b-ccb2-4b43-b732-e4bbc76b2354/thumbnail/?token=SAMPLE",
-        "version_id": "512b39ac-9f81-4401-8b9a-12283575bdfc"
+        "thumbnail_url": "/api/v1/review-media/bbc012b4-7340-478a-9d42-2326875f9137/thumbnail/?token=SAMPLE",
+        "version_id": "06bf10d3-4076-4531-aeb9-61f326af5dc0"
       },
       "review_media_job": null,
-      "shot_id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "shot_id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPG_T_COMP1",
-      "task_id": "30610c8d-a598-4533-930f-c3e6eb836a81",
+      "task_department": "Comp",
+      "task_id": "0f13fd44-ea36-4e09-bf45-91604d24ffaa",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.343262Z",
-      "uuid": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "updated_at": "2026-12-12T14:07:51.137911Z",
+      "uuid": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1607,7 +1624,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/512b39ac-9f81-4401-8b9a-12283575bdfc/"
+      "path": "/api/v1/versions/06bf10d3-4076-4531-aeb9-61f326af5dc0/"
     },
     "status": 200
   },
@@ -1617,26 +1634,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPG_SH0030_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:07:51.460165Z",
+      "created_at": "2026-12-12T14:07:51.251058Z",
       "department": "",
       "end_frame": 1004,
       "entity_code": "RPG_SH0030",
-      "entity_id": "a33a84f7-08cc-4260-8b4b-b017ebe83300",
+      "entity_id": "5c22287e-1904-4200-af28-c0fb33319931",
       "entity_name": "Shot 3",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "ec28f061-ad3b-4610-a732-474f35336fa4",
+      "id": "cc14d16f-763d-4d55-ab3a-83aa448dd615",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -1645,19 +1665,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "1145c860-ffcd-41e0-800f-e8fc1798f7b0",
+          "id": "767ed29d-1387-48cc-9e3f-c36ba8ccd47a",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/84bdbe71-c690-4f72-b517-bade36ab41ec/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/435ae6b9-853a-4520-8cca-0c71be8d92ea/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 4,
-        "filmstrip_url": "/api/v1/review-media/84bdbe71-c690-4f72-b517-bade36ab41ec/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:08:02.478568Z",
-        "frames_until": "2026-12-24T13:08:02.478568Z",
-        "id": "84bdbe71-c690-4f72-b517-bade36ab41ec",
+        "filmstrip_url": "/api/v1/review-media/435ae6b9-853a-4520-8cca-0c71be8d92ea/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:08:02.197048Z",
+        "frames_until": "2026-12-26T14:08:02.197048Z",
+        "id": "435ae6b9-853a-4520-8cca-0c71be8d92ea",
         "kind": "sequence",
-        "links_expire_at": "2026-12-10T14:08:02.565525Z",
+        "links_expire_at": "2026-12-12T15:08:02.290922Z",
         "probe": {
           "burn_ins": false,
           "colour": "ocio",
@@ -1684,9 +1704,9 @@
           "video_codec": "exr",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/84bdbe71-c690-4f72-b517-bade36ab41ec/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/435ae6b9-853a-4520-8cca-0c71be8d92ea/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:07:59.555565Z",
+        "queued_at": "2026-12-12T14:07:59.272580Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -1698,24 +1718,27 @@
         "source": "upload",
         "source_name": "rpg_comp.[1001-1004].exr",
         "source_size": 11083808,
-        "started_at": "2026-12-10T13:07:59.565252Z",
+        "started_at": "2026-12-12T14:07:59.282443Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/84bdbe71-c690-4f72-b517-bade36ab41ec/thumbnail/?token=SAMPLE",
-        "version_id": "ec28f061-ad3b-4610-a732-474f35336fa4"
+        "thumbnail_url": "/api/v1/review-media/435ae6b9-853a-4520-8cca-0c71be8d92ea/thumbnail/?token=SAMPLE",
+        "version_id": "cc14d16f-763d-4d55-ab3a-83aa448dd615"
       },
       "review_media_job": null,
-      "shot_id": "a33a84f7-08cc-4260-8b4b-b017ebe83300",
+      "shot_id": "5c22287e-1904-4200-af28-c0fb33319931",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPG_T_COMP3",
-      "task_id": "44e658b4-f194-4f1f-9353-c2c60e8dab87",
+      "task_department": "Comp",
+      "task_id": "085e3ccc-5d7a-49f0-8923-a016312ceb28",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.460173Z",
-      "uuid": "ec28f061-ad3b-4610-a732-474f35336fa4",
+      "updated_at": "2026-12-12T14:07:51.251065Z",
+      "uuid": "cc14d16f-763d-4d55-ab3a-83aa448dd615",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1727,7 +1750,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/ec28f061-ad3b-4610-a732-474f35336fa4/"
+      "path": "/api/v1/versions/cc14d16f-763d-4d55-ab3a-83aa448dd615/"
     },
     "status": 200
   },
@@ -1737,26 +1760,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPG_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:07:51.343252Z",
+      "created_at": "2026-12-12T14:07:51.137904Z",
       "department": "",
       "end_frame": 1004,
       "entity_code": "RPG_SH0010",
-      "entity_id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "entity_id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "entity_name": "Shot 1",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "id": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPG",
-      "project_id": "ce05ddf0-70c7-4e5f-9db6-874679e82182",
+      "project_id": "deee6503-8b64-4f48-b828-77292cdd6ece",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -1765,19 +1791,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "1145c860-ffcd-41e0-800f-e8fc1798f7b0",
+          "id": "767ed29d-1387-48cc-9e3f-c36ba8ccd47a",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/d7bffdef-a869-4d6b-b2da-244463fc560e/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/29aa3a05-d4b4-489c-bced-b22e042c1a2c/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 4,
-        "filmstrip_url": "/api/v1/review-media/d7bffdef-a869-4d6b-b2da-244463fc560e/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:07:59.308456Z",
-        "frames_until": "2026-12-24T13:07:54.835319Z",
-        "id": "d7bffdef-a869-4d6b-b2da-244463fc560e",
+        "filmstrip_url": "/api/v1/review-media/29aa3a05-d4b4-489c-bced-b22e042c1a2c/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:07:58.998557Z",
+        "frames_until": "2026-12-26T14:07:54.758028Z",
+        "id": "29aa3a05-d4b4-489c-bced-b22e042c1a2c",
         "kind": "sequence",
-        "links_expire_at": "2026-12-10T14:07:59.405180Z",
+        "links_expire_at": "2026-12-12T15:07:59.119548Z",
         "probe": {
           "burn_ins": false,
           "colour": "ocio",
@@ -1821,10 +1847,10 @@
           "video_codec": "exr",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/d7bffdef-a869-4d6b-b2da-244463fc560e/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/29aa3a05-d4b4-489c-bced-b22e042c1a2c/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:07:56.512428Z",
-        "remake_of": "7de1da3b-ccb2-4b43-b732-e4bbc76b2354",
+        "queued_at": "2026-12-12T14:07:56.182250Z",
+        "remake_of": "bbc012b4-7340-478a-9d42-2326875f9137",
         "sequence": {
           "extension": "exr",
           "first_frame": 1001,
@@ -1835,24 +1861,27 @@
         "source": "upload",
         "source_name": "rpg_comp.[1001-1004].exr",
         "source_size": 11083808,
-        "started_at": "2026-12-10T13:07:56.524055Z",
+        "started_at": "2026-12-12T14:07:56.193859Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/d7bffdef-a869-4d6b-b2da-244463fc560e/thumbnail/?token=SAMPLE",
-        "version_id": "512b39ac-9f81-4401-8b9a-12283575bdfc"
+        "thumbnail_url": "/api/v1/review-media/29aa3a05-d4b4-489c-bced-b22e042c1a2c/thumbnail/?token=SAMPLE",
+        "version_id": "06bf10d3-4076-4531-aeb9-61f326af5dc0"
       },
       "review_media_job": null,
-      "shot_id": "c1fe5c30-d41c-47d4-b263-fc0bcc6900c0",
+      "shot_id": "7c9ac7af-f0b0-4bbb-8605-b73ee63303ea",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPG_T_COMP1",
-      "task_id": "30610c8d-a598-4533-930f-c3e6eb836a81",
+      "task_department": "Comp",
+      "task_id": "0f13fd44-ea36-4e09-bf45-91604d24ffaa",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:07:51.343262Z",
-      "uuid": "512b39ac-9f81-4401-8b9a-12283575bdfc",
+      "updated_at": "2026-12-12T14:07:51.137911Z",
+      "uuid": "06bf10d3-4076-4531-aeb9-61f326af5dc0",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1864,7 +1893,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/512b39ac-9f81-4401-8b9a-12283575bdfc/"
+      "path": "/api/v1/versions/06bf10d3-4076-4531-aeb9-61f326af5dc0/"
     },
     "status": 200
   }

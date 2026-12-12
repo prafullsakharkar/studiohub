@@ -36,6 +36,7 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   version_checked: 'Checked work passed to me',
   time_approved: 'My time approved',
   dailies_notes: 'Notes from Dailies',
+  review_unrouted: 'Work with no reviewer',
 };
 
 /** The Versions list filtered to what waits for the signed-in person's review (RP-24). */

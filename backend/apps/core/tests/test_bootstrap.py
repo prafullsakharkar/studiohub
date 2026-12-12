@@ -374,19 +374,23 @@ class TestFreshInitialMigrations:
             # (CR-75), a new table; its 0022 the task a split part came from, on the tasks table, linking
             # the parts already split by their codes (CR-78); its 0023 a project's work folder, two blank columns
             # (CR-82); its 0024 a project's render folder, one blank column (CR-84); its 0025 who passed a
-            # version on for approval and when, two blank columns on the versions table (CR-86).
+            # version on for approval and when, two blank columns on the versions table (CR-86); its 0026 a Dailies
+            # session's held decisions, a new table (CR-90); its 0027 a project's CG supervisor, a blank
+            # column, and a default reviewer's department, a blank column with its constraints (CR-94).
             # notifications' 0002 adds the review kinds and preferences (RP-11), its 0003 the delivery,
             # publishing and milestone kinds (RP-13, WP 13.3), on a table deployed databases already hold;
             # its 0004 the kind for a task's reviewer (RP-19, WP 19.1); its 0005 the daily summary's two columns
-            # on the preferences table (CR-85); its 0006 the kind for checked work passed on (CR-86). core's 0003 adds the record a
+            # on the preferences table (CR-85); its 0006 the kind for checked work passed on (CR-86); its 0007 the
+            # time approved and Dailies notes kinds (CR-88, CR-90); its 0008 the kind for a submit with no
+            # reviewer (CR-94). core's 0003 adds the record a
             # file belongs to, on an attachments table deployed databases already hold (CR-52).
             limit = {
                 "audit": 3,
                 "core": 3,
                 "deliveries": 3,
                 "identity": 6,
-                "notifications": 7,
-                "production": 26,
+                "notifications": 8,
+                "production": 27,
             }.get(app, 2)
             assert len(names) <= limit, (app, names)
 

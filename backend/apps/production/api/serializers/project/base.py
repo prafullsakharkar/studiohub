@@ -21,6 +21,8 @@ EXTERNAL_HIDDEN_FIELDS = (
     "total_assets",
     "supervisor_id",
     "supervisor_name",
+    "cg_supervisor_id",
+    "cg_supervisor_name",
     "coordinator_id",
     "coordinator_name",
     "client_id",
@@ -70,6 +72,9 @@ class BudgetGatedMixin:
 class ProjectSerializer(BudgetGatedMixin, ReviewFolderGatedMixin, BaseReadSerializer[Any]):
     supervisor_id = serializers.UUIDField(read_only=True, allow_null=True)
     supervisor_name = serializers.SerializerMethodField()
+    # CR-94 (D-70): reviews assets' work; ``supervisor`` is the VFX supervisor
+    cg_supervisor_id = serializers.UUIDField(read_only=True, allow_null=True)
+    cg_supervisor_name = serializers.SerializerMethodField()
     coordinator_id = serializers.UUIDField(read_only=True, allow_null=True)
     coordinator_name = serializers.SerializerMethodField()
     project_code = serializers.CharField(source="code", read_only=True)
@@ -115,6 +120,8 @@ class ProjectSerializer(BudgetGatedMixin, ReviewFolderGatedMixin, BaseReadSerial
             "budget_usd",
             "supervisor_id",
             "supervisor_name",
+            "cg_supervisor_id",
+            "cg_supervisor_name",
             "coordinator_id",
             "coordinator_name",
             "client_id",
@@ -148,6 +155,13 @@ class ProjectSerializer(BudgetGatedMixin, ReviewFolderGatedMixin, BaseReadSerial
                 return profile.display_name
             return obj.supervisor.email
         return ""
+
+    def get_cg_supervisor_name(self, obj):
+        user = obj.cg_supervisor
+        if user is None:
+            return ""
+        profile = getattr(user, "profile", None)
+        return getattr(profile, "display_name", None) or user.email
 
     def get_coordinator_name(self, obj):
         if obj.coordinator:

@@ -28,7 +28,7 @@ def register_events() -> None:
     from apps.production.events.status import StatusChanged
     from apps.production.events.tasks import TaskAssigned
     from apps.production.events.timelogs import TimeApproved
-    from apps.production.events.versions import VersionChecked
+    from apps.production.events.versions import ReviewUnrouted, VersionChecked
     from apps.publishing.events import PublishedFileRevoked, PublishJobFinished
     from apps.scheduling.events import MilestoneCompleted
 
@@ -46,6 +46,8 @@ def register_events() -> None:
     default_event_bus.subscribe(ReviewCommentAdded, handlers.ReviewCommentAddedHandler)
     # CR-86 (D-62): checked work passed on for approval
     default_event_bus.subscribe(VersionChecked, handlers.VersionCheckedHandler)
+    # CR-94 (D-70): a submit that found no reviewer
+    default_event_bus.subscribe(ReviewUnrouted, handlers.ReviewUnroutedHandler)
     # CR-88 (D-64): time approved in bulk, one notice per person and project
     default_event_bus.subscribe(TimeApproved, handlers.TimeApprovedHandler)
     # CR-90 (D-66): a Dailies session's notes, one row per person

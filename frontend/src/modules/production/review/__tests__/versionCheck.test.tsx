@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NOTIFICATION_KINDS } from '@/api/notifications/notifications';
 import type { Notification } from '@/api/notifications/notifications';
 import type { Version } from '@/api/production/review';
+import type { Project } from '@/api/production/structure';
 import { VERSION_KEYS } from '@/api/production/reviewRowKeys';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
@@ -16,7 +17,7 @@ import type { MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { DailiesPage } from '../DailiesPage';
-import { VersionDecision, checkedLine } from '../VersionDecision';
+import { VersionDecision, checkedLine, passReceiver } from '../VersionDecision';
 import { versionBadges } from '../versions';
 
 // docs/sync/tools/test_capture_version_check.py (CR-86)
@@ -164,3 +165,53 @@ describe('Checked by', () => {
     expect(screen.queryByText('Checked')).toBeNull();
   });
 });
+
+describe('Pass names who receives it (CR-94)', () => {
+  // docs/sync/tools/test_capture_review_routing.py: Sam the VFX supervisor, Mei the CG supervisor
+  const routing = loadSample<Record<string, Captured>>('production/_review_routing_flow.json');
+  const project = routing.project_read.body as Project;
+  const onShot: Version = { ...unchecked, shot_id: 'shot-1', asset_id: null };
+  const onAsset: Version = { ...unchecked, shot_id: null, asset_id: 'asset-1' };
+  const withProject = (body: Project) =>
+    mockFetch((c) => {
+      const { pathname } = new URL(c.url);
+      if (pathname === `/api/v1/projects/${unchecked.project_id}/`) return { status: 200, body };
+      if (pathname.endsWith('/check/')) return reply(flow.lead_checks_version);
+      if (pathname === '/api/v1/versions/') return page(unchecked);
+      return page();
+    });
+
+  it('an asset’s work goes to the CG supervisor, a shot’s to the VFX supervisor', async () => {
+    withProject(project);
+    show(lead, <VersionDecision version={onAsset} />);
+    const box = within(await panel(onAsset));
+    expect(await box.findByRole('button', { name: 'Pass to Mei Example (CG supervisor)' })).toBeTruthy();
+    expect(box.getByText('You checked it: Mei Example approves it.')).toBeTruthy();
+    cleanup();
+    show(lead, <VersionDecision version={onShot} />);
+    expect(await within(await panel(onShot)).findByRole('button', { name: 'Pass to Sam Example (VFX supervisor)' })).toBeTruthy();
+  });
+
+  it('without a CG supervisor an asset’s work goes to the VFX supervisor; with neither, the plain label', () => {
+    expect(passReceiver(onAsset, project)).toEqual({ name: 'Mei Example', role: 'CG supervisor' });
+    expect(passReceiver(onAsset, { ...project, cg_supervisor_name: '' })).toEqual({ name: 'Sam Example', role: 'VFX supervisor' });
+    expect(passReceiver(onShot, project)).toEqual({ name: 'Sam Example', role: 'VFX supervisor' });
+    expect(passReceiver(onShot, { ...project, supervisor_name: '' })).toBeNull();
+    expect(passReceiver(onAsset, undefined)).toBeNull();
+  });
+
+  it('the coordinator is told when a submit found no reviewer, and the artist is not', () => {
+    const [row] = routing.cora_inbox.body.results as Notification[];
+    expect(row.kind).toBe('review_unrouted');
+    expect(describeNotification(row)).toMatch(/^Ben Example submitted .+, and its task has no reviewer: set one so it is reviewed$/);
+    expect(routing.ben_inbox_unrouted.body.results).toEqual([]);
+  });
+
+  it('the server sent the captured asset’s work to Mei and the shot’s to Sam', () => {
+    const [toMei] = routing.mei_passed.body.results as Version[];
+    const [toSam] = routing.sam_passed.body.results as Version[];
+    expect([toMei.asset_id !== null, toMei.task_reviewer_name, toMei.checked_by_name]).toEqual([true, 'Mei Example', 'Tia Example']);
+    expect([toSam.shot_id !== null, toSam.task_reviewer_name, toSam.checked_by_name]).toEqual([true, 'Sam Example', 'Leo Example']);
+  });
+});
+

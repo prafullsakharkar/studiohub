@@ -17,7 +17,7 @@ const refusal = (key: string) => flow[key].body as Record<string, unknown>;
 describe('C-99: reading the rules', () => {
   it('answers the rules and the supervisor, empty at first', () => {
     expect(flow.empty.status).toBe(200);
-    expect(read('empty')).toEqual({ rules: [], supervisor: null });
+    expect(read('empty')).toEqual({ rules: [], supervisor: null, cg_supervisor: null });
     expect(keys(read('empty'))).toEqual(keys(DEFAULTREVIEWERS_KEYS));
   });
 

@@ -55,6 +55,9 @@ export function describeNotification(n: Notification): string {
     case 'version_checked':
       // CR-86: a lead checked the work and passed its task to you
       return `${who} checked ${target} and passed it to you for approval`;
+    case 'review_unrouted':
+      // CR-94: nobody's queue lists it until its task has a reviewer
+      return `${who} submitted ${target}, and its task has no reviewer: set one so it is reviewed`;
     case 'time_approved': {
       // CR-88: some of your time approved in one action
       const count = n.data.count ?? 0;

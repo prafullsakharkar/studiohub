@@ -631,6 +631,8 @@ MUTABLE = [
     "review_media_to_review",
     # CR-88 (D-64): time approved in bulk can be muted; CR-90's dailies_notes cannot
     "time_approved",
+    # CR-94 (Q-94-3, D-70): a submit with no reviewer can be muted
+    "review_unrouted",
 ]
 
 
