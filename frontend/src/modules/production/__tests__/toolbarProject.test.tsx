@@ -133,7 +133,7 @@ describe('a record’s own project on its form', () => {
     expect(await screen.findByLabelText(/^Project/)).toBeDisabled();
     fill();
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect((calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>).project).toBe(P);
+    expect((calls.find((c) => c.method === 'POST')?.body as Record<string, unknown> | undefined)?.project).toBe(P);
   });
 
   it('a new record made from a parent record keeps the address’s project over the toolbar’s', async () => {
@@ -143,7 +143,7 @@ describe('a record’s own project on its form', () => {
     expect(await screen.findByLabelText(/^Project/)).toBeDisabled();
     fill();
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect((calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>).project).toBe('parents-project');
+    expect((calls.find((c) => c.method === 'POST')?.body as Record<string, unknown> | undefined)?.project).toBe('parents-project');
   });
 
   it('a saved record keeps its project: shown fixed, never sent', async () => {
