@@ -137,6 +137,14 @@ Routes are centralized in `src/routes/AppRoutes.tsx`:
 - Edit forms: `/module/:id/edit`
 - Workspaces: `/module/:id` (detail view in a workspace panel)
 
+### The project comes from the toolbar
+
+Every production page and list (My Work, My Team, My Reviews, Dailies, Shot sign-off, Needs attention, and the lists of tasks, shots, assets, sequences, versions, reviews, playlists, media, time logs, deliveries, export jobs and the rest) shows **the project chosen in the toolbar's project switcher**, and only that one (owner's rule, 2026-12-12):
+- Read it with `useToolbarProject()`, or pass `useActiveProjectScope()` to a list config (`src/core/production/useActiveProjectScope.ts`). Send it as the request's `project`/`project_id`; with none chosen, ask for nothing and say "Choose a project in the toolbar."
+- No page gets its own project picker, project dropdown or `?project=` in the address, and a list scoped to the toolbar's project has no Project filter or Project column (a CSV export may keep the column). A list config keeps its Project filter only for a use without a scope.
+- A record's own project is never chosen on its form: `DirectoryFormPage` fills a required `project`/`project_id` field from the address (a parent record's project) or else from the toolbar, and shows it fixed (`isRecordProject` in `modules/directory/formModel.ts`); a saved record keeps its project.
+- Switching the project in the toolbar is how a page shows another project. A new production page follows this from its first version.
+
 ### Canonical Component Rule
 
 One implementation per pattern; reuse it, do not write a module-local copy. The registry of what exists and where it lives (checked against the file tree) is [`docs/frontend/CANONICAL_COMPONENTS.md`](docs/frontend/CANONICAL_COMPONENTS.md). There is no `@/components` barrel: import from the file that owns the component.
