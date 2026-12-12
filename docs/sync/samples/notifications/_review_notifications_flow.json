@@ -7,145 +7,145 @@
       "results": [
         {
           "actor": {
-            "id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+            "id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:41.266568Z",
+          "created_at": "2026-12-12T14:12:26.042579Z",
           "data": {
             "to_status": "Approved"
           },
-          "id": "b42d22d0-279a-44a7-b70f-ffa05c2f4639",
+          "id": "2975a929-8cb0-4c02-9a49-a58f9a1ff21f",
           "kind": "review_decision",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
         },
         {
           "actor": {
-            "id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
+            "id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.974586Z",
+          "created_at": "2026-12-12T14:12:25.762445Z",
           "data": {
-            "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+            "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
           },
-          "id": "8efad901-c711-47dc-a15a-3a5ccc651ac7",
+          "id": "353d5328-b25b-4ca8-9498-8cdb91002a5f",
           "kind": "review_comment",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
         },
         {
           "actor": {
-            "id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
+            "id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.910296Z",
+          "created_at": "2026-12-12T14:12:25.703328Z",
           "data": {
-            "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+            "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
           },
-          "id": "3a5bd24d-a6ff-4ecf-9553-d82895a0f416",
+          "id": "84360582-3345-4bb3-bc90-6f206dce6a9f",
           "kind": "review_comment",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
         },
         {
           "actor": {
-            "id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
+            "id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.833911Z",
+          "created_at": "2026-12-12T14:12:25.631541Z",
           "data": {
-            "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+            "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
           },
-          "id": "696c1dfe-cccc-4069-bcdf-a5cfd9a57912",
+          "id": "9768d4e8-e6fe-48d3-94ea-99e707ce06bf",
           "kind": "review_comment",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
         },
         {
           "actor": {
-            "id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
+            "id": "303d2565-21e6-4675-ad7f-4448e47ed216",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.766847Z",
+          "created_at": "2026-12-12T14:12:25.571950Z",
           "data": {
-            "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+            "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
           },
-          "id": "6999c1e5-c44a-453f-9c7d-4c44e092c283",
+          "id": "c8444341-c463-497f-8112-2c256b143c98",
           "kind": "review_comment",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
@@ -155,7 +155,7 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "6d2e0634-65c1-4b80-a2f2-d7c69b6af558"
+      "X-Request-ID": "dd478968-f457-4687-8537-646ebc9b0a14"
     },
     "request": {
       "body": null,
@@ -172,29 +172,29 @@
       "results": [
         {
           "actor": {
-            "id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+            "id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:41.266568Z",
+          "created_at": "2026-12-12T14:12:26.042579Z",
           "data": {
             "to_status": "Approved"
           },
-          "id": "b42d22d0-279a-44a7-b70f-ffa05c2f4639",
+          "id": "2975a929-8cb0-4c02-9a49-a58f9a1ff21f",
           "kind": "review_decision",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
@@ -204,7 +204,7 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "eebed9fa-0883-4a7a-8dbe-9e76e4fc7d4b"
+      "X-Request-ID": "d8776fb0-f03d-4e32-9d3f-11a96a542dbe"
     },
     "request": {
       "body": null,
@@ -220,7 +220,7 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "94a535f7-7a68-4e96-afc4-320a3b5f9c42"
+      "X-Request-ID": "36b5b43b-2370-4b67-b2a6-90ad336cbf22"
     },
     "request": {
       "body": null,
@@ -232,10 +232,10 @@
   "client_comment_forced_visible": {
     "body": {
       "author": "user@example.test",
-      "author_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
-      "created_at": "2026-12-11T07:16:40.683088+00:00",
+      "author_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
+      "created_at": "2026-12-12T14:12:25.540291+00:00",
       "frame_number": null,
-      "id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+      "id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
       "is_client_visible": true,
       "is_resolved": false,
       "parent_id": null,
@@ -245,21 +245,21 @@
       "tags": [],
       "text": "Can the walk be slower?",
       "timecode": null,
-      "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+      "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "aea40e4d-dc1d-459e-82e6-adbba526c001"
+      "X-Request-ID": "95676df0-8789-4dbe-874d-b86f5e80dcd4"
     },
     "request": {
       "body": {
         "is_client_visible": false,
         "text": "Can the walk be slower?",
-        "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+        "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/"
     },
     "status": 201
   },
@@ -271,85 +271,85 @@
       "results": [
         {
           "actor": {
-            "id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+            "id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:41.276686Z",
+          "created_at": "2026-12-12T14:12:26.052171Z",
           "data": {
             "to_status": "Approved"
           },
-          "id": "fcf78ccc-732f-4821-b4f7-1ae2226d85da",
+          "id": "bbb51cb6-c2d5-4980-aef6-0e90bac76e91",
           "kind": "review_decision",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
         },
         {
           "actor": {
-            "id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
+            "id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.844526Z",
+          "created_at": "2026-12-12T14:12:25.642017Z",
           "data": {
-            "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+            "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
           },
-          "id": "1188911a-46bc-41ea-95ca-7e58a9168257",
+          "id": "c40da0d4-0942-4dce-a743-c83eb6bb89d9",
           "kind": "review_comment",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
         },
         {
           "actor": {
-            "id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
+            "id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.644679Z",
+          "created_at": "2026-12-12T14:12:25.503627Z",
           "data": {},
-          "id": "92adb3e0-6cf1-49cd-95f8-a50c449119c1",
+          "id": "64205b4a-1d33-4ee3-9fea-579dd10bfa32",
           "kind": "review_invited",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
@@ -359,7 +359,7 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "f21303fe-d7e4-486f-baea-4150e9cbd329"
+      "X-Request-ID": "c52f4c11-2fc9-4cef-9806-7eebb525227e"
     },
     "request": {
       "body": null,
@@ -373,21 +373,21 @@
       "detail": "Comment not found on this review.",
       "error": {
         "code": "not_found",
-        "request_id": "7e9d4a9f-524e-4771-a929-812601386cab"
+        "request_id": "7d7c74c6-a072-4df9-b4fb-756db74fb99c"
       }
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "7e9d4a9f-524e-4771-a929-812601386cab"
+      "X-Request-ID": "7d7c74c6-a072-4df9-b4fb-756db74fb99c"
     },
     "request": {
       "body": {
-        "parent_id": "6d22dded-b35a-4514-8b17-ebdb40fbe664",
+        "parent_id": "e2e097bb-9c03-4ce8-8463-ef5fc81fa16a",
         "text": "?"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/"
     },
     "status": 404
   },
@@ -396,28 +396,28 @@
       "detail": "Comment not found on this review.",
       "error": {
         "code": "not_found",
-        "request_id": "a7614d1e-b13f-4ebd-a205-ab6eaefe2887"
+        "request_id": "4c7a8675-04f0-4f67-88c5-204c2e70d20b"
       }
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "a7614d1e-b13f-4ebd-a205-ab6eaefe2887"
+      "X-Request-ID": "4c7a8675-04f0-4f67-88c5-204c2e70d20b"
     },
     "request": {
       "body": null,
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/6d22dded-b35a-4514-8b17-ebdb40fbe664/resolve/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/e2e097bb-9c03-4ce8-8463-ef5fc81fa16a/resolve/"
     },
     "status": 404
   },
   "lead_comment_internal": {
     "body": {
       "author": "user@example.test",
-      "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-      "created_at": "2026-12-11T07:16:40.949949+00:00",
+      "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+      "created_at": "2026-12-12T14:12:25.738186+00:00",
       "frame_number": null,
-      "id": "6d22dded-b35a-4514-8b17-ebdb40fbe664",
+      "id": "e2e097bb-9c03-4ce8-8463-ef5fc81fa16a",
       "is_client_visible": false,
       "is_resolved": false,
       "parent_id": null,
@@ -427,31 +427,31 @@
       "tags": [],
       "text": "Studio only: check the edge.",
       "timecode": null,
-      "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+      "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "b4049998-6eda-46ca-a241-162a392f44c0"
+      "X-Request-ID": "499e9855-0025-4abc-8e01-52ae30e7c184"
     },
     "request": {
       "body": {
         "is_client_visible": false,
         "text": "Studio only: check the edge.",
-        "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+        "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/"
     },
     "status": 201
   },
   "lead_comment_while_muted": {
     "body": {
       "author": "user@example.test",
-      "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-      "created_at": "2026-12-11T07:16:41.687792+00:00",
+      "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+      "created_at": "2026-12-12T14:12:26.425108+00:00",
       "frame_number": null,
-      "id": "bc7c0142-9530-4e06-9440-4a1239dbea2d",
+      "id": "47138a47-ba46-46ed-9e25-045d15fd9946",
       "is_client_visible": true,
       "is_resolved": false,
       "parent_id": null,
@@ -461,20 +461,20 @@
       "tags": [],
       "text": "One more pass on the edge.",
       "timecode": null,
-      "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+      "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "b4e844ec-3b8c-442c-b0da-32757051507e"
+      "X-Request-ID": "9c434870-1329-4eec-a77e-b5fd3b9296c6"
     },
     "request": {
       "body": {
         "text": "One more pass on the edge.",
-        "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+        "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/"
     },
     "status": 201
   },
@@ -486,29 +486,29 @@
       "results": [
         {
           "actor": {
-            "id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+            "id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:41.188917Z",
+          "created_at": "2026-12-12T14:12:25.965826Z",
           "data": {
             "verdict": "Approved"
           },
-          "id": "a894d5fa-b072-4e89-af8a-788e2112a3e8",
+          "id": "051158ff-fdd6-49c7-8f52-9b7b7b0f16b2",
           "kind": "review_verdict",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
@@ -518,7 +518,7 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "223e4331-6fee-443b-947c-63a06311783f"
+      "X-Request-ID": "7350b5a8-48f2-4c69-94b7-8421ced231a2"
     },
     "request": {
       "body": null,
@@ -530,67 +530,67 @@
   "lead_reply_internal": {
     "body": {
       "author": "user@example.test",
-      "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-      "created_at": "2026-12-11T07:16:40.881769+00:00",
+      "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+      "created_at": "2026-12-12T14:12:25.678024+00:00",
       "frame_number": null,
-      "id": "698b3201-f55a-427b-8ce3-8238a9f51b81",
+      "id": "4646eb85-e02c-4a0c-8448-cb7b4bca348a",
       "is_client_visible": false,
       "is_resolved": false,
-      "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+      "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
       "replies": [],
       "resolved_at": null,
       "resolved_by_id": null,
       "tags": [],
       "text": "Budget is tight for this.",
       "timecode": null,
-      "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+      "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "e85e6b23-796c-4123-8d2d-502a3c350c87"
+      "X-Request-ID": "665c1e48-c75f-4441-9747-2551b3ba7a30"
     },
     "request": {
       "body": {
         "is_client_visible": false,
-        "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+        "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
         "text": "Budget is tight for this."
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/"
     },
     "status": 201
   },
   "lead_reply_visible": {
     "body": {
       "author": "user@example.test",
-      "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-      "created_at": "2026-12-11T07:16:40.811876+00:00",
+      "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+      "created_at": "2026-12-12T14:12:25.610293+00:00",
       "frame_number": null,
-      "id": "6ef5d94e-4b95-4601-82ad-ae3a532b3dd9",
+      "id": "e4a072f1-6d4a-49c0-bb97-32ecb56d5467",
       "is_client_visible": true,
       "is_resolved": false,
-      "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+      "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
       "replies": [],
       "resolved_at": null,
       "resolved_by_id": null,
       "tags": [],
       "text": "Yes, in v002.",
       "timecode": null,
-      "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+      "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "62f4acc4-e7d5-460f-bc2c-9240ac0e8480"
+      "X-Request-ID": "d245920c-e129-4cf3-8619-5ad6a5334ef1"
     },
     "request": {
       "body": {
-        "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+        "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
         "text": "Yes, in v002."
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/comments/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/comments/"
     },
     "status": 201
   },
@@ -616,7 +616,8 @@
         "milestone_due",
         "milestone_completed",
         "review_media_to_review",
-        "time_approved"
+        "time_approved",
+        "review_unrouted"
       ],
       "muted_kinds": [
         "task_status",
@@ -626,7 +627,7 @@
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "69f565b5-44fb-4f80-b9d3-bca647c10054"
+      "X-Request-ID": "f6666e4f-71b3-4db2-b03f-e51809585365"
     },
     "request": {
       "body": null,
@@ -657,14 +658,15 @@
         "milestone_due",
         "milestone_completed",
         "review_media_to_review",
-        "time_approved"
+        "time_approved",
+        "review_unrouted"
       ],
       "muted_kinds": []
     },
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "591e437c-18cf-4373-a80a-5efc6c00c162"
+      "X-Request-ID": "976a7aa3-fc98-4966-b766-73f3a81b8bd4"
     },
     "request": {
       "body": null,
@@ -695,7 +697,8 @@
         "milestone_due",
         "milestone_completed",
         "review_media_to_review",
-        "time_approved"
+        "time_approved",
+        "review_unrouted"
       ],
       "muted_kinds": [
         "task_status",
@@ -705,7 +708,7 @@
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "6e720c3a-6f69-45a4-af46-97db7a72910f"
+      "X-Request-ID": "ddc41b75-95a4-45b0-9a7a-57bd01b06daf"
     },
     "request": {
       "body": {
@@ -725,13 +728,13 @@
       "detail": "Authentication credentials were not provided.",
       "error": {
         "code": "not_authenticated",
-        "request_id": "3674ac39-1598-436e-962f-311c65f97daf"
+        "request_id": "faaf90fe-e30f-4b2c-9692-0a213215ddf9"
       }
     },
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "3674ac39-1598-436e-962f-311c65f97daf"
+      "X-Request-ID": "faaf90fe-e30f-4b2c-9692-0a213215ddf9"
     },
     "request": {
       "body": null,
@@ -744,7 +747,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "37b1601b-dc5c-49db-9d4e-27d68a2e126d"
+        "request_id": "2970f4ac-fa32-4d21-ab1a-b8163faf6f32"
       },
       "muted_kinds": [
         "Unknown kind: spaceship."
@@ -753,7 +756,7 @@
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "37b1601b-dc5c-49db-9d4e-27d68a2e126d"
+      "X-Request-ID": "2970f4ac-fa32-4d21-ab1a-b8163faf6f32"
     },
     "request": {
       "body": {
@@ -770,7 +773,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "769110de-9c57-490b-bb80-eccc2420e7da"
+        "request_id": "18ecd8d5-1230-4783-a719-8a0bd1bf67a7"
       },
       "muted_kinds": [
         "note_mention cannot be muted."
@@ -779,7 +782,7 @@
     "headers": {
       "Allow": "GET, PUT, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "769110de-9c57-490b-bb80-eccc2420e7da"
+      "X-Request-ID": "18ecd8d5-1230-4783-a719-8a0bd1bf67a7"
     },
     "request": {
       "body": {
@@ -799,32 +802,32 @@
       "client": {},
       "code": "RPR_DAILIES",
       "comments": [],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [
         {
-          "id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+          "id": "8795ae49-f0d2-42c3-842f-29560613a105",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "VFX Supervisor",
-          "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+          "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
         },
         {
-          "id": "5d9e3b4b-48b0-4d37-9550-6a34ae0d1a30",
+          "id": "e36758ec-fc5d-4194-b402-689e03a52978",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "Client",
-          "user_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
+          "user_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
@@ -834,14 +837,14 @@
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -852,15 +855,15 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "0742aedd-b6ca-4d69-9a9e-2348bc623fb4"
+      "X-Request-ID": "c522dc56-7ec0-472c-8bab-ff7074fb137f"
     },
     "request": {
       "body": {
         "role": "Client",
-        "user_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e"
+        "user_id": "303d2565-21e6-4675-ad7f-4448e47ed216"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/participants/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/participants/"
     },
     "status": 201
   },
@@ -871,22 +874,22 @@
       "client": {},
       "code": "RPR_DAILIES",
       "comments": [],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [
         {
-          "id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+          "id": "8795ae49-f0d2-42c3-842f-29560613a105",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "VFX Supervisor",
-          "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+          "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
@@ -896,14 +899,14 @@
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -914,15 +917,15 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "b150647b-16b0-4346-94f6-11ce7cb1ad76"
+      "X-Request-ID": "3b7d8eef-a077-4961-9e6a-598a0b02dae0"
     },
     "request": {
       "body": {
         "role": "VFX Supervisor",
-        "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481"
+        "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/participants/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/participants/"
     },
     "status": 201
   },
@@ -933,28 +936,28 @@
       "client": {},
       "code": "RPR_DAILIES",
       "comments": [],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [],
       "status": "In Review",
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -965,14 +968,14 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "eb3bbae5-390a-4395-8058-614d85262bf8"
+      "X-Request-ID": "22c6d098-b6ab-4544-980b-7436371f4678"
     },
     "request": {
       "body": {
-        "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+        "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/versions/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/versions/"
     },
     "status": 201
   },
@@ -985,29 +988,29 @@
       "comments": [
         {
           "author": "user@example.test",
-          "author_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
-          "created_at": "2026-12-11T07:16:40.683088+00:00",
+          "author_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
+          "created_at": "2026-12-12T14:12:25.540291+00:00",
           "frame_number": null,
-          "id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+          "id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
           "is_client_visible": true,
           "is_resolved": false,
           "parent_id": null,
           "replies": [
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.811876+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.610293+00:00",
               "frame_number": null,
-              "id": "6ef5d94e-4b95-4601-82ad-ae3a532b3dd9",
+              "id": "e4a072f1-6d4a-49c0-bb97-32ecb56d5467",
               "is_client_visible": true,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Yes, in v002.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             }
           ],
           "resolved_at": null,
@@ -1015,35 +1018,35 @@
           "tags": [],
           "text": "Can the walk be slower?",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         }
       ],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [
         {
-          "id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+          "id": "8795ae49-f0d2-42c3-842f-29560613a105",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "VFX Supervisor",
-          "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+          "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
         },
         {
-          "id": "5d9e3b4b-48b0-4d37-9550-6a34ae0d1a30",
+          "id": "e36758ec-fc5d-4194-b402-689e03a52978",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "Client",
-          "user_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
+          "user_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
@@ -1053,14 +1056,14 @@
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -1071,12 +1074,12 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "d4beb70e-6e84-4a53-85a4-0e2068be6dd5"
+      "X-Request-ID": "f4f1c6a1-0c85-41e4-8e4d-6f49bb153b85"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/"
     },
     "status": 200
   },
@@ -1089,45 +1092,45 @@
       "comments": [
         {
           "author": "user@example.test",
-          "author_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
-          "created_at": "2026-12-11T07:16:40.683088+00:00",
+          "author_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
+          "created_at": "2026-12-12T14:12:25.540291+00:00",
           "frame_number": null,
-          "id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+          "id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
           "is_client_visible": true,
           "is_resolved": false,
           "parent_id": null,
           "replies": [
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.811876+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.610293+00:00",
               "frame_number": null,
-              "id": "6ef5d94e-4b95-4601-82ad-ae3a532b3dd9",
+              "id": "e4a072f1-6d4a-49c0-bb97-32ecb56d5467",
               "is_client_visible": true,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Yes, in v002.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             },
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.881769+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.678024+00:00",
               "frame_number": null,
-              "id": "698b3201-f55a-427b-8ce3-8238a9f51b81",
+              "id": "4646eb85-e02c-4a0c-8448-cb7b4bca348a",
               "is_client_visible": false,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Budget is tight for this.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             }
           ],
           "resolved_at": null,
@@ -1135,14 +1138,14 @@
           "tags": [],
           "text": "Can the walk be slower?",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         },
         {
           "author": "user@example.test",
-          "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-          "created_at": "2026-12-11T07:16:40.949949+00:00",
+          "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+          "created_at": "2026-12-12T14:12:25.738186+00:00",
           "frame_number": null,
-          "id": "6d22dded-b35a-4514-8b17-ebdb40fbe664",
+          "id": "e2e097bb-9c03-4ce8-8463-ef5fc81fa16a",
           "is_client_visible": false,
           "is_resolved": false,
           "parent_id": null,
@@ -1152,35 +1155,35 @@
           "tags": [],
           "text": "Studio only: check the edge.",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         }
       ],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [
         {
-          "id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+          "id": "8795ae49-f0d2-42c3-842f-29560613a105",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "VFX Supervisor",
-          "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+          "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
         },
         {
-          "id": "5d9e3b4b-48b0-4d37-9550-6a34ae0d1a30",
+          "id": "e36758ec-fc5d-4194-b402-689e03a52978",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "Client",
-          "user_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
+          "user_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
@@ -1190,14 +1193,14 @@
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -1208,12 +1211,12 @@
     "headers": {
       "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "d92a2d82-9c3c-4b62-88d1-a1253169a4e3"
+      "X-Request-ID": "04a419ae-ba96-4122-a2fa-bf71012dec95"
     },
     "request": {
       "body": null,
       "method": "GET",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/"
     },
     "status": 200
   },
@@ -1224,22 +1227,22 @@
       "client": {},
       "code": "RPR_DAILIES",
       "comments": [],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [],
       "status": "In Review",
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [],
       "video_url": ""
@@ -1247,12 +1250,12 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "898e5168-3286-4912-b574-0bad8a2a99a3"
+      "X-Request-ID": "483e2abd-07b4-49a7-a700-06bdaf49bbff"
     },
     "request": {
       "body": {},
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/start-review/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/start-review/"
     },
     "status": 200
   },
@@ -1263,22 +1266,22 @@
       "client": {},
       "code": "RPR_DAILIES",
       "comments": [],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [],
       "status": "Submitted",
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.276236Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.262252Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [],
       "video_url": ""
@@ -1286,12 +1289,12 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "16d10003-18ab-476b-9820-8ede77eac20d"
+      "X-Request-ID": "5faa5aeb-ad1f-4278-b924-c8d604689050"
     },
     "request": {
       "body": {},
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/submit/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/submit/"
     },
     "status": 200
   },
@@ -1300,9 +1303,9 @@
       "activity": [
         {
           "action": "PARTICIPANT_VERDICT",
-          "id": "cfc18ba2-4b35-422d-814a-6ad0bae4d90c",
+          "id": "0cf088a2-aed7-47a8-a9cd-0599bde25d87",
           "notes": "",
-          "timestamp": "2026-12-11T07:16:41.150046+00:00",
+          "timestamp": "2026-12-12T14:12:25.928452+00:00",
           "user": "user@example.test",
           "verdict": "Approved"
         }
@@ -1313,45 +1316,45 @@
       "comments": [
         {
           "author": "user@example.test",
-          "author_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
-          "created_at": "2026-12-11T07:16:40.683088+00:00",
+          "author_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
+          "created_at": "2026-12-12T14:12:25.540291+00:00",
           "frame_number": null,
-          "id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+          "id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
           "is_client_visible": true,
           "is_resolved": false,
           "parent_id": null,
           "replies": [
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.811876+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.610293+00:00",
               "frame_number": null,
-              "id": "6ef5d94e-4b95-4601-82ad-ae3a532b3dd9",
+              "id": "e4a072f1-6d4a-49c0-bb97-32ecb56d5467",
               "is_client_visible": true,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Yes, in v002.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             },
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.881769+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.678024+00:00",
               "frame_number": null,
-              "id": "698b3201-f55a-427b-8ce3-8238a9f51b81",
+              "id": "4646eb85-e02c-4a0c-8448-cb7b4bca348a",
               "is_client_visible": false,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Budget is tight for this.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             }
           ],
           "resolved_at": null,
@@ -1359,14 +1362,14 @@
           "tags": [],
           "text": "Can the walk be slower?",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         },
         {
           "author": "user@example.test",
-          "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-          "created_at": "2026-12-11T07:16:40.949949+00:00",
+          "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+          "created_at": "2026-12-12T14:12:25.738186+00:00",
           "frame_number": null,
-          "id": "6d22dded-b35a-4514-8b17-ebdb40fbe664",
+          "id": "e2e097bb-9c03-4ce8-8463-ef5fc81fa16a",
           "is_client_visible": false,
           "is_resolved": false,
           "parent_id": null,
@@ -1376,35 +1379,35 @@
           "tags": [],
           "text": "Studio only: check the edge.",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         }
       ],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [
         {
-          "id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+          "id": "8795ae49-f0d2-42c3-842f-29560613a105",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "VFX Supervisor",
-          "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+          "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
           "verdict": "Approved",
-          "verdict_date": "2026-12-11T07:16:41.148415+00:00",
+          "verdict_date": "2026-12-12T14:12:25.926919+00:00",
           "verdict_notes": ""
         },
         {
-          "id": "5d9e3b4b-48b0-4d37-9550-6a34ae0d1a30",
+          "id": "e36758ec-fc5d-4194-b402-689e03a52978",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "Client",
-          "user_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
+          "user_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
@@ -1414,14 +1417,14 @@
       "supervisor_verdict": "Approved",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:41.227969Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:26.003299Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -1432,12 +1435,12 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "455dcaef-3859-40f6-93e8-4122e0e671ff"
+      "X-Request-ID": "086861db-c1b6-40d6-9873-3845d90958ab"
     },
     "request": {
       "body": {},
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/approve/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/approve/"
     },
     "status": 200
   },
@@ -1449,27 +1452,27 @@
       "results": [
         {
           "actor": {
-            "id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
+            "id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
             "name": "user@example.test"
           },
-          "created_at": "2026-12-11T07:16:40.520039Z",
+          "created_at": "2026-12-12T14:12:25.433464Z",
           "data": {},
-          "id": "c67b69c7-6dad-429b-b312-d90489cd7ed5",
+          "id": "f9eb8dec-f522-4931-ac42-26ecd9b742b7",
           "kind": "review_invited",
           "project": {
             "code": "RPR",
-            "id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+            "id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
             "name": "Review notify"
           },
           "read_at": null,
           "record": {
             "code": "RPR_SH010",
-            "id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+            "id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
             "type": "Shot"
           },
           "target": {
             "code": "RPR_DAILIES",
-            "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+            "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
             "name": "Dailies",
             "type": "review"
           }
@@ -1479,7 +1482,7 @@
     "headers": {
       "Allow": "GET, HEAD, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "3fec83b5-9196-46cb-bca9-52b25acab19d"
+      "X-Request-ID": "2126e2b0-4d3f-40a2-ac92-8007c64d1df6"
     },
     "request": {
       "body": null,
@@ -1493,9 +1496,9 @@
       "activity": [
         {
           "action": "PARTICIPANT_VERDICT",
-          "id": "cfc18ba2-4b35-422d-814a-6ad0bae4d90c",
+          "id": "0cf088a2-aed7-47a8-a9cd-0599bde25d87",
           "notes": "",
-          "timestamp": "2026-12-11T07:16:41.150046+00:00",
+          "timestamp": "2026-12-12T14:12:25.928452+00:00",
           "user": "user@example.test",
           "verdict": "Approved"
         }
@@ -1506,45 +1509,45 @@
       "comments": [
         {
           "author": "user@example.test",
-          "author_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
-          "created_at": "2026-12-11T07:16:40.683088+00:00",
+          "author_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
+          "created_at": "2026-12-12T14:12:25.540291+00:00",
           "frame_number": null,
-          "id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+          "id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
           "is_client_visible": true,
           "is_resolved": false,
           "parent_id": null,
           "replies": [
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.811876+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.610293+00:00",
               "frame_number": null,
-              "id": "6ef5d94e-4b95-4601-82ad-ae3a532b3dd9",
+              "id": "e4a072f1-6d4a-49c0-bb97-32ecb56d5467",
               "is_client_visible": true,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Yes, in v002.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             },
             {
               "author": "user@example.test",
-              "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-              "created_at": "2026-12-11T07:16:40.881769+00:00",
+              "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+              "created_at": "2026-12-12T14:12:25.678024+00:00",
               "frame_number": null,
-              "id": "698b3201-f55a-427b-8ce3-8238a9f51b81",
+              "id": "4646eb85-e02c-4a0c-8448-cb7b4bca348a",
               "is_client_visible": false,
               "is_resolved": false,
-              "parent_id": "5676b1ad-55e9-418c-b4e6-0f3dde32a615",
+              "parent_id": "4bae722d-0a03-45cb-9658-205fc5efb3ab",
               "resolved_at": null,
               "resolved_by_id": null,
               "tags": [],
               "text": "Budget is tight for this.",
               "timecode": null,
-              "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+              "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
             }
           ],
           "resolved_at": null,
@@ -1552,14 +1555,14 @@
           "tags": [],
           "text": "Can the walk be slower?",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         },
         {
           "author": "user@example.test",
-          "author_id": "815698a8-7181-4fc6-82c3-3b5f5f8c729d",
-          "created_at": "2026-12-11T07:16:40.949949+00:00",
+          "author_id": "2caa612b-95cb-4930-9383-3d1b25d966f0",
+          "created_at": "2026-12-12T14:12:25.738186+00:00",
           "frame_number": null,
-          "id": "6d22dded-b35a-4514-8b17-ebdb40fbe664",
+          "id": "e2e097bb-9c03-4ce8-8463-ef5fc81fa16a",
           "is_client_visible": false,
           "is_resolved": false,
           "parent_id": null,
@@ -1569,35 +1572,35 @@
           "tags": [],
           "text": "Studio only: check the edge.",
           "timecode": null,
-          "version_id": "66ae0e39-d63d-4a5f-877c-630208ca46a7"
+          "version_id": "f1366c54-3d5d-41d7-978d-c96e42489096"
         }
       ],
-      "created_at": "2026-12-11T07:16:40.218551Z",
+      "created_at": "2026-12-12T14:12:25.216871Z",
       "description": "",
       "entity_code": "RPR_SH010",
-      "entity_id": "d74eb16f-eae5-49b9-a895-6c8286595e64",
+      "entity_id": "23f41b24-fc56-4c08-b261-379dc7de4d0e",
       "entity_type": "Shot",
-      "id": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "id": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "lead_reviewer_name": "",
       "notes": [],
-      "project_id": "a2f29b00-18fa-46c6-a243-7a8b663e628c",
+      "project_id": "cb03ae58-efe3-42fb-9b40-45d961a2dabc",
       "reviewers": [
         {
-          "id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+          "id": "8795ae49-f0d2-42c3-842f-29560613a105",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "VFX Supervisor",
-          "user_id": "eaba4ad6-6da0-4002-b55c-07dc2c6ab481",
+          "user_id": "f90fa40c-e427-4a71-ab12-54611bcab2e6",
           "verdict": "Approved",
-          "verdict_date": "2026-12-11T07:16:41.148415+00:00",
+          "verdict_date": "2026-12-12T14:12:25.926919+00:00",
           "verdict_notes": ""
         },
         {
-          "id": "5d9e3b4b-48b0-4d37-9550-6a34ae0d1a30",
+          "id": "e36758ec-fc5d-4194-b402-689e03a52978",
           "legacy_id": "",
           "name": "user@example.test",
           "role": "Client",
-          "user_id": "47b26600-17fb-4a8f-8d4f-6ea36d1f042e",
+          "user_id": "303d2565-21e6-4675-ad7f-4448e47ed216",
           "verdict": "Pending Review",
           "verdict_date": null,
           "verdict_notes": ""
@@ -1607,14 +1610,14 @@
       "supervisor_verdict": "Pending Review",
       "thumbnail_url": "",
       "title": "Dailies",
-      "updated_at": "2026-12-11T07:16:40.334190Z",
-      "uuid": "337d734b-d612-4fae-befe-e22e5298b1ec",
+      "updated_at": "2026-12-12T14:12:25.314775Z",
+      "uuid": "d31add6c-409f-4f02-9d72-2b9a4cca3ee3",
       "vendor": {},
       "versions": [
         {
           "code": "RPR_SH010_COMP_V001",
-          "id": "66ae0e39-d63d-4a5f-877c-630208ca46a7",
-          "item_id": "07cabc83-976d-4a19-acd9-c841f4d3c208",
+          "id": "f1366c54-3d5d-41d7-978d-c96e42489096",
+          "item_id": "f93d5401-b640-4cbf-991d-1fcdedbbafff",
           "order": 0,
           "status": "Pending Review",
           "version_number": "v001"
@@ -1625,15 +1628,15 @@
     "headers": {
       "Allow": "POST, OPTIONS",
       "Content-Type": "application/json",
-      "X-Request-ID": "b0a8b018-31db-47cc-a0d4-a74c7b947871"
+      "X-Request-ID": "8ed500e1-582d-4fb4-afb0-b123cebfaf37"
     },
     "request": {
       "body": {
-        "participant_id": "1d1dde39-9988-4358-9c1d-f548a750f943",
+        "participant_id": "8795ae49-f0d2-42c3-842f-29560613a105",
         "verdict": "Approved"
       },
       "method": "POST",
-      "path": "/api/v1/reviews/337d734b-d612-4fae-befe-e22e5298b1ec/participant-verdict/"
+      "path": "/api/v1/reviews/d31add6c-409f-4f02-9d72-2b9a4cca3ee3/participant-verdict/"
     },
     "status": 200
   }

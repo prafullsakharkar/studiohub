@@ -11,7 +11,7 @@
       "body": null,
       "method": "DELETE",
       "params": null,
-      "path": "/api/v1/review-media/b099c2bf-653e-4353-9fab-35d24d258b92/"
+      "path": "/api/v1/review-media/3f4eb36d-6cf7-4a63-8714-0e7cac05e87d/"
     },
     "status": 204
   },
@@ -20,7 +20,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-        "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+        "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
         "name": "user@example.test"
       },
       "download_url": null,
@@ -30,13 +30,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
+      "id": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
       "kind": "sequence",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-10T13:06:54.123733Z",
+      "queued_at": "2026-12-12T14:07:04.958949Z",
       "remake_of": null,
       "sequence": {
         "extension": "exr",
@@ -52,7 +52,7 @@
       "status": "queued",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+      "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
@@ -62,7 +62,7 @@
       "body": null,
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/complete/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/complete/"
     },
     "status": 202
   },
@@ -73,7 +73,7 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "bf9f88f6-7809-46dc-9ea2-5de4648936d4"
+        "request_id": "5c31bc1c-9ba9-498c-8f80-7299ed03f1ee"
       },
       "missing_frames": [
         "1005",
@@ -90,7 +90,7 @@
       "body": null,
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/complete/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/complete/"
     },
     "status": 400
   },
@@ -101,7 +101,7 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "3f28ac8f-dae9-4a23-9faa-a8b0df4c4f79"
+        "request_id": "cbe8d784-ad10-4003-9d41-428c2bb49f08"
       }
     },
     "headers": {
@@ -116,7 +116,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/frames/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/frames/"
     },
     "status": 400
   },
@@ -124,7 +124,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "cda349a5-302d-47ba-adf4-ad9300bd4c0b"
+        "request_id": "a891c21c-c3f5-4240-91a1-4721d5ef2d95"
       },
       "frames": [
         "rps_sh0010_plate.1006.exr: not a frame of rps_sh0010_comp.[1001-1008].exr.",
@@ -147,7 +147,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/frames/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/frames/"
     },
     "status": 400
   },
@@ -155,7 +155,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "a2fec248-35e6-4616-997f-c31a12d5a5d0"
+        "request_id": "b9c653e7-5d5a-4b5f-b69a-7b260942db73"
       },
       "frames": [
         "rps_sh0010_comp.1005.exr: the content is not EXR."
@@ -173,7 +173,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/frames/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/frames/"
     },
     "status": 400
   },
@@ -203,7 +203,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/frames/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/frames/"
     },
     "status": 200
   },
@@ -228,23 +228,23 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/frames/"
+      "path": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/frames/"
     },
     "status": 200
   },
   "ids": {
-    "burnt": "ecdec8bd-cbf1-4df9-9ffa-03922c1b9489",
-    "cancelled": "b099c2bf-653e-4353-9fab-35d24d258b92",
-    "project": "30892b11-cde1-4868-a93b-c3938d7cf30d",
-    "sequence": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
-    "version": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+    "burnt": "2ff53bdd-6657-4f19-89d9-1b3294efd5b6",
+    "cancelled": "3f4eb36d-6cf7-4a63-8714-0e7cac05e87d",
+    "project": "67908f95-bba8-41b1-a542-50bcafb590a8",
+    "sequence": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
+    "version": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
   },
   "open_201": {
     "body": {
       "attempts": 0,
       "color_space": "",
       "created_by": {
-        "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+        "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
         "name": "user@example.test"
       },
       "download_url": null,
@@ -254,13 +254,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
+      "id": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
       "kind": "sequence",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-10T13:06:53.802818Z",
+      "queued_at": "2026-12-12T14:07:04.663269Z",
       "remake_of": null,
       "sequence": {
         "extension": "exr",
@@ -276,7 +276,7 @@
       "status": "uploading",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+      "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
@@ -291,7 +291,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 201
   },
@@ -299,7 +299,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "dd232253-b069-4c0c-bdc3-d26ab70f7b43"
+        "request_id": "10b593bc-badb-4fc7-9282-5fd22fb1b1fe"
       },
       "extension": [
         "Frames can be dpx, exr, jpeg, jpg, png, tif, tiff."
@@ -321,7 +321,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 400
   },
@@ -330,7 +330,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-        "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+        "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
         "name": "user@example.test"
       },
       "download_url": null,
@@ -340,13 +340,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "ecdec8bd-cbf1-4df9-9ffa-03922c1b9489",
+      "id": "2ff53bdd-6657-4f19-89d9-1b3294efd5b6",
       "kind": "sequence",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-10T13:06:57.629490Z",
+      "queued_at": "2026-12-12T14:07:07.853165Z",
       "remake_of": null,
       "sequence": {
         "extension": "exr",
@@ -362,7 +362,7 @@
       "status": "uploading",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+      "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
@@ -377,7 +377,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 201
   },
@@ -386,7 +386,7 @@
       "detail": "This version already has an upload being processed. Wait for it to finish.",
       "error": {
         "code": "review_media_busy",
-        "request_id": "50885f4a-f808-44bd-aa71-79b2455acb6a"
+        "request_id": "aa345cd0-1dd5-4656-b982-06b2a038ca76"
       }
     },
     "headers": {
@@ -402,7 +402,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 409
   },
@@ -411,7 +411,7 @@
       "detail": "You do not have permission to perform this action.",
       "error": {
         "code": "permission_denied",
-        "request_id": "cd874c98-ec38-4dd1-83fc-e04e4cb2185d"
+        "request_id": "f2c3177c-c8f2-47aa-95a9-0617ec4dad3b"
       }
     },
     "headers": {
@@ -427,7 +427,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 403
   },
@@ -436,7 +436,7 @@
       "detail": "Review media uploads are not switched on for this studio.",
       "error": {
         "code": "review_media_disabled",
-        "request_id": "a4fd354c-4921-4348-b629-7ca1329f2505"
+        "request_id": "10fdf12c-f4c2-4d92-8dc5-2d47dec47994"
       }
     },
     "headers": {
@@ -452,7 +452,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 409
   },
@@ -461,7 +461,7 @@
       "attempts": 0,
       "color_space": "",
       "created_by": {
-        "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+        "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
         "name": "user@example.test"
       },
       "download_url": null,
@@ -471,13 +471,13 @@
       "filmstrip_url": null,
       "finished_at": null,
       "frames_until": null,
-      "id": "b099c2bf-653e-4353-9fab-35d24d258b92",
+      "id": "3f4eb36d-6cf7-4a63-8714-0e7cac05e87d",
       "kind": "sequence",
       "links_expire_at": null,
       "probe": null,
       "proxy_url": null,
       "published_file_id": null,
-      "queued_at": "2026-12-10T13:06:57.398850Z",
+      "queued_at": "2026-12-12T14:07:07.559985Z",
       "remake_of": null,
       "sequence": {
         "extension": "exr",
@@ -493,7 +493,7 @@
       "status": "uploading",
       "storage_readable": false,
       "thumbnail_url": null,
-      "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+      "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
     },
     "headers": {
       "Allow": "POST, OPTIONS",
@@ -508,7 +508,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 201
   },
@@ -516,7 +516,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "def726f6-071f-4534-bd88-b126b1db6001"
+        "request_id": "6c220fea-9f9e-452d-95f6-c2f9643455fd"
       },
       "last_frame": [
         "A sequence has at most 2000 frames."
@@ -535,7 +535,7 @@
       },
       "method": "POST",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/review-media/sequence/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/review-media/sequence/"
     },
     "status": 400
   },
@@ -545,6 +545,8 @@
       "approved_shots": 0,
       "aspect_ratio": "2.39:1",
       "budget_usd": "0.00",
+      "cg_supervisor_id": null,
+      "cg_supervisor_name": "",
       "client_contact_id": "",
       "client_contact_name": "",
       "client_id": "",
@@ -553,11 +555,11 @@
       "color_space": "ACEScg",
       "coordinator_id": null,
       "coordinator_name": "",
-      "created_at": "2026-12-10T13:06:53.209602Z",
+      "created_at": "2026-12-12T14:07:04.084994Z",
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "in_progress_shots": 0,
       "name": "Review sequences",
       "project_code": "RPS",
@@ -580,8 +582,8 @@
       "total_assets": 0,
       "total_shots": 0,
       "type": "Feature Film",
-      "updated_at": "2026-12-10T13:06:53.209610Z",
-      "uuid": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "updated_at": "2026-12-12T14:07:04.085004Z",
+      "uuid": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -597,7 +599,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/30892b11-cde1-4868-a93b-c3938d7cf30d/"
+      "path": "/api/v1/projects/67908f95-bba8-41b1-a542-50bcafb590a8/"
     },
     "status": 200
   },
@@ -605,7 +607,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "82540d65-0bdf-47ab-9541-83a197ba736f"
+        "request_id": "0984ac73-0899-42e5-8f9f-fe138d01b90c"
       },
       "review_burn_ins": [
         "Must be a valid boolean."
@@ -621,7 +623,7 @@
       },
       "method": "PATCH",
       "params": null,
-      "path": "/api/v1/projects/30892b11-cde1-4868-a93b-c3938d7cf30d/"
+      "path": "/api/v1/projects/67908f95-bba8-41b1-a542-50bcafb590a8/"
     },
     "status": 400
   },
@@ -630,6 +632,7 @@
       "approve_task_on_version_approval": false,
       "aspect_ratio": "2.39:1",
       "budget_usd": "0.00",
+      "cg_supervisor": null,
       "client_contact_id": "",
       "client_contact_name": "",
       "client_id": "",
@@ -673,7 +676,7 @@
       },
       "method": "PATCH",
       "params": null,
-      "path": "/api/v1/projects/30892b11-cde1-4868-a93b-c3938d7cf30d/"
+      "path": "/api/v1/projects/67908f95-bba8-41b1-a542-50bcafb590a8/"
     },
     "status": 200
   },
@@ -683,6 +686,8 @@
       "approved_shots": 0,
       "aspect_ratio": "2.39:1",
       "budget_usd": "0.00",
+      "cg_supervisor_id": null,
+      "cg_supervisor_name": "",
       "client_contact_id": "",
       "client_contact_name": "",
       "client_id": "",
@@ -691,11 +696,11 @@
       "color_space": "ACEScg",
       "coordinator_id": null,
       "coordinator_name": "",
-      "created_at": "2026-12-10T13:06:53.209602Z",
+      "created_at": "2026-12-12T14:07:04.084994Z",
       "delivery_date": null,
       "description": "",
       "fps": "24.000",
-      "id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "in_progress_shots": 0,
       "name": "Review sequences",
       "project_code": "RPS",
@@ -718,8 +723,8 @@
       "total_assets": 0,
       "total_shots": 0,
       "type": "Feature Film",
-      "updated_at": "2026-12-10T13:06:57.553046Z",
-      "uuid": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "updated_at": "2026-12-12T14:07:07.744384Z",
+      "uuid": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "vendor_ids": [],
       "vendor_names": [],
       "vendor_team_ids": [],
@@ -735,7 +740,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/projects/30892b11-cde1-4868-a93b-c3938d7cf30d/"
+      "path": "/api/v1/projects/67908f95-bba8-41b1-a542-50bcafb590a8/"
     },
     "status": 200
   },
@@ -746,26 +751,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPS_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:06:53.362567Z",
+      "created_at": "2026-12-12T14:07:04.198280Z",
       "department": "",
       "end_frame": 1008,
       "entity_code": "RPS_SH0010",
-      "entity_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "entity_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "id": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPS",
-      "project_id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "project_id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -774,19 +782,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+          "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 8,
-        "filmstrip_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:06:57.009653Z",
-        "frames_until": "2026-12-24T13:06:57.009653Z",
-        "id": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
+        "filmstrip_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:07:07.417701Z",
+        "frames_until": "2026-12-26T14:07:07.417701Z",
+        "id": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
         "kind": "sequence",
-        "links_expire_at": "2026-12-10T14:06:57.506344Z",
+        "links_expire_at": "2026-12-12T15:07:07.682571Z",
         "probe": {
           "burn_ins": false,
           "colour": "ocio",
@@ -813,9 +821,9 @@
           "video_codec": "exr",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:06:54.123733Z",
+        "queued_at": "2026-12-12T14:07:04.958949Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -827,24 +835,27 @@
         "source": "upload",
         "source_name": "rps_sh0010_comp.[1001-1008].exr",
         "source_size": 22167616,
-        "started_at": "2026-12-10T13:06:54.194843Z",
+        "started_at": "2026-12-12T14:07:05.038372Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/thumbnail/?token=SAMPLE",
-        "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+        "thumbnail_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/thumbnail/?token=SAMPLE",
+        "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
       },
       "review_media_job": null,
-      "shot_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "shot_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPS_T_COMP",
-      "task_id": "38c64984-fb30-4461-9949-aa90e5a7e580",
+      "task_department": "Comp",
+      "task_id": "17a1a4eb-a894-4608-9dd5-34f85603976d",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:06:57.010384Z",
-      "uuid": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "updated_at": "2026-12-12T14:07:07.418388Z",
+      "uuid": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -857,7 +868,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/"
     },
     "status": 200
   },
@@ -867,26 +878,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPS_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:06:53.362567Z",
+      "created_at": "2026-12-12T14:07:04.198280Z",
       "department": "",
       "end_frame": null,
       "entity_code": "RPS_SH0010",
-      "entity_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "entity_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "id": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPS",
-      "project_id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "project_id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -896,7 +910,7 @@
         "attempts": 0,
         "color_space": "",
         "created_by": {
-          "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+          "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
           "name": "user@example.test"
         },
         "download_url": null,
@@ -906,13 +920,13 @@
         "filmstrip_url": null,
         "finished_at": null,
         "frames_until": null,
-        "id": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
+        "id": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
         "kind": "sequence",
         "links_expire_at": null,
         "probe": null,
         "proxy_url": null,
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:06:54.123733Z",
+        "queued_at": "2026-12-12T14:07:04.958949Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -928,19 +942,22 @@
         "status": "queued",
         "storage_readable": false,
         "thumbnail_url": null,
-        "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+        "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
       },
-      "shot_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "shot_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "source_file_url": "",
       "start_frame": null,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPS_T_COMP",
-      "task_id": "38c64984-fb30-4461-9949-aa90e5a7e580",
+      "task_department": "Comp",
+      "task_id": "17a1a4eb-a894-4608-9dd5-34f85603976d",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:06:53.362576Z",
-      "uuid": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "updated_at": "2026-12-12T14:07:04.198287Z",
+      "uuid": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -953,7 +970,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/"
     },
     "status": 200
   },
@@ -963,26 +980,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPS_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:06:53.362567Z",
+      "created_at": "2026-12-12T14:07:04.198280Z",
       "department": "",
       "end_frame": 1008,
       "entity_code": "RPS_SH0010",
-      "entity_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "entity_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "id": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPS",
-      "project_id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "project_id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -991,19 +1011,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+          "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 8,
-        "filmstrip_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:06:57.009653Z",
-        "frames_until": "2026-12-24T13:06:57.009653Z",
-        "id": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
+        "filmstrip_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:07:07.417701Z",
+        "frames_until": "2026-12-26T14:07:07.417701Z",
+        "id": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
         "kind": "sequence",
-        "links_expire_at": "2026-12-10T14:06:57.367843Z",
+        "links_expire_at": "2026-12-12T15:07:07.512094Z",
         "probe": {
           "burn_ins": false,
           "colour": "ocio",
@@ -1030,9 +1050,9 @@
           "video_codec": "exr",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:06:54.123733Z",
+        "queued_at": "2026-12-12T14:07:04.958949Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -1044,24 +1064,27 @@
         "source": "upload",
         "source_name": "rps_sh0010_comp.[1001-1008].exr",
         "source_size": 22167616,
-        "started_at": "2026-12-10T13:06:54.194843Z",
+        "started_at": "2026-12-12T14:07:05.038372Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/7a7f4bfe-d415-49a2-b025-e725bec3772d/thumbnail/?token=SAMPLE",
-        "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+        "thumbnail_url": "/api/v1/review-media/1d1bc3bc-fad6-4829-a102-cb08ec07637a/thumbnail/?token=SAMPLE",
+        "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
       },
       "review_media_job": null,
-      "shot_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "shot_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPS_T_COMP",
-      "task_id": "38c64984-fb30-4461-9949-aa90e5a7e580",
+      "task_department": "Comp",
+      "task_id": "17a1a4eb-a894-4608-9dd5-34f85603976d",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:06:57.010384Z",
-      "uuid": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "updated_at": "2026-12-12T14:07:07.418388Z",
+      "uuid": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1074,7 +1097,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/"
     },
     "status": 200
   },
@@ -1084,26 +1107,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPS_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:06:53.362567Z",
+      "created_at": "2026-12-12T14:07:04.198280Z",
       "department": "",
       "end_frame": 1008,
       "entity_code": "RPS_SH0010",
-      "entity_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "entity_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "id": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPS",
-      "project_id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "project_id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -1112,19 +1138,19 @@
         "attempts": 1,
         "color_space": "",
         "created_by": {
-          "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+          "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
           "name": "user@example.test"
         },
-        "download_url": "/api/v1/review-media/ecdec8bd-cbf1-4df9-9ffa-03922c1b9489/download/?token=SAMPLE",
+        "download_url": "/api/v1/review-media/2ff53bdd-6657-4f19-89d9-1b3294efd5b6/download/?token=SAMPLE",
         "error_code": "",
         "error_message": "",
         "filmstrip_tiles": 8,
-        "filmstrip_url": "/api/v1/review-media/ecdec8bd-cbf1-4df9-9ffa-03922c1b9489/filmstrip/?token=SAMPLE",
-        "finished_at": "2026-12-10T13:07:00.151577Z",
-        "frames_until": "2026-12-24T13:07:00.151577Z",
-        "id": "ecdec8bd-cbf1-4df9-9ffa-03922c1b9489",
+        "filmstrip_url": "/api/v1/review-media/2ff53bdd-6657-4f19-89d9-1b3294efd5b6/filmstrip/?token=SAMPLE",
+        "finished_at": "2026-12-12T14:07:10.359319Z",
+        "frames_until": "2026-12-26T14:07:10.359319Z",
+        "id": "2ff53bdd-6657-4f19-89d9-1b3294efd5b6",
         "kind": "sequence",
-        "links_expire_at": "2026-12-10T14:07:00.242283Z",
+        "links_expire_at": "2026-12-12T15:07:10.451809Z",
         "probe": {
           "burn_ins": true,
           "colour": "ocio",
@@ -1151,9 +1177,9 @@
           "video_codec": "exr",
           "width": 640
         },
-        "proxy_url": "/api/v1/review-media/ecdec8bd-cbf1-4df9-9ffa-03922c1b9489/proxy/?token=SAMPLE",
+        "proxy_url": "/api/v1/review-media/2ff53bdd-6657-4f19-89d9-1b3294efd5b6/proxy/?token=SAMPLE",
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:06:57.726935Z",
+        "queued_at": "2026-12-12T14:07:07.958968Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -1165,24 +1191,27 @@
         "source": "upload",
         "source_name": "rps_sh0010_comp.[1001-1008].exr",
         "source_size": 22167616,
-        "started_at": "2026-12-10T13:06:57.736870Z",
+        "started_at": "2026-12-12T14:07:07.969270Z",
         "status": "ready",
         "storage_readable": false,
-        "thumbnail_url": "/api/v1/review-media/ecdec8bd-cbf1-4df9-9ffa-03922c1b9489/thumbnail/?token=SAMPLE",
-        "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+        "thumbnail_url": "/api/v1/review-media/2ff53bdd-6657-4f19-89d9-1b3294efd5b6/thumbnail/?token=SAMPLE",
+        "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
       },
       "review_media_job": null,
-      "shot_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "shot_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "source_file_url": "",
       "start_frame": 1001,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPS_T_COMP",
-      "task_id": "38c64984-fb30-4461-9949-aa90e5a7e580",
+      "task_department": "Comp",
+      "task_id": "17a1a4eb-a894-4608-9dd5-34f85603976d",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:06:57.010384Z",
-      "uuid": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "updated_at": "2026-12-12T14:07:07.418388Z",
+      "uuid": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1195,7 +1224,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/"
     },
     "status": 200
   },
@@ -1205,26 +1234,29 @@
       "artist_name": "",
       "asset_id": null,
       "changelog": "",
+      "checked_at": null,
+      "checked_by_id": null,
+      "checked_by_name": "",
       "code": "RPS_SH0010_COMP_V001",
       "color_space": "ACEScg",
-      "created_at": "2026-12-10T13:06:53.362567Z",
+      "created_at": "2026-12-12T14:07:04.198280Z",
       "department": "",
       "end_frame": null,
       "entity_code": "RPS_SH0010",
-      "entity_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "entity_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "entity_name": "Hero walk",
       "entity_type": "Shot",
       "file_path": "",
       "file_size_mb": "0.00",
       "fps": "24.000",
       "frame_range": "",
-      "id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "id": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "is_archived": false,
       "is_hero": false,
       "is_published": false,
       "notes": "",
       "project_code": "RPS",
-      "project_id": "30892b11-cde1-4868-a93b-c3938d7cf30d",
+      "project_id": "67908f95-bba8-41b1-a542-50bcafb590a8",
       "published_at": null,
       "published_by_id": null,
       "publishing_info": {},
@@ -1234,7 +1266,7 @@
         "attempts": 0,
         "color_space": "",
         "created_by": {
-          "id": "0e61bbab-e8eb-4078-819a-390bf03b6e01",
+          "id": "74ca5d97-6cda-45a9-85fa-9a1c13aa1970",
           "name": "user@example.test"
         },
         "download_url": null,
@@ -1244,13 +1276,13 @@
         "filmstrip_url": null,
         "finished_at": null,
         "frames_until": null,
-        "id": "7a7f4bfe-d415-49a2-b025-e725bec3772d",
+        "id": "1d1bc3bc-fad6-4829-a102-cb08ec07637a",
         "kind": "sequence",
         "links_expire_at": null,
         "probe": null,
         "proxy_url": null,
         "published_file_id": null,
-        "queued_at": "2026-12-10T13:06:53.802818Z",
+        "queued_at": "2026-12-12T14:07:04.663269Z",
         "remake_of": null,
         "sequence": {
           "extension": "exr",
@@ -1266,19 +1298,22 @@
         "status": "uploading",
         "storage_readable": false,
         "thumbnail_url": null,
-        "version_id": "fbd7d260-22af-48f3-bedf-eac34f8f8e89"
+        "version_id": "60152668-bb18-42fe-8dc8-907dfda8dfe7"
       },
-      "shot_id": "735e4807-b541-484d-9097-8d472eeb2036",
+      "shot_id": "ac88e5f9-da82-4e7f-8728-b5a3443a5a1a",
       "source_file_url": "",
       "start_frame": null,
       "status": "Pending Review",
       "tags": [],
       "task_code": "RPS_T_COMP",
-      "task_id": "38c64984-fb30-4461-9949-aa90e5a7e580",
+      "task_department": "Comp",
+      "task_id": "17a1a4eb-a894-4608-9dd5-34f85603976d",
+      "task_reviewer_id": null,
+      "task_reviewer_name": "",
       "task_title": "Comp",
       "thumbnail_url": "",
-      "updated_at": "2026-12-10T13:06:53.362576Z",
-      "uuid": "fbd7d260-22af-48f3-bedf-eac34f8f8e89",
+      "updated_at": "2026-12-12T14:07:04.198287Z",
+      "uuid": "60152668-bb18-42fe-8dc8-907dfda8dfe7",
       "version_index": 1,
       "version_number": "v001",
       "video_url": ""
@@ -1291,7 +1326,7 @@
       "body": null,
       "method": "GET",
       "params": null,
-      "path": "/api/v1/versions/fbd7d260-22af-48f3-bedf-eac34f8f8e89/"
+      "path": "/api/v1/versions/60152668-bb18-42fe-8dc8-907dfda8dfe7/"
     },
     "status": 200
   }

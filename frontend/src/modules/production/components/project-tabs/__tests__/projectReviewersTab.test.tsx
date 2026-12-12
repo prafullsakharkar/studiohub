@@ -28,6 +28,8 @@ const stored = flow.put.body as DefaultReviewers;
 const typed = stored.rules.find((r) => r.task_type_id !== null);
 const rest = stored.rules.find((r) => r.task_type_id === null);
 if (!typed || !rest) throw new Error('the capture holds a typed rule and the rule for every other type');
+// CR-94: the rule for Texturing, and both supervisors, as the server answers them
+const routing = loadSample<Record<string, Captured>>('production/_review_routing_flow.json');
 const PID = 'project-1';
 const project = { id: PID, code: 'REV', name: 'Reviewers' } as unknown as Project;
 // The captured member row, once per reviewer of the capture, plus a vendor member and a show-bound one who never fit.
@@ -49,19 +51,19 @@ const server = (c: MockCall): MockReply => {
   return { status: 404, body: { detail: 'unexpected' } };
 };
 
-function mount(user: User) {
+function mount(user: User, shown: Project = project) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } })}>
       <AuthContext.Provider value={{ user, refreshUser: vi.fn() } as unknown as AuthContextValue}>
         <MemoryRouter>
-          <ProjectReviewersTab project={project} />
+          <ProjectReviewersTab project={shown} />
         </MemoryRouter>
       </AuthContext.Provider>
     </QueryClientProvider>,
   );
 }
 const reviewer = async (n: number) => (await screen.findAllByRole('combobox', { name: /^Reviewer, row/ }))[n];
-const taskType = async (n: number) => (await screen.findAllByRole('combobox', { name: /^Task type, row/ }))[n];
+const taskType = async (n: number) => (await screen.findAllByRole('combobox', { name: /^Applies to, row/ }))[n];
 const bodyOf = (c: MockCall | undefined) => c?.body as Record<string, unknown> | undefined;
 
 beforeEach(() => {
@@ -80,7 +82,7 @@ describe('the Reviewers tab (CR-75)', () => {
   it('shows each stored rule; only active internal members of the whole project are offered', async () => {
     mockFetch(server);
     mount(superuser);
-    expect(selectedValue(await taskType(0))).toBe(typed.task_type_id);
+    expect(selectedValue(await taskType(0))).toBe(`type:${typed.task_type_id}`);
     expect(selectedValue(await taskType(1))).toBe('');
     expect(selectedValue(await reviewer(0))).toBe(typed.reviewer.id);
     const first = await reviewer(0);
@@ -90,7 +92,7 @@ describe('the Reviewers tab (CR-75)', () => {
 
   it('saves every rule at once, the rule for every other type with no task type', async () => {
     const { calls } = mockFetch((c) => (path(c) === url && c.method === 'PUT' ? { body: stored } : server(c)));
-    current = { rules: [typed], supervisor: null };
+    current = { rules: [typed], supervisor: null, cg_supervisor: null };
     mount(superuser);
     await reviewer(0);
     fireEvent.click(screen.getByRole('button', { name: 'Add a rule' }));
@@ -133,7 +135,7 @@ describe('the Reviewers tab (CR-75)', () => {
     mockFetch(server);
     current = { ...stored, supervisor: { id: 'sup', name: 'Pat Supervisor' } };
     mount(superuser);
-    expect(await screen.findByText(/Pat Supervisor \(project supervisor\) reviews/)).toBeInTheDocument();
+    expect(await screen.findByText(/Pat Supervisor \(VFX supervisor\) reviews, assets too/)).toBeInTheDocument();
     cleanup();
     current = stored;
     mount(superuser);
@@ -144,9 +146,81 @@ describe('the Reviewers tab (CR-75)', () => {
     const { calls } = mockFetch(server);
     mount(artist);
     expect(await screen.findByText('Compositing')).toBeInTheDocument();
-    expect(screen.getByText('Every other task type')).toBeInTheDocument();
+    expect(screen.getByText('Every other task')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(calls.map(path)).toEqual([url]);
+  });
+});
+
+describe('review routing on the Reviewers tab (CR-94)', () => {
+  const withDepartment = routing.rules_read.body as DefaultReviewers;
+  const [texturing] = withDepartment.rules;
+
+  it('a department rule shows as its department, and a new one is saved by name', async () => {
+    const { calls } = mockFetch((c) => (path(c) === url && c.method === 'PUT' ? { body: withDepartment } : server(c)));
+    current = withDepartment;
+    mount(superuser);
+    expect(selectedValue(await taskType(0))).toBe(`dept:${texturing.department}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a rule' }));
+    const scope = await taskType(1);
+    await openWithOptions(scope, 3);
+    // the departments of the members (Comp) and of the rules (Texturing), beside every task type
+    expect(menuValues(scope)).toEqual(expect.arrayContaining(['', 'dept:Comp', `dept:${texturing.department}`, `type:${typed.task_type_id}`]));
+    chooseValue(scope, 'dept:Comp');
+    chooseValue(await reviewer(1), rest.reviewer.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect(bodyOf(calls.find((c) => c.method === 'PUT'))).toEqual({
+      rules: [
+        { task_type_id: null, department: texturing.department, reviewer_id: texturing.reviewer.id },
+        { task_type_id: null, department: 'Comp', reviewer_id: rest.reviewer.id },
+      ],
+    });
+  });
+
+  it('names who stands in for an asset and for the rest', async () => {
+    mockFetch(server);
+    current = withDepartment;
+    mount(superuser);
+    expect(await screen.findByText("With no rule that fits, Mei Example (CG supervisor) reviews an asset's task and Sam Example (VFX supervisor) every other task.")).toBeInTheDocument();
+    cleanup();
+    current = routing.rules_read_no_supervisor.body as DefaultReviewers;
+    mount(superuser);
+    expect(await screen.findByText(/Mei Example \(CG supervisor\) reviews an asset's task; any other task stays without a reviewer/)).toBeInTheDocument();
+  });
+
+  it('writes the VFX supervisor, CG supervisor and coordinator together, from the members', async () => {
+    const { calls } = mockFetch((c) => (path(c) === `/api/v1/projects/${PID}/` && c.method === 'PATCH' ? { body: routing.project_name_people.body } : server(c)));
+    mount(superuser);
+    const cg = await screen.findByRole('combobox', { name: 'CG supervisor' });
+    const save = screen.getByRole('button', { name: 'Save who approves' });
+    expect(save).toBeDisabled();
+    await openWithOptions(cg, 2);
+    chooseValue(cg, rest.reviewer.id);
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(bodyOf(calls.find((c) => c.method === 'PATCH'))).toEqual({ supervisor: null, cg_supervisor: rest.reviewer.id, coordinator: null });
+    // the request the capture made with the same three fields was taken
+    expect([routing.project_name_people.status, Object.keys((routing.project_name_people as unknown as { request: { body: object } }).request.body).sort()]).toEqual([200, ['cg_supervisor', 'coordinator', 'supervisor']]);
+  });
+
+  it('warns when a named supervisor cannot stand in', async () => {
+    mockFetch(server);
+    current = { ...stored, supervisor: null, cg_supervisor: null };
+    mount(superuser, { ...project, supervisor_id: 'u-pat', supervisor_name: 'Pat', cg_supervisor_id: 'u-mo', cg_supervisor_name: 'Mo' });
+    expect(await screen.findByText(/Pat is the VFX supervisor but cannot stand in/)).toBeInTheDocument();
+    expect(screen.getByText(/Mo is the CG supervisor but cannot stand in/)).toBeInTheDocument();
+  });
+
+  it('read only, it lists who approves and each rule by what it applies to', async () => {
+    mockFetch(server);
+    current = withDepartment;
+    mount(artist, { ...project, ...(routing.project_read.body as Partial<Project>), id: PID });
+    expect(await screen.findByText(`Department: ${texturing.department}`)).toBeInTheDocument();
+    expect(await screen.findByText('CG supervisor: Mei Example')).toBeInTheDocument();
+    expect(screen.getByText('VFX supervisor: Sam Example')).toBeInTheDocument();
+    expect(screen.getByText('Coordinator: Cora Example')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save who approves' })).toBeNull();
   });
 });

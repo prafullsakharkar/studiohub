@@ -35,6 +35,8 @@ class Kind(models.TextChoices):
     VERSION_CHECKED = "version_checked", "Work was passed to you for approval"
     TIME_APPROVED = "time_approved", "Your time was approved"
     DAILIES_NOTES = "dailies_notes", "Notes from Dailies"
+    # CR-94 (Q-94-3, D-70): to the project's coordinator and supervisors, when a submit finds no reviewer
+    REVIEW_UNROUTED = "review_unrouted", "Work waits for review with no reviewer"
 
 
 class TargetType(models.TextChoices):

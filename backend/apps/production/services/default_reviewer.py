@@ -26,15 +26,21 @@ MAX_RULES = 200
 CLOSED = (workflow.APPROVED, workflow.ARCHIVED)
 NOT_A_REVIEWER = (
     "Not an active internal member of the project who sees these tasks: a default reviewer needs a "
-    "membership covering the whole project, or, for a task type, one in that type's department."
+    "membership covering the whole project, or, for a task type or a department, one in that department."
 )
+BOTH = "A rule names a task type or a department, not both."
+SECOND_RULE = {
+    "type": "A second rule for the same task type.",
+    "department": "A second rule for the same department.",
+    "other": "A second rule for every other task type.",
+}
 
 
 class DefaultReviewerService:
     @classmethod
     @transaction.atomic
     def replace(cls, *, actor: Any, project: Any, rules: list[dict[str, Any]]):
-        """Make ``rules`` (``task_type`` entry or ``None``, ``reviewer_id``) the project's whole set."""
+        """Make ``rules`` (``task_type_id`` or ``department`` or neither, ``reviewer_id``) the project's whole set."""
         from apps.production.services.task_template import TaskTemplateService
 
         if len(rules) > MAX_RULES:
@@ -48,25 +54,30 @@ class DefaultReviewerService:
         rows = []
         for index, rule in enumerate(rules):
             raw_type = rule.get("task_type_id")
+            named = rule.get("department") or ""  # CR-94 (Q-94-2); the field strips it
             task_type = None
             if raw_type not in (None, ""):
+                if named:
+                    errors.setdefault(str(index), []).append(BOTH)
+                    continue
                 task_type = TaskTemplateService.resolve_task_type(raw_type)
                 if task_type is None:
                     errors.setdefault(str(index), []).append("Unknown task type.")
                     continue
-            key = getattr(task_type, "pk", None)
+            if task_type is not None:
+                key: tuple[str, Any] = ("type", task_type.pk)
+            elif named:
+                key = ("department", named.lower())
+            else:
+                key = ("other", None)
             if key in seen:
-                errors.setdefault(str(index), []).append(
-                    "A second rule for the same task type."
-                    if task_type
-                    else "A second rule for every other task type."
-                )
+                errors.setdefault(str(index), []).append(SECOND_RULE[key[0]])
                 continue
             seen.add(key)
             reviewer = users.get(rule.get("reviewer_id"))
-            department = getattr(task_type, "department_name", "")
+            department = named or getattr(task_type, "department_name", "")
             if reviewer is None or not picker.fits(
-                reviewer, department=department, whole_project=task_type is None
+                reviewer, department=department, whole_project=task_type is None and not named
             ):
                 errors.setdefault(str(index), []).append(NOT_A_REVIEWER)
                 continue
@@ -74,6 +85,7 @@ class DefaultReviewerService:
                 ProjectDefaultReviewer(
                     project=project,
                     task_type=task_type,
+                    department=named,
                     reviewer=reviewer,
                     created_by=actor,
                     updated_by=actor,
@@ -90,7 +102,10 @@ class DefaultReviewerService:
         if task.reviewer_id is not None:
             return task.reviewer
         reviewer = ReviewerPicker(task.project).pick(
-            task_type=task.task_type, department=task.department, assignee=task.assignee_id
+            task_type=task.task_type,
+            department=task.department,
+            assignee=task.assignee_id,
+            asset=task.asset_id is not None,
         )
         if reviewer is not None:
             task.reviewer = reviewer
@@ -120,7 +135,10 @@ class DefaultReviewerService:
         empty = 0
         for task in tasks:
             reviewer = picker.pick(
-                task_type=task.task_type, department=task.department, assignee=task.assignee_id
+                task_type=task.task_type,
+                department=task.department,
+                assignee=task.assignee_id,
+                asset=task.asset_id is not None,
             )
             if reviewer is None:
                 empty += 1

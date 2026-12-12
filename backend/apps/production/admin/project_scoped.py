@@ -38,6 +38,7 @@ class ProjectDefaultReviewerAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
     list_display = (
         "project",
         "task_type",
+        "department",
         "reviewer",
     )
 

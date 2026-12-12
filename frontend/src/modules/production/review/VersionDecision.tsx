@@ -7,6 +7,8 @@ import { mapHttpError } from '@/api/errors/errorMapper';
 import { serverMessage } from '@/api/errors/serverMessage';
 import { versionsApi } from '@/api/production/review';
 import type { Decision, Version } from '@/api/production/review';
+import { projectsApi } from '@/api/production/structure';
+import type { Project } from '@/api/production/structure';
 import { tasksApi } from '@/api/production/work';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { notify } from '@/core/notifications/notify';
@@ -41,12 +43,22 @@ interface Props {
 }
 
 /**
+ * Who Pass to supervisor hands the version to (CR-94, Q-94-1): an asset's work to the project's CG supervisor when it has
+ * one, everything else to its VFX supervisor; `null` when the project names neither, so the button keeps its plain label.
+ */
+export function passReceiver(version: Pick<Version, 'asset_id' | 'shot_id'>, project: Pick<Project, 'supervisor_name' | 'cg_supervisor_name'> | undefined): { name: string; role: string } | null {
+  if (!project) return null;
+  if (version.asset_id && !version.shot_id && project.cg_supervisor_name) return { name: project.cg_supervisor_name, role: 'CG supervisor' };
+  return project.supervisor_name ? { name: project.supervisor_name, role: 'VFX supervisor' } : null;
+}
+
+/**
  * Approve, Retake or Keep going on a submitted version (`POST versions/{id}/decision/`, CR-72): the server moves the
  * version and its task together and keeps the note. Nothing once the version is decided. Key it by the version's id.
  *
  * Someone who may decide but not approve (a lead) gets Pass to supervisor instead of Approve (`POST versions/{id}/check/`,
  * CR-86): the check is recorded on the version and its task goes to the project's supervisor, with the note if one is
- * typed. Once passed on, everyone sees who checked it.
+ * typed; the button names them, the CG supervisor for an asset's work (CR-94). Once passed on, everyone sees who checked it.
  */
 export const VersionDecision: React.FC<Props> = (props) => {
   const { version } = props;
@@ -80,6 +92,8 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
   const newest = useQuery({ ...newestVersionQuery(version.task_id ?? ''), enabled: Boolean(version.task_id) });
   const newer = newest.data && newest.data.version_index > version.version_index ? newest.data : null;
   const offerPass = canPass && !newer;
+  const project = useQuery({ queryKey: projectsApi.keys.detail(version.project_id), queryFn: ({ signal }) => projectsApi.get(version.project_id, signal), enabled: offerPass, staleTime: 60_000 });
+  const receiver = passReceiver(version, project.data);
   // The other parts of a split task: same shot or asset, same task type (CR-71).
   const record = version.shot_id ? { shot_id: version.shot_id } : version.asset_id ? { asset_id: version.asset_id } : null;
   const siblings = useQuery({
@@ -129,7 +143,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
     setError(null);
     try {
       await versionsApi.check(version.id, { ...(text ? { note: text } : {}), ...(text && withFrame && frame !== null ? { frame_number: frame } : {}) });
-      notify.success(`${version.code} ${version.version_number} passed to the supervisor.`);
+      notify.success(`${version.code} ${version.version_number} passed to ${receiver ? receiver.name : 'the supervisor'}.`);
       onDecided?.('check');
     } catch (e) {
       setError(serverMessage(e));
@@ -198,7 +212,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
         )}
         {offerPass && (
           <Button size="sm" variant="primary" disabled={sending} leftIcon={<Send className="h-3.5 w-3.5" aria-hidden />} onClick={() => void pass()}>
-            Pass to supervisor
+            {receiver ? `Pass to ${receiver.name} (${receiver.role})` : 'Pass to supervisor'}
           </Button>
         )}
         {canNote && (
@@ -217,7 +231,7 @@ const DecisionForm: React.FC<Props> = ({ version, frame = null, keys = false, on
         {keys && canNote && <span className="text-[11px] text-slate-500">Ctrl+Enter in the note sends a retake</span>}
         {mayApprove && own && <span className="text-xs text-slate-500">You made this version, so someone else approves it.</span>}
         {canApprove && version.task_id && <span className="text-xs text-slate-500">Approving closes the task's open notes.</span>}
-        {offerPass && <span className="text-xs text-slate-500">You checked it: the supervisor approves it.</span>}
+        {offerPass && <span className="text-xs text-slate-500">You checked it: {receiver ? receiver.name : 'the supervisor'} approves it.</span>}
       </div>
       {checked && <p className="text-xs text-emerald-300">{checked}</p>}
       {error && (

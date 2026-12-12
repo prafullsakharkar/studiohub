@@ -79,8 +79,12 @@ export interface Project {
   client_name: string;
   client_contact_id: string;
   client_contact_name: string;
+  /** The VFX supervisor: reviews shots and sequences, and assets while there is no CG supervisor (CR-94). */
   supervisor_id: string | null;
   supervisor_name: string;
+  /** Reviews assets' work (CR-94); left out for external members, as the supervisor is. */
+  cg_supervisor_id: string | null;
+  cg_supervisor_name: string;
   coordinator_id: string | null;
   coordinator_name: string;
   vendor_ids: string[];
@@ -98,6 +102,10 @@ export interface Project {
 export interface ProjectInput {
   code: string;
   name: string;
+  /** User ids; `null` clears. Set on the Reviewers tab, from the project's members (CR-94). */
+  supervisor?: string | null;
+  cg_supervisor?: string | null;
+  coordinator?: string | null;
   type?: Project['type'];
   status?: Project['status'];
   workflow_type?: Project['workflow_type'];
@@ -431,20 +439,30 @@ export interface ReviewerRef {
   id: string;
   name: string;
 }
-/** One of a project's default reviewers: a task type (`null`: every type without its own rule) and who reviews it. */
+/**
+ * One of a project's default reviewers: a task type, or a department (CR-94), or neither (every task without a rule of
+ * its own), and who reviews it.
+ */
 export interface DefaultReviewerRule {
   id: string;
   task_type_id: string | null;
   task_type_name: string | null;
+  department: string | null;
   reviewer: ReviewerRef;
 }
-/** `GET projects/{id}/default-reviewers/` (C-99): the rules, and the supervisor who stands in when none fits (Q-75-1), if they may. */
+/**
+ * `GET projects/{id}/default-reviewers/` (C-99, C-126): the rules, and who stands in when none fits, if they may: the CG
+ * supervisor for an asset's task, the supervisor for the rest (Q-75-1, Q-94-1).
+ */
 export interface DefaultReviewers {
   rules: DefaultReviewerRule[];
   supervisor: ReviewerRef | null;
+  cg_supervisor: ReviewerRef | null;
 }
+/** A rule names a task type or a department, never both (a 400). */
 export interface DefaultReviewerRuleInput {
   task_type_id: string | null;
+  department?: string | null;
   reviewer_id: string;
 }
 /** `POST projects/{id}/default-reviewers/apply/` (C-101): what was (or, with `dry_run`, would be) filled. */
