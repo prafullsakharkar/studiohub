@@ -4,7 +4,8 @@ import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Field, inputClass } from '@/modules/identity/components/ui';
 import { projectCodePrefix } from '@/modules/production/codePrefix';
 import { FormSelect } from '@/shared/forms/FormSelect';
-import { type Values, isVisible, joinIds, splitIds } from './formModel';
+import { ProjectPicker } from '@/modules/production/work/pickers';
+import { type Values, isRecordProject, isVisible, joinIds, splitIds } from './formModel';
 import type { FieldDef } from './types';
 
 export interface FieldInputsProps {
@@ -37,6 +38,17 @@ export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, edit
         <label key={field.name} className="flex items-center gap-2 text-xs text-slate-300">
           <input type="checkbox" {...register(field.name)} /> {field.label}
         </label>
+      );
+    }
+    if (isRecordProject(field)) {
+      // Fixed: the toolbar's project (or a parent record's) on a new record, the record's own on a saved one.
+      return (
+        <Controller
+          key={field.name}
+          control={control}
+          name={field.name}
+          render={({ field: f }) => <ProjectPicker label={field.label} value={String(f.value ?? '') || null} onChange={() => undefined} disabled error={err(field.name)} />}
+        />
       );
     }
     if (field.kind === 'entity') {

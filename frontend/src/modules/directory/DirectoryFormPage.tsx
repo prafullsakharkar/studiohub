@@ -15,7 +15,8 @@ import { FormPage } from '@/shared/forms/FormPage';
 import { formDialogCopy } from '@/shared/forms/FormDialog';
 import { useServerForm } from '@/shared/forms/useServerForm';
 import { FieldInputs } from './FieldInputs';
-import { type Values, blank, buildSchema, fromRow, isVisible, wireValue } from './formModel';
+import { type Values, blank, buildSchema, fromRow, isRecordProject, isVisible, wireValue } from './formModel';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import type { DirectoryFormConfig, FieldDef } from './types';
 
 /** One create/edit screen for every directory entity; field errors from a 400 land on the matching input. */
@@ -32,7 +33,10 @@ export function DirectoryFormPage<T extends { id: string }>({ config }: { config
   const fields = useMemo(() => config.fields.filter((f) => !f.permission || evaluateAccess(user, f.permission, {})), [config.fields, user]);
   const schema = useMemo(() => buildSchema(fields, editing), [fields, editing]);
   // What a field starts with on a new record: a parameter named like it in the address, else its blank.
-  const startOf = (f: FieldDef) => (!editing && searchParams.get(f.name) !== null ? (searchParams.get(f.name) as string) : blank(f));
+  // A new record's own project: the address's, else the toolbar's (it is not chosen on the form).
+  const toolbarProject = useToolbarProject();
+  const startOf = (f: FieldDef) =>
+    !editing && searchParams.get(f.name) !== null ? (searchParams.get(f.name) as string) : !editing && isRecordProject(f) ? (toolbarProject ?? '') : blank(f);
   const row = useQuery({ queryKey: [...config.queryKey, 'detail', id], queryFn: ({ signal }) => config.get(id as string, signal), enabled: editing });
 
   const {

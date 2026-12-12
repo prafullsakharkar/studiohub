@@ -90,6 +90,28 @@ describe('the sign-off rules (CR-87)', () => {
 });
 
 describe('Shot sign-off', () => {
+  it('reads the toolbar’s project only: no project picker, nothing asked without one', async () => {
+    const { calls } = backend();
+    show(supervisor);
+    await screen.findByRole('row', { name: sh010.code });
+    expect(screen.queryByRole('combobox', { name: /Project/ })).toBeNull();
+    expect(calls.filter((c) => new URL(c.url).pathname === '/api/v1/sequences/').map((c) => new URL(c.url).searchParams.get('project'))).toEqual([sh010.project_id]);
+    cleanup();
+    const quiet = backend();
+    useProductionStore.setState({ activeProjectId: null });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthContext.Provider value={{ user: supervisor, refreshUser: vi.fn() } as unknown as AuthContextValue}>
+          <MemoryRouter>
+            <SignOffPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+    expect(screen.getByText('Choose a project in the toolbar.')).toBeTruthy();
+    expect(quiet.calls).toEqual([]);
+  });
+
   it('lists the sequence’s shots with their tasks, newest version and where each stands', async () => {
     const { calls } = backend();
     show(supervisor);

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,12 +111,23 @@ describe('Needs attention (CR-89)', () => {
     expect([asked.pathname, asked.searchParams.get('waiting_days'), asked.searchParams.get('retakes')]).toEqual([`/api/v1/projects/${projectId}/attention/`, '3', '3']);
   });
 
-  it('opens the project My Team links to, over the header’s', async () => {
-    useProductionStore.setState({ activeProjectId: 'another' });
+  it('reads the toolbar’s project only: no picker, an address naming another is ignored, a switch is followed', async () => {
+    useProductionStore.setState({ activeProjectId: projectId });
     const { calls } = backend();
-    render(<AttentionPage />, { wrapper: wrap(supervisor, `/attention?project=${projectId}`) });
+    render(<AttentionPage />, { wrapper: wrap(supervisor, '/attention?project=another') });
     await screen.findByRole('region', { name: 'Overdue' });
-    expect(calls.filter((c) => c.url.includes('/attention/')).map((c) => new URL(c.url).pathname)).toEqual([`/api/v1/projects/${projectId}/attention/`]);
+    expect(screen.queryByRole('combobox', { name: /Project/ })).toBeNull();
+    const asked = () => calls.filter((c) => c.url.includes('/attention/')).map((c) => new URL(c.url).pathname);
+    expect(asked()).toEqual([`/api/v1/projects/${projectId}/attention/`]);
+    act(() => useProductionStore.setState({ activeProjectId: 'another' }));
+    await waitFor(() => expect(asked()).toContain('/api/v1/projects/another/attention/'));
+  });
+
+  it('without a toolbar project asks nothing', () => {
+    const { calls } = backend();
+    show(supervisor, <AttentionPage />);
+    expect(screen.getByText('Choose a project in the toolbar.')).toBeTruthy();
+    expect(calls.filter((c) => c.url.includes('/attention/'))).toEqual([]);
   });
 
   it('asks again with the chosen limits', async () => {

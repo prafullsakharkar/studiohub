@@ -11,6 +11,7 @@ import { VERSION_KEYS } from '@/api/production/reviewRowKeys';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { useProductionStore } from '@/core/production/useProductionStore';
 import { describeNotification } from '@/modules/notifications/describe';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockReply } from '@/test/fetchMock';
@@ -60,6 +61,8 @@ const panel = (v: Version) => screen.findByRole('region', { name: `Decide on ${v
 beforeEach(() => {
   localStorage.clear();
   tokenStorage.setTokens({ access: 'a', refresh: 'r' });
+  // The toolbar's project, for Dailies.
+  useProductionStore.setState({ activeProjectId: unchecked.project_id });
 });
 afterEach(() => {
   cleanup();

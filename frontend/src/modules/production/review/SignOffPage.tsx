@@ -8,8 +8,7 @@ import type { Shot, Task } from '@/api/production/work';
 import { shotsApi, tasksApi } from '@/api/production/work';
 import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
-import { useProductionStore } from '@/core/production/useProductionStore';
-import { ProjectPicker } from '@/modules/production/work/pickers';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { Button } from '@/shared/components/Button';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
@@ -26,9 +25,8 @@ const WAITING_NAMED = 3;
  * Pending Review.
  */
 export const SignOffPage: React.FC = () => {
-  const active = useProductionStore((s) => s.activeProjectId) || null;
-  const [picked, setPicked] = useState<string | null>(null);
-  const project = picked ?? active;
+  // The toolbar's project, as on every production page.
+  const project = useToolbarProject();
   const [chosenSequence, setSequence] = useState<string | null>(null);
   const [onlyReady, setOnlyReady] = useState(false);
 
@@ -47,15 +45,6 @@ export const SignOffPage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-400">A sequence's shots and their tasks. A shot is approved once all its tasks are.</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-64">
-            <ProjectPicker
-              value={project}
-              onChange={(id) => {
-                setPicked(id);
-                setSequence(null);
-              }}
-            />
-          </div>
           {project && (
             <div className="w-64 space-y-1">
               <label htmlFor="sign-off-sequence" className="block text-xs font-mono text-slate-400">
@@ -76,7 +65,7 @@ export const SignOffPage: React.FC = () => {
         </div>
       </div>
       {!project ? (
-        <p className="text-sm text-slate-400">Choose a project.</p>
+        <p className="text-sm text-slate-400">Choose a project in the toolbar.</p>
       ) : (
         <QueryBoundary isLoading={sequences.isLoading} error={sequences.error} onRetry={() => void sequences.refetch()} entityName="sequences">
           {sequence ? <Sequence projectId={project} sequenceId={sequence} onlyReady={onlyReady} /> : <p className="text-sm text-slate-400">This project has no sequences.</p>}

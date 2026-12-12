@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import type { Version } from '@/api/production/review';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { useProductionStore } from '@/core/production/useProductionStore';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
@@ -41,7 +42,7 @@ function backend(who: 'sam' | 'lia' | 'leo', { afterPatch, members = flow.leo_me
       return { status: 200, body: { id: pathname.split('/')[4] } };
     }
     if (pathname.endsWith('/members/')) return { status: 200, body: members };
-    if (pathname !== '/api/v1/versions/') return { status: 200, body: { count: 0, next: null, previous: null, results: [] } }; // the project picker's list
+    if (pathname !== '/api/v1/versions/') return { status: 200, body: { count: 0, next: null, previous: null, results: [] } };
     const key = (() => {
       if (q.get('to_review') === 'mine') return `${who}_${q.get('checked') === 'true' ? 'passed' : 'assigned'}`;
       if (q.get('to_review') === 'none') return `${who}_no_reviewer`;
@@ -85,6 +86,8 @@ beforeEach(() => {
   vi.setSystemTime(new Date(flow.sam_assigned.body.results[0].created_at));
   localStorage.clear();
   tokenStorage.setTokens({ access: 'a', refresh: 'r' });
+  // The toolbar's project: every queue is of it.
+  useProductionStore.setState({ activeProjectId: project });
 });
 afterEach(() => {
   cleanup();
@@ -102,10 +105,22 @@ describe('My Reviews', () => {
     expect(within(row).getByText('Sam Example')).toBeTruthy();
     // the task's title, then its department (CR-93's task_department)
     expect(within(row).getAllByRole('cell')[1].textContent).toBe('LightingLighting');
-    // supervisors see every queue but their department (no membership department, so it waits for a project)
+    // supervisors see every queue; My department waits for a department (no membership department)
     await waitFor(() => expect(tabs()).toEqual(['Assigned to me(1)', 'Passed to me(1)', 'My department', 'No reviewer(2)']));
     const mine = asked(calls)[0];
-    expect([mine.get('to_review'), mine.get('checked'), mine.get('ordering'), mine.get('project')]).toEqual(['mine', 'false', 'created_at', null]);
+    expect([mine.get('to_review'), mine.get('checked'), mine.get('ordering'), mine.get('project')]).toEqual(['mine', 'false', 'created_at', project]);
+    // the toolbar's project, not one of the page's own
+    expect(screen.queryByRole('combobox', { name: /Project/ })).toBeNull();
+    expect(asked(calls).every((p) => p.get('project') === project)).toBe(true);
+  });
+
+  it('follows the toolbar’s project, and an address naming another is ignored', async () => {
+    const { calls } = backend('sam');
+    show(sam, '/my-reviews?project=elsewhere');
+    await shownRows();
+    expect(asked(calls).map((p) => p.get('project'))).not.toContain('elsewhere');
+    act(() => useProductionStore.setState({ activeProjectId: 'another' }));
+    await waitFor(() => expect(asked(calls).some((p) => p.get('project') === 'another')).toBe(true));
   });
 
   it('lists what a lead passed on, with the check', async () => {
@@ -146,7 +161,7 @@ describe('My Reviews', () => {
 
   it('gives a department lead their department, with no picker and no No reviewer tab', async () => {
     const { calls } = backend('lia');
-    show(lia, `/my-reviews?tab=department&project=${project}`);
+    show(lia, '/my-reviews?tab=department');
     expect((await shownRows()).sort()).toEqual(rows('lia_department').map((v) => v.code).sort());
     expect(screen.queryByLabelText('Department')).toBeNull();
     await waitFor(() => expect(tabs()).toEqual(['Assigned to me(1)', 'Passed to me(0)', 'My department(3)']));
@@ -160,7 +175,7 @@ describe('My Reviews', () => {
 
   it('lets a lead of the whole project choose from the members and the waiting work', async () => {
     const { calls } = backend('leo');
-    show(leo, `/my-reviews?tab=department&project=${project}`);
+    show(leo, '/my-reviews?tab=department');
     const field = await screen.findByLabelText('Department');
     await waitFor(() => expect(optionValues(field)).toEqual(['Lighting', 'Texturing']));
     expect(screen.getByText('Choose your department.')).toBeTruthy();
@@ -180,14 +195,16 @@ describe('My Reviews', () => {
   it('offers the departments of the waiting work when no member has one yet', async () => {
     const blank = { ...flow.leo_members.body, results: flow.leo_members.body.results.map((m: object) => ({ ...m, department: '' })) };
     backend('leo', { members: blank });
-    show(leo, `/my-reviews?tab=department&project=${project}`);
+    show(leo, '/my-reviews?tab=department');
     await waitFor(() => expect(optionValues(screen.getByLabelText('Department'))).toEqual(['Lighting', 'Texturing']));
   });
 
-  it('asks for a project before showing a department', async () => {
-    backend('lia');
+  it('without a toolbar project asks for one and nothing else', async () => {
+    useProductionStore.setState({ activeProjectId: null });
+    const { calls } = backend('lia');
     show(lia, '/my-reviews?tab=department');
-    expect(await screen.findByText('Choose a project to see its department’s work.')).toBeTruthy();
+    expect(await screen.findByText('Choose a project in the toolbar.')).toBeTruthy();
+    expect(asked(calls)).toEqual([]);
   });
 
   it('marks work waiting longer than three days', async () => {
@@ -217,16 +234,19 @@ describe('review queues', () => {
     expect(at('none')).toEqual({ ordering: 'created_at', project: 'P', to_review: 'none' });
     expect(at('department', ' Lighting ')).toEqual({ ordering: 'created_at', project: 'P', status: 'Pending Review', task_department: 'Lighting' });
     expect(at('department')).toBeNull();
-    expect(queueParams({ queue: 'none', project: null, department: '' })).toEqual({ ordering: 'created_at', to_review: 'none' });
+    // nothing without the toolbar's project
+    expect(queueParams({ queue: 'none', project: null, department: '' })).toBeNull();
   });
 
-  it('reads the queue Dailies was opened on, and nothing else', () => {
-    expect(queueFromSearch(new URLSearchParams('queue=department&project=P&department=FX'))).toEqual({ queue: 'department', project: 'P', department: 'FX' });
-    expect(queueFromSearch(new URLSearchParams('queue=none'))).toEqual({ queue: 'none', project: null, department: '' });
-    expect(queueFromSearch(new URLSearchParams('queue=department&project=P'))).toBeNull();
-    expect(queueFromSearch(new URLSearchParams('queue=theirs'))).toBeNull();
-    expect(queueFromSearch(new URLSearchParams(''))).toBeNull();
-    expect(dailiesLink({ queue: 'department', project: 'P', department: 'FX' }, 'v1')).toBe('/dailies?queue=department&project=P&department=FX&start=v1');
+  it('reads the queue Dailies was opened on, on the toolbar’s project, and nothing else', () => {
+    // the address's project is not read: the toolbar's is
+    expect(queueFromSearch(new URLSearchParams('queue=department&project=P&department=FX'), 'T')).toEqual({ queue: 'department', project: 'T', department: 'FX' });
+    expect(queueFromSearch(new URLSearchParams('queue=none'), 'T')).toEqual({ queue: 'none', project: 'T', department: '' });
+    expect(queueFromSearch(new URLSearchParams('queue=none'), null)).toBeNull();
+    expect(queueFromSearch(new URLSearchParams('queue=department'), 'T')).toBeNull();
+    expect(queueFromSearch(new URLSearchParams('queue=theirs'), 'T')).toBeNull();
+    expect(queueFromSearch(new URLSearchParams(''), 'T')).toBeNull();
+    expect(dailiesLink({ queue: 'department', project: 'P', department: 'FX' }, 'v1')).toBe('/dailies?queue=department&department=FX&start=v1');
     expect(dailiesLink({ queue: 'assigned', project: null, department: 'FX' })).toBe('/dailies?queue=assigned');
   });
 

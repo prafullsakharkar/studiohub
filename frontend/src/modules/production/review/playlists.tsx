@@ -26,7 +26,7 @@ export function usePlaylistsListConfig(scope?: { projectId: string }): Directory
     scope: scope ? { project: scope.projectId, project_id: scope.projectId } : undefined,
     createQuery: scope ? `project=${scope.projectId}` : undefined,
     filters: [
-      { key: 'project', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } },
+      ...(scope ? [] : [{ key: 'project', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } }]),
       { key: 'client_only', label: 'Audience', options: [{ value: 'true', label: 'Client only' }, { value: 'false', label: 'Internal' }] },
     ],
     columns: [
