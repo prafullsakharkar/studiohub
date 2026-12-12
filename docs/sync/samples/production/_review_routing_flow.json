@@ -1,0 +1,1183 @@
+{
+  "ben_inbox_unrouted": {
+    "body": {
+      "_results_total_in_page": 0,
+      "count": 0,
+      "next": null,
+      "previous": null,
+      "results": []
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b2954101-d49b-4c6d-b8a5-ae438c6cff3d"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/?kind=review_unrouted"
+    },
+    "status": 200
+  },
+  "cora_inbox": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "actor": {
+            "id": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+            "name": "Ben Example"
+          },
+          "created_at": "2026-12-12T14:10:46.267282Z",
+          "data": {},
+          "id": "eacf567c-c956-4992-a1e7-d94ecb536ac2",
+          "kind": "review_unrouted",
+          "project": {
+            "code": "RTE",
+            "id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+            "name": "Routing"
+          },
+          "read_at": null,
+          "record": {
+            "code": "RTE_SH010",
+            "id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "RTE_SH010_RTE_LGT_V001_2",
+            "id": "fa50e099-58ae-4815-8047-9f9931e5d6a8",
+            "name": "v001",
+            "type": "version"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "ee49cd9a-da39-46e4-b3bf-84a27401fdb4"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/?kind=review_unrouted"
+    },
+    "status": 200
+  },
+  "leo_passes_shot": {
+    "body": {
+      "artist_id": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+      "artist_name": "Ben Example",
+      "asset_id": null,
+      "changelog": "",
+      "checked_at": "2026-12-12T14:10:45.643466Z",
+      "checked_by_id": "24baab35-2c14-4642-9fe1-30ac711b2591",
+      "checked_by_name": "Leo Example",
+      "code": "RTE_SH010_RTE_LGT_V001",
+      "color_space": "ACEScg",
+      "created_at": "2026-12-12T14:10:45.263108Z",
+      "department": "",
+      "end_frame": null,
+      "entity_code": "RTE_SH010",
+      "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+      "entity_name": "RTE_SH010",
+      "entity_type": "Shot",
+      "file_path": "",
+      "file_size_mb": "0.00",
+      "fps": "24.000",
+      "frame_range": "",
+      "id": "7cd108ae-0f81-429b-bc9e-5142882eb204",
+      "is_archived": false,
+      "is_hero": false,
+      "is_published": false,
+      "notes": "",
+      "project_code": "RTE",
+      "project_id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "published_at": null,
+      "published_by_id": null,
+      "publishing_info": {},
+      "resolution": "4096x2160",
+      "review_media": null,
+      "review_media_job": {
+        "attempts": 0,
+        "color_space": "",
+        "created_by": {
+          "id": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+          "name": "Ben Example"
+        },
+        "download_url": null,
+        "error_code": "",
+        "error_message": "",
+        "filmstrip_tiles": 0,
+        "filmstrip_url": null,
+        "finished_at": null,
+        "frames_until": null,
+        "id": "4d31f14c-1f16-47ec-9667-f6a6a010a4e7",
+        "kind": "still",
+        "links_expire_at": null,
+        "probe": null,
+        "proxy_url": null,
+        "published_file_id": null,
+        "queued_at": "2026-12-12T14:10:45.281823Z",
+        "remake_of": null,
+        "sequence": null,
+        "source": "upload",
+        "source_name": "sh010_lgt.png",
+        "source_size": 70,
+        "started_at": null,
+        "status": "queued",
+        "storage_readable": false,
+        "thumbnail_url": null,
+        "version_id": "7cd108ae-0f81-429b-bc9e-5142882eb204"
+      },
+      "shot_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+      "source_file_url": "",
+      "start_frame": null,
+      "status": "Pending Review",
+      "tags": [],
+      "task_code": "RTE_SH010_LGT",
+      "task_department": "Lighting",
+      "task_id": "f1ccabd2-fd73-49a2-9135-5bd6696a1140",
+      "task_reviewer_id": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+      "task_reviewer_name": "Sam Example",
+      "task_title": "Lighting",
+      "thumbnail_url": "",
+      "updated_at": "2026-12-12T14:10:45.647026Z",
+      "uuid": "7cd108ae-0f81-429b-bc9e-5142882eb204",
+      "version_index": 1,
+      "version_number": "v001",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "416e4893-7aec-4bfc-af0f-fdcd4e67a1ed"
+    },
+    "request": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/v1/versions/7cd108ae-0f81-429b-bc9e-5142882eb204/check/"
+    },
+    "status": 200
+  },
+  "mei_inbox": {
+    "body": {
+      "_results_total_in_page": 2,
+      "count": 2,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "actor": {
+            "id": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+            "name": "Ben Example"
+          },
+          "created_at": "2026-12-12T14:10:46.280169Z",
+          "data": {},
+          "id": "bb5f9643-ed6b-452a-951d-e7be4b21908f",
+          "kind": "review_unrouted",
+          "project": {
+            "code": "RTE",
+            "id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+            "name": "Routing"
+          },
+          "read_at": null,
+          "record": {
+            "code": "RTE_SH010",
+            "id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+            "type": "Shot"
+          },
+          "target": {
+            "code": "RTE_SH010_RTE_LGT_V001_2",
+            "id": "fa50e099-58ae-4815-8047-9f9931e5d6a8",
+            "name": "v001",
+            "type": "version"
+          }
+        },
+        {
+          "actor": {
+            "id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+            "name": "Tia Example"
+          },
+          "created_at": "2026-12-12T14:10:45.549777Z",
+          "data": {},
+          "id": "048f7cfd-4dae-4dfa-9f0b-14f84a752912",
+          "kind": "version_checked",
+          "project": {
+            "code": "RTE",
+            "id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+            "name": "Routing"
+          },
+          "read_at": null,
+          "record": {
+            "code": "RTE_CHAIR",
+            "id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+            "type": "Asset"
+          },
+          "target": {
+            "code": "RTE_CHAIR_RTE_TEX_V001",
+            "id": "44b908c4-b61a-4931-b148-57f2f8ccd2f5",
+            "name": "v001",
+            "type": "version"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "2a6de42c-c320-4c8c-8ab6-f8599df18a46"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/"
+    },
+    "status": 200
+  },
+  "mei_passed": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "artist_id": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+          "artist_name": "Ana Example",
+          "asset_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+          "changelog": "",
+          "checked_at": "2026-12-12T14:10:45.455058Z",
+          "checked_by_id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+          "checked_by_name": "Tia Example",
+          "code": "RTE_CHAIR_RTE_TEX_V001",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-12T14:10:45.094199Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "RTE_CHAIR",
+          "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+          "entity_name": "Chair",
+          "entity_type": "Asset",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "44b908c4-b61a-4931-b148-57f2f8ccd2f5",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "RTE",
+          "project_id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+              "name": "Ana Example"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "4d6b593b-9102-4070-8674-4628914c2a91",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-12T14:10:45.114605Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "chair_tex.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "44b908c4-b61a-4931-b148-57f2f8ccd2f5"
+          },
+          "shot_id": null,
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "RTE_CHAIR_TEX",
+          "task_department": "Texturing",
+          "task_id": "d4497d5f-b4b5-4584-a25a-07e5d827fb6f",
+          "task_reviewer_id": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+          "task_reviewer_name": "Mei Example",
+          "task_title": "Texture",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-12T14:10:45.458968Z",
+          "uuid": "44b908c4-b61a-4931-b148-57f2f8ccd2f5",
+          "version_index": 1,
+          "version_number": "v001",
+          "video_url": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "e09a2b94-e3a0-44c4-bcfd-bf6f29ada4cd"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/?project=189c8b5c-d450-4721-91f9-e0e215ca60e9&to_review=mine&checked=true"
+    },
+    "status": 200
+  },
+  "project_name_people": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "RTE",
+      "color_space": "ACEScg",
+      "coordinator": "eabb1fcb-6463-4827-a212-85225a0eb937",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "name": "Routing",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+      "thumbnail_url": "",
+      "type": "Feature Film",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": ""
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "339c9fe0-ee59-46c8-8fc2-1d708233d00f"
+    },
+    "request": {
+      "body": {
+        "cg_supervisor": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+        "coordinator": "eabb1fcb-6463-4827-a212-85225a0eb937",
+        "supervisor": "20d32905-0fb1-4adb-944f-c5171ed07d1c"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/"
+    },
+    "status": 200
+  },
+  "project_read": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "approved_shots": 0,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor_id": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+      "cg_supervisor_name": "Mei Example",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "RTE",
+      "color_space": "ACEScg",
+      "coordinator_id": "eabb1fcb-6463-4827-a212-85225a0eb937",
+      "coordinator_name": "Cora Example",
+      "created_at": "2026-12-12T14:10:43.893477Z",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "in_progress_shots": 0,
+      "name": "Routing",
+      "project_code": "RTE",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor_id": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+      "supervisor_name": "Sam Example",
+      "thumbnail_url": "",
+      "total_assets": 0,
+      "total_shots": 0,
+      "type": "Feature Film",
+      "updated_at": "2026-12-12T14:10:44.133987Z",
+      "uuid": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": "",
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4db43636-8c9e-473e-84c2-560592c55883"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/"
+    },
+    "status": 200
+  },
+  "rules_both_400": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "117ecfb8-a2cb-4229-aa06-09b59b25c178"
+      },
+      "rules": {
+        "0": [
+          "A rule names a task type or a department, not both."
+        ]
+      }
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "117ecfb8-a2cb-4229-aa06-09b59b25c178"
+    },
+    "request": {
+      "body": {
+        "rules": [
+          {
+            "department": "Texturing",
+            "reviewer_id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+            "task_type_id": "1cce360f-760f-4ed1-bc2d-5748939dc668"
+          }
+        ]
+      },
+      "method": "PUT",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/default-reviewers/"
+    },
+    "status": 400
+  },
+  "rules_read": {
+    "body": {
+      "cg_supervisor": {
+        "id": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+        "name": "Mei Example"
+      },
+      "rules": [
+        {
+          "department": "Texturing",
+          "id": "c4a294a1-27a3-4211-9a46-94cc47cac9cc",
+          "reviewer": {
+            "id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+            "name": "Tia Example"
+          },
+          "task_type_id": null,
+          "task_type_name": null
+        }
+      ],
+      "supervisor": {
+        "id": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+        "name": "Sam Example"
+      }
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "bc778486-b7ea-43d2-8229-729c77356538"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/default-reviewers/"
+    },
+    "status": 200
+  },
+  "rules_read_no_supervisor": {
+    "body": {
+      "cg_supervisor": {
+        "id": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+        "name": "Mei Example"
+      },
+      "rules": [
+        {
+          "department": "Texturing",
+          "id": "c4a294a1-27a3-4211-9a46-94cc47cac9cc",
+          "reviewer": {
+            "id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+            "name": "Tia Example"
+          },
+          "task_type_id": null,
+          "task_type_name": null
+        }
+      ],
+      "supervisor": null
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4ad43298-9668-4115-9656-fbed7d9013f7"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/default-reviewers/"
+    },
+    "status": 200
+  },
+  "rules_saved": {
+    "body": {
+      "cg_supervisor": {
+        "id": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+        "name": "Mei Example"
+      },
+      "rules": [
+        {
+          "department": "Texturing",
+          "id": "c4a294a1-27a3-4211-9a46-94cc47cac9cc",
+          "reviewer": {
+            "id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+            "name": "Tia Example"
+          },
+          "task_type_id": null,
+          "task_type_name": null
+        }
+      ],
+      "supervisor": {
+        "id": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+        "name": "Sam Example"
+      }
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a1184406-a4b3-475c-ab12-3dfcf6f15843"
+    },
+    "request": {
+      "body": {
+        "rules": [
+          {
+            "department": "Texturing",
+            "reviewer_id": "36306cf3-b78e-48f7-8f94-855a5177a112"
+          }
+        ]
+      },
+      "method": "PUT",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/default-reviewers/"
+    },
+    "status": 200
+  },
+  "rules_second_department_400": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "96b1a5f5-63ff-425b-90cf-a2c1c8247975"
+      },
+      "rules": {
+        "1": [
+          "A second rule for the same department."
+        ]
+      }
+    },
+    "headers": {
+      "Allow": "GET, PUT, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "96b1a5f5-63ff-425b-90cf-a2c1c8247975"
+    },
+    "request": {
+      "body": {
+        "rules": [
+          {
+            "department": "Texturing",
+            "reviewer_id": "36306cf3-b78e-48f7-8f94-855a5177a112"
+          },
+          {
+            "department": "TEXTURING",
+            "reviewer_id": "36306cf3-b78e-48f7-8f94-855a5177a112"
+          }
+        ]
+      },
+      "method": "PUT",
+      "path": "/api/v1/projects/189c8b5c-d450-4721-91f9-e0e215ca60e9/default-reviewers/"
+    },
+    "status": 400
+  },
+  "sam_passed": {
+    "body": {
+      "_results_total_in_page": 1,
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "artist_id": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+          "artist_name": "Ben Example",
+          "asset_id": null,
+          "changelog": "",
+          "checked_at": "2026-12-12T14:10:45.643466Z",
+          "checked_by_id": "24baab35-2c14-4642-9fe1-30ac711b2591",
+          "checked_by_name": "Leo Example",
+          "code": "RTE_SH010_RTE_LGT_V001",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-12T14:10:45.263108Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "RTE_SH010",
+          "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+          "entity_name": "RTE_SH010",
+          "entity_type": "Shot",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "7cd108ae-0f81-429b-bc9e-5142882eb204",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "RTE",
+          "project_id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+              "name": "Ben Example"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "4d31f14c-1f16-47ec-9667-f6a6a010a4e7",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-12T14:10:45.281823Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "sh010_lgt.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "7cd108ae-0f81-429b-bc9e-5142882eb204"
+          },
+          "shot_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "RTE_SH010_LGT",
+          "task_department": "Lighting",
+          "task_id": "f1ccabd2-fd73-49a2-9135-5bd6696a1140",
+          "task_reviewer_id": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+          "task_reviewer_name": "Sam Example",
+          "task_title": "Lighting",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-12T14:10:45.647026Z",
+          "uuid": "7cd108ae-0f81-429b-bc9e-5142882eb204",
+          "version_index": 1,
+          "version_number": "v001",
+          "video_url": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "1d4b2db4-fa85-43f4-88d6-3f793d755f65"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/?project=189c8b5c-d450-4721-91f9-e0e215ca60e9&to_review=mine&checked=true"
+    },
+    "status": 200
+  },
+  "task_asset_lookdev": {
+    "body": {
+      "assignee": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+      "code": "RTE_CHAIR_LDV",
+      "department": "Texturing",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "RTE_CHAIR",
+      "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+      "entity_name": "Chair",
+      "entity_type": "Asset",
+      "estimated_hours": "0.00",
+      "id": "860ad24a-9764-4626-a1d9-409129967f4a",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "reviewer": "36306cf3-b78e-48f7-8f94-855a5177a112",
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "In Progress",
+      "tags": [],
+      "team": null,
+      "title": "Look Dev",
+      "uuid": "860ad24a-9764-4626-a1d9-409129967f4a",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "dab68c2f-af23-443f-8974-4d6496e83101"
+    },
+    "request": {
+      "body": {
+        "assignee": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+        "code": "<redacted>",
+        "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+        "entity_type": "Asset",
+        "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+        "status": "In Progress",
+        "task_type_id": "bd6ecc30-1b90-4161-b855-b96d823af128",
+        "title": "Look Dev"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  },
+  "task_asset_rigging": {
+    "body": {
+      "assignee": "24baab35-2c14-4642-9fe1-30ac711b2591",
+      "code": "RTE_CHAIR_RIG",
+      "department": "Rigging",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "RTE_CHAIR",
+      "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+      "entity_name": "Chair",
+      "entity_type": "Asset",
+      "estimated_hours": "0.00",
+      "id": "e8c7f9ae-c7fb-4150-8475-49e20bced26b",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "reviewer": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "In Progress",
+      "tags": [],
+      "team": null,
+      "title": "Rigging",
+      "uuid": "e8c7f9ae-c7fb-4150-8475-49e20bced26b",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "1fdbf73f-3369-4513-ba15-1363469aaf8a"
+    },
+    "request": {
+      "body": {
+        "assignee": "24baab35-2c14-4642-9fe1-30ac711b2591",
+        "code": "<redacted>",
+        "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+        "entity_type": "Asset",
+        "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+        "status": "In Progress",
+        "task_type_id": "ddd52a1f-18fe-4add-a960-c8b71cae1c34",
+        "title": "Rigging"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  },
+  "task_asset_texture": {
+    "body": {
+      "assignee": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+      "code": "RTE_CHAIR_TEX",
+      "department": "Texturing",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "RTE_CHAIR",
+      "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+      "entity_name": "Chair",
+      "entity_type": "Asset",
+      "estimated_hours": "0.00",
+      "id": "d4497d5f-b4b5-4584-a25a-07e5d827fb6f",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "reviewer": "36306cf3-b78e-48f7-8f94-855a5177a112",
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "In Progress",
+      "tags": [],
+      "team": null,
+      "title": "Texture",
+      "uuid": "d4497d5f-b4b5-4584-a25a-07e5d827fb6f",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "386a329f-18d2-4c4c-acbc-358f53fd5c86"
+    },
+    "request": {
+      "body": {
+        "assignee": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+        "code": "<redacted>",
+        "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+        "entity_type": "Asset",
+        "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+        "status": "In Progress",
+        "task_type_id": "1cce360f-760f-4ed1-bc2d-5748939dc668",
+        "title": "Texture"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  },
+  "task_shot_lighting": {
+    "body": {
+      "assignee": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+      "code": "RTE_SH010_LGT",
+      "department": "Lighting",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "RTE_SH010",
+      "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+      "entity_name": "RTE_SH010",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "f1ccabd2-fd73-49a2-9135-5bd6696a1140",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "reviewer": "24baab35-2c14-4642-9fe1-30ac711b2591",
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "In Progress",
+      "tags": [],
+      "team": null,
+      "title": "Lighting",
+      "uuid": "f1ccabd2-fd73-49a2-9135-5bd6696a1140",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "77361674-442a-4983-83f6-4a12f5675b8a"
+    },
+    "request": {
+      "body": {
+        "assignee": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+        "code": "<redacted>",
+        "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+        "entity_type": "Shot",
+        "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+        "reviewer": "24baab35-2c14-4642-9fe1-30ac711b2591",
+        "status": "In Progress",
+        "task_type_id": "48c000f3-e5bb-42c5-bef3-e4b9d0f38aca",
+        "title": "Lighting"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  },
+  "task_shot_lighting_default": {
+    "body": {
+      "assignee": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+      "code": "RTE_SH010_LGT2",
+      "department": "Lighting",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "RTE_SH010",
+      "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+      "entity_name": "RTE_SH010",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "507dee2b-6ef9-48f5-a940-cd22052fcaf7",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "reviewer": "20d32905-0fb1-4adb-944f-c5171ed07d1c",
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "In Progress",
+      "tags": [],
+      "team": null,
+      "title": "Lighting",
+      "uuid": "507dee2b-6ef9-48f5-a940-cd22052fcaf7",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "aa5e34eb-7991-4071-a077-5e43cb69abb5"
+    },
+    "request": {
+      "body": {
+        "assignee": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+        "code": "<redacted>",
+        "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+        "entity_type": "Shot",
+        "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+        "status": "In Progress",
+        "task_type_id": "48c000f3-e5bb-42c5-bef3-e4b9d0f38aca",
+        "title": "Lighting"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  },
+  "task_shot_unrouted": {
+    "body": {
+      "assignee": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+      "code": "RTE_SH010_LGT3",
+      "department": "Lighting",
+      "department_id": "",
+      "dependencies": {},
+      "description": "",
+      "due_date": null,
+      "entity_code": "RTE_SH010",
+      "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+      "entity_name": "RTE_SH010",
+      "entity_type": "Shot",
+      "estimated_hours": "0.00",
+      "id": "6b252f85-6a69-4ba4-a033-2c5897cb82d0",
+      "is_archived": false,
+      "logged_hours": "0.00",
+      "parts_count": 0,
+      "pending_hours": "0.00",
+      "priority": "Medium",
+      "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "reviewer": null,
+      "schedule": {},
+      "software": "",
+      "split_from_code": null,
+      "split_from_id": null,
+      "status": "In Progress",
+      "tags": [],
+      "team": null,
+      "title": "Lighting",
+      "uuid": "6b252f85-6a69-4ba4-a033-2c5897cb82d0",
+      "vendor_code": "",
+      "vendor_id": "",
+      "vendor_name": "",
+      "workflow": {}
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c4144f23-c296-48fb-af45-21ccb08e40bf"
+    },
+    "request": {
+      "body": {
+        "assignee": "b0f97380-e6e4-4e21-94c7-11633fb5ec4e",
+        "code": "<redacted>",
+        "entity_id": "6bc80024-89ff-4ea3-9747-c65e6770b4c9",
+        "entity_type": "Shot",
+        "project": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+        "status": "In Progress",
+        "task_type_id": "48c000f3-e5bb-42c5-bef3-e4b9d0f38aca",
+        "title": "Lighting"
+      },
+      "method": "POST",
+      "path": "/api/v1/tasks/"
+    },
+    "status": 201
+  },
+  "tia_passes_asset": {
+    "body": {
+      "artist_id": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+      "artist_name": "Ana Example",
+      "asset_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+      "changelog": "",
+      "checked_at": "2026-12-12T14:10:45.455058Z",
+      "checked_by_id": "36306cf3-b78e-48f7-8f94-855a5177a112",
+      "checked_by_name": "Tia Example",
+      "code": "RTE_CHAIR_RTE_TEX_V001",
+      "color_space": "ACEScg",
+      "created_at": "2026-12-12T14:10:45.094199Z",
+      "department": "",
+      "end_frame": null,
+      "entity_code": "RTE_CHAIR",
+      "entity_id": "04936abe-cee6-4df4-ba7f-2a09119a5f1b",
+      "entity_name": "Chair",
+      "entity_type": "Asset",
+      "file_path": "",
+      "file_size_mb": "0.00",
+      "fps": "24.000",
+      "frame_range": "",
+      "id": "44b908c4-b61a-4931-b148-57f2f8ccd2f5",
+      "is_archived": false,
+      "is_hero": false,
+      "is_published": false,
+      "notes": "",
+      "project_code": "RTE",
+      "project_id": "189c8b5c-d450-4721-91f9-e0e215ca60e9",
+      "published_at": null,
+      "published_by_id": null,
+      "publishing_info": {},
+      "resolution": "4096x2160",
+      "review_media": null,
+      "review_media_job": {
+        "attempts": 0,
+        "color_space": "",
+        "created_by": {
+          "id": "ca9a8c26-5e07-4ad6-8ea3-eefdadeb24c8",
+          "name": "Ana Example"
+        },
+        "download_url": null,
+        "error_code": "",
+        "error_message": "",
+        "filmstrip_tiles": 0,
+        "filmstrip_url": null,
+        "finished_at": null,
+        "frames_until": null,
+        "id": "4d6b593b-9102-4070-8674-4628914c2a91",
+        "kind": "still",
+        "links_expire_at": null,
+        "probe": null,
+        "proxy_url": null,
+        "published_file_id": null,
+        "queued_at": "2026-12-12T14:10:45.114605Z",
+        "remake_of": null,
+        "sequence": null,
+        "source": "upload",
+        "source_name": "chair_tex.png",
+        "source_size": 70,
+        "started_at": null,
+        "status": "queued",
+        "storage_readable": false,
+        "thumbnail_url": null,
+        "version_id": "44b908c4-b61a-4931-b148-57f2f8ccd2f5"
+      },
+      "shot_id": null,
+      "source_file_url": "",
+      "start_frame": null,
+      "status": "Pending Review",
+      "tags": [],
+      "task_code": "RTE_CHAIR_TEX",
+      "task_department": "Texturing",
+      "task_id": "d4497d5f-b4b5-4584-a25a-07e5d827fb6f",
+      "task_reviewer_id": "9d4b13fa-fa9a-4dac-a4c0-e8975a2e0512",
+      "task_reviewer_name": "Mei Example",
+      "task_title": "Texture",
+      "thumbnail_url": "",
+      "updated_at": "2026-12-12T14:10:45.458968Z",
+      "uuid": "44b908c4-b61a-4931-b148-57f2f8ccd2f5",
+      "version_index": 1,
+      "version_number": "v001",
+      "video_url": ""
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "739fa5f4-58cf-4828-92de-cfb4d2e56eaa"
+    },
+    "request": {
+      "body": {},
+      "method": "POST",
+      "path": "/api/v1/versions/44b908c4-b61a-4931-b148-57f2f8ccd2f5/check/"
+    },
+    "status": 200
+  }
+}

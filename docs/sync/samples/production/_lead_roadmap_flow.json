@@ -7,10 +7,10 @@
    "results": [
     {
      "actor": {
-      "id": "6e51db36-5ec7-4afd-b72d-a227c1df6858",
+      "id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
       "name": "Supervisor"
      },
-     "created_at": "2026-12-11T07:20:04.408543Z",
+     "created_at": "2026-12-12T14:12:17.929800Z",
      "data": {
       "items": [
        {
@@ -18,48 +18,48 @@
         "frame_number": 1012,
         "note": "Heavier landing",
         "task_code": "RDF_SH010_ANIM",
-        "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+        "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
         "version_code": "RDF_SH010_V005",
-        "version_id": "22c41f7f-163c-41b1-a4af-f377acae15da"
+        "version_id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc"
        },
        {
         "decision": "approve",
         "frame_number": null,
         "note": "",
         "task_code": "RDF_SH010_LAYOUT",
-        "task_id": "7fa64483-5a15-4c98-b485-f80ed5a56a74",
+        "task_id": "f486de19-ea38-41b3-8f90-64ca41aebcc5",
         "version_code": "RDF_SH010_V001_2",
-        "version_id": "508c1174-3d36-4dde-831f-20c496c70529"
+        "version_id": "663fb14b-9458-4021-b85a-dddc852253c9"
        },
        {
         "decision": "keep_going",
         "frame_number": null,
         "note": "More dust",
         "task_code": "RDF_SH010_FX",
-        "task_id": "7f440696-a3d7-475b-b697-6418300ad4b3",
+        "task_id": "5017b49c-e6f1-42ad-8fa9-cca420c56e2d",
         "version_code": "RDF_SH010_V001_3",
-        "version_id": "e7beeb91-4362-4b70-a78a-7b7667c2a323"
+        "version_id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1"
        }
       ],
-      "playlist_id": "de46664f-081c-4237-8ac2-1aae6bf608a6",
+      "playlist_id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a",
       "playlist_name": "Thursday"
      },
-     "id": "8c3f92aa-211a-4348-9637-9029591c9a86",
+     "id": "75220e5c-6378-4567-8b89-6caf64c3696c",
      "kind": "dailies_notes",
      "project": {
       "code": "RDF",
-      "id": "62685990-7081-4548-b8bb-01cac9f22c14",
+      "id": "432975e1-3c5e-4fba-8151-02e31588b080",
       "name": "Lead roadmap"
      },
      "read_at": null,
      "record": {
       "code": "RDF_SH010",
-      "id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+      "id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
       "type": "Shot"
      },
      "target": {
       "code": "RDF_SH010_FX",
-      "id": "7f440696-a3d7-475b-b697-6418300ad4b3",
+      "id": "5017b49c-e6f1-42ad-8fa9-cca420c56e2d",
       "name": "Fx",
       "type": "task"
      }
@@ -69,7 +69,7 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "09d79085-bb91-4ef9-b36f-ec92a639e4d0"
+   "X-Request-ID": "edc40b72-73cf-4846-afc0-7f5d6aaf2bcb"
   },
   "request": {
    "body": null,
@@ -88,7 +88,7 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "5a1e1933-fdb4-442b-9b0d-4b401ba7ef35"
+   "X-Request-ID": "f6bdadca-ba93-41bd-91b0-5f1fc81b4151"
   },
   "request": {
    "body": null,
@@ -105,30 +105,30 @@
    "results": [
     {
      "actor": {
-      "id": "acaa7425-be5b-4f32-91c6-a89cfae0d3d7",
+      "id": "fc22a1f1-6352-48bf-87d9-c2f62b16680c",
       "name": "Lead"
      },
-     "created_at": "2026-12-11T07:20:00.031211Z",
+     "created_at": "2026-12-12T14:12:14.025454Z",
      "data": {
       "count": 3,
       "hours": "24.00"
      },
-     "id": "3b6edc23-f427-4a5b-a751-d503777b333d",
+     "id": "2fe893da-021a-45bb-8822-0c4f45264098",
      "kind": "time_approved",
      "project": {
       "code": "RDF",
-      "id": "62685990-7081-4548-b8bb-01cac9f22c14",
+      "id": "432975e1-3c5e-4fba-8151-02e31588b080",
       "name": "Lead roadmap"
      },
      "read_at": null,
      "record": {
       "code": "RDF_SH010",
-      "id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+      "id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
       "type": "Shot"
      },
      "target": {
       "code": "RDF_SH010_ANIM",
-      "id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+      "id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
       "name": "Animation",
       "type": "task"
      }
@@ -138,7 +138,7 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "6bac36ba-1f1b-4a6f-ac9d-200ec1b2c344"
+   "X-Request-ID": "aeffcabd-6fbd-47d1-aad1-b9aa7f0d7b94"
   },
   "request": {
    "body": null,
@@ -169,14 +169,15 @@
     "milestone_due",
     "milestone_completed",
     "review_media_to_review",
-    "time_approved"
+    "time_approved",
+    "review_unrouted"
    ],
    "muted_kinds": []
   },
   "headers": {
    "Allow": "GET, PUT, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "68d5ed3d-9a06-4827-8fe0-322bf40c6dc6"
+   "X-Request-ID": "4f66997a-634a-4fa2-925b-38e622c7ca8f"
   },
   "request": {
    "body": null,
@@ -188,19 +189,19 @@
  "attention": {
   "body": {
    "next_milestone": {
-    "due_date": "2026-12-15",
-    "id": "259d41d9-3727-4bc8-af5c-21ca57c9a972",
+    "due_date": "2026-12-16",
+    "id": "4f79af6b-9336-4a31-8e72-1870f56c50f8",
     "name": "Turnover"
    },
    "overdue": {
     "results": [
      {
-      "assignee_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+      "assignee_id": "d9101084-763d-40bc-9e78-2858dd959a37",
       "assignee_name": "Ben",
       "code": "RDF_SH010_COMP",
       "days_late": 3,
-      "due_date": "2026-12-08",
-      "id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+      "due_date": "2026-12-09",
+      "id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
       "link_code": "RDF_SH010",
       "status": "In Progress"
      }
@@ -210,12 +211,12 @@
    "retakes": {
     "results": [
      {
-      "assignee_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "assignee_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "assignee_name": "Ana",
       "code": "RDF_SH010_ANIM",
       "count": 3,
-      "id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
-      "last_retake": "2026-12-11T07:20:01.166093Z",
+      "id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+      "last_retake": "2026-12-12T14:12:15.033556Z",
       "link_code": "RDF_SH010",
       "status": "Pending Review"
      }
@@ -226,16 +227,16 @@
    "waiting": {
     "results": [
      {
-      "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "artist_name": "Ana",
       "code": "RDF_SH010_V004",
       "days": 5,
-      "id": "646cfa24-9757-4d3e-bf09-942feb36c6bc",
-      "reviewer_id": "6e51db36-5ec7-4afd-b72d-a227c1df6858",
+      "id": "ac97b50c-5199-41b9-8959-73727b9f3826",
+      "reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
       "reviewer_name": "Supervisor",
       "task_code": "RDF_SH010_ANIM",
-      "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
-      "waiting_since": "2026-12-06T07:20:01.394052Z"
+      "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+      "waiting_since": "2026-12-07T14:12:15.268202Z"
      }
     ],
     "total": 1
@@ -245,31 +246,31 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "1a8cb9a1-dd61-4447-afda-e9e8f20199e1"
+   "X-Request-ID": "32ed4a1a-edaf-4b9c-a4d1-26627c6dc156"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/projects/62685990-7081-4548-b8bb-01cac9f22c14/attention/"
+   "path": "/api/v1/projects/432975e1-3c5e-4fba-8151-02e31588b080/attention/"
   },
   "status": 200
  },
  "attention_artist": {
   "body": {
    "next_milestone": {
-    "due_date": "2026-12-15",
-    "id": "259d41d9-3727-4bc8-af5c-21ca57c9a972",
+    "due_date": "2026-12-16",
+    "id": "4f79af6b-9336-4a31-8e72-1870f56c50f8",
     "name": "Turnover"
    },
    "overdue": {
     "results": [
      {
-      "assignee_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+      "assignee_id": "d9101084-763d-40bc-9e78-2858dd959a37",
       "assignee_name": "Ben",
       "code": "RDF_SH010_COMP",
       "days_late": 3,
-      "due_date": "2026-12-08",
-      "id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+      "due_date": "2026-12-09",
+      "id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
       "link_code": "RDF_SH010",
       "status": "In Progress"
      }
@@ -279,12 +280,12 @@
    "retakes": {
     "results": [
      {
-      "assignee_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "assignee_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "assignee_name": "Ana",
       "code": "RDF_SH010_ANIM",
       "count": 3,
-      "id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
-      "last_retake": "2026-12-11T07:20:01.166093Z",
+      "id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+      "last_retake": "2026-12-12T14:12:15.033556Z",
       "link_code": "RDF_SH010",
       "status": "Pending Review"
      }
@@ -295,16 +296,16 @@
    "waiting": {
     "results": [
      {
-      "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "artist_name": "Ana",
       "code": "RDF_SH010_V004",
       "days": 5,
-      "id": "646cfa24-9757-4d3e-bf09-942feb36c6bc",
-      "reviewer_id": "6e51db36-5ec7-4afd-b72d-a227c1df6858",
+      "id": "ac97b50c-5199-41b9-8959-73727b9f3826",
+      "reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
       "reviewer_name": "Supervisor",
       "task_code": "RDF_SH010_ANIM",
-      "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
-      "waiting_since": "2026-12-06T07:20:01.394052Z"
+      "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+      "waiting_since": "2026-12-07T14:12:15.268202Z"
      }
     ],
     "total": 1
@@ -314,31 +315,31 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "193294e1-3efe-45b3-9a94-911bc8bd8e54"
+   "X-Request-ID": "a3623f5a-d3dc-4f39-acaa-4086355b450e"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/projects/62685990-7081-4548-b8bb-01cac9f22c14/attention/"
+   "path": "/api/v1/projects/432975e1-3c5e-4fba-8151-02e31588b080/attention/"
   },
   "status": 200
  },
  "attention_one_day": {
   "body": {
    "next_milestone": {
-    "due_date": "2026-12-15",
-    "id": "259d41d9-3727-4bc8-af5c-21ca57c9a972",
+    "due_date": "2026-12-16",
+    "id": "4f79af6b-9336-4a31-8e72-1870f56c50f8",
     "name": "Turnover"
    },
    "overdue": {
     "results": [
      {
-      "assignee_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+      "assignee_id": "d9101084-763d-40bc-9e78-2858dd959a37",
       "assignee_name": "Ben",
       "code": "RDF_SH010_COMP",
       "days_late": 3,
-      "due_date": "2026-12-08",
-      "id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+      "due_date": "2026-12-09",
+      "id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
       "link_code": "RDF_SH010",
       "status": "In Progress"
      }
@@ -353,16 +354,16 @@
    "waiting": {
     "results": [
      {
-      "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "artist_name": "Ana",
       "code": "RDF_SH010_V004",
       "days": 5,
-      "id": "646cfa24-9757-4d3e-bf09-942feb36c6bc",
-      "reviewer_id": "6e51db36-5ec7-4afd-b72d-a227c1df6858",
+      "id": "ac97b50c-5199-41b9-8959-73727b9f3826",
+      "reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
       "reviewer_name": "Supervisor",
       "task_code": "RDF_SH010_ANIM",
-      "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
-      "waiting_since": "2026-12-06T07:20:01.394052Z"
+      "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+      "waiting_since": "2026-12-07T14:12:15.268202Z"
      }
     ],
     "total": 1
@@ -372,12 +373,12 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "429c8775-a8fa-458e-9950-83c0843ca4ec"
+   "X-Request-ID": "d52d93dd-712b-4605-80eb-57d16e68f769"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/projects/62685990-7081-4548-b8bb-01cac9f22c14/attention/?waiting_days=1&retakes=4"
+   "path": "/api/v1/projects/432975e1-3c5e-4fba-8151-02e31588b080/attention/?waiting_days=1&retakes=4"
   },
   "status": 200
  },
@@ -385,7 +386,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "caa6c012-f2c4-4a5f-b89d-0fae2520e545"
+    "request_id": "9040f84b-6220-42a9-a3db-7a8cab7391c5"
    },
    "waiting_days": [
     "Ensure this value is less than or equal to 30."
@@ -394,28 +395,28 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "caa6c012-f2c4-4a5f-b89d-0fae2520e545"
+   "X-Request-ID": "9040f84b-6220-42a9-a3db-7a8cab7391c5"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/projects/62685990-7081-4548-b8bb-01cac9f22c14/attention/?waiting_days=31"
+   "path": "/api/v1/projects/432975e1-3c5e-4fba-8151-02e31588b080/attention/?waiting_days=31"
   },
   "status": 400
  },
  "bulk_approve": {
   "body": {
    "approved": [
-    "834ba771-6b9a-4d10-a15e-e8869a87c397",
-    "cd552732-c59b-42c9-8eb7-64e8b334efee",
-    "d5ce8e6e-0410-4777-abdf-62af3ed8e09f",
-    "0d831df3-1d5a-4cc7-bcab-835bcac32d84",
-    "d7d22f87-51ab-4999-8cff-56d115f20a1f",
-    "4c251f75-4dd6-4d05-9624-c1c2b20f294b"
+    "5bafcfec-ddb7-4da1-90e8-9634277e79ed",
+    "bc5d34dc-c1f4-4a3f-907b-1240e60ac555",
+    "7c2d799a-340b-42de-9246-c4ad9463c268",
+    "93064e76-224b-42ad-88b2-75080e73a57d",
+    "fc7b8b1c-c7cc-4646-8b9d-1c3ff588cf2f",
+    "12a683e8-e5a2-4363-9069-74b5aadf694f"
    ],
    "skipped": [
     {
-     "id": "424d7e34-6760-45eb-b05c-cf8f6fb0e2d1",
+     "id": "8102f183-2ffc-4218-a17d-e4e9f54aada3",
      "reason": "own_time"
     }
    ]
@@ -423,18 +424,18 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "508145de-fb41-4095-a57c-52d30b8c176b"
+   "X-Request-ID": "ebac9e92-e6b9-4df5-9715-b11974fc3361"
   },
   "request": {
    "body": {
     "ids": [
-     "834ba771-6b9a-4d10-a15e-e8869a87c397",
-     "cd552732-c59b-42c9-8eb7-64e8b334efee",
-     "d5ce8e6e-0410-4777-abdf-62af3ed8e09f",
-     "0d831df3-1d5a-4cc7-bcab-835bcac32d84",
-     "424d7e34-6760-45eb-b05c-cf8f6fb0e2d1",
-     "d7d22f87-51ab-4999-8cff-56d115f20a1f",
-     "4c251f75-4dd6-4d05-9624-c1c2b20f294b"
+     "5bafcfec-ddb7-4da1-90e8-9634277e79ed",
+     "bc5d34dc-c1f4-4a3f-907b-1240e60ac555",
+     "7c2d799a-340b-42de-9246-c4ad9463c268",
+     "93064e76-224b-42ad-88b2-75080e73a57d",
+     "8102f183-2ffc-4218-a17d-e4e9f54aada3",
+     "fc7b8b1c-c7cc-4646-8b9d-1c3ff588cf2f",
+     "12a683e8-e5a2-4363-9069-74b5aadf694f"
     ]
    },
    "method": "POST",
@@ -447,18 +448,18 @@
    "detail": "You do not have permission to perform this action.",
    "error": {
     "code": "permission_denied",
-    "request_id": "5151be1d-3909-41e8-959c-57150d3d9a1c"
+    "request_id": "c00f4b73-74e7-4452-9d03-88306890b48b"
    }
   },
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "5151be1d-3909-41e8-959c-57150d3d9a1c"
+   "X-Request-ID": "c00f4b73-74e7-4452-9d03-88306890b48b"
   },
   "request": {
    "body": {
     "ids": [
-     "834ba771-6b9a-4d10-a15e-e8869a87c397"
+     "5bafcfec-ddb7-4da1-90e8-9634277e79ed"
     ]
    },
    "method": "POST",
@@ -470,7 +471,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "2e94d7a0-fdf7-43f0-9d13-ff28657d27ef"
+    "request_id": "edeb4522-d4de-4e02-9b77-4b100bc4d301"
    },
    "ids": [
     "Each log is listed once."
@@ -479,13 +480,13 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "2e94d7a0-fdf7-43f0-9d13-ff28657d27ef"
+   "X-Request-ID": "edeb4522-d4de-4e02-9b77-4b100bc4d301"
   },
   "request": {
    "body": {
     "ids": [
-     "834ba771-6b9a-4d10-a15e-e8869a87c397",
-     "834ba771-6b9a-4d10-a15e-e8869a87c397"
+     "5bafcfec-ddb7-4da1-90e8-9634277e79ed",
+     "5bafcfec-ddb7-4da1-90e8-9634277e79ed"
     ]
    },
    "method": "POST",
@@ -497,11 +498,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-11T07:19:57.887165+00:00",
+   "created_at": "2026-12-12T14:12:12.621749+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "Ana",
-   "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+   "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -540,9 +541,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "6451f556-96d4-4d53-9d53-8208dda6b748",
+     "id": "b6ff23d6-51ea-485e-a592-e57540e0ab47",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "role": "Ana",
      "roles": [
       "Ana"
@@ -551,17 +552,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "user_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "vendor_id": ""
     }
    ],
    "role": "Artist",
-   "updated_at": "2026-12-11T07:19:57.888087+00:00"
+   "updated_at": "2026-12-12T14:12:12.622833+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "ecf078b6-3184-4edf-9937-797713b3be78"
+   "X-Request-ID": "db4dae60-1289-4568-b38a-1640c175b8a5"
   },
   "request": {
    "body": null,
@@ -574,11 +575,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-11T07:19:57.866460+00:00",
+   "created_at": "2026-12-12T14:12:12.599372+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "Lead",
-   "id": "acaa7425-be5b-4f32-91c6-a89cfae0d3d7",
+   "id": "fc22a1f1-6352-48bf-87d9-c2f62b16680c",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -634,9 +635,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "6e3d581a-f342-4068-8886-93eefb19d04e",
+     "id": "16733237-f0b8-44b3-99f0-3fc7e9c73ae2",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "role": "Lead",
      "roles": [
       "Lead"
@@ -645,17 +646,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "acaa7425-be5b-4f32-91c6-a89cfae0d3d7",
+     "user_id": "fc22a1f1-6352-48bf-87d9-c2f62b16680c",
      "vendor_id": ""
     }
    ],
    "role": "Lead Artist",
-   "updated_at": "2026-12-11T07:19:57.867499+00:00"
+   "updated_at": "2026-12-12T14:12:12.600496+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "aa5112ca-b350-4844-96b7-21c32be7ebb3"
+   "X-Request-ID": "0c0557fa-d4e8-4ea7-b795-87af9f3e7c14"
   },
   "request": {
    "body": null,
@@ -668,11 +669,11 @@
   "body": {
    "auth_source": "local",
    "avatar_url": null,
-   "created_at": "2026-12-11T07:19:57.843150+00:00",
+   "created_at": "2026-12-12T14:12:12.574322+00:00",
    "email": "user@example.test",
    "first_name": "",
    "full_name": "Supervisor",
-   "id": "6e51db36-5ec7-4afd-b72d-a227c1df6858",
+   "id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
    "is_active": true,
    "is_staff": false,
    "is_superuser": false,
@@ -781,9 +782,9 @@
      "client_id": "",
      "department": "",
      "department_id": "",
-     "id": "70927aa9-b553-42cd-aaea-e46faeafec3c",
+     "id": "0f7092fb-7a4e-4605-8e15-ae89ab52a17f",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "role": "Supervisor",
      "roles": [
       "Supervisor"
@@ -792,17 +793,17 @@
      "show_id": null,
      "status": "active",
      "team_id": "",
-     "user_id": "6e51db36-5ec7-4afd-b72d-a227c1df6858",
+     "user_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
      "vendor_id": ""
     }
    ],
    "role": "VFX Supervisor",
-   "updated_at": "2026-12-11T07:19:57.843953+00:00"
+   "updated_at": "2026-12-12T14:12:12.575471+00:00"
   },
   "headers": {
    "Allow": "GET, PATCH, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "00175609-1218-42d7-a82c-e557269652f8"
+   "X-Request-ID": "4032f2b1-dde2-47b4-a776-d534414ac25f"
   },
   "request": {
    "body": null,
@@ -815,7 +816,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "fbb32e2a-74d5-4006-a9f2-0606c1e649ae"
+    "request_id": "7eea6f64-30cf-4910-8062-b1649cdc5431"
    },
    "muted_kinds": [
     "dailies_notes cannot be muted."
@@ -824,7 +825,7 @@
   "headers": {
    "Allow": "GET, PUT, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "fbb32e2a-74d5-4006-a9f2-0606c1e649ae"
+   "X-Request-ID": "7eea6f64-30cf-4910-8062-b1649cdc5431"
   },
   "request": {
    "body": {
@@ -842,50 +843,50 @@
    "activity": [],
    "client_only": false,
    "code": "RDF_THU",
-   "created_at": "2026-12-11T07:20:03.287897Z",
+   "created_at": "2026-12-12T14:12:16.799755Z",
    "description": "",
    "entries": [
     {
-     "id": "ea168739-f3ff-4cd4-825c-4630f17a080c",
+     "id": "f2a5d2cc-4100-43fb-b4ce-952daa1dcd5d",
      "item_order": 1,
      "legacy_id": "",
-     "version_id": "22c41f7f-163c-41b1-a4af-f377acae15da",
+     "version_id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
      "version_number": "v005"
     },
     {
-     "id": "653f09a2-429c-4d07-9937-c4304f912d3a",
+     "id": "93f09540-6ecd-49b0-9df3-296051285570",
      "item_order": 2,
      "legacy_id": "",
-     "version_id": "508c1174-3d36-4dde-831f-20c496c70529",
+     "version_id": "663fb14b-9458-4021-b85a-dddc852253c9",
      "version_number": "v001"
     },
     {
-     "id": "4e786c0f-fb02-4217-b9cd-13e3084e042f",
+     "id": "3d403c48-bde3-4813-b5f7-d1c215171dbf",
      "item_order": 3,
      "legacy_id": "",
-     "version_id": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+     "version_id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
      "version_number": "v001"
     }
    ],
-   "id": "de46664f-081c-4237-8ac2-1aae6bf608a6",
+   "id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a",
    "is_archived": false,
    "name": "Thursday",
    "notes_waiting": 0,
-   "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+   "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
    "share_settings": {},
    "status": "Active",
-   "updated_at": "2026-12-11T07:20:03.287912Z",
-   "uuid": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+   "updated_at": "2026-12-12T14:12:16.799765Z",
+   "uuid": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "cb8321b1-c14d-4677-98fe-29a70716249a"
+   "X-Request-ID": "ecfdb192-d3a3-4a9b-9bc3-60616d0029a8"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/playlists/de46664f-081c-4237-8ac2-1aae6bf608a6/"
+   "path": "/api/v1/playlists/5cbc2467-3e01-40ff-80b5-b7a4164ce18a/"
   },
   "status": 200
  },
@@ -894,50 +895,50 @@
    "activity": [],
    "client_only": false,
    "code": "RDF_THU",
-   "created_at": "2026-12-11T07:20:03.287897Z",
+   "created_at": "2026-12-12T14:12:16.799755Z",
    "description": "",
    "entries": [
     {
-     "id": "ea168739-f3ff-4cd4-825c-4630f17a080c",
+     "id": "f2a5d2cc-4100-43fb-b4ce-952daa1dcd5d",
      "item_order": 1,
      "legacy_id": "",
-     "version_id": "22c41f7f-163c-41b1-a4af-f377acae15da",
+     "version_id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
      "version_number": "v005"
     },
     {
-     "id": "653f09a2-429c-4d07-9937-c4304f912d3a",
+     "id": "93f09540-6ecd-49b0-9df3-296051285570",
      "item_order": 2,
      "legacy_id": "",
-     "version_id": "508c1174-3d36-4dde-831f-20c496c70529",
+     "version_id": "663fb14b-9458-4021-b85a-dddc852253c9",
      "version_number": "v001"
     },
     {
-     "id": "4e786c0f-fb02-4217-b9cd-13e3084e042f",
+     "id": "3d403c48-bde3-4813-b5f7-d1c215171dbf",
      "item_order": 3,
      "legacy_id": "",
-     "version_id": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+     "version_id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
      "version_number": "v001"
     }
    ],
-   "id": "de46664f-081c-4237-8ac2-1aae6bf608a6",
+   "id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a",
    "is_archived": false,
    "name": "Thursday",
    "notes_waiting": 3,
-   "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+   "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
    "share_settings": {},
    "status": "Active",
-   "updated_at": "2026-12-11T07:20:03.287912Z",
-   "uuid": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+   "updated_at": "2026-12-12T14:12:16.799765Z",
+   "uuid": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "ef70db57-6adb-42b7-b8a6-a67e98b37563"
+   "X-Request-ID": "78bf05b2-9263-4654-a1bb-8d127f2bb218"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/playlists/de46664f-081c-4237-8ac2-1aae6bf608a6/"
+   "path": "/api/v1/playlists/5cbc2467-3e01-40ff-80b5-b7a4164ce18a/"
   },
   "status": 200
  },
@@ -946,50 +947,50 @@
    "activity": [],
    "client_only": false,
    "code": "RDF_THU",
-   "created_at": "2026-12-11T07:20:03.287897Z",
+   "created_at": "2026-12-12T14:12:16.799755Z",
    "description": "",
    "entries": [
     {
-     "id": "ea168739-f3ff-4cd4-825c-4630f17a080c",
+     "id": "f2a5d2cc-4100-43fb-b4ce-952daa1dcd5d",
      "item_order": 1,
      "legacy_id": "",
-     "version_id": "22c41f7f-163c-41b1-a4af-f377acae15da",
+     "version_id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
      "version_number": "v005"
     },
     {
-     "id": "653f09a2-429c-4d07-9937-c4304f912d3a",
+     "id": "93f09540-6ecd-49b0-9df3-296051285570",
      "item_order": 2,
      "legacy_id": "",
-     "version_id": "508c1174-3d36-4dde-831f-20c496c70529",
+     "version_id": "663fb14b-9458-4021-b85a-dddc852253c9",
      "version_number": "v001"
     },
     {
-     "id": "4e786c0f-fb02-4217-b9cd-13e3084e042f",
+     "id": "3d403c48-bde3-4813-b5f7-d1c215171dbf",
      "item_order": 3,
      "legacy_id": "",
-     "version_id": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+     "version_id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
      "version_number": "v001"
     }
    ],
-   "id": "de46664f-081c-4237-8ac2-1aae6bf608a6",
+   "id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a",
    "is_archived": false,
    "name": "Thursday",
    "notes_waiting": 0,
-   "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+   "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
    "share_settings": {},
    "status": "Active",
-   "updated_at": "2026-12-11T07:20:03.287912Z",
-   "uuid": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+   "updated_at": "2026-12-12T14:12:16.799765Z",
+   "uuid": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
   },
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "954d603d-8102-4c6a-88b7-88dcf6c0fe48"
+   "X-Request-ID": "32b83b69-84c5-4936-99b9-85edb7529c99"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/playlists/de46664f-081c-4237-8ac2-1aae6bf608a6/"
+   "path": "/api/v1/playlists/5cbc2467-3e01-40ff-80b5-b7a4164ce18a/"
   },
   "status": 200
  },
@@ -1001,12 +1002,12 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "580cefc5-ee74-4305-8234-c9beaf6b621d"
+   "X-Request-ID": "c8bfabd1-9920-4f76-8e45-a943bc9ec3c2"
   },
   "request": {
    "body": {},
    "method": "POST",
-   "path": "/api/v1/playlists/de46664f-081c-4237-8ac2-1aae6bf608a6/send-notes/"
+   "path": "/api/v1/playlists/5cbc2467-3e01-40ff-80b5-b7a4164ce18a/send-notes/"
   },
   "status": 200
  },
@@ -1018,12 +1019,12 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "b25e5646-2744-4f80-a40f-f1defe1b0d2d"
+   "X-Request-ID": "314151e7-54d1-4b67-9f14-fc9613c3c037"
   },
   "request": {
    "body": {},
    "method": "POST",
-   "path": "/api/v1/playlists/de46664f-081c-4237-8ac2-1aae6bf608a6/send-notes/"
+   "path": "/api/v1/playlists/5cbc2467-3e01-40ff-80b5-b7a4164ce18a/send-notes/"
   },
   "status": 200
  },
@@ -1032,18 +1033,18 @@
    "detail": "You do not have permission to perform this action.",
    "error": {
     "code": "permission_denied",
-    "request_id": "76ca8e56-9d6b-409c-b6df-fa38e38a2128"
+    "request_id": "e3fe4ed2-8d76-41b2-9313-97ffcea883d1"
    }
   },
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "76ca8e56-9d6b-409c-b6df-fa38e38a2128"
+   "X-Request-ID": "e3fe4ed2-8d76-41b2-9313-97ffcea883d1"
   },
   "request": {
    "body": {},
    "method": "POST",
-   "path": "/api/v1/playlists/de46664f-081c-4237-8ac2-1aae6bf608a6/send-notes/"
+   "path": "/api/v1/playlists/5cbc2467-3e01-40ff-80b5-b7a4164ce18a/send-notes/"
   },
   "status": 403
  },
@@ -1053,13 +1054,13 @@
    "tasks": [
     {
      "code": "RDF_SH010_LAYOUT",
-     "id": "7fa64483-5a15-4c98-b485-f80ed5a56a74",
+     "id": "f486de19-ea38-41b3-8f90-64ca41aebcc5",
      "moved": true,
      "status": "Approved"
     }
    ],
    "version": {
-    "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+    "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
     "artist_name": "Ana",
     "asset_id": null,
     "changelog": "",
@@ -1068,24 +1069,24 @@
     "checked_by_name": "",
     "code": "RDF_SH010_V001_2",
     "color_space": "ACEScg",
-    "created_at": "2026-12-11T07:20:02.900412Z",
+    "created_at": "2026-12-12T14:12:16.493565Z",
     "department": "",
     "end_frame": null,
     "entity_code": "RDF_SH010",
-    "entity_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+    "entity_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
     "entity_name": "Landing",
     "entity_type": "Shot",
     "file_path": "",
     "file_size_mb": "0.00",
     "fps": "24.000",
     "frame_range": "",
-    "id": "508c1174-3d36-4dde-831f-20c496c70529",
+    "id": "663fb14b-9458-4021-b85a-dddc852253c9",
     "is_archived": false,
     "is_hero": false,
     "is_published": false,
     "notes": "Blocking",
     "project_code": "RDF",
-    "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+    "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
     "published_at": null,
     "published_by_id": null,
     "publishing_info": {},
@@ -1095,7 +1096,7 @@
      "attempts": 0,
      "color_space": "",
      "created_by": {
-      "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "name": "Ana"
      },
      "download_url": null,
@@ -1105,13 +1106,13 @@
      "filmstrip_url": null,
      "finished_at": null,
      "frames_until": null,
-     "id": "276a1547-13fa-44ae-bb09-479f85100e61",
+     "id": "0865e0a5-d0c0-48d5-9a6d-c5a3b6747d90",
      "kind": "still",
      "links_expire_at": null,
      "probe": null,
      "proxy_url": null,
      "published_file_id": null,
-     "queued_at": "2026-12-11T07:20:02.920581Z",
+     "queued_at": "2026-12-12T14:12:16.509879Z",
      "remake_of": null,
      "sequence": null,
      "source": "upload",
@@ -1121,19 +1122,22 @@
      "status": "queued",
      "storage_readable": false,
      "thumbnail_url": null,
-     "version_id": "508c1174-3d36-4dde-831f-20c496c70529"
+     "version_id": "663fb14b-9458-4021-b85a-dddc852253c9"
     },
-    "shot_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+    "shot_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
     "source_file_url": "",
     "start_frame": null,
     "status": "Approved",
     "tags": [],
     "task_code": "RDF_SH010_LAYOUT",
-    "task_id": "7fa64483-5a15-4c98-b485-f80ed5a56a74",
+    "task_department": "",
+    "task_id": "f486de19-ea38-41b3-8f90-64ca41aebcc5",
+    "task_reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
+    "task_reviewer_name": "Supervisor",
     "task_title": "Layout",
     "thumbnail_url": "",
-    "updated_at": "2026-12-11T07:20:04.012146Z",
-    "uuid": "508c1174-3d36-4dde-831f-20c496c70529",
+    "updated_at": "2026-12-12T14:12:17.487187Z",
+    "uuid": "663fb14b-9458-4021-b85a-dddc852253c9",
     "version_index": 1,
     "version_number": "v001",
     "video_url": ""
@@ -1142,33 +1146,33 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "a58ecaa7-c2af-46c9-ae88-60c4efdf26dc"
+   "X-Request-ID": "34e3f0b4-e7f0-4af0-95c4-e4e41f3ac44e"
   },
   "request": {
    "body": {
     "decision": "approve",
-    "playlist_id": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+    "playlist_id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
    },
    "method": "POST",
-   "path": "/api/v1/versions/508c1174-3d36-4dde-831f-20c496c70529/decision/"
+   "path": "/api/v1/versions/663fb14b-9458-4021-b85a-dddc852253c9/decision/"
   },
   "status": 200
  },
  "session_keep_going": {
   "body": {
    "note_ids": [
-    "9aab19f6-0c25-45da-b9a1-f189a27adfc4"
+    "d4edeed0-dc42-4f3b-9ff3-4602b42c22a7"
    ],
    "tasks": [
     {
      "code": "RDF_SH010_FX",
-     "id": "7f440696-a3d7-475b-b697-6418300ad4b3",
+     "id": "5017b49c-e6f1-42ad-8fa9-cca420c56e2d",
      "moved": true,
      "status": "In Progress"
     }
    ],
    "version": {
-    "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+    "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
     "artist_name": "Ana",
     "asset_id": null,
     "changelog": "",
@@ -1177,24 +1181,24 @@
     "checked_by_name": "",
     "code": "RDF_SH010_V001_3",
     "color_space": "ACEScg",
-    "created_at": "2026-12-11T07:20:03.054754Z",
+    "created_at": "2026-12-12T14:12:16.626854Z",
     "department": "",
     "end_frame": null,
     "entity_code": "RDF_SH010",
-    "entity_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+    "entity_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
     "entity_name": "Landing",
     "entity_type": "Shot",
     "file_path": "",
     "file_size_mb": "0.00",
     "fps": "24.000",
     "frame_range": "",
-    "id": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+    "id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
     "is_archived": false,
     "is_hero": false,
     "is_published": false,
     "notes": "Dust",
     "project_code": "RDF",
-    "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+    "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
     "published_at": null,
     "published_by_id": null,
     "publishing_info": {},
@@ -1204,7 +1208,7 @@
      "attempts": 0,
      "color_space": "",
      "created_by": {
-      "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "name": "Ana"
      },
      "download_url": null,
@@ -1214,13 +1218,13 @@
      "filmstrip_url": null,
      "finished_at": null,
      "frames_until": null,
-     "id": "615902d2-9061-4bab-954c-3f867cabd7ce",
+     "id": "5ea4922e-10d5-4fb6-9e95-4dd108ac6da2",
      "kind": "still",
      "links_expire_at": null,
      "probe": null,
      "proxy_url": null,
      "published_file_id": null,
-     "queued_at": "2026-12-11T07:20:03.075962Z",
+     "queued_at": "2026-12-12T14:12:16.642435Z",
      "remake_of": null,
      "sequence": null,
      "source": "upload",
@@ -1230,19 +1234,22 @@
      "status": "queued",
      "storage_readable": false,
      "thumbnail_url": null,
-     "version_id": "e7beeb91-4362-4b70-a78a-7b7667c2a323"
+     "version_id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1"
     },
-    "shot_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+    "shot_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
     "source_file_url": "",
     "start_frame": null,
     "status": "In Progress",
     "tags": [],
     "task_code": "RDF_SH010_FX",
-    "task_id": "7f440696-a3d7-475b-b697-6418300ad4b3",
+    "task_department": "",
+    "task_id": "5017b49c-e6f1-42ad-8fa9-cca420c56e2d",
+    "task_reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
+    "task_reviewer_name": "Supervisor",
     "task_title": "Fx",
     "thumbnail_url": "",
-    "updated_at": "2026-12-11T07:20:04.142504Z",
-    "uuid": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+    "updated_at": "2026-12-12T14:12:17.654110Z",
+    "uuid": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
     "version_index": 1,
     "version_number": "v001",
     "video_url": ""
@@ -1251,16 +1258,16 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "c2856e77-7500-4dc0-bdff-2c6aace712bb"
+   "X-Request-ID": "e3195a84-4904-4d4e-a069-6c7827b0dac9"
   },
   "request": {
    "body": {
     "decision": "keep_going",
     "note": "More dust",
-    "playlist_id": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+    "playlist_id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
    },
    "method": "POST",
-   "path": "/api/v1/versions/e7beeb91-4362-4b70-a78a-7b7667c2a323/decision/"
+   "path": "/api/v1/versions/a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1/decision/"
   },
   "status": 200
  },
@@ -1268,7 +1275,7 @@
   "body": {
    "error": {
     "code": "validation_error",
-    "request_id": "c1972d04-1529-4fc9-8944-1083a852fc37"
+    "request_id": "69199025-6eb5-40b1-8889-a3db40a4545d"
    },
    "playlist_id": [
     "This playlist does not list the version."
@@ -1277,34 +1284,34 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "c1972d04-1529-4fc9-8944-1083a852fc37"
+   "X-Request-ID": "69199025-6eb5-40b1-8889-a3db40a4545d"
   },
   "request": {
    "body": {
     "decision": "keep_going",
     "note": "x",
-    "playlist_id": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+    "playlist_id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
    },
    "method": "POST",
-   "path": "/api/v1/versions/e7beeb91-4362-4b70-a78a-7b7667c2a323/decision/"
+   "path": "/api/v1/versions/a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1/decision/"
   },
   "status": 400
  },
  "session_retake": {
   "body": {
    "note_ids": [
-    "369f8b45-8946-45f4-89c8-6f709ce25f84"
+    "784817b0-00a5-4f68-8e22-ded224c00bfd"
    ],
    "tasks": [
     {
      "code": "RDF_SH010_ANIM",
-     "id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+     "id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
      "moved": true,
      "status": "Retake"
     }
    ],
    "version": {
-    "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+    "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
     "artist_name": "Ana",
     "asset_id": null,
     "changelog": "",
@@ -1313,24 +1320,24 @@
     "checked_by_name": "",
     "code": "RDF_SH010_V005",
     "color_space": "ACEScg",
-    "created_at": "2026-12-11T07:20:02.755535Z",
+    "created_at": "2026-12-12T14:12:16.351248Z",
     "department": "",
     "end_frame": null,
     "entity_code": "RDF_SH010",
-    "entity_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+    "entity_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
     "entity_name": "Landing",
     "entity_type": "Shot",
     "file_path": "",
     "file_size_mb": "0.00",
     "fps": "24.000",
     "frame_range": "",
-    "id": "22c41f7f-163c-41b1-a4af-f377acae15da",
+    "id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
     "is_archived": false,
     "is_hero": false,
     "is_published": false,
     "notes": "Take 5",
     "project_code": "RDF",
-    "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+    "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
     "published_at": null,
     "published_by_id": null,
     "publishing_info": {},
@@ -1340,7 +1347,7 @@
      "attempts": 0,
      "color_space": "",
      "created_by": {
-      "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+      "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
       "name": "Ana"
      },
      "download_url": null,
@@ -1350,13 +1357,13 @@
      "filmstrip_url": null,
      "finished_at": null,
      "frames_until": null,
-     "id": "28623222-159d-4638-936a-799f33f9a422",
+     "id": "cc477291-0341-4dca-8891-0812d7970914",
      "kind": "still",
      "links_expire_at": null,
      "probe": null,
      "proxy_url": null,
      "published_file_id": null,
-     "queued_at": "2026-12-11T07:20:02.777870Z",
+     "queued_at": "2026-12-12T14:12:16.371425Z",
      "remake_of": null,
      "sequence": null,
      "source": "upload",
@@ -1366,19 +1373,22 @@
      "status": "queued",
      "storage_readable": false,
      "thumbnail_url": null,
-     "version_id": "22c41f7f-163c-41b1-a4af-f377acae15da"
+     "version_id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc"
     },
-    "shot_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+    "shot_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
     "source_file_url": "",
     "start_frame": null,
     "status": "Retake",
     "tags": [],
     "task_code": "RDF_SH010_ANIM",
-    "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+    "task_department": "",
+    "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+    "task_reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
+    "task_reviewer_name": "Supervisor",
     "task_title": "Animation",
     "thumbnail_url": "",
-    "updated_at": "2026-12-11T07:20:03.812253Z",
-    "uuid": "22c41f7f-163c-41b1-a4af-f377acae15da",
+    "updated_at": "2026-12-12T14:12:17.297055Z",
+    "uuid": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
     "version_index": 5,
     "version_number": "v005",
     "video_url": ""
@@ -1387,23 +1397,23 @@
   "headers": {
    "Allow": "POST, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "a0c890b7-bc02-4ea1-ad5b-b26a624a9d68"
+   "X-Request-ID": "a4f3afe9-2d3d-46c4-bbe8-797fe5c88e35"
   },
   "request": {
    "body": {
     "decision": "retake",
     "frame_number": 1012,
     "note": "Heavier landing",
-    "playlist_id": "de46664f-081c-4237-8ac2-1aae6bf608a6"
+    "playlist_id": "5cbc2467-3e01-40ff-80b5-b7a4164ce18a"
    },
    "method": "POST",
-   "path": "/api/v1/versions/22c41f7f-163c-41b1-a4af-f377acae15da/decision/"
+   "path": "/api/v1/versions/bc73f374-fba2-48a4-b7ca-0b8f56690bbc/decision/"
   },
   "status": 200
  },
  "session_version_anim": {
   "body": {
-   "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+   "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
    "artist_name": "Ana",
    "asset_id": null,
    "changelog": "",
@@ -1412,24 +1422,24 @@
    "checked_by_name": "",
    "code": "RDF_SH010_V005",
    "color_space": "ACEScg",
-   "created_at": "2026-12-11T07:20:02.755535Z",
+   "created_at": "2026-12-12T14:12:16.351248Z",
    "department": "",
    "end_frame": null,
    "entity_code": "RDF_SH010",
-   "entity_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+   "entity_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
    "entity_name": "Landing",
    "entity_type": "Shot",
    "file_path": "",
    "file_size_mb": "0.00",
    "fps": "24.000",
    "frame_range": "",
-   "id": "22c41f7f-163c-41b1-a4af-f377acae15da",
+   "id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
    "is_archived": false,
    "is_hero": false,
    "is_published": false,
    "notes": "Take 5",
    "project_code": "RDF",
-   "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+   "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
    "published_at": null,
    "published_by_id": null,
    "publishing_info": {},
@@ -1439,7 +1449,7 @@
     "attempts": 0,
     "color_space": "",
     "created_by": {
-     "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "name": "Ana"
     },
     "download_url": null,
@@ -1449,13 +1459,13 @@
     "filmstrip_url": null,
     "finished_at": null,
     "frames_until": null,
-    "id": "28623222-159d-4638-936a-799f33f9a422",
+    "id": "cc477291-0341-4dca-8891-0812d7970914",
     "kind": "still",
     "links_expire_at": null,
     "probe": null,
     "proxy_url": null,
     "published_file_id": null,
-    "queued_at": "2026-12-11T07:20:02.777870Z",
+    "queued_at": "2026-12-12T14:12:16.371425Z",
     "remake_of": null,
     "sequence": null,
     "source": "upload",
@@ -1465,19 +1475,22 @@
     "status": "queued",
     "storage_readable": false,
     "thumbnail_url": null,
-    "version_id": "22c41f7f-163c-41b1-a4af-f377acae15da"
+    "version_id": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc"
    },
-   "shot_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+   "shot_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
    "source_file_url": "",
    "start_frame": null,
    "status": "Pending Review",
    "tags": [],
    "task_code": "RDF_SH010_ANIM",
-   "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+   "task_department": "",
+   "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
+   "task_reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
+   "task_reviewer_name": "Supervisor",
    "task_title": "Animation",
    "thumbnail_url": "",
-   "updated_at": "2026-12-11T07:20:02.755550Z",
-   "uuid": "22c41f7f-163c-41b1-a4af-f377acae15da",
+   "updated_at": "2026-12-12T14:12:16.351263Z",
+   "uuid": "bc73f374-fba2-48a4-b7ca-0b8f56690bbc",
    "version_index": 5,
    "version_number": "v005",
    "video_url": ""
@@ -1485,18 +1498,18 @@
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "0c2eb9ec-804a-4b13-b6e6-6a732352c234"
+   "X-Request-ID": "1669e959-639b-4010-9773-57dead07d80d"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/versions/22c41f7f-163c-41b1-a4af-f377acae15da/"
+   "path": "/api/v1/versions/bc73f374-fba2-48a4-b7ca-0b8f56690bbc/"
   },
   "status": 200
  },
  "session_version_fx": {
   "body": {
-   "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+   "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
    "artist_name": "Ana",
    "asset_id": null,
    "changelog": "",
@@ -1505,24 +1518,24 @@
    "checked_by_name": "",
    "code": "RDF_SH010_V001_3",
    "color_space": "ACEScg",
-   "created_at": "2026-12-11T07:20:03.054754Z",
+   "created_at": "2026-12-12T14:12:16.626854Z",
    "department": "",
    "end_frame": null,
    "entity_code": "RDF_SH010",
-   "entity_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+   "entity_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
    "entity_name": "Landing",
    "entity_type": "Shot",
    "file_path": "",
    "file_size_mb": "0.00",
    "fps": "24.000",
    "frame_range": "",
-   "id": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+   "id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
    "is_archived": false,
    "is_hero": false,
    "is_published": false,
    "notes": "Dust",
    "project_code": "RDF",
-   "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+   "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
    "published_at": null,
    "published_by_id": null,
    "publishing_info": {},
@@ -1532,7 +1545,7 @@
     "attempts": 0,
     "color_space": "",
     "created_by": {
-     "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "name": "Ana"
     },
     "download_url": null,
@@ -1542,13 +1555,13 @@
     "filmstrip_url": null,
     "finished_at": null,
     "frames_until": null,
-    "id": "615902d2-9061-4bab-954c-3f867cabd7ce",
+    "id": "5ea4922e-10d5-4fb6-9e95-4dd108ac6da2",
     "kind": "still",
     "links_expire_at": null,
     "probe": null,
     "proxy_url": null,
     "published_file_id": null,
-    "queued_at": "2026-12-11T07:20:03.075962Z",
+    "queued_at": "2026-12-12T14:12:16.642435Z",
     "remake_of": null,
     "sequence": null,
     "source": "upload",
@@ -1558,19 +1571,22 @@
     "status": "queued",
     "storage_readable": false,
     "thumbnail_url": null,
-    "version_id": "e7beeb91-4362-4b70-a78a-7b7667c2a323"
+    "version_id": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1"
    },
-   "shot_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+   "shot_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
    "source_file_url": "",
    "start_frame": null,
    "status": "Pending Review",
    "tags": [],
    "task_code": "RDF_SH010_FX",
-   "task_id": "7f440696-a3d7-475b-b697-6418300ad4b3",
+   "task_department": "",
+   "task_id": "5017b49c-e6f1-42ad-8fa9-cca420c56e2d",
+   "task_reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
+   "task_reviewer_name": "Supervisor",
    "task_title": "Fx",
    "thumbnail_url": "",
-   "updated_at": "2026-12-11T07:20:03.054769Z",
-   "uuid": "e7beeb91-4362-4b70-a78a-7b7667c2a323",
+   "updated_at": "2026-12-12T14:12:16.626864Z",
+   "uuid": "a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1",
    "version_index": 1,
    "version_number": "v001",
    "video_url": ""
@@ -1578,18 +1594,18 @@
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "0424012b-4977-4e6c-9253-7c5465c15724"
+   "X-Request-ID": "735753b7-7e27-438b-bb50-a0645309f227"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/versions/e7beeb91-4362-4b70-a78a-7b7667c2a323/"
+   "path": "/api/v1/versions/a1a33acd-1a3b-4996-ba0a-5eea5f61bdb1/"
   },
   "status": 200
  },
  "session_version_layout": {
   "body": {
-   "artist_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+   "artist_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
    "artist_name": "Ana",
    "asset_id": null,
    "changelog": "",
@@ -1598,24 +1614,24 @@
    "checked_by_name": "",
    "code": "RDF_SH010_V001_2",
    "color_space": "ACEScg",
-   "created_at": "2026-12-11T07:20:02.900412Z",
+   "created_at": "2026-12-12T14:12:16.493565Z",
    "department": "",
    "end_frame": null,
    "entity_code": "RDF_SH010",
-   "entity_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+   "entity_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
    "entity_name": "Landing",
    "entity_type": "Shot",
    "file_path": "",
    "file_size_mb": "0.00",
    "fps": "24.000",
    "frame_range": "",
-   "id": "508c1174-3d36-4dde-831f-20c496c70529",
+   "id": "663fb14b-9458-4021-b85a-dddc852253c9",
    "is_archived": false,
    "is_hero": false,
    "is_published": false,
    "notes": "Blocking",
    "project_code": "RDF",
-   "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+   "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
    "published_at": null,
    "published_by_id": null,
    "publishing_info": {},
@@ -1625,7 +1641,7 @@
     "attempts": 0,
     "color_space": "",
     "created_by": {
-     "id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "name": "Ana"
     },
     "download_url": null,
@@ -1635,13 +1651,13 @@
     "filmstrip_url": null,
     "finished_at": null,
     "frames_until": null,
-    "id": "276a1547-13fa-44ae-bb09-479f85100e61",
+    "id": "0865e0a5-d0c0-48d5-9a6d-c5a3b6747d90",
     "kind": "still",
     "links_expire_at": null,
     "probe": null,
     "proxy_url": null,
     "published_file_id": null,
-    "queued_at": "2026-12-11T07:20:02.920581Z",
+    "queued_at": "2026-12-12T14:12:16.509879Z",
     "remake_of": null,
     "sequence": null,
     "source": "upload",
@@ -1651,19 +1667,22 @@
     "status": "queued",
     "storage_readable": false,
     "thumbnail_url": null,
-    "version_id": "508c1174-3d36-4dde-831f-20c496c70529"
+    "version_id": "663fb14b-9458-4021-b85a-dddc852253c9"
    },
-   "shot_id": "03d9ec54-5c8e-4c0d-9d98-0ff14a0bb9bf",
+   "shot_id": "5aa4fc5f-3845-44e2-a9de-232fa7039c1f",
    "source_file_url": "",
    "start_frame": null,
    "status": "Pending Review",
    "tags": [],
    "task_code": "RDF_SH010_LAYOUT",
-   "task_id": "7fa64483-5a15-4c98-b485-f80ed5a56a74",
+   "task_department": "",
+   "task_id": "f486de19-ea38-41b3-8f90-64ca41aebcc5",
+   "task_reviewer_id": "76f0818a-5b0a-4b95-b6ec-1b42955c58d2",
+   "task_reviewer_name": "Supervisor",
    "task_title": "Layout",
    "thumbnail_url": "",
-   "updated_at": "2026-12-11T07:20:02.900424Z",
-   "uuid": "508c1174-3d36-4dde-831f-20c496c70529",
+   "updated_at": "2026-12-12T14:12:16.493576Z",
+   "uuid": "663fb14b-9458-4021-b85a-dddc852253c9",
    "version_index": 1,
    "version_number": "v001",
    "video_url": ""
@@ -1671,12 +1690,12 @@
   "headers": {
    "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "bc45c0ec-d615-460d-a8b7-49a49609ff66"
+   "X-Request-ID": "77e04dd4-170e-46c1-ac0e-08de1eebd4c1"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/versions/508c1174-3d36-4dde-831f-20c496c70529/"
+   "path": "/api/v1/versions/663fb14b-9458-4021-b85a-dddc852253c9/"
   },
   "status": 200
  },
@@ -1684,31 +1703,31 @@
   "body": {
    "came_back": [
     {
-     "at": "2026-12-11T07:20:01.259436Z",
+     "at": "2026-12-12T14:12:15.112400Z",
      "code": "RDF_SH010_V003",
-     "id": "33814d10-9b2f-41a1-9263-a87d97488f79",
+     "id": "5d50e026-404f-4f5c-baf6-3fde2faa0595",
      "project_code": "RDF",
      "status": "Retake",
      "type": "version"
     },
     {
-     "at": "2026-12-11T07:20:00.929460Z",
+     "at": "2026-12-12T14:12:14.796513Z",
      "code": "RDF_SH010_V002",
-     "id": "a022b85f-526f-4fa3-be57-0d2720d52435",
+     "id": "9d46a1bf-12ab-4106-9780-a9226cf07b4b",
      "project_code": "RDF",
      "status": "Retake",
      "type": "version"
     },
     {
-     "at": "2026-12-11T07:20:00.628414Z",
+     "at": "2026-12-12T14:12:14.479674Z",
      "code": "RDF_SH010_V001",
-     "id": "18c13ab5-7f9a-4990-b5eb-117e3db7359f",
+     "id": "cb19c9ac-8219-45f1-a98b-9c79febcf5ca",
      "project_code": "RDF",
      "status": "Retake",
      "type": "version"
     }
    ],
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "due": [],
    "notes": 0,
    "review_waiting": {
@@ -1724,7 +1743,7 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "385bf8f8-d351-4deb-85f0-6af01f5a322a"
+   "X-Request-ID": "ae20244f-5138-419d-b489-9421e331ecb9"
   },
   "request": {
    "body": null,
@@ -1736,7 +1755,7 @@
  "summary_lead": {
   "body": {
    "came_back": [],
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "due": [],
    "notes": 0,
    "review_waiting": {
@@ -1746,11 +1765,11 @@
    "team_overdue": {
     "results": [
      {
-      "assignee_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+      "assignee_id": "d9101084-763d-40bc-9e78-2858dd959a37",
       "assignee_name": "Ben",
       "code": "RDF_SH010_COMP",
-      "due_date": "2026-12-08",
-      "id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+      "due_date": "2026-12-09",
+      "id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
       "project_code": "RDF",
       "status": "In Progress"
      }
@@ -1762,7 +1781,7 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "f75c9c5c-694d-4297-bef8-e5bc85f18fc6"
+   "X-Request-ID": "e916a8c8-d19d-456f-b2e8-5e21e0854688"
   },
   "request": {
    "body": null,
@@ -1774,21 +1793,21 @@
  "summary_supervisor": {
   "body": {
    "came_back": [],
-   "date": "2026-12-11",
+   "date": "2026-12-12",
    "due": [],
    "notes": 0,
    "review_waiting": {
-    "oldest_since": "2026-12-06T07:20:01.394052Z",
+    "oldest_since": "2026-12-07T14:12:15.268202Z",
     "over_days": 1
    },
    "team_overdue": {
     "results": [
      {
-      "assignee_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+      "assignee_id": "d9101084-763d-40bc-9e78-2858dd959a37",
       "assignee_name": "Ben",
       "code": "RDF_SH010_COMP",
-      "due_date": "2026-12-08",
-      "id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+      "due_date": "2026-12-09",
+      "id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
       "project_code": "RDF",
       "status": "In Progress"
      }
@@ -1800,7 +1819,7 @@
   "headers": {
    "Allow": "GET, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "a779bd83-fda9-4a84-a613-f7cc8018c74b"
+   "X-Request-ID": "bc5520c9-b89a-4d3b-8df2-cb8188981bcf"
   },
   "request": {
    "body": null,
@@ -1821,27 +1840,27 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": true,
-     "created_at": "2026-12-11T07:19:59.704738Z",
+     "created_at": "2026-12-12T14:12:13.779851Z",
      "date": "2026-12-09",
      "department": "",
      "duration_hours": 8.0,
      "hourly_rate_usd": 0.0,
-     "id": "834ba771-6b9a-4d10-a15e-e8869a87c397",
+     "id": "5bafcfec-ddb7-4da1-90e8-9634277e79ed",
      "notes": "Work",
      "person_avatar": null,
-     "person_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+     "person_id": "d9101084-763d-40bc-9e78-2858dd959a37",
      "person_name": "Ben",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_COMP",
-     "task_id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+     "task_id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
      "task_title": "Compositing",
-     "updated_at": "2026-12-11T07:19:59.704749Z",
-     "uuid": "834ba771-6b9a-4d10-a15e-e8869a87c397"
+     "updated_at": "2026-12-12T14:12:13.779861Z",
+     "uuid": "5bafcfec-ddb7-4da1-90e8-9634277e79ed"
     },
     {
      "activity_category": "Direct Work",
@@ -1849,27 +1868,27 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": true,
-     "created_at": "2026-12-11T07:19:59.488617Z",
+     "created_at": "2026-12-12T14:12:13.626307Z",
      "date": "2026-12-09",
      "department": "",
      "duration_hours": 8.0,
      "hourly_rate_usd": 0.0,
-     "id": "cd552732-c59b-42c9-8eb7-64e8b334efee",
+     "id": "bc5d34dc-c1f4-4a3f-907b-1240e60ac555",
      "notes": "Work",
      "person_avatar": null,
-     "person_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "person_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "person_name": "Ana",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_ANIM",
-     "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+     "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
      "task_title": "Animation",
-     "updated_at": "2026-12-11T07:19:59.488627Z",
-     "uuid": "cd552732-c59b-42c9-8eb7-64e8b334efee"
+     "updated_at": "2026-12-12T14:12:13.626317Z",
+     "uuid": "bc5d34dc-c1f4-4a3f-907b-1240e60ac555"
     },
     {
      "activity_category": "Direct Work",
@@ -1877,27 +1896,27 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": true,
-     "created_at": "2026-12-11T07:19:59.631795Z",
+     "created_at": "2026-12-12T14:12:13.731837Z",
      "date": "2026-12-08",
      "department": "",
      "duration_hours": 8.0,
      "hourly_rate_usd": 0.0,
-     "id": "d5ce8e6e-0410-4777-abdf-62af3ed8e09f",
+     "id": "7c2d799a-340b-42de-9246-c4ad9463c268",
      "notes": "Work",
      "person_avatar": null,
-     "person_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+     "person_id": "d9101084-763d-40bc-9e78-2858dd959a37",
      "person_name": "Ben",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_COMP",
-     "task_id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+     "task_id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
      "task_title": "Compositing",
-     "updated_at": "2026-12-11T07:19:59.631809Z",
-     "uuid": "d5ce8e6e-0410-4777-abdf-62af3ed8e09f"
+     "updated_at": "2026-12-12T14:12:13.731847Z",
+     "uuid": "7c2d799a-340b-42de-9246-c4ad9463c268"
     },
     {
      "activity_category": "Direct Work",
@@ -1905,27 +1924,27 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": true,
-     "created_at": "2026-12-11T07:19:59.435582Z",
+     "created_at": "2026-12-12T14:12:13.578637Z",
      "date": "2026-12-08",
      "department": "",
      "duration_hours": 8.0,
      "hourly_rate_usd": 0.0,
-     "id": "0d831df3-1d5a-4cc7-bcab-835bcac32d84",
+     "id": "93064e76-224b-42ad-88b2-75080e73a57d",
      "notes": "Work",
      "person_avatar": null,
-     "person_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "person_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "person_name": "Ana",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_ANIM",
-     "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+     "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
      "task_title": "Animation",
-     "updated_at": "2026-12-11T07:19:59.435596Z",
-     "uuid": "0d831df3-1d5a-4cc7-bcab-835bcac32d84"
+     "updated_at": "2026-12-12T14:12:13.578647Z",
+     "uuid": "93064e76-224b-42ad-88b2-75080e73a57d"
     },
     {
      "activity_category": "Direct Work",
@@ -1933,27 +1952,27 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": false,
-     "created_at": "2026-12-11T07:19:59.778861Z",
+     "created_at": "2026-12-12T14:12:13.837325Z",
      "date": "2026-12-07",
      "department": "",
      "duration_hours": 2.0,
      "hourly_rate_usd": 0.0,
-     "id": "424d7e34-6760-45eb-b05c-cf8f6fb0e2d1",
+     "id": "8102f183-2ffc-4218-a17d-e4e9f54aada3",
      "notes": "Review",
      "person_avatar": null,
-     "person_id": "acaa7425-be5b-4f32-91c6-a89cfae0d3d7",
+     "person_id": "fc22a1f1-6352-48bf-87d9-c2f62b16680c",
      "person_name": "Lead",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_ANIM",
-     "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+     "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
      "task_title": "Animation",
-     "updated_at": "2026-12-11T07:19:59.778874Z",
-     "uuid": "424d7e34-6760-45eb-b05c-cf8f6fb0e2d1"
+     "updated_at": "2026-12-12T14:12:13.837335Z",
+     "uuid": "8102f183-2ffc-4218-a17d-e4e9f54aada3"
     },
     {
      "activity_category": "Direct Work",
@@ -1961,27 +1980,27 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": true,
-     "created_at": "2026-12-11T07:19:59.563460Z",
+     "created_at": "2026-12-12T14:12:13.685930Z",
      "date": "2026-12-07",
      "department": "",
      "duration_hours": 8.0,
      "hourly_rate_usd": 0.0,
-     "id": "d7d22f87-51ab-4999-8cff-56d115f20a1f",
+     "id": "fc7b8b1c-c7cc-4646-8b9d-1c3ff588cf2f",
      "notes": "Work",
      "person_avatar": null,
-     "person_id": "a3781c17-9cd9-4f56-a31e-a8f69b4f5a2c",
+     "person_id": "d9101084-763d-40bc-9e78-2858dd959a37",
      "person_name": "Ben",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_COMP",
-     "task_id": "df699b6f-3c8c-4cb9-abce-9888e844ea57",
+     "task_id": "4e66d33d-94ef-4603-8910-c58b0a26db65",
      "task_title": "Compositing",
-     "updated_at": "2026-12-11T07:19:59.563473Z",
-     "uuid": "d7d22f87-51ab-4999-8cff-56d115f20a1f"
+     "updated_at": "2026-12-12T14:12:13.685940Z",
+     "uuid": "fc7b8b1c-c7cc-4646-8b9d-1c3ff588cf2f"
     },
     {
      "activity_category": "Direct Work",
@@ -1989,39 +2008,39 @@
      "approved_at": null,
      "approved_by_id": null,
      "billable": true,
-     "created_at": "2026-12-11T07:19:59.361965Z",
+     "created_at": "2026-12-12T14:12:13.524474Z",
      "date": "2026-12-07",
      "department": "",
      "duration_hours": 8.0,
      "hourly_rate_usd": 0.0,
-     "id": "4c251f75-4dd6-4d05-9624-c1c2b20f294b",
+     "id": "12a683e8-e5a2-4363-9069-74b5aadf694f",
      "notes": "Work",
      "person_avatar": null,
-     "person_id": "2c4fabf8-7654-48bc-8ebb-f92e34f5e3f9",
+     "person_id": "d1f890ee-5bc2-4340-b6ba-83393b637223",
      "person_name": "Ana",
      "person_role": "",
      "project_code": "RDF",
-     "project_id": "62685990-7081-4548-b8bb-01cac9f22c14",
+     "project_id": "432975e1-3c5e-4fba-8151-02e31588b080",
      "project_name": "Lead roadmap",
      "rejection_reason": "",
      "status": "Submitted",
      "task_code": "RDF_SH010_ANIM",
-     "task_id": "a1ce8f41-8b4a-4362-9fde-2522593a6eb8",
+     "task_id": "8997b80a-dc7e-4da8-8b76-9bf5f0559a28",
      "task_title": "Animation",
-     "updated_at": "2026-12-11T07:19:59.361977Z",
-     "uuid": "4c251f75-4dd6-4d05-9624-c1c2b20f294b"
+     "updated_at": "2026-12-12T14:12:13.524487Z",
+     "uuid": "12a683e8-e5a2-4363-9069-74b5aadf694f"
     }
    ]
   },
   "headers": {
    "Allow": "GET, POST, HEAD, OPTIONS",
    "Content-Type": "application/json",
-   "X-Request-ID": "37bb78f1-affd-4bb6-be8a-1e6931c99b2b"
+   "X-Request-ID": "7a324c80-8837-4229-82fd-af3ffd5e056a"
   },
   "request": {
    "body": null,
    "method": "GET",
-   "path": "/api/v1/timelogs/?project=62685990-7081-4548-b8bb-01cac9f22c14&status=Submitted&start_date=2026-12-07&page_size=100"
+   "path": "/api/v1/timelogs/?project=432975e1-3c5e-4fba-8151-02e31588b080&status=Submitted&start_date=2026-12-07&page_size=100"
   },
   "status": 200
  }

@@ -2795,3 +2795,114 @@ Step 1 of the review routing the owner asked for on 2026-12-11. Step 2 (a lead p
 - Frontend: each tab's request and count, the tabs each role sees, setting a reviewer from No reviewer, and the department picker on a project whose members have none.
 
 **Risk.** Low. Read-only: one more `to_review` value, one filter and three response fields. Nothing a caller reads beyond what they read on the task today.
+
+### CR-94: review routing by department and by asset or shot (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-12: Q-94-1 = A (one new field, `cg_supervisor`), Q-94-2 = A (a rule may name a department), Q-94-3 = A (the coordinator, CG supervisor and supervisor are told). **Applied** on `feature/review-routing` (D-70, C-126; `docs/sync/backend-cr-94-verification.md`). Settled while building:
+- **The three pickers sit on the project's Reviewers tab**, not on its edit form. The edit form's fields get no project id, so they can't list the project's members, and a supervisor only stands in with a membership covering the whole project. The tab already lists the members and is where routing is set. It saves the three people with one `PATCH projects/{id}/`.
+- **A CG supervisor who can't approve is a 400.** Pass to supervisor on an asset's task then answers 400 naming both supervisors, rather than handing the task to the supervisor without a word. The button names who receives it.
+- **The write answer** of `PATCH projects/{id}/` gives `cg_supervisor` as an id, as it gives `supervisor`; `cg_supervisor_id` and `cg_supervisor_name` are on reads.
+- **No `.strip()` in the rules service:** the field already strips the department. A deliberate break found the strip did nothing, so it was left out.
+- **No desktop notice** for `review_unrouted`: it asks someone to route work, not to review it.
+- **Samples captured again for the new fields:**
+  - nine samples that pin a project's keys or the rules' answer: review colour, download, folder, sequence, slates, roll-up, shot grades, work folder and default reviewers;
+  - three samples that pin the mutable kinds: review notifications, copy to review and version check;
+  - the lead roadmap sample. Its Needs attention test now takes its day from that sample's milestone (four days after the capture), so a later capture can't break it.
+
+Step 2 of the review routing the owner asked for on 2026-12-11. Step 1, My Reviews, is CR-93 (released in 4.45.0). This step decides **who a submitted version goes to**: first the department's lead, then the CG supervisor for an asset's task or the VFX supervisor for a shot's.
+
+**Problem.** A version reaches its task's `reviewer`, and that reviewer comes from three places:
+- **Submit and new tasks** fill an empty reviewer from the project's default reviewers (CR-75, `ReviewerPicker.pick`). The order is the rule for the task's type, then the rule for every other type, then `Project.supervisor`.
+- **Pass to supervisor** (CR-86, `VersionCheckService._approver`) hands a lead's checked version to `Project.supervisor`.
+- **Somebody sets it by hand** on the task, or from My Reviews' No reviewer tab (CR-93).
+
+Three gaps follow:
+1. **One supervisor per project.** Studios split the approval: a **CG supervisor** for assets (modelling, texturing, rigging, look dev) and a **VFX supervisor** for shots (layout, animation, lighting, FX, comp). Today every asset and every shot goes to the same person. The dashboard already labels that field "VFX Sup" (`DashboardHeader.tsx`).
+2. **A lead per department means one rule per task type.** A rule names one task type. A department with several types needs one rule for each, set again whenever a type is added.
+3. **Nobody can set the supervisor from the app.** `supervisor` and `coordinator` are written by `POST`/`PATCH projects/` (`ProjectCreateSerializer`, `ProjectUpdateSerializer`). But no project form in the frontend offers them (`structure/configs.tsx`), so a project made in the app never has a supervisor. Nothing stands in when no rule fits, and Pass to supervisor answers 400 `NO_SUPERVISOR`.
+
+**Evidence** (the development stack, read only, 2026-12-12):
+- Neither of the 2 live projects has a supervisor. MUS has no coordinator and no default reviewer rule.
+- MUS has 49,701 live tasks: **4,628 on assets, 43,848 on shots, 1,225 on a sequence only**, none on the project alone.
+- MUS departments with several task types: **Layout 4, Lighting 2, Rigging 2**. The seeded catalog's Compositing department has three: Compositing, Paint and Roto (`seed_catalog.TASK_TYPES`).
+- Of the 73 versions waiting for review on 2026-12-11, 70 had a task with no reviewer (CR-93's evidence). CR-93's No reviewer tab now shows them, but nothing routes them.
+- Submit for review already warns the artist when the task has no reviewer: "This task has no reviewer, so nobody is told" (`SubmitReview.tsx`). Nobody else is told.
+
+**Change** (one production migration, plus one notifications migration under Q-94-3 = A):
+- **A CG supervisor on the project** (Q-94-1):
+  - a new field, `Project.cg_supervisor`: a nullable user, `SET_NULL`, like `supervisor`;
+  - written as `cg_supervisor` by the same create and update routes. Like `supervisor`, it isn't checked on write: routing uses a person only if they fit (below);
+  - project responses gain `cg_supervisor_id` and `cg_supervisor_name`.
+- **A rule per department** (Q-94-2): `ProjectDefaultReviewer.department`, a name (blank by default), matched with the task's department in any case, as the narrowing does.
+  - A rule names a task type, or a department, or neither (every other task). Naming both is a 400.
+  - One rule per department and project, case ignored. The constraint for "neither" becomes `task_type IS NULL AND department = ''`.
+  - A department rule's reviewer must fit as a type rule's does: an active internal member covering the whole project, or one narrowed to that department.
+  - `GET`/`PUT projects/{id}/default-reviewers/` give each rule a `department` (`null` when it has none), and the `PUT` accepts it. A `PUT` without it still means a rule by type or for every other type.
+- **The order for a task without a reviewer** (`ReviewerPicker.pick`, used by task create, submit and `apply`):
+  1. the rule for the task's type;
+  2. **the rule for the task's department** (new);
+  3. the rule for every other task;
+  4. **for an asset's task, the CG supervisor** (new);
+  5. the supervisor.
+
+  The assignee is never their own reviewer, and each step is skipped when its person doesn't fit, as today. `GET default-reviewers/` adds `cg_supervisor` beside `supervisor`: each is the person, or `null` when they couldn't stand in.
+- **Pass to supervisor** (`POST versions/{id}/check/` without `reviewer_id`):
+  - an asset's task goes to the CG supervisor when the project has one, otherwise to the supervisor;
+  - a shot's or sequence's task goes to the supervisor;
+  - the receiver still needs `task.approve` and must fit, as in CR-86;
+  - the `NO_SUPERVISOR` message names the missing one ("no CG supervisor or supervisor").
+
+  A named `reviewer_id` works as today.
+- **No route at submit** (Q-94-3): when Submit for review leaves the task with no reviewer, the project's coordinator, CG supervisor and supervisor get a `review_unrouted` notice: "<version> waits for review with no reviewer". It goes to whichever of them are set and active, each once, never the artist. One notice is sent per submit. It can be muted, and it is sent after commit.
+- **Frontend:**
+  - The project's edit form gains **VFX supervisor**, **CG supervisor** and **Coordinator** pickers.
+  - The Reviewers tab gains rules by department. It says who stands in for asset and for shot tasks, and warns when a named supervisor can't, for example without a membership covering the whole project.
+  - Pass to supervisor names the receiver, for example "Pass to Mei (CG supervisor)", from the version's `asset_id` and the project's fields.
+  - My Reviews, Dailies and Sign-off are unchanged.
+
+**Questions.**
+- **Q-94-1. How is the CG supervisor named?**
+  - A (recommended): **one new field, `cg_supervisor`**. The existing `supervisor` is the VFX supervisor, as the dashboard already calls it. It reviews shots and sequences, and assets too while no CG supervisor is set, so a project that sets nothing works exactly as today.
+  - B: two new fields, `cg_supervisor` and `vfx_supervisor`, with `supervisor` kept as the overall supervisor who stands in for both. That's one more field, and an order between three people.
+- **Q-94-2. How is a department's lead named?**
+  - A (recommended): **a rule may name a department instead of a task type**. A type's own rule still comes first, so a department can still give one type to someone else.
+  - B: keep rules by task type. The Reviewers tab would get "for every type of this department", which writes one rule per type: frontend only, no new column. Types added later get no rule until someone sets it again.
+- **Q-94-3. Who is told when a submit finds no reviewer?**
+  - A (recommended): **the project's coordinator, CG supervisor and supervisor**, with a mutable `review_unrouted` notice (migration `notifications.0008`). That's whoever can set a reviewer or a rule. A project with none of them set tells nobody, which is why the coordinator gets a picker too.
+  - B: nobody. The artist's existing warning and My Reviews' No reviewer tab are enough. No notifications migration.
+
+**Why not in the frontend.** The routing happens on the server, at task create, at submit, at `apply` and at the check, so any client gets the same answer. The frontend can't give a task a reviewer by department or by asset at submit time: the artist isn't allowed to set the reviewer (CR-81, status only). And no frontend can store a CG supervisor or a department rule without a field for it.
+
+**Tests.**
+- **Picker:**
+  - the order of the five steps;
+  - a department rule matched in any case, with a type rule winning over it;
+  - an asset's task getting the CG supervisor, and a shot's or sequence's task getting the supervisor;
+  - the assignee skipped at every step;
+  - a person who doesn't fit (inactive, narrowed elsewhere, vendor, show-bound) skipped;
+  - a project with no CG supervisor working as before.
+- **Rules:**
+  - a rule naming a type and a department is 400;
+  - a second rule for the same department is 400, case ignored;
+  - a department rule's reviewer narrowed to another department is 400;
+  - a `PUT` without `department` behaves as before;
+  - `GET` gives `department` and `cg_supervisor`.
+- **Check:**
+  - Pass on an asset's task reaches the CG supervisor, or the supervisor when there is none;
+  - Pass on a shot's task reaches the supervisor;
+  - a CG supervisor without `task.approve` is 400;
+  - a named `reviewer_id` is unchanged.
+- **Submit:** with no route, each set and active person among coordinator, CG supervisor and supervisor gets one `review_unrouted` notice; the artist gets none; with a route, nobody gets it (Q-94-3 = A).
+- **Projects:** `cg_supervisor` is written and read; `cg_supervisor_name` comes without an extra query per row.
+- **Migration:** existing rules keep their meaning, and the bootstrap test's limit per app is raised.
+- **Frontend:**
+  - the project form's three pickers;
+  - department rules on the Reviewers tab;
+  - the receiver's name on Pass to supervisor for an asset and for a shot.
+- **Captured** from the test database: a project with a CG supervisor, a VFX supervisor and department leads, as each role sees it.
+
+**Risk.** Medium-low.
+- A project that sets no CG supervisor and no department rule routes exactly as today: the new steps are skipped.
+- Setting either changes who **new** tasks and submits go to. Tasks that already have a reviewer keep them: `apply` fills only empty reviewers, so only a change by hand moves them.
+- Pass to supervisor on an asset's task goes to someone else once a CG supervisor is set: the receiver's name is shown on the button for that reason.
+- No permission code changes.

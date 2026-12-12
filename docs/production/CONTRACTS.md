@@ -691,3 +691,11 @@ No migration, setting or permission code.
 | C-125 | `GET versions/` (list and detail) | `to_review` took only `mine`; no filter by the task's department; a version named its task's code and title only. | `to_review=none`: Pending Review versions on a live, not archived task with no reviewer, in the caller's reach (any other value is still 400 on the field). `task_department=<name>`: the task's department, case ignored; a version without a task never matches. Every version adds `task_department` (`""`), `task_reviewer_id` (`null`) and `task_reviewer_name` (`""`), empty without a task or reviewer and when the caller could not open the task (C-RP-61). |
 
 No migration, setting or permission code.
+
+## CR-94: review routing by department and by asset or shot (D-70)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-126 | `GET`/`POST`/`PATCH projects/`, `GET`/`PUT projects/{id}/default-reviewers/`, `POST versions/{id}/check/`, `POST tasks/{id}/submit/` | One supervisor per project; a default-reviewer rule named a task type or none; Pass to supervisor always reached `supervisor`; a submit with no reviewer told nobody. | Projects read `cg_supervisor_id` and `cg_supervisor_name` (left out for external members, as the supervisor is) and take `cg_supervisor` on create and update. A rule reads `department` (`null` without one) and is written with `department`; naming a task type and a department is 400, a second rule for a department (any case) is 400. `GET default-reviewers/` adds `cg_supervisor` (the person, or `null` when they could not stand in). A task without a reviewer gets the rule for its type, its department, every other task, then for an asset's task the CG supervisor, then the supervisor. A check without `reviewer_id` on an asset's task reaches the CG supervisor when there is one. A submit that leaves the task without a reviewer gives the coordinator, CG supervisor and supervisor a mutable `review_unrouted` notice on the version. |
+
+Migrations `production.0027` (two blank columns, the rules' constraints) and `notifications.0008` (the kind). No permission code.
