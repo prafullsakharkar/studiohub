@@ -20,6 +20,7 @@ import { fetchAllRows } from '@/shared/data/listing';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { cn } from '@/shared/utils/cn';
 import { PlaylistPicker } from './pickers';
+import { queueFromSearch, queueParams, queueTitle } from './reviewQueues';
 import { type Outcome, VersionDecision, checkedLine } from './VersionDecision';
 
 const WORD: Record<Outcome, string> = { approve: 'Approved', retake: 'Retake', keep_going: 'Keep going', check: 'Passed on' };
@@ -138,17 +139,20 @@ const Screen: React.FC<{ id: string; playlistId: string | null; onDecided: (outc
 
 /**
  * Dailies (CR-72): the versions waiting for the caller's review, or a playlist, one after another with a decision on
- * each. The list is read once, so a decided version keeps its place until the list is read again.
+ * each. The list is read once, so a decided version keeps its place until the list is read again. Opened from My
+ * Reviews (CR-93) it plays that page's queue (`?queue=`), starting at the version clicked (`?start=`).
  */
 export const DailiesPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const playlist = params.get('playlist');
+  const queue = playlist ? null : queueFromSearch(params);
   const canPlaylists = useCan('playlist.view');
-  const [current, setCurrent] = useState<string | null>(null);
+  const [current, setCurrent] = useState<string | null>(params.get('start'));
   const [decided, setDecided] = useState<Record<string, Outcome>>({});
   const reel = useQuery({
-    queryKey: ['dailies', playlist],
-    queryFn: async ({ signal }): Promise<Reel> => (playlist ? loadPlaylist(playlist, signal) : { versions: await fetchAllRows(versionsApi.list, { to_review: 'mine', ordering: 'created_at' }, { signal }), missing: 0 }),
+    queryKey: ['dailies', playlist, queue],
+    queryFn: async ({ signal }): Promise<Reel> =>
+      playlist ? loadPlaylist(playlist, signal) : { versions: await fetchAllRows(versionsApi.list, (queue && queueParams(queue)) || { to_review: 'mine', ordering: 'created_at' }, { signal }), missing: 0 },
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
   });
@@ -194,7 +198,7 @@ export const DailiesPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white">Dailies</h1>
-          <p className="mt-1 text-xs text-slate-400">{playlist ? 'A playlist, in order.' : 'Versions waiting for your review, oldest first.'}</p>
+          <p className="mt-1 text-xs text-slate-400">{playlist ? 'A playlist, in order.' : queueTitle(queue)}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           {canPlaylists && (
@@ -233,7 +237,7 @@ export const DailiesPage: React.FC = () => {
         onRetry={() => void reel.refetch()}
         entityName="dailies"
         isEmpty={versions.length === 0}
-        empty={playlist ? { title: 'Nothing to play', description: 'This playlist has no versions you can open.' } : { title: 'Nothing waits for your review', description: 'Versions arrive here when an artist submits work on a task you review.' }}
+        empty={playlist ? { title: 'Nothing to play', description: 'This playlist has no versions you can open.' } : queue ? { title: 'Nothing waits here', description: 'This queue of My Reviews is empty.' } : { title: 'Nothing waits for your review', description: 'Versions arrive here when an artist submits work on a task you review.' }}
       >
         {shown && (
           <div className="space-y-4">

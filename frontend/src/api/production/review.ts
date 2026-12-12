@@ -60,6 +60,11 @@ export interface Version {
    * a role without `task.view`, another vendor's task); `task_id` is given either way. */
   task_code: string | null;
   task_title: string | null;
+  /** CR-93 (C-125): the task's department and reviewer, under the same rule: '' and null without a task, without a
+   * reviewer, or when the caller could not open the task. The version's own `department` is often empty (Submit leaves it). */
+  task_department: string;
+  task_reviewer_id: string | null;
+  task_reviewer_name: string;
   frame_range: string;
   start_frame: number | null;
   end_frame: number | null;

@@ -683,3 +683,11 @@ No migration, setting or permission code.
 
 No migration, setting or permission code.
 
+
+## CR-93: My Reviews (D-69)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-125 | `GET versions/` (list and detail) | `to_review` took only `mine`; no filter by the task's department; a version named its task's code and title only. | `to_review=none`: Pending Review versions on a live, not archived task with no reviewer, in the caller's reach (any other value is still 400 on the field). `task_department=<name>`: the task's department, case ignored; a version without a task never matches. Every version adds `task_department` (`""`), `task_reviewer_id` (`null`) and `task_reviewer_name` (`""`), empty without a task or reviewer and when the caller could not open the task (C-RP-61). |
+
+No migration, setting or permission code.
