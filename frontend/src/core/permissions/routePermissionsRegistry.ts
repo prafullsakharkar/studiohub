@@ -21,6 +21,12 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'My Team',
     permissions: ['task.view', 'task.create'],
   },
+  // CR-93: everything waiting for review that is the caller's to see to
+  '/my-reviews': {
+    path: '/my-reviews',
+    name: 'My Reviews',
+    permissions: ['version.view', 'version.update'],
+  },
   '/dailies': {
     path: '/dailies',
     name: 'Dailies',

@@ -15,6 +15,8 @@ export interface PickerProps {
   error?: string;
   /** Narrow the list, e.g. `{ department: id }` for teams. */
   filters?: Record<string, string | number | boolean | undefined>;
+  /** What the field says while nothing is chosen. */
+  placeholder?: string;
 }
 
 /** Ready-made pickers for the directory entities; later phases import these instead of building selects. */

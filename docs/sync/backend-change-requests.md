@@ -2729,3 +2729,69 @@ A follow-up to My Team (L1, frontend only, v4.44.0), from its verification's "Op
 **Tests.** A department-narrowed lead gets 200 with only the active, internal members of their department, matched by name and by id, in any case. A show-bound member gets the members of their show, and with both, the members who match both. Inactive, deleted, vendor and client members are left out. A whole-project member and an administrator get the whole list, as before. An external member still gets 404. `POST` and the by-id routes still refuse a narrowed member. Without `project.view`, 403. Frontend: My Team lists Free for a department lead from the captured answer.
 
 **Risk.** Low. Read-only, on one route, and limited to people the caller works beside. Nothing a whole-project member, an administrator or an external member sees changes.
+
+### CR-93: My Reviews, one place for everything waiting for review (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-11: Q-93-1 = B (My department lists everything waiting in the department, passed on or not), Q-93-2 = A, Q-93-3 = A. **Applied** on `feature/my-reviews` (D-69, C-125; `docs/sync/backend-cr-93-verification.md`). Settled while building:
+- `task_department` needs no `.strip()` and `to_review=none` no `task__isnull=False`: the form field strips the value, and a version without a task already fails the join on `task__is_deleted`. Both were found by mutation checks and left out.
+- "Waiting" is the version's age (`created_at`, which Submit for review sets), not its time in Pending Review from the status history as on Needs attention.
+- Dailies plays a queue of My Reviews through `?queue=` and `?start=`, so a decision moves on to the next version of that queue.
+- **Not built in this step:** the sidebar count (the sidebar has no counts anywhere; the page's tabs carry them) and a playlist made from ticked rows.
+
+Step 1 of the review routing the owner asked for on 2026-12-11. Step 2 (a lead per department, a CG and a VFX supervisor, routing by asset or shot, with a migration) is a later CR.
+
+**Problem.** A version reaches a reviewer only through its task's `reviewer`. Dailies lists `GET versions/?to_review=mine`: Pending Review versions whose task names the caller as reviewer. Two kinds of waiting work never reach anyone:
+- **Work with no reviewer.** Submitting fills an empty reviewer from the project's default reviewers, then its supervisor (CR-75). A project with neither leaves the task without one, and its versions are on nobody's Dailies. Nothing warns anyone.
+- **A department's work, for its lead.** A lead checks their department's work before the supervisor sees it (CR-86). But they see only the tasks that name them as reviewer. The version list can't give a whole-project lead their department's waiting work: its `department` filter reads the *version's* `department`, and Submit for review (CR-72) leaves that empty. The task's department is the one that counts, as for the narrowing (`internal_scope.department_tasks`).
+
+**Evidence** (the development stack, read on 2026-12-11; a capture on the test database follows with the build):
+- 73 versions are in Pending Review. **70 of them have a task with no reviewer**, so no Dailies lists them. Project MUS has no supervisor and no default reviewer.
+- `MUS_YELLOWWHEATFLOWERRESLOW_TEXTURING_V002`, submitted from My Work today: version `department` is `""`, and its task's is `"Texturing & Look Dev"`. Every version made by Submit for review is like this. The six Pending Review versions whose department differs from their task's are four submitted ones (empty) and two older ones whose task has none.
+- `GET versions/?department=Texturing & Look Dev&status=Pending Review` therefore misses everything submitted from My Work.
+- `VersionFilterSet.to_review` accepts only `mine` (Q-RP-110). There is no way to ask for Pending Review versions whose task has no reviewer.
+- A version's response carries `task_code` and `task_title` but not the task's department or reviewer. A queue can't say who reviews a row, or group rows by department, without one task request per row.
+
+**Change** (read-only; no model, migration or permission change):
+- **`GET versions/?to_review=none`**: Pending Review versions on a live, not archived task with **no reviewer**. It is read as `to_review=mine` is (`filter_to_review`): inside the rows the caller already reads, combined with the other filters, search and ordering. Any other value is still a 400 on the field.
+- **`GET versions/?task_department=<name>`**: versions whose task's `department` is `<name>`, case ignored, as `department_tasks` matches a task's department by name. A version without a task is never matched. The existing `department` filter, on the version's own field, is unchanged.
+- **Version responses** gain three read-only fields, all from the task already joined for `task_code`:
+  - `task_department` (`""` without a task);
+  - `task_reviewer_id` and `task_reviewer_name` (`null` and `""` when there is no reviewer).
+
+  They show only what whoever reads the version can already read on its task.
+- **Frontend: a My Reviews page (`/my-reviews`)**, for holders of `version.view` with `version.update`. Each tab is one list request, and each tab's count comes from `count` with `page_size=1`:
+
+  | Tab | Request | Who sees the tab |
+  |---|---|---|
+  | **Assigned to me** | `to_review=mine&checked=false` | everyone with the page |
+  | **Passed to me** | `to_review=mine&checked=true` (a lead checked it and sent it to me, CR-86) | everyone with the page |
+  | **My department** | `status=Pending Review&task_department=<dept>` (Q-93-1, Q-93-3) | holders of `task.create` (leads and up) |
+  | **No reviewer** | `to_review=none` | Q-93-2 |
+
+  - Rows show the thumbnail, shot or asset, task, artist, version, the reviewer (or "No reviewer") and the time waiting, oldest first. A row waiting longer than three days is marked, as on Needs attention (CR-89).
+  - Clicking a row opens the version in Dailies' workspace, with the queue's next version after a decision. Ticked rows can go to a new playlist for a dailies session.
+  - On **No reviewer**, a holder of `task.update` sets the task's reviewer from the row (the existing `PATCH tasks/{id}/`). The row then leaves the tab and reaches that person's Assigned to me.
+  - The sidebar shows `My Reviews (n)`, the Assigned to me count. Dailies stays as it is.
+
+**Questions.**
+- **Q-93-1. What does My department list?** A (recommended): **only the versions no lead has checked yet** (`checked=false`): what still waits for the lead. A passed version is in the supervisor's Passed to me. A "Show passed on" switch adds the rest. B: every Pending Review version of the department, checked or not.
+- **Q-93-2. Who sees No reviewer?** A (recommended): **holders of `task.approve` or `project.update`** (supervisors and producers, who can fix the routing), each inside their reach. Leads see their department's unrouted work in My department anyway. The filter itself answers anyone who may read versions, since a task's empty reviewer is already visible on the task. B: everyone with the page.
+- **Q-93-3. Which department is "mine"?** A (recommended): **the department of the caller's membership on the project. A whole-project lead picks one**, from their department's names on the project's members and on its waiting versions' tasks (`task_department`). That way it works on a project like MUS, whose members have no department yet. B: from the members' departments only, as My Team does. On MUS that offers nothing.
+
+**Why not in the frontend.** The frontend can't find versions whose task has no reviewer, or whose task is in a department, without reading every task of the project: thousands of requests on MUS (19,000 open tasks). The task's department and reviewer are in one join the server already makes for `task_code`.
+
+**Tests.**
+- `to_review=none`:
+  - only Pending Review versions on live, not archived tasks with no reviewer;
+  - inside the caller's reach: a department-narrowed lead gets only their department's, an external member only theirs, another project never;
+  - combined with `project`, `checked` and ordering;
+  - a bad value is still 400.
+- `task_department`:
+  - by the task's department in any case;
+  - a submitted version with an empty `department` is found;
+  - a version without a task is not;
+  - the version's own `department` filter is unchanged.
+- The three response fields, with and without a task and reviewer; no extra query per row (`django_assert_max_num_queries` on a list of several versions).
+- Frontend: each tab's request and count, the tabs each role sees, setting a reviewer from No reviewer, and the department picker on a project whose members have none.
+
+**Risk.** Low. Read-only: one more `to_review` value, one filter and three response fields. Nothing a caller reads beyond what they read on the task today.

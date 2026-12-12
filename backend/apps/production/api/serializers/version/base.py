@@ -54,6 +54,10 @@ class VersionSerializer(BaseReadSerializer[Any]):
     # RP-26 (C-RP-61): the task's code and title, null when the caller could not open the task
     task_code = serializers.SerializerMethodField()
     task_title = serializers.SerializerMethodField()
+    # CR-93 (D-69): the task's department and reviewer, under the same rule as its code
+    task_department = serializers.SerializerMethodField()
+    task_reviewer_id = serializers.SerializerMethodField()
+    task_reviewer_name = serializers.SerializerMethodField()
     # The movie the server made (C-RP-21): the ready row, and the newest upload not ready yet.
     review_media = serializers.SerializerMethodField()
     review_media_job = serializers.SerializerMethodField()
@@ -68,6 +72,7 @@ class VersionSerializer(BaseReadSerializer[Any]):
             "project_id", "project_code",
             "entity_type", "entity_id", "entity_code", "entity_name",
             "shot_id", "asset_id", "task_id", "task_code", "task_title",
+            "task_department", "task_reviewer_id", "task_reviewer_name",
             "department", "artist_id", "artist_name",
             "status", "is_published", "published_at", "published_by_id", "is_hero", "is_archived",
             "thumbnail_url", "video_url", "source_file_url",
@@ -100,6 +105,25 @@ class VersionSerializer(BaseReadSerializer[Any]):
     def get_task_title(self, obj) -> str | None:
         task = readable_task(self, obj)
         return task.title if task is not None else None
+
+    @extend_schema_field(serializers.CharField())
+    def get_task_department(self, obj) -> str:
+        task = readable_task(self, obj)
+        return (task.department or "") if task is not None else ""
+
+    @extend_schema_field(serializers.UUIDField(allow_null=True))
+    def get_task_reviewer_id(self, obj) -> str | None:
+        task = readable_task(self, obj)
+        return str(task.reviewer_id) if task is not None and task.reviewer_id else None
+
+    @extend_schema_field(serializers.CharField())
+    def get_task_reviewer_name(self, obj) -> str:
+        task = readable_task(self, obj)
+        reviewer = task.reviewer if task is not None and task.reviewer_id else None
+        if reviewer is None:
+            return ""
+        profile = getattr(reviewer, "profile", None)
+        return getattr(profile, "display_name", "") or reviewer.email
 
     def get_project_code(self, obj):
         return obj.project.code if obj.project else ""
