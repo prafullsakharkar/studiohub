@@ -45,6 +45,7 @@ class TaskService(ArchiveCascadeMixin, BulkOperationService):
                 task_type=validated_data.get("task_type"),
                 department=validated_data.get("department", ""),
                 assignee=validated_data.get("assignee"),
+                asset=validated_data.get("asset") is not None,
             )
             if reviewer is not None:
                 validated_data["reviewer"] = reviewer

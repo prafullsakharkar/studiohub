@@ -1,15 +1,16 @@
 """
 A project's default reviewers (CR-75, DECISIONS D-51).
 
-One rule names who reviews a task type's work on a project; a rule without a task type covers
-every task type that has none of its own. A new task without a reviewer gets the first that fits
-(``selectors.default_reviewer``). A rule changes no task by itself.
+One rule names who reviews a task type's work on a project, or a department's (CR-94, D-70); a rule
+with neither covers every task that has no rule of its own. A new task without a reviewer gets the
+first that fits (``selectors.default_reviewer``). A rule changes no task by itself.
 """
 
 from __future__ import annotations
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 
 from apps.core.models.bases.audit import AuditModel
 from apps.core.models.bases.timestamp import TimeStampedModel
@@ -26,8 +27,10 @@ class ProjectDefaultReviewer(UUIDModel, TimeStampedModel, AuditModel):
         null=True,
         blank=True,
         related_name="+",
-        help_text="Empty: every task type without a rule of its own.",
+        help_text="Empty: every task without a rule of its own, unless a department is named.",
     )
+    # CR-94 (Q-94-2): a rule for a department's tasks, matched with the task's department in any case
+    department = models.CharField(max_length=100, blank=True, default="")
     reviewer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+"
     )
@@ -45,10 +48,22 @@ class ProjectDefaultReviewer(UUIDModel, TimeStampedModel, AuditModel):
             ),
             models.UniqueConstraint(
                 "project",
-                condition=models.Q(task_type__isnull=True),
+                condition=models.Q(task_type__isnull=True, department=""),
                 name="production_defaultreviewer_project_uniq",
+            ),
+            models.UniqueConstraint(
+                "project",
+                Lower("department"),
+                condition=models.Q(task_type__isnull=True) & ~models.Q(department=""),
+                name="production_defaultreviewer_department_uniq",
+            ),
+            # a rule names a task type or a department, never both
+            models.CheckConstraint(
+                condition=models.Q(task_type__isnull=True) | models.Q(department=""),
+                name="production_defaultreviewer_type_or_department",
             ),
         ]
 
     def __str__(self):
-        return f"{self.project_id}: {self.task_type_id or 'any'} -> {self.reviewer_id}"  # pyright: ignore[reportAttributeAccessIssue]
+        scope = self.task_type_id or self.department or "any"  # pyright: ignore[reportAttributeAccessIssue]
+        return f"{self.project_id}: {scope} -> {self.reviewer_id}"  # pyright: ignore[reportAttributeAccessIssue]

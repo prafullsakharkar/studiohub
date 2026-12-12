@@ -257,6 +257,19 @@ class VersionCheckedHandler(_Handler):
         )
 
 
+class ReviewUnroutedHandler(_Handler):
+    """A submit found no reviewer (CR-94): the project's coordinator and supervisors, who can route it."""
+
+    def notify(self, payload):
+        FanoutService.notify(
+            kinds=merge((payload.get("recipient_ids") or [], Kind.REVIEW_UNROUTED)),
+            actor_id=payload.get("actor_id"),
+            project_id=payload["project_id"],
+            target_type=TargetType.VERSION,
+            target_id=payload["version_id"],
+        )
+
+
 class TimeApprovedHandler(_Handler):
     """A lead approved some of a person's time in one action (CR-88): that person, once, pointing at the task."""
 

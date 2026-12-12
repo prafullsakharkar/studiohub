@@ -4,8 +4,10 @@ Who reviews a task by default (CR-75, DECISIONS D-51).
 For a task without a reviewer the first that fits is used:
 
 1. the project's rule for the task's type;
-2. the project's rule without a task type;
-3. the project's supervisor (Q-75-1 = A).
+2. the project's rule for the task's department, in any case (CR-94, Q-94-2);
+3. the project's rule for every other task;
+4. for an asset's task, the project's CG supervisor (CR-94, Q-94-1);
+5. the project's supervisor, the VFX supervisor (Q-75-1 = A).
 
 A candidate fits when they are not the task's assignee (nobody approves their own work, D-47) and
 an active internal member of the project who sees the task: a membership covering the whole project,
@@ -30,12 +32,17 @@ class ReviewerPicker:
 
     def __init__(self, project: Any):
         self.project = project
-        self.rules = {
-            rule.task_type_id: rule.reviewer  # pyright: ignore[reportAttributeAccessIssue]
-            for rule in ProjectDefaultReviewer.objects.filter(project=project).select_related(
-                "reviewer"
-            )
-        }
+        #: by task type id, and ``None`` for every other task
+        self.rules: dict[Any, Any] = {}
+        #: by department, lower case (CR-94)
+        self.departments: dict[str, Any] = {}
+        for rule in ProjectDefaultReviewer.objects.filter(project=project).select_related(
+            "reviewer"
+        ):
+            if rule.task_type_id is None and rule.department:  # pyright: ignore[reportAttributeAccessIssue]
+                self.departments[_key(rule.department)] = rule.reviewer
+            else:
+                self.rules[rule.task_type_id] = rule.reviewer  # pyright: ignore[reportAttributeAccessIssue]
         self._reach: dict[Any, tuple[bool, set[str]]] = {}
 
     def _memberships(self, user_id: Any) -> tuple[bool, set[str]]:
@@ -69,16 +76,27 @@ class ReviewerPicker:
             return True
         return not whole_project and bool(_key(department)) and _key(department) in departments
 
-    def pick(self, *, task_type: Any = None, department: Any = "", assignee: Any = None) -> Any:
-        """The default reviewer of a task with these values, or ``None`` when nobody fits."""
+    def pick(
+        self,
+        *,
+        task_type: Any = None,
+        department: Any = "",
+        assignee: Any = None,
+        asset: bool = False,
+    ) -> Any:
+        """The default reviewer of a task with these values (``asset``: an asset's task), or ``None``."""
         type_id = getattr(task_type, "pk", task_type)
         department = department or getattr(task_type, "department_name", "")
         assignee_id = getattr(assignee, "pk", assignee)
         candidates = []
         if type_id is not None and type_id in self.rules:
             candidates.append((self.rules[type_id], False))
+        if _key(department) in self.departments:
+            candidates.append((self.departments[_key(department)], False))
         if None in self.rules:
             candidates.append((self.rules[None], True))
+        if asset:
+            candidates.append((getattr(self.project, "cg_supervisor", None), True))
         candidates.append((getattr(self.project, "supervisor", None), True))
         for user, whole_project in candidates:
             if user is None or user.pk == assignee_id:
@@ -87,22 +105,27 @@ class ReviewerPicker:
                 return user
         return None
 
-    def supervisor(self) -> Any:
-        """The project's supervisor when they may stand in as the last default, else ``None``."""
-        user = getattr(self.project, "supervisor", None)
+    def supervisor(self, field: str = "supervisor") -> Any:
+        """The project's ``supervisor`` (or ``cg_supervisor``) when they may stand in as a default, else ``None``."""
+        user = getattr(self.project, field, None)
         return user if self.fits(user, whole_project=True) else None
 
 
 class DefaultReviewerSelector:
     @staticmethod
     def rules(project: Any):
-        return ProjectDefaultReviewer.objects.filter(project=project).select_related(
-            "task_type", "reviewer__profile"
+        return (
+            ProjectDefaultReviewer.objects.filter(project=project)
+            .select_related("task_type", "reviewer__profile")
+            .order_by("task_type__name", "department")
         )
 
     @staticmethod
     def for_task(task: Any) -> Any:
         """The default reviewer of ``task`` now, or ``None``."""
         return ReviewerPicker(task.project).pick(
-            task_type=task.task_type, department=task.department, assignee=task.assignee_id
+            task_type=task.task_type,
+            department=task.department,
+            assignee=task.assignee_id,
+            asset=task.asset_id is not None,
         )

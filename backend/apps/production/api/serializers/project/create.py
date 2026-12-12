@@ -47,6 +47,7 @@ class ProjectCreateSerializer(
             "thumbnail_url",
             "budget_usd",
             "supervisor",
+            "cg_supervisor",
             "coordinator",
             "client_id",
             "client_name",

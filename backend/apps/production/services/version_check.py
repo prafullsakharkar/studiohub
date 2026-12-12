@@ -5,7 +5,8 @@ Someone who may decide on a version but not approve it (a lead: CR-72 Q-72-1, CR
 they looked at it and hands its task to someone who may approve it. In one transaction:
 
 * the version's ``checked_by`` and ``checked_at`` are set, once;
-* the task's reviewer becomes ``reviewer_id``, or the project's supervisor (Q-86-1 = A). The person
+* the task's reviewer becomes ``reviewer_id``, or the project's supervisor (Q-86-1 = A): for an
+  asset's task its CG supervisor when it has one (CR-94, Q-94-1). The person
   must hold ``task.approve`` and fit CR-75's rule for a reviewer of the task: active, internal, and a
   member who sees the task;
 * the note, when there is one, is an open project note on the task, with its frame (Q-86-2 = A);
@@ -44,6 +45,10 @@ TASK_OUT_OF_REACH = "You cannot open this version's task, so you cannot pass it 
 CHECKED_BY = "{name} already passed this version on."
 NO_SUPERVISOR = (
     "The project has no supervisor who may approve this task: name who should receive it."
+)
+NO_CG_SUPERVISOR = (
+    "The project has no CG supervisor or supervisor who may approve this asset's task: name who "
+    "should receive it."
 )
 NOT_AN_APPROVER = "This person may not approve this task, or does not see it on this project."
 
@@ -89,7 +94,7 @@ class VersionCheckService:
             raise ValidationError({"version": [NO_TASK]})
         task = (
             Task.objects.select_for_update(of=("self",))
-            .select_related("project", "project__supervisor")
+            .select_related("project", "project__supervisor", "project__cg_supervisor")
             .get(pk=task_id)
         )
         if not reachable.filter(pk=task.pk).exists():
@@ -135,21 +140,28 @@ class VersionCheckService:
 
     @staticmethod
     def _approver(task: Task, reviewer_id: Any) -> Any:
-        """Who receives the task: ``reviewer_id``, or the project's supervisor; never its assignee."""
+        """
+        Who receives the task: ``reviewer_id``, or the project's supervisor; for an asset's task its CG
+        supervisor when the project has one (CR-94). Never its assignee.
+        """
         project = task.project
+        asset = task.asset_id is not None  # pyright: ignore[reportAttributeAccessIssue]
+        missing = NO_CG_SUPERVISOR if asset else NO_SUPERVISOR
         if reviewer_id:
             user = get_user_model().objects.filter(pk=reviewer_id).first()
             if user is None:
                 raise NoApprover({"reviewer_id": [NOT_AN_APPROVER]})
         else:
-            user = getattr(project, "supervisor", None)
+            user = (asset and getattr(project, "cg_supervisor", None)) or getattr(
+                project, "supervisor", None
+            )
             if user is None:
-                raise NoApprover({"reviewer_id": [NO_SUPERVISOR]})
+                raise NoApprover({"reviewer_id": [missing]})
         fits = (
             user.pk != task.assignee_id  # pyright: ignore[reportAttributeAccessIssue]
             and ReviewerPicker(project).fits(user, department=task.department)
             and user_has_permission_code(user, TaskPermissions.APPROVE)
         )
         if not fits:
-            raise NoApprover({"reviewer_id": [NOT_AN_APPROVER if reviewer_id else NO_SUPERVISOR]})
+            raise NoApprover({"reviewer_id": [NOT_AN_APPROVER if reviewer_id else missing]})
         return user

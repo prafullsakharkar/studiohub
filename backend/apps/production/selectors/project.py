@@ -29,7 +29,9 @@ class ProjectSelector(ProductionBaseSelector):
 
     @classmethod
     def get_queryset(cls, *, request=None, view=None) -> QuerySet[Project]:
-        return Project.objects.select_related("supervisor__profile", "coordinator__profile").all()
+        return Project.objects.select_related(
+            "supervisor__profile", "cg_supervisor__profile", "coordinator__profile"
+        ).all()
 
     @classmethod
     def resolve_visible(cls, request, value: Any) -> Project | None:

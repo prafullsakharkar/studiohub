@@ -29,6 +29,7 @@ class ProjectAdmin(NoHardDeleteMixin, StudioHubModelAdmin):
 
     autocomplete_fields = (
         "supervisor",
+        "cg_supervisor",
         "coordinator",
     )
 
