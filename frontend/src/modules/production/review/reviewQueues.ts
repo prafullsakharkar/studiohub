@@ -9,7 +9,7 @@ export type ReviewQueue = 'assigned' | 'passed' | 'department' | 'none';
 
 export interface QueueScope {
   queue: ReviewQueue;
-  /** One project, or every project the caller reads (null). */
+  /** The toolbar's project; nothing is asked for without one. */
   project: string | null;
   /** The task's department, for `department` only. */
   department: string;
@@ -22,7 +22,8 @@ export const LONG_WAIT_DAYS = 3;
 
 /** The request for a queue, oldest first; `null` for the department queue without a department. */
 export function queueParams({ queue, project, department }: QueueScope): ListParams | null {
-  const where: ListParams = { ordering: 'created_at', ...(project ? { project } : {}) };
+  if (!project) return null;
+  const where: ListParams = { ordering: 'created_at', project };
   switch (queue) {
     case 'assigned':
       return { ...where, to_review: 'mine', checked: false };
@@ -35,18 +36,20 @@ export function queueParams({ queue, project, department }: QueueScope): ListPar
   }
 }
 
-/** The queue Dailies was opened on, or null for its own (everything waiting for the caller's review). */
-export function queueFromSearch(params: URLSearchParams): QueueScope | null {
+/**
+ * The queue Dailies was opened on, on the toolbar's project, or null for its own (everything waiting for the caller's
+ * review on that project).
+ */
+export function queueFromSearch(params: URLSearchParams, project: string | null): QueueScope | null {
   const queue = params.get('queue') as ReviewQueue | null;
   if (!queue || !QUEUES.includes(queue)) return null;
-  const scope: QueueScope = { queue, project: params.get('project') || null, department: params.get('department') ?? '' };
+  const scope: QueueScope = { queue, project, department: params.get('department') ?? '' };
   return queueParams(scope) ? scope : null;
 }
 
-/** Dailies on this queue, starting at one version. */
+/** Dailies on this queue, starting at one version; Dailies reads the project from the toolbar, as My Reviews does. */
 export function dailiesLink(scope: QueueScope, versionId?: string): string {
   const query = new URLSearchParams({ queue: scope.queue });
-  if (scope.project) query.set('project', scope.project);
   if (scope.queue === 'department' && scope.department) query.set('department', scope.department);
   if (versionId) query.set('start', versionId);
   return `/dailies?${query.toString()}`;

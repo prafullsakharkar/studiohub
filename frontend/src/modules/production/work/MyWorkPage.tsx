@@ -13,6 +13,7 @@ import { useCurrentUser } from '@/core/auth/useCurrentUser';
 import { formatDate, formatDateTime } from '@/core/locale/studioLocale';
 import { partialMembershipOf } from '@/core/permissions/access';
 import { useCan } from '@/core/permissions/useCan';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { ListViewToggle } from '@/modules/directory/ListViewToggle';
 import { useListViewMode } from '@/modules/directory/listViewMode';
 import { RecordCard } from '@/modules/directory/RecordCard';
@@ -153,7 +154,6 @@ const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ t
         </Link>
       }
       fields={[
-        { label: 'Project', value: task.project_name || task.project_code },
         { label: 'For', value: <TaskLink task={task} /> },
         { label: 'Priority', value: task.priority },
         { label: 'Due', value: task.due_date ? <Due date={task.due_date} /> : '—' },
@@ -258,7 +258,6 @@ const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> =
           {task.code} · {task.title}
         </Link>
       </td>
-      <td className="px-4 py-2 text-slate-300">{task.project_name || task.project_code}</td>
       <td className="px-4 py-2 text-slate-300">
         <TaskLink task={task} />
       </td>
@@ -289,7 +288,7 @@ const SectionTable: React.FC<{ group: Group; sorting: Sorting }> = ({ group, sor
         <table aria-label={group.title} className="w-full text-xs">
           <thead className="bg-slate-900 text-left text-slate-400">
             <tr>
-              {['Task', 'Project', 'For', 'Priority', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time'].map((header) => {
+              {['Task', 'For', 'Priority', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time'].map((header) => {
                 const field = SORTS.find((s) => s.label === header)?.field;
                 const active = field && sorting.sort?.field === field ? sorting.sort : null;
                 return (
@@ -321,9 +320,11 @@ const SectionTable: React.FC<{ group: Group; sorting: Sorting }> = ({ group, sor
     </section>
   );
 
-/** The caller's open tasks in every project, by what to do next. */
+/** The caller's open tasks on the toolbar's project, by what to do next. */
 export const MyWorkPage: React.FC = () => {
   const { user } = useCurrentUser();
+  // The toolbar's project, as on every production page.
+  const project = useToolbarProject();
   const canVersions = useCan('version.view');
   const me = user?.id ?? '';
   // Cards first: the page as artists know it; the choice is kept in this browser.
@@ -345,9 +346,9 @@ export const MyWorkPage: React.FC = () => {
   const search = useDebouncedValue(typed.trim());
   const lists = useQueries({
     queries: ['Retake', 'In Progress', 'Not Started', 'Pending Review'].map((status) => {
-      const params = { assignee_id: me, status, ordering: ordering ?? 'due_date', page_size: PAGE_SIZE, ...(search ? { search } : {}) };
+      const params = { assignee_id: me, project_id: project ?? '', status, ordering: ordering ?? 'due_date', page_size: PAGE_SIZE, ...(search ? { search } : {}) };
       // The previous answer stays on screen while a new search loads.
-      return { queryKey: [...tasksApi.keys.lists(), 'my-work', params], queryFn: ({ signal }: { signal?: AbortSignal }) => tasksApi.list(params, signal), enabled: Boolean(me), placeholderData: keepPreviousData };
+      return { queryKey: [...tasksApi.keys.lists(), 'my-work', params], queryFn: ({ signal }: { signal?: AbortSignal }) => tasksApi.list(params, signal), enabled: Boolean(me && project), placeholderData: keepPreviousData };
     }),
   });
   const [retake, working, next, waiting] = lists.map((list) => list.data?.results ?? []);
@@ -378,13 +379,14 @@ export const MyWorkPage: React.FC = () => {
         </div>
       </div>
       <TodaySummary />
+      {!project && <p className="text-sm text-slate-400">Choose a project in the toolbar.</p>}
       <QueryBoundary
         isLoading={lists.some((list) => list.isLoading)}
         error={failed?.error ?? null}
         onRetry={() => lists.forEach((list) => void list.refetch())}
         entityName="your tasks"
         isEmpty={lists.every((list) => list.data?.count === 0)}
-        empty={search ? { title: 'No tasks match', description: `None of your open tasks has “${search}” in its code, title or description.` } : { title: 'Nothing assigned to you', description: 'Tasks assigned to you, in any project, show here.' }}
+        empty={search ? { title: 'No tasks match', description: `None of your open tasks has “${search}” in its code, title or description.` } : { title: 'Nothing assigned to you', description: 'Tasks assigned to you on the project chosen in the toolbar show here.' }}
       >
         {view === 'board' ? (
           <div className="space-y-3">

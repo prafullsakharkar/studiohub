@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, live, proxyToBackend, signIn, test, watch } from './fixtures';
+import { chooseToolbarProject, expect, live, proxyToBackend, signIn, test, watch } from './fixtures';
 
 /**
  * Dailies through the browser, against the real backend with review movies on
@@ -36,6 +36,8 @@ test('Dailies: submit, retake with a note, submit again, approve', async ({ brow
     const seen = [watch(desk), watch(room)];
     await signIn(desk, 'artist');
     await signIn(room, 'supervisor');
+    // My Work and Dailies show the toolbar's project only; the choice is kept in each browser
+    for (const page of [desk, room]) await chooseToolbarProject(page, 'SMKDAY');
 
     const submit = async (note: string) => {
       await desk.goto('/my-work');

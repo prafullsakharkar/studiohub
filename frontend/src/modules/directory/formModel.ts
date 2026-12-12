@@ -29,6 +29,13 @@ export const blank = (field: FieldDef): string | boolean => field.initial ?? (fi
 /** Whether a field takes part in the form right now (see `visibleWhen`). */
 export const isVisible = (field: FieldDef, values: Values): boolean => !field.visibleWhen || field.visibleWhen(values);
 
+/**
+ * A record's own project (a required `project` or `project_id` picker). It is never chosen on the form: a new record
+ * takes the project from the address (a parent record's) or else from the toolbar's project switcher, and a saved one
+ * keeps its project. The form shows it fixed.
+ */
+export const isRecordProject = (field: FieldDef): boolean => field.kind === 'entity' && Boolean(field.required) && (field.name === 'project' || field.name === 'project_id');
+
 /** Why `text` is not a JSON array/object (or undefined when it is one). */
 function jsonProblem(shape: 'array' | 'object', text: string): string | undefined {
   let parsed: unknown;

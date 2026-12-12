@@ -32,7 +32,7 @@ export function useReviewsListConfig(scope?: { projectId: string }): DirectoryLi
     scope: scope ? { project_id: scope.projectId } : undefined,
     createQuery: scope ? `project=${scope.projectId}` : undefined,
     filters: [
-      { key: 'project_id', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } },
+      ...(scope ? [] : [{ key: 'project_id', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } }]),
       { key: 'status', label: 'Status', options: options(REVIEW_STATUSES) },
       { key: 'entity_type', label: 'For', options: options(['Shot', 'Asset']) },
     ],

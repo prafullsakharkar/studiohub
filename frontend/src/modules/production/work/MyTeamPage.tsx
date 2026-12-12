@@ -8,7 +8,7 @@ import type { Task } from '@/api/production/work';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { useCurrentUser } from '@/core/auth/useCurrentUser';
-import { useProductionStore } from '@/core/production/useProductionStore';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { todayIso } from './format';
 import { chosenDepartment, departmentsOf, TEAM_GROUPS, teamMemberships, teamOf } from './myTeam';
@@ -71,9 +71,9 @@ export const MyTeamPage: React.FC = () => {
   const { user } = useCurrentUser();
   const me = user?.id ?? '';
   const memberships = teamMemberships(user);
-  const { activeProjectId } = useProductionStore();
-  const [picked, setPicked] = useState('');
-  const membership = memberships.find((m) => m.project_id === picked) ?? memberships.find((m) => m.project_id === activeProjectId) ?? memberships[0];
+  // The toolbar's project, as on every production page: the lead's team is their department on it.
+  const active = useToolbarProject();
+  const membership = memberships.find((m) => m.project_id === active);
   const projectId = membership?.project_id ?? '';
   const fixed = (membership?.department ?? '').trim();
   // The members tell who in the department has no open task. A membership naming a department reads only the members
@@ -106,11 +106,13 @@ export const MyTeamPage: React.FC = () => {
   const count = (kind: 'fix' | 'waiting') => team.people.reduce((sum, p) => sum + p.counts[kind], 0);
   const overdue = team.people.reduce((sum, p) => sum + p.overdue, 0);
 
-  if (memberships.length === 0) {
+  if (!membership) {
     return (
       <div className="w-full space-y-4 p-4 sm:p-6">
         <h1 className="text-xl font-bold tracking-tight text-white">My Team</h1>
-        <p className="text-sm text-slate-400">You are not a member of any project, so you have no team yet.</p>
+        <p className="text-sm text-slate-400">
+          {memberships.length === 0 ? 'You are not a member of any project, so you have no team yet.' : 'You are not a member of the project chosen in the toolbar. Choose one of your projects there to see your team.'}
+        </p>
       </div>
     );
   }
@@ -123,11 +125,8 @@ export const MyTeamPage: React.FC = () => {
           <p className="text-xs text-slate-400">{department ? `${department} on ${membership?.project_code ?? ''}` : `Your department on ${membership?.project_code ?? ''}`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {memberships.length > 1 && (
-            <SearchableSelect aria-label="Project" value={projectId} onChange={setPicked} options={memberships.map((m) => ({ value: m.project_id, label: m.project_code ?? m.project_id }))} />
-          )}
           {!fixed && departments.length > 0 && <SearchableSelect aria-label="Department" value={department} onChange={choose} placeholder="Choose your department" options={departments.map((d) => ({ value: d, label: d }))} />}
-          <Link to={`/attention?project=${projectId}`} className="text-xs text-cyan-300 hover:underline">
+          <Link to="/attention" className="text-xs text-cyan-300 hover:underline">
             Needs attention
           </Link>
           <Link to="/my-work" className="text-xs text-cyan-300 hover:underline">

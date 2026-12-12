@@ -73,7 +73,7 @@ export function useVersionsListConfig(scope?: { projectId: string }): DirectoryL
     canEdit: () => true,
     canRemove: (row) => !row.is_published,
     filters: [
-      { key: 'project_id', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } },
+      ...(scope ? [] : [{ key: 'project_id', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } }]),
       { key: 'status', label: 'Status', options: options(TASK_STATUSES.filter((s) => s !== 'Archived')) },
       // shot_id, asset_id, artist and is_hero are ignored by the server: only these narrow the list (task_id does since
       // RP-26; the task's page lists its versions with it)

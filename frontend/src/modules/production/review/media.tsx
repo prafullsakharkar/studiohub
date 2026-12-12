@@ -35,7 +35,7 @@ export function useMediaListConfig(scope?: { projectId: string }): DirectoryList
     scope: scope ? { project: scope.projectId, project_id: scope.projectId } : undefined,
     createQuery: scope ? `project=${scope.projectId}` : undefined,
     filters: [
-      { key: 'project', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } },
+      ...(scope ? [] : [{ key: 'project', label: 'Project', optionsFrom: { queryKey: projectsApi.keys.all, fetchPage: projectsApi.list as never, getLabel: ((p: { code: string }) => p.code) as never } }]),
       // entity_type and entity_id are ignored by the server; only the type narrows the list
       { key: 'media_type', label: 'Type', options: options(['Image', 'Video', 'Audio', 'Document']) },
     ],

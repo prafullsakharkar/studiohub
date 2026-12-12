@@ -13,8 +13,8 @@ import { formatDateTime } from '@/core/locale/studioLocale';
 import { notify } from '@/core/notifications/notify';
 import { findActiveMembership } from '@/core/permissions/access';
 import { useCan } from '@/core/permissions/useCan';
-import { useProductionStore } from '@/core/production/useProductionStore';
-import { MemberSelect, ProjectPicker } from '@/modules/production/work/pickers';
+import { useToolbarProject } from '@/core/production/useActiveProjectScope';
+import { MemberSelect } from '@/modules/production/work/pickers';
 import { Button } from '@/shared/components/Button';
 import { cn } from '@/shared/utils/cn';
 import { checkedLine } from './VersionDecision';
@@ -46,7 +46,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  */
 export const MyReviewsPage: React.FC = () => {
   const { user } = useCurrentUser();
-  const active = useProductionStore((s) => s.activeProjectId) || null;
+  // The toolbar's project, as on every production page.
+  const project = useToolbarProject();
   const [params, setParams] = useSearchParams();
   const canLead = useCan('task.create');
   const canRoute = useCan(['task.approve', 'project.update'], { mode: 'any' });
@@ -54,9 +55,6 @@ export const MyReviewsPage: React.FC = () => {
   const tabs = TABS.filter((t) => (t.queue === 'department' ? canLead : t.queue === 'none' ? canRoute : true));
   const wanted = params.get('tab') as ReviewQueue | null;
   const tab = tabs.find((t) => t.queue === wanted) ?? tabs[0];
-  // Every project, unless one is picked; the department queue needs one, the header's active project by default.
-  const picked = params.has('project') ? params.get('project') || null : undefined;
-  const project = picked === undefined ? (tab.queue === 'department' ? active : null) : picked;
   const set = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
@@ -116,9 +114,6 @@ export const MyReviewsPage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-400">Everything waiting for review that is yours to see to.</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <div className="w-64">
-            <ProjectPicker value={project} onChange={(id) => set({ project: id ?? '', department: null })} placeholder="All projects" />
-          </div>
           {choosing && choices.length > 0 && (
             <div className="w-56 space-y-1">
               <label htmlFor="my-reviews-department" className="block text-xs font-mono text-slate-400">
@@ -145,7 +140,7 @@ export const MyReviewsPage: React.FC = () => {
       </div>
       {!request ? (
         <p className="text-sm text-slate-400">
-          {!project ? 'Choose a project to see its department’s work.' : choosing && (members.isLoading || waiting.isLoading) ? 'Loading…' : choices.length === 0 ? 'Nothing on this project names a department yet.' : 'Choose your department.'}
+          {!project ? 'Choose a project in the toolbar.' : choosing && (members.isLoading || waiting.isLoading) ? 'Loading…' : choices.length === 0 ? 'Nothing on this project names a department yet.' : 'Choose your department.'}
         </p>
       ) : (
         <QueryBoundary isLoading={list.isLoading} error={list.error} onRetry={() => void list.refetch()} entityName="versions" isEmpty={rows.length === 0} empty={{ title: 'Nothing waits here', description: tab.empty }}>

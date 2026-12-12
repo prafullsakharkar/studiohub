@@ -21,6 +21,7 @@ import { PublishWorkspace } from '../PublishWorkspace';
 import { rootsFormConfig } from '../registry';
 import { pickEntity } from '@/test/picker';
 import { chooseValue } from '@/test/select';
+import { useProductionStore } from '@/core/production/useProductionStore';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('publishing/_flow.json');
@@ -223,8 +224,10 @@ describe('export job list and form', () => {
 
   it('a new job names a project and a tool; the version is optional; without one the shot or asset is asked for', async () => {
     const { calls } = mockFetch((c) => (c.method === 'POST' ? { status: 201, body: flow.jobs_create.body } : { status: 200, body: { count: 1, next: null, previous: null, results: [{ id: 'p-1', code: 'PUB', name: 'Publishing' }] } }));
+    useProductionStore.setState({ activeProjectId: 'p-1' });
     renderAt('/publishing/new', producer, <Route path="/publishing/new" element={<DirectoryFormPage config={publishFormConfig} />} />);
-    await pickEntity(/^Project/, /PUB/);
+    // the toolbar's project, fixed on the form
+    expect(await screen.findByLabelText(/^Project/)).toBeDisabled();
     expect(screen.getByLabelText('Shot or asset code')).toBeTruthy(); // no version chosen
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Comp export' } });
     chooseValue(screen.getByLabelText(/^DCC tool/), 'Nuke');
@@ -393,3 +396,6 @@ describe('storage roots and the project tab', () => {
     expect(screen.getByRole('heading', { name: 'Published files' })).toBeTruthy();
   });
 });
+
+// The toolbar's project, set by the form tests, is not carried into the next test.
+afterEach(() => useProductionStore.setState({ activeProjectId: null }));

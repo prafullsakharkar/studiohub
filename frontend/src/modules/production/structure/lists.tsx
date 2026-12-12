@@ -62,7 +62,7 @@ export function useEpisodesListConfig(scope?: { projectId: string }): DirectoryL
     filters: [{ key: 'status', label: 'Status', options: options(STATUSES) }],
     columns: [
       { header: 'Episode', cell: (row) => `${row.code}${row.name ? ` · ${row.name}` : ''}`, sortField: 'code' },
-      { header: 'Project', cell: (row) => row.project_code },
+      ...(scope ? [] : [{ header: 'Project', cell: (row: { project_code: string }) => row.project_code }]),
       { header: 'Season', cell: (row) => row.season_number ?? '—', sortField: 'season_number' },
       { header: 'Number', cell: (row) => row.episode_number ?? '—', sortField: 'episode_number' },
       { header: 'Status', cell: (row) => row.status, sortField: 'status' },
@@ -127,10 +127,10 @@ export function useSequencesListConfig(scope?: { projectId: string }): Directory
     basePath: '/sequences',
     scope: scope ? { project_id: scope.projectId } : undefined,
     createQuery: scope ? `project=${scope.projectId}` : undefined,
-    filters: [projectFilter(), episodeFilter(episodic), { key: 'status', label: 'Status', options: options(STATUSES) }],
+    filters: [...(scope ? [] : [projectFilter()]), episodeFilter(episodic), { key: 'status', label: 'Status', options: options(STATUSES) }],
     columns: [
       { header: 'Sequence', cell: (row) => `${row.code}${row.name ? ` · ${row.name}` : ''}`, sortField: 'code' },
-      { header: 'Project', cell: (row) => row.project_code },
+      ...(scope ? [] : [{ header: 'Project', cell: (row: { project_code: string }) => row.project_code }]),
       episodeColumn<Sequence>(episodic),
       { header: 'Frames', cell: (row) => `${row.frame_in}–${row.frame_out}` },
       { header: 'Shots', cell: (row) => row.shots_count },

@@ -92,6 +92,19 @@ export async function open(page: Page, path: string, label = 'page') {
   }
 }
 
+/**
+ * Choose the project in the toolbar's project switcher, as a user does: every production page and list shows that
+ * project only (frontend/CLAUDE.md, "The project comes from the toolbar"). Waits for the switcher to show it.
+ */
+export async function chooseToolbarProject(page: Page, code: string) {
+  const trigger = page.locator('#project-switcher-btn');
+  const switcher = trigger.locator('xpath=..');
+  await trigger.click();
+  await switcher.getByPlaceholder('Search show title, code, client...').fill(code);
+  await switcher.locator('div.cursor-pointer').filter({ has: page.getByText(code, { exact: true }) }).click();
+  await expect(trigger).toContainText(code);
+}
+
 export const test = base.extend({
   context: async ({ context }, use) => {
     await proxyToBackend(context);

@@ -8,6 +8,7 @@ import type { Task, TaskRender, TaskRenders } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { useProductionStore } from '@/core/production/useProductionStore';
 import { HomeRedirect } from '@/routes/HomeRedirect';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
@@ -79,6 +80,8 @@ function backend(tasks: Record<string, Task[]>, newest?: Version, extra: (c: Moc
 beforeEach(() => {
   localStorage.clear();
   tokenStorage.setTokens({ access: 'a', refresh: 'r' });
+  // The toolbar's project: My Work shows the caller's tasks on it.
+  useProductionStore.setState({ activeProjectId: working.project_id });
 });
 afterEach(() => {
   cleanup();
@@ -102,7 +105,7 @@ describe('where a person starts', () => {
 });
 
 describe('My Work', () => {
-  it('asks for the caller’s tasks in every project and sorts them into sections', async () => {
+  it('asks for the caller’s tasks on the toolbar’s project and sorts them into sections', async () => {
     const next = { ...working, id: 'next', code: 'NEXT', status: 'Not Started', due_date: '2020-01-01' };
     const { calls } = backend({ 'In Progress': [working], 'Not Started': [next], 'Pending Review': [waiting] }, first('newest_with_job'));
     show(artist, <MyWorkPage />);
@@ -114,7 +117,19 @@ describe('My Work', () => {
     expect(screen.queryByRole('region', { name: 'Fix first' })).toBeNull();
     const lists = calls.map(url).filter((u) => u.pathname === '/api/v1/tasks/');
     expect(lists).toHaveLength(4);
-    for (const u of lists) expect([u.searchParams.get('assignee_id'), u.searchParams.get('ordering'), u.searchParams.get('project')]).toEqual([artist.id, 'due_date', null]);
+    for (const u of lists) expect([u.searchParams.get('assignee_id'), u.searchParams.get('ordering'), u.searchParams.get('project_id')]).toEqual([artist.id, 'due_date', working.project_id]);
+  });
+
+  it('follows the toolbar’s project, and asks for nothing without one', async () => {
+    const { calls } = backend({ 'In Progress': [working] });
+    useProductionStore.setState({ activeProjectId: null });
+    show(artist, <MyWorkPage />);
+    expect(await screen.findByText('Choose a project in the toolbar.')).toBeTruthy();
+    expect(calls.filter((c) => url(c).pathname === '/api/v1/tasks/')).toHaveLength(0);
+    useProductionStore.setState({ activeProjectId: 'other-project' });
+    await waitFor(() => expect(calls.filter((c) => url(c).pathname === '/api/v1/tasks/').map((c) => url(c).searchParams.get('project_id'))).toEqual(Array(4).fill('other-project')));
+    expect(screen.queryByText('Choose a project in the toolbar.')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /Project/ })).toBeNull();
   });
 
   it('a retake shows what the supervisor said', async () => {
@@ -235,14 +250,14 @@ describe('searching and the views of My Work', () => {
     expect(localStorage.getItem('studiohub.listView:/my-work')).toBe('table');
   });
 
-  it('a card is the Tasks page’s card: the task, then project, link, priority, due date, hours, status and time, in a grid', async () => {
+  it('a card is the Tasks page’s card: the task, then link, priority, due date, hours, status and time, in a grid; the project is the toolbar’s', async () => {
     backend({ 'In Progress': [working] });
     show(artist, <MyWorkPage />);
     const grid = await screen.findByRole('list', { name: 'Working on' });
     expect(grid.className).toContain('grid');
     const card = within(grid).getByRole('listitem', { name: working.code });
     expect(within(card).getByRole('heading').textContent).toBe(`${working.code} · ${working.title}`);
-    expect(within(card).getAllByRole('term').map((t) => t.textContent)).toEqual(['Project', 'For', 'Priority', 'Due', 'Hours', 'Status', 'Time']);
+    expect(within(card).getAllByRole('term').map((t) => t.textContent)).toEqual(['For', 'Priority', 'Due', 'Hours', 'Status', 'Time']);
     const value = (label: string) => within(card).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
     expect(value('Priority').textContent).toBe(working.priority);
     expect(within(value('Status')).getByLabelText(`Status of ${working.code}`)).toBeTruthy();
@@ -276,7 +291,7 @@ describe('searching and the views of My Work', () => {
     await waitFor(() => expect(orderings()).toEqual(['-code']));
     fireEvent.click(within(header('Task')).getByRole('button'));
     await waitFor(() => expect(orderings()).toEqual(['due_date'])); // a third click: the default again
-    expect(within(header('Project')).queryByRole('button')).toBeNull();
+    expect(within(screen.getByRole('table', { name: 'Working on' })).queryByRole('columnheader', { name: /^Project/ })).toBeNull();
   });
 
   it('the board’s lanes are the sections, with no Approved or Retake lane, and the choice is remembered', async () => {
