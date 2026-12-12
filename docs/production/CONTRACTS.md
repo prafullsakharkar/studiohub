@@ -699,3 +699,11 @@ No migration, setting or permission code.
 | C-126 | `GET`/`POST`/`PATCH projects/`, `GET`/`PUT projects/{id}/default-reviewers/`, `POST versions/{id}/check/`, `POST tasks/{id}/submit/` | One supervisor per project; a default-reviewer rule named a task type or none; Pass to supervisor always reached `supervisor`; a submit with no reviewer told nobody. | Projects read `cg_supervisor_id` and `cg_supervisor_name` (left out for external members, as the supervisor is) and take `cg_supervisor` on create and update. A rule reads `department` (`null` without one) and is written with `department`; naming a task type and a department is 400, a second rule for a department (any case) is 400. `GET default-reviewers/` adds `cg_supervisor` (the person, or `null` when they could not stand in). A task without a reviewer gets the rule for its type, its department, every other task, then for an asset's task the CG supervisor, then the supervisor. A check without `reviewer_id` on an asset's task reaches the CG supervisor when there is one. A submit that leaves the task without a reviewer gives the coordinator, CG supervisor and supervisor a mutable `review_unrouted` notice on the version. |
 
 Migrations `production.0027` (two blank columns, the rules' constraints) and `notifications.0008` (the kind). No permission code.
+
+## CR-95: the summary of one project (D-71)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-127 | `GET notifications/summary/` | Every section covered every project the caller can reach. | Takes `project` (a UUID, optional): every section (`came_back`, `notes`, `due`, `to_review`, `review_waiting`, `team_overdue`) is of that project only. Left out or empty: as before. A project the caller can't see, or one that doesn't exist: the empty summary, 200. A value that isn't a UUID: 400 on `project`. The answer's keys are unchanged. The daily e-mail still covers every project. |
+
+No migration, no permission code.

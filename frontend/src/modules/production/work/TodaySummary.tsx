@@ -21,9 +21,10 @@ export function isQuiet(summary: NotificationSummary): boolean {
  * Today, at the top of My Work (CR-85, `GET notifications/summary/`): what came back (unread moves to Retake or
  * Approved), what is due today or overdue, unread notes and versions waiting for the person's review; for a lead, the
  * team's late tasks, and for a reviewer how long the queue has waited (CR-91); the same as the morning e-mail. Hidden when there is nothing to say or it cannot be read: the lists below still hold the work.
+ * Of the toolbar's project only, as the lists below (CR-95); the morning e-mail covers every project.
  */
-export const TodaySummary: React.FC = () => {
-  const query = useQuery({ queryKey: notificationsApi.keys.summary(), queryFn: ({ signal }) => notificationsApi.summary(signal), staleTime: 60_000 });
+export const TodaySummary: React.FC<{ project: string }> = ({ project }) => {
+  const query = useQuery({ queryKey: notificationsApi.keys.summary(project), queryFn: ({ signal }) => notificationsApi.summary(project, signal), staleTime: 60_000 });
   const summary = query.data;
   if (!summary || isQuiet(summary)) return null;
   const dueToday = summary.due.filter((task) => task.due_date === summary.date);

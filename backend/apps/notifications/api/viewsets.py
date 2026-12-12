@@ -25,6 +25,7 @@ from apps.notifications.api.serializers import (
     PreferencesWriteSerializer,
     ReadAllResultSerializer,
     ReadAllSerializer,
+    SummaryQuerySerializer,
     SummarySerializer,
     UnreadCountSerializer,
 )
@@ -116,10 +117,21 @@ class NotificationViewSet(viewsets.GenericViewSet):  # pyright: ignore[reportMis
             }
         )
 
-    @extend_schema(responses={200: SummarySerializer})
+    @extend_schema(
+        parameters=[OpenApiParameter("project", str, required=False)],
+        responses={200: SummarySerializer},
+    )
     @action(detail=False, methods=["get"], url_path="summary")
     def summary(self, request, *args, **kwargs):
-        """What the caller's daily summary says now (CR-85): every unread move that came back, not only the last day's."""
+        """
+        What the caller's daily summary says now (CR-85): every unread move that came back, not only the last day's.
+        ``?project=`` narrows every section to that project (CR-95); one the caller can't see gives the empty summary.
+        """
+        query = SummaryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
         local, _working = ScheduleNotificationSources.studio_now()
         today = local.date()
-        return Response({"date": today, **SummaryService.build(request.user, today=today)})
+        project = query.validated_data.get("project")
+        return Response(
+            {"date": today, **SummaryService.build(request.user, today=today, project=project)}
+        )

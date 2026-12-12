@@ -665,3 +665,12 @@ Approved by the owner on 2026-12-12: Q-94-1 = A (one new field, `cg_supervisor`;
 * **Pass to supervisor** without a named receiver hands an asset's task to the CG supervisor when the project has one, otherwise to the supervisor; a shot's or sequence's task to the supervisor. The receiver still needs `task.approve` and must fit (D-62); a CG supervisor who does not is a 400 naming both, not a silent hand-over to the supervisor.
 * **No route at submit:** the project's coordinator, CG supervisor and supervisor, whoever is set, get one `review_unrouted` notice per submit (migration `notifications.0008`), after commit, through the fan-out's rules (never the artist, only someone who may open the version). It can be muted.
 * **Frontend:** the project's Reviewers tab names the VFX supervisor, CG supervisor and coordinator (from the members, `PATCH projects/{id}/`) and takes rules by department; it says who stands in for an asset's task and for the rest, and warns when a named supervisor cannot. Pass to supervisor names its receiver. Tasks that already have a reviewer keep them; `apply` fills only empty ones.
+
+## D-71 The summary of one project, for My Work's Today card (CR-95)
+
+Approved by the owner on 2026-12-12: Q-95-1 = A (the daily e-mail keeps covering every project), Q-95-2 = A (a project the caller can't see gives the empty summary).
+
+* **`GET notifications/summary/?project=<id>`** narrows every section to that project: what came back and the unread notes by the inbox row's project, what is due, the team's late tasks and the review queue (`to_review`, `review_waiting`) by the task's project. Each is still read inside the caller's reach. Without `project`, or with it empty, the answer is unchanged.
+* **A project the caller can't see, or one that doesn't exist,** gives the empty summary, as a list filtered by it gives no rows; a value that isn't an id is a 400 on `project`.
+* **The daily e-mail** (`SummaryService.run`) leaves `project` out: it arrives outside the app, where there is no toolbar.
+* **Frontend:** the Today card sends the toolbar's project (the rule of 2026-12-12, `frontend/CLAUDE.md`), keys its query by it and reads it again on a switch; without a project it is not shown.

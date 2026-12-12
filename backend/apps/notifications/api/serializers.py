@@ -171,6 +171,13 @@ class PreferencesWriteSerializer(serializers.Serializer[Any]):
         return attrs
 
 
+class SummaryQuerySerializer(serializers.Serializer[Any]):
+    """CR-95: the summary of one project (My Work's, the toolbar's); left out or empty, of every project."""
+
+    #: an empty ``?project=`` is read as left out (the field is not required), as a list filter reads it
+    project = serializers.UUIDField(required=False)
+
+
 class SummaryCameBackSerializer(serializers.Serializer[Any]):
     type = serializers.ChoiceField(choices=("task", "version"))
     id = serializers.UUIDField()

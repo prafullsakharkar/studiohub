@@ -70,7 +70,7 @@ describe('the captured answers (C-117)', () => {
 describe("My Work's Today card", () => {
   it('counts what came back and what is due, and links what came back to its record', async () => {
     serve({ body: artist });
-    mount(<TodaySummary />);
+    mount(<TodaySummary project="P1" />);
     const card = within(await screen.findByRole('region', { name: 'Today' }));
     expect(card.getByText('1 came back')).toBeTruthy();
     expect(card.getByText('1 due today')).toBeTruthy();
@@ -84,7 +84,7 @@ describe("My Work's Today card", () => {
   it('lists what is overdue with its date and links it; an approval says so; a task opens its page', async () => {
     const late = { ...artist.due[0], due_date: '2026-12-01' };
     serve({ body: { ...artist, came_back: [{ ...artist.came_back[0], type: 'task', status: 'Approved' }], due: [late] } });
-    mount(<TodaySummary />);
+    mount(<TodaySummary project="P1" />);
     const card = within(await screen.findByRole('region', { name: 'Today' }));
     expect(card.getByText('1 overdue')).toBeTruthy();
     expect(card.queryByText(/due today/)).toBeNull();
@@ -98,7 +98,7 @@ describe("My Work's Today card", () => {
 
   it('versions to review open Dailies, unread notes the inbox', async () => {
     serve({ body: { ...supervisor, notes: 2 } });
-    mount(<TodaySummary />);
+    mount(<TodaySummary project="P1" />);
     const card = within(await screen.findByRole('region', { name: 'Today' }));
     expect(card.getByRole('link', { name: '1 to review' }).getAttribute('href')).toBe('/dailies');
     expect(card.getByRole('link', { name: '2 unread notes' }).getAttribute('href')).toBe('/notifications');
@@ -108,14 +108,58 @@ describe("My Work's Today card", () => {
     expect(isQuiet(quiet)).toBe(true);
     expect(isQuiet(artist)).toBe(false);
     const { calls } = serve({ body: quiet });
-    mount(<TodaySummary />);
+    mount(<TodaySummary project="P1" />);
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(screen.queryByRole('region', { name: 'Today' })).toBeNull();
     cleanup();
     const refused = serve({ status: 500, body: {} });
-    mount(<TodaySummary />);
+    mount(<TodaySummary project="P1" />);
     await waitFor(() => expect(refused.calls).toHaveLength(1));
     expect(screen.queryByRole('region', { name: 'Today' })).toBeNull();
+  });
+});
+
+describe("CR-95: the toolbar's project (C-127)", () => {
+  // docs/sync/samples/notifications/_summary_project_flow.json (docs/sync/tools/test_capture_summary_project.py): an
+  // artist with a task due today on Alpha and on Bravo, and a version sent back on Alpha.
+  const byProject = loadSample<Record<string, Captured>>('notifications/_summary_project_flow.json');
+  const alpha = byProject.artist_summary_alpha.body as NotificationSummary;
+  const bravo = byProject.artist_summary_bravo.body as NotificationSummary;
+  const every = byProject.artist_summary_every_project.body as NotificationSummary;
+
+  it('the captured answers keep the pinned keys, one project at a time; one not theirs is empty; a bad value is 400', () => {
+    for (const body of [alpha, bravo, every, byProject.artist_summary_not_their_project.body]) expect(keys(body)).toEqual(keys(NOTIFICATIONSUMMARY_KEYS));
+    expect(alpha.due.map((t) => t.project_code)).toEqual(['ALP']);
+    expect(bravo.due.map((t) => t.project_code)).toEqual(['BRV']);
+    expect(every.due.map((t) => t.project_code).sort()).toEqual(['ALP', 'BRV']);
+    expect(isQuiet(byProject.artist_summary_not_their_project.body)).toBe(true);
+    expect(byProject.artist_summary_bad_project_400.status).toBe(400);
+  });
+
+  it('asks for the project it is given, and asks again for another', async () => {
+    const { calls } = mockFetch((c) => {
+      const u = new URL(c.url);
+      if (u.pathname !== '/api/v1/notifications/summary/') return { status: 404, body: {} };
+      return { body: u.searchParams.get('project') === 'bravo' ? bravo : alpha };
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const at = (project: string) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <TodaySummary project={project} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(at('alpha'));
+    const card = () => within(screen.getByRole('region', { name: 'Today' }));
+    await waitFor(() => expect(card().getByRole('link', { name: alpha.came_back[0].code })).toBeTruthy());
+    expect(card().getByText('1 came back')).toBeTruthy();
+    expect(card().getByText('1 due today')).toBeTruthy();
+    rerender(at('bravo'));
+    await waitFor(() => expect(card().queryByText(/came back/)).toBeNull());
+    expect(card().queryByRole('link', { name: alpha.came_back[0].code })).toBeNull();
+    expect(card().getByText('1 due today')).toBeTruthy();
+    expect(calls.map((c) => new URL(c.url).searchParams.get('project'))).toEqual(['alpha', 'bravo']);
   });
 });
 
