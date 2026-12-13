@@ -378,7 +378,7 @@ export const MyWorkPage: React.FC = () => {
           <ListViewToggle mode={view} onChange={setView} board />
         </div>
       </div>
-      <TodaySummary />
+      {project && <TodaySummary project={project} />}
       {!project && <p className="text-sm text-slate-400">Choose a project in the toolbar.</p>}
       <QueryBoundary
         isLoading={lists.some((list) => list.isLoading)}

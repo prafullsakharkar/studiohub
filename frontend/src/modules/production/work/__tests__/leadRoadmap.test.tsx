@@ -168,7 +168,7 @@ describe('Today for leads and reviewers (CR-91)', () => {
 
   it('a lead sees the team’s late work with names', async () => {
     mockFetch(() => reply(flow.summary_lead));
-    show(lead, <TodaySummary />);
+    show(lead, <TodaySummary project="P1" />);
     const team = await screen.findByRole('list', { name: 'Late in your team' });
     const [late] = summaryOf('summary_lead').team_overdue.results;
     expect(within(team).getByRole('link', { name: late.code })).toBeTruthy();
@@ -178,7 +178,7 @@ describe('Today for leads and reviewers (CR-91)', () => {
 
   it('a reviewer sees how long the queue has waited', async () => {
     mockFetch(() => reply(flow.summary_supervisor));
-    show(supervisor, <TodaySummary />);
+    show(supervisor, <TodaySummary project="P1" />);
     const line = await screen.findByLabelText('Review queue');
     expect(line.textContent).toMatch(/^Waiting for your review since .*, 1 version for more than 2 days$/);
   });

@@ -126,8 +126,11 @@ describe('My Work', () => {
     show(artist, <MyWorkPage />);
     expect(await screen.findByText('Choose a project in the toolbar.')).toBeTruthy();
     expect(calls.filter((c) => url(c).pathname === '/api/v1/tasks/')).toHaveLength(0);
+    const summaries = () => calls.filter((c) => url(c).pathname === '/api/v1/notifications/summary/').map((c) => url(c).searchParams.get('project'));
+    expect(summaries()).toEqual([]); // CR-95: the Today card is the toolbar project's too
     useProductionStore.setState({ activeProjectId: 'other-project' });
     await waitFor(() => expect(calls.filter((c) => url(c).pathname === '/api/v1/tasks/').map((c) => url(c).searchParams.get('project_id'))).toEqual(Array(4).fill('other-project')));
+    await waitFor(() => expect(summaries()).toEqual(['other-project']));
     expect(screen.queryByText('Choose a project in the toolbar.')).toBeNull();
     expect(screen.queryByRole('combobox', { name: /Project/ })).toBeNull();
   });

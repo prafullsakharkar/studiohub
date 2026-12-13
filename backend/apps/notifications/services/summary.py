@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -46,12 +47,17 @@ FIRST_WINDOW = timedelta(hours=24)
 
 class SummaryService:
     @staticmethod
-    def build(user: Any, *, today: Any, since: datetime | None = None) -> dict[str, Any]:
+    def build(
+        user: Any, *, today: Any, since: datetime | None = None, project: UUID | None = None
+    ) -> dict[str, Any]:
         """
         ``{"came_back", "notes", "due", "to_review"}`` for ``user`` on ``today`` (the studio's date). ``since`` limits
-        what came back to rows written after it; without it, every unread one counts.
+        what came back to rows written after it; without it, every unread one counts. ``project`` narrows every
+        section to that project (CR-95, My Work on the toolbar's project); the e-mail leaves it out (Q-95-1 = A).
         """
         unread = InboxSelector.visible(as_request(user)).filter(read_at__isnull=True)
+        if project is not None:
+            unread = unread.filter(project_id=project)
         back = unread.filter(kind__in=CAME_BACK_KINDS, data__to_status__in=COME_BACK)
         if since is not None:
             back = back.filter(created_at__gt=since)
@@ -60,13 +66,13 @@ class SummaryService:
         came_back = []
         for row in rows:
             target = labels["targets"].get(row.target_type, {}).get(str(row.target_id), {})
-            project = labels["projects"].get(str(row.project_id), {})  # pyright: ignore[reportAttributeAccessIssue]
+            label = labels["projects"].get(str(row.project_id), {})  # pyright: ignore[reportAttributeAccessIssue]
             came_back.append(
                 {
                     "type": "task" if row.target_type == TargetType.TASK else "version",
                     "id": str(row.target_id),
                     "code": target.get("code") or target.get("name") or "",
-                    "project_code": project.get("code", ""),
+                    "project_code": label.get("code", ""),
                     "status": (row.data or {}).get("to_status"),
                     "at": row.created_at,
                 }
@@ -74,11 +80,11 @@ class SummaryService:
         return {
             "came_back": came_back,
             "notes": unread.filter(kind__in=NOTE_KINDS).count(),
-            "due": NotificationSources.due_tasks(user, today),
-            "to_review": NotificationSources.to_review_count(user),
+            "due": NotificationSources.due_tasks(user, today, project=project),
+            "to_review": NotificationSources.to_review_count(user, project),
             # CR-91: for leads and reviewers
-            "team_overdue": NotificationSources.team_overdue(user, today),
-            "review_waiting": NotificationSources.review_waiting(user, timezone.now()),
+            "team_overdue": NotificationSources.team_overdue(user, today, project=project),
+            "review_waiting": NotificationSources.review_waiting(user, timezone.now(), project),
         }
 
     @staticmethod

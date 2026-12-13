@@ -164,7 +164,10 @@ export interface SummaryDue {
   due_date: string;
   status: string;
 }
-/** `GET notifications/summary/`: what the daily summary says now, for the caller, in their reach (CR-85, C-117). */
+/**
+ * `GET notifications/summary/`: what the daily summary says now, for the caller, in their reach (CR-85, C-117); with
+ * `?project=`, of that project only (CR-95, C-127). The morning e-mail still covers every project.
+ */
 export interface NotificationSummary {
   /** The studio's date, `YYYY-MM-DD`. */
   date: string;
@@ -187,7 +190,7 @@ export interface SummaryTeamTask extends SummaryDue {
 export const UNREAD_POLL_MS = 60_000;
 
 export const notificationsApi = {
-  keys: { ...createQueryKeys('notifications'), unreadCount: () => ['notifications', 'unread-count'] as const, preferences: () => ['notifications', 'preferences'] as const, summary: () => ['notifications', 'summary'] as const },
+  keys: { ...createQueryKeys('notifications'), unreadCount: () => ['notifications', 'unread-count'] as const, preferences: () => ['notifications', 'preferences'] as const, summary: (project: string) => ['notifications', 'summary', project] as const },
   /** Newest first, paginated; an unknown filter value gives an empty page. */
   list: listFetcher<Notification>(`${BASE}/`),
   unreadCount: (signal?: AbortSignal) => apiClient.get<{ count: number }>(`${BASE}/unread-count/`, { signal }),
@@ -203,5 +206,6 @@ export const notificationsApi = {
   savePreferences: (mutedKinds: NotificationKind[]) => apiClient.put<NotificationPreferences>(`${BASE}/preferences/`, { muted_kinds: mutedKinds }),
   /** Turns the daily summary e-mail on or off; the muted kinds stay (CR-85). */
   saveDailySummary: (on: boolean) => apiClient.put<NotificationPreferences>(`${BASE}/preferences/`, { daily_summary: on }),
-  summary: (signal?: AbortSignal) => apiClient.get<NotificationSummary>(`${BASE}/summary/`, { signal }),
+  /** CR-95: every section of `project` only (My Work's, the toolbar's); one the caller can't see gives the empty summary. */
+  summary: (project: string, signal?: AbortSignal) => apiClient.get<NotificationSummary>(`${BASE}/summary/`, { params: { project }, signal }),
 };
