@@ -123,7 +123,7 @@ export function DirectoryFormPage<T extends { id: string }>({ config }: { config
       submitLabel={copy.submitLabel}
       loading={{ isLoading: editing && row.isLoading, error: editing ? row.error : null, onRetry: () => void row.refetch(), entityName: config.noun }}
     >
-      <FieldInputs grid projectCode={projectCode} fields={fields} editing={editing} immutableOnEdit={config.immutableOnEdit} register={register} control={control} errors={errors} clearServerError={clearServerError} />
+      <FieldInputs grid projectCode={projectCode} fields={fields} recordId={id} editing={editing} immutableOnEdit={config.immutableOnEdit} register={register} control={control} errors={errors} clearServerError={clearServerError} />
     </FormPage>
   );
 }

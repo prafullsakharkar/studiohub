@@ -319,6 +319,8 @@ describe('project form: budget (CR-55)', () => {
   const asSupervisor = cr55.project_detail_vfx_supervisor.body;
   const asProducer = cr55.project_detail_production_admin.body;
   const editor = (...extra: string[]) => ({ ...artist, permissions: [...artist.permissions, 'project.create', 'project.update', ...extra] }) as User;
+  // The edit form's VFX supervisor, CG supervisor and coordinator list the project's members: a list, not the project.
+  const project = (body: unknown) => (c: { url: string }) => (new URL(c.url).pathname.endsWith('/members/') ? { body: { count: 0, next: null, previous: null, results: [] } } : { body });
   const editRoutes = (
     <>
       <Route path="/projects/:id/edit" element={<DirectoryFormPage config={projectsFormConfig} />} />
@@ -333,7 +335,7 @@ describe('project form: budget (CR-55)', () => {
   });
 
   it('an editor without the code edits a project with no budget input and never sends one', async () => {
-    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : { body: asSupervisor }));
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : project(asSupervisor)(c)));
     renderAt(`/projects/${asSupervisor.id}/edit`, editor(), editRoutes);
 
     await waitFor(() => expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe(asSupervisor.name));
@@ -376,7 +378,7 @@ describe('project form: budget (CR-55)', () => {
   }
 
   it('a field shown only once the user is known starts from the record and is not sent unless changed', async () => {
-    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : { body: asProducer }));
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : project(asProducer)(c)));
     const { arrive } = renderBeforeTheUser(`/projects/${asProducer.id}/edit`, editRoutes);
     await waitFor(() => expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe(asProducer.name));
     expect(screen.queryByLabelText('Budget (USD)')).toBeNull();
@@ -394,7 +396,7 @@ describe('project form: budget (CR-55)', () => {
   });
 
   it('a field shown late is sent once it is changed', async () => {
-    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : { body: asProducer }));
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : project(asProducer)(c)));
     const { arrive } = renderBeforeTheUser(`/projects/${asProducer.id}/edit`, editRoutes);
     await waitFor(() => expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe(asProducer.name));
     arrive(editor('project.view_budget'));
@@ -424,7 +426,7 @@ describe('project form: budget (CR-55)', () => {
   });
 
   it('a holder of the code sees the budget and saves a change to it', async () => {
-    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : { body: asProducer }));
+    const { calls } = mockFetch((c) => (c.method === 'PATCH' ? reply(cr55.patch_name_vfx_supervisor) : project(asProducer)(c)));
     renderAt(`/projects/${asProducer.id}/edit`, editor('project.view_budget'), editRoutes);
 
     const budget = (await screen.findByLabelText('Budget (USD)')) as HTMLInputElement;

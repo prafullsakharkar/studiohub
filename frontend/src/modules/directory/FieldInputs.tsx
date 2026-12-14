@@ -11,6 +11,8 @@ import type { FieldDef } from './types';
 export interface FieldInputsProps {
   fields: ReadonlyArray<FieldDef>;
   parentId?: string;
+  /** The record being edited, for pickers that list what belongs to it. */
+  recordId?: string;
   editing: boolean;
   immutableOnEdit?: ReadonlyArray<string>;
   register: UseFormRegister<Values>;
@@ -26,7 +28,7 @@ export interface FieldInputsProps {
 const WIDE_KINDS: ReadonlySet<string> = new Set(['textarea', 'json', 'multi-entity']);
 
 /** Renders the inputs of a directory form from its field definitions. */
-export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, editing, immutableOnEdit, register, control, errors, clearServerError, projectCode, grid = false }) => {
+export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, recordId, editing, immutableOnEdit, register, control, errors, clearServerError, projectCode, grid = false }) => {
   const err = (name: string) => (errors[name]?.message as string | undefined) ?? undefined;
   const values = useWatch({ control }) as Values;
   const shown = fields.filter((field) => isVisible(field, values) && !(editing && field.onlyOnCreate) && !(!editing && field.onlyOnEdit));
@@ -57,7 +59,7 @@ export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, edit
           key={field.name}
           control={control}
           name={field.name}
-          render={({ field: f }) => <>{field.render({ parentId, values, value: String(f.value ?? ''), onChange: (v) => { clearServerError(); f.onChange(v); }, error: err(field.name) })}</>}
+          render={({ field: f }) => <>{field.render({ parentId, recordId, values, value: String(f.value ?? ''), onChange: (v) => { clearServerError(); f.onChange(v); }, error: err(field.name) })}</>}
         />
       );
     }

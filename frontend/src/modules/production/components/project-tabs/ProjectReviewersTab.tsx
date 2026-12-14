@@ -19,6 +19,8 @@ import { MemberSelect } from '@/modules/production/work/pickers';
 import { Button } from '@/shared/components/Button';
 import { RowActionButton } from '@/shared/components/RowActionButton';
 import type { ServerFormError } from '@/shared/forms/serverErrors';
+import { REVIEW_PEOPLE } from './reviewPeople';
+import type { ReviewPersonField } from './reviewPeople';
 
 /** The rule for every task without its own: no task type and no department. */
 const REST = '';
@@ -218,12 +220,8 @@ export const ProjectReviewersTab: React.FC<{ project: Project }> = ({ project })
   );
 };
 
-const PEOPLE = [
-  { field: 'supervisor', label: 'VFX supervisor', hint: "Reviews shots and sequences, and assets while there is no CG supervisor. Pass to supervisor sends them a shot's task." },
-  { field: 'cg_supervisor', label: 'CG supervisor', hint: "Reviews assets. Pass to supervisor sends them an asset's task." },
-  { field: 'coordinator', label: 'Coordinator', hint: 'Told, with the supervisors, when a submit finds no reviewer.' },
-] as const;
-type PersonField = (typeof PEOPLE)[number]['field'];
+const PEOPLE = REVIEW_PEOPLE;
+type PersonField = ReviewPersonField;
 
 /**
  * Who approves on the project (CR-94): its VFX supervisor, CG supervisor and coordinator, picked from its members and
