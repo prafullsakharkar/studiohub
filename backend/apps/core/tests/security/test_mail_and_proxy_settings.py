@@ -57,6 +57,7 @@ def _env(**values: object):
         "email_host_user": "",
         "email_host_password": SecretStr(""),
         "email_backend": SMTP,
+        "email_ca_cert": "",
     }
     base.update(values)
     return SimpleNamespace(**base)

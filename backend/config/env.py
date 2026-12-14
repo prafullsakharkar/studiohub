@@ -183,6 +183,11 @@ class Settings(BaseSettings):
 
     email_use_ssl: bool = Field(default=False, alias="EMAIL_USE_SSL")
 
+    # Certificates (PEM) the mail server's certificate may chain to, trusted on top of the system CAs and
+    # for mail only: a relay whose certificate comes from an internal CA (Zimbra's own, for example).
+    # "\n" may stand for a line break, so the value fits on one line of the environment file.
+    email_ca_cert: str = Field(default="", alias="EMAIL_CA_CERT")
+
     default_from_email: str = Field(default="noreply@studiohub.local", alias="DEFAULT_FROM_EMAIL")
 
     # Origin of the web client; the password-reset email links to ``<this>/reset-password?token=``.
