@@ -2,6 +2,8 @@
 
 What to do before a new environment (or a new release) takes traffic. It is short on purpose: `manage.py check --deploy` enforces most of it, so the first job is to make that command clean for the environment you are about to start. The general production design is in [`production.md`](production.md); rolling back is in [`rollback.md`](rollback.md).
 
+**Production deploys itself** from every push to `main` once CI passes ([`auto-deploy.md`](auto-deploy.md), ADR-0044): it builds, runs `check --deploy`, backs up and migrates, runs `init_platform` and rolls back when the new release is not healthy. Read a release's entry below **before merging it to `main`**: a step the script cannot do (a new setting, an audit before a migration, a PostgreSQL major upgrade) needs `auto-deploy.sh pause` first.
+
 ## 1. Run the deploy check with the environment you will deploy
 
 From `backend/`, with the production settings and the real environment loaded:
