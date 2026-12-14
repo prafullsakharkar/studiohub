@@ -3,7 +3,9 @@ import { PROJECT_STATUSES, PROJECT_TYPES, PROJECT_WORKFLOWS, REVIEW_DOWNLOADS, T
 import type { EditorialTrack, Episode, Project, Sequence, Show } from '@/api/production/structure';
 import { EntityPicker } from '@/components/forms/EntityPicker';
 import { ClientPicker, VendorMultiPicker } from '@/modules/directory/pickers';
+import { REVIEW_PEOPLE } from '@/modules/production/components/project-tabs/reviewPeople';
 import { ReviewColourSelect } from '@/modules/production/review/ReviewColourSelect';
+import { MemberSelect } from '@/modules/production/work/pickers';
 import type { DirectoryFormConfig, DirectoryListConfig, FieldDef, RelatedRecordsConfig } from '@/modules/directory/types';
 import { Badge } from '@/shared/components/Badge';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -107,6 +109,19 @@ export const projectsFormConfig: DirectoryFormConfig<Project> = {
     // exists, with project.update; both blank switches it off.
     { kind: 'entity', textValue: true, name: 'work_root', label: 'Work folder: storage root', permission: MANAGE_PROJECT, onlyOnEdit: true, render: (p) => <WorkRootSelect value={p.value} onChange={p.onChange} error={p.error} /> },
     { kind: 'text', name: 'work_folder', label: 'Work folder: folder on the root', permission: MANAGE_PROJECT, onlyOnEdit: true, maxLength: 512, hint: 'Made of codes: {project}, {episode}, {sequence}, {shot}, {asset}, {asset_type}, {task}, {department}. For example {project}/{sequence}/{shot}/{department}.' },
+    // CR-94: who approves, as on the Reviewers tab. Picked from the project's own members, so only once it exists, with
+    // project.update; the write names `supervisor`, the read `supervisor_id`. Blank sends null: nobody.
+    ...REVIEW_PEOPLE.map(
+      ({ field, label, hint }): FieldDef => ({
+        kind: 'entity',
+        name: field,
+        rowKey: `${field}_id`,
+        label,
+        permission: MANAGE_PROJECT,
+        onlyOnEdit: true,
+        render: (p) => <MemberSelect projectId={p.recordId} label={label} value={p.value} emptyLabel="— Nobody —" hint={hint} error={p.error} onChange={p.onChange} />,
+      })
+    ),
     // Read and written only with project.view_budget (CR-55): hidden, it is never sent.
     { kind: 'number', name: 'budget_usd', label: 'Budget (USD)', permission: 'project.view_budget' },
   ],

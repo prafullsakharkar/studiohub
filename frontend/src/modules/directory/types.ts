@@ -6,6 +6,8 @@ import type { PageFetcher } from '@/shared/data/listing';
 export interface EntityFieldRenderProps {
   /** The parent record's id when the form lives inside one (a project's sequences pick that project's episodes). */
   parentId?: string;
+  /** The id of the record being edited, none while creating (a project's supervisors are picked from its own members). */
+  recordId?: string;
   /** Every field's current value, for pickers that depend on another field (a task's shot depends on its project). */
   values: Record<string, string | boolean>;
   value: string;
