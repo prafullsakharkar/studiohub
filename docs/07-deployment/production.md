@@ -10,6 +10,8 @@ Every production deployment must be automated, repeatable, observable, and rever
 
 Before a new environment or release takes traffic, go through the [pre-deploy checklist](pre-deploy-checklist.md): it lists what `manage.py check --deploy` enforces and the secrets to generate.
 
+Once the environment runs, every push to `main` deploys itself: the production server pulls, builds, migrates after a backup and rolls back on failure ([`auto-deploy.md`](auto-deploy.md), [ADR-0044](../adr/ADR-0044-pull-based-production-deploys.md)).
+
 ---
 
 # Objectives
