@@ -13,8 +13,13 @@
 
 FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f AS builder
 
+# UV_CONCURRENT_INSTALLS caps uv's install and bytecode-compile workers, which default to one per CPU.
+# A build container has a soft limit of 1024 open files, and on a 128-CPU host the uncapped compile
+# step failed every time with "No file descriptors available (os error 24)". 16 compiles the venv in
+# under a second.
 ENV \
     UV_COMPILE_BYTECODE=1 \
+    UV_CONCURRENT_INSTALLS=16 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PYTHONUNBUFFERED=1 \
