@@ -104,7 +104,7 @@ describe('My Reviews', () => {
     const row = screen.getByRole('row', { name: byTask('sam_assigned', 'REV_SH020_LGT').code });
     expect(within(row).getByText('Sam Example')).toBeTruthy();
     // the task's title, then its department (CR-93's task_department)
-    expect(within(row).getAllByRole('cell')[1].textContent).toBe('LightingLighting');
+    expect(within(row).getAllByRole('cell')[2].textContent).toBe('LightingLighting');
     // supervisors see every queue; My department waits for a department (no membership department)
     await waitFor(() => expect(tabs()).toEqual(['Assigned to me(1)', 'Passed to me(1)', 'My department', 'No reviewer(2)']));
     const mine = asked(calls)[0];

@@ -47,16 +47,27 @@ export function queueFromSearch(params: URLSearchParams, project: string | null)
   return queueParams(scope) ? scope : null;
 }
 
-/** Dailies on this queue, starting at one version; Dailies reads the project from the toolbar, as My Reviews does. */
-export function dailiesLink(scope: QueueScope, versionId?: string): string {
+/**
+ * Dailies on this queue, starting at one version; Dailies reads the project from the toolbar, as My Reviews does.
+ * With `ticked`, only those versions of the queue are played (`?only=`, ids joined by commas), in the queue's order.
+ */
+export function dailiesLink(scope: QueueScope, versionId?: string, ticked?: readonly string[]): string {
   const query = new URLSearchParams({ queue: scope.queue });
   if (scope.queue === 'department' && scope.department) query.set('department', scope.department);
   if (versionId) query.set('start', versionId);
+  if (ticked && ticked.length > 0) query.set('only', ticked.join(','));
   return `/dailies?${query.toString()}`;
 }
 
-/** What Dailies says it is playing. */
-export function queueTitle(scope: QueueScope | null): string {
+/** The versions ticked on My Reviews that Dailies plays (`?only=`), or null for the whole queue. */
+export function tickedFromSearch(params: URLSearchParams): ReadonlySet<string> | null {
+  const ids = (params.get('only') ?? '').split(',').filter(Boolean);
+  return ids.length > 0 ? new Set(ids) : null;
+}
+
+/** What Dailies says it is playing; `ticked` when only the versions ticked on My Reviews are. */
+export function queueTitle(scope: QueueScope | null, ticked = false): string {
+  if (scope && ticked) return 'The versions you ticked in My Reviews, oldest first.';
   switch (scope?.queue) {
     case 'assigned':
       return 'Assigned to you and not passed on yet, oldest first.';

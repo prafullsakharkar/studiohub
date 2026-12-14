@@ -1,0 +1,1092 @@
+{
+  "ben_add_entry": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "8c22596f-021d-4f55-8606-405a0b8734cd"
+      }
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "8c22596f-021d-4f55-8606-405a0b8734cd"
+    },
+    "request": {
+      "body": {
+        "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/1eacfa0b-bdd8-4d06-880c-bfc71d05ca86/add-entry/"
+    },
+    "status": 403
+  },
+  "ben_create": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "435bd570-6dc1-4c12-bf22-4b74a84436e2"
+      }
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "435bd570-6dc1-4c12-bf22-4b74a84436e2"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "entries": [],
+        "name": "Artist",
+        "project": "0815bd7a-afb1-46ae-8814-48720b521669"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/"
+    },
+    "status": 403
+  },
+  "ben_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-14T04:30:58.302778+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "Ben Example",
+      "id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.view",
+        "note.create",
+        "playlist.view",
+        "project.view",
+        "publishing.view",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.view",
+        "show.view",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "track.view",
+        "version.create",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "Lighting",
+          "department_id": "",
+          "id": "0109149a-4b8c-48ff-8cb7-bab5c53d6a0a",
+          "project_code": "OTH",
+          "project_id": "988d8edb-1f01-417c-863d-7d754dc3d194",
+          "role": "Artist",
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+          "vendor_id": ""
+        },
+        {
+          "client_id": "",
+          "department": "Lighting",
+          "department_id": "",
+          "id": "df1abf64-58f5-4252-99d4-67e0865f8740",
+          "project_code": "REV",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "role": "Artist",
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Artist",
+      "updated_at": "2026-12-14T04:30:58.303244+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "b4ee5bb6-19ff-4fe7-a4f6-3bfca5820f10"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "lia_create": {
+    "body": {
+      "client_only": false,
+      "code": "REV_PL004",
+      "description": "",
+      "entries": [
+        {
+          "id": "0e3db64f-397c-40e7-8b85-570e97b3a519",
+          "item_order": 1,
+          "legacy_id": "",
+          "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc",
+          "version_number": "v001"
+        }
+      ],
+      "id": "8787c905-e8e6-4f4e-b014-5970236c7008",
+      "name": "Lead's pick",
+      "project": "0815bd7a-afb1-46ae-8814-48720b521669",
+      "share_settings": {},
+      "status": "Active",
+      "uuid": "8787c905-e8e6-4f4e-b014-5970236c7008"
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "d2cab935-dcda-4470-95ee-2b6f5f8a91d8"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "entries": [
+          {
+            "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc"
+          }
+        ],
+        "name": "Lead's pick",
+        "project": "0815bd7a-afb1-46ae-8814-48720b521669"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/"
+    },
+    "status": 201
+  },
+  "lia_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-14T04:30:58.293412+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "Lia Example",
+      "id": "00d6875a-2982-43c5-b701-c10bb6078906",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.create",
+        "asset.update",
+        "asset.view",
+        "audit.view",
+        "delivery.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.update",
+        "media.view",
+        "note.create",
+        "note.update",
+        "playlist.create",
+        "playlist.update",
+        "playlist.view",
+        "project.view",
+        "publishing.create",
+        "publishing.view",
+        "review.create",
+        "review.update",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.update",
+        "shot.view",
+        "show.view",
+        "task.create",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.approve",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "timelog.view_all",
+        "track.view",
+        "version.create",
+        "version.publish",
+        "version.update",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "Lighting",
+          "department_id": "",
+          "id": "04d2dd65-53b2-4501-b233-fd769a8acd82",
+          "project_code": "OTH",
+          "project_id": "988d8edb-1f01-417c-863d-7d754dc3d194",
+          "role": "Lead",
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "00d6875a-2982-43c5-b701-c10bb6078906",
+          "vendor_id": ""
+        },
+        {
+          "client_id": "",
+          "department": "Lighting",
+          "department_id": "",
+          "id": "5964496c-f3fe-4aa9-9efe-916b3c88b8eb",
+          "project_code": "REV",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "role": "Lead",
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "00d6875a-2982-43c5-b701-c10bb6078906",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Lead Artist",
+      "updated_at": "2026-12-14T04:30:58.293842+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "f173b1ac-ae75-4ad0-846e-b2c8d79753b0"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "sam_add_entry": {
+    "body": {
+      "activity": [],
+      "client_only": false,
+      "code": "REV_PL001",
+      "created_at": "2026-12-14T04:31:00.912650Z",
+      "description": "",
+      "entries": [
+        {
+          "id": "580b2bfa-c195-4d83-9d21-b634dec0c5b4",
+          "item_order": 1,
+          "legacy_id": "",
+          "version_id": "21fc174a-4b5c-4267-8563-32c78f37d988",
+          "version_number": "v001"
+        },
+        {
+          "id": "246f4c7e-25b0-4cf2-9808-e609082f81da",
+          "item_order": 2,
+          "legacy_id": "",
+          "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9",
+          "version_number": "v001"
+        }
+      ],
+      "id": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86",
+      "is_archived": false,
+      "name": "Monday dailies",
+      "notes_waiting": 0,
+      "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+      "share_settings": {},
+      "status": "Active",
+      "updated_at": "2026-12-14T04:31:00.912658Z",
+      "uuid": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86"
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "c191c971-d9aa-4fe6-8b67-3e413bac7048"
+    },
+    "request": {
+      "body": {
+        "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/1eacfa0b-bdd8-4d06-880c-bfc71d05ca86/add-entry/"
+    },
+    "status": 200
+  },
+  "sam_add_entry_again": {
+    "body": {
+      "activity": [],
+      "client_only": false,
+      "code": "REV_PL001",
+      "created_at": "2026-12-14T04:31:00.912650Z",
+      "description": "",
+      "entries": [
+        {
+          "id": "580b2bfa-c195-4d83-9d21-b634dec0c5b4",
+          "item_order": 1,
+          "legacy_id": "",
+          "version_id": "21fc174a-4b5c-4267-8563-32c78f37d988",
+          "version_number": "v001"
+        },
+        {
+          "id": "246f4c7e-25b0-4cf2-9808-e609082f81da",
+          "item_order": 2,
+          "legacy_id": "",
+          "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9",
+          "version_number": "v001"
+        },
+        {
+          "id": "d519e5f4-158d-4c61-a344-0bdc76870a33",
+          "item_order": 3,
+          "legacy_id": "",
+          "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc",
+          "version_number": "v001"
+        }
+      ],
+      "id": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86",
+      "is_archived": false,
+      "name": "Monday dailies",
+      "notes_waiting": 0,
+      "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+      "share_settings": {},
+      "status": "Active",
+      "updated_at": "2026-12-14T04:31:00.912658Z",
+      "uuid": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86"
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "ed453415-145b-4f3d-9e64-b1e46d61acd5"
+    },
+    "request": {
+      "body": {
+        "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/1eacfa0b-bdd8-4d06-880c-bfc71d05ca86/add-entry/"
+    },
+    "status": 200
+  },
+  "sam_add_entry_other_project": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "dedbc5c5-adc9-43ff-aed7-9e06ae85b6ac"
+      },
+      "version_id": [
+        "Unknown version."
+      ]
+    },
+    "headers": {
+      "Allow": "POST, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "dedbc5c5-adc9-43ff-aed7-9e06ae85b6ac"
+    },
+    "request": {
+      "body": {
+        "version_id": "fd092f7a-b1cf-42ec-8d4f-4d8a0f5cb9bc"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/1eacfa0b-bdd8-4d06-880c-bfc71d05ca86/add-entry/"
+    },
+    "status": 400
+  },
+  "sam_assigned": {
+    "body": {
+      "count": 3,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "artist_id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+          "artist_name": "Ben Example",
+          "asset_id": null,
+          "changelog": "",
+          "checked_at": null,
+          "checked_by_id": null,
+          "checked_by_name": "",
+          "code": "REV_SH010_V001",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-14T04:31:00.164163Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "REV_SH010",
+          "entity_id": "402c1cb1-9c90-4376-8355-91187769cdf7",
+          "entity_name": "REV_SH010",
+          "entity_type": "Shot",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "21fc174a-4b5c-4267-8563-32c78f37d988",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "REV",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+              "name": "Ben Example"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "5e227a33-a233-4111-ac01-f41b0570e1b3",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-14T04:31:00.181013Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "rev_sh010.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "21fc174a-4b5c-4267-8563-32c78f37d988"
+          },
+          "shot_id": "402c1cb1-9c90-4376-8355-91187769cdf7",
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "REV_SH010_LGT",
+          "task_department": "Lighting",
+          "task_id": "b3609365-3784-4b55-aeef-9baf384a4f2a",
+          "task_reviewer_id": "fe59a4e9-6e1e-41f0-9e58-e1f8f0b73f7f",
+          "task_reviewer_name": "Sam Example",
+          "task_title": "Lighting",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-14T04:31:00.164171Z",
+          "uuid": "21fc174a-4b5c-4267-8563-32c78f37d988",
+          "version_index": 1,
+          "version_number": "v001",
+          "video_url": ""
+        },
+        {
+          "artist_id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+          "artist_name": "Ben Example",
+          "asset_id": null,
+          "changelog": "",
+          "checked_at": null,
+          "checked_by_id": null,
+          "checked_by_name": "",
+          "code": "REV_SH020_V001",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-14T04:31:00.388651Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "REV_SH020",
+          "entity_id": "af6c9ed4-ce6c-4c5b-91a6-d42dfd089879",
+          "entity_name": "REV_SH020",
+          "entity_type": "Shot",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "REV",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+              "name": "Ben Example"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "93387535-f456-4c28-ba2d-f3dade7e25ce",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-14T04:31:00.408079Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "rev_sh020.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9"
+          },
+          "shot_id": "af6c9ed4-ce6c-4c5b-91a6-d42dfd089879",
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "REV_SH020_LGT",
+          "task_department": "Lighting",
+          "task_id": "4caaacb1-c4fa-48f0-8ac6-451ac41ea2e3",
+          "task_reviewer_id": "fe59a4e9-6e1e-41f0-9e58-e1f8f0b73f7f",
+          "task_reviewer_name": "Sam Example",
+          "task_title": "Lighting",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-14T04:31:00.388663Z",
+          "uuid": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9",
+          "version_index": 1,
+          "version_number": "v001",
+          "video_url": ""
+        },
+        {
+          "artist_id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+          "artist_name": "Ben Example",
+          "asset_id": null,
+          "changelog": "",
+          "checked_at": null,
+          "checked_by_id": null,
+          "checked_by_name": "",
+          "code": "REV_SH030_V001",
+          "color_space": "ACEScg",
+          "created_at": "2026-12-14T04:31:00.615706Z",
+          "department": "",
+          "end_frame": null,
+          "entity_code": "REV_SH030",
+          "entity_id": "218f2f3e-63a2-4c34-8c8a-94c05ea0b093",
+          "entity_name": "REV_SH030",
+          "entity_type": "Shot",
+          "file_path": "",
+          "file_size_mb": "0.00",
+          "fps": "24.000",
+          "frame_range": "",
+          "id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc",
+          "is_archived": false,
+          "is_hero": false,
+          "is_published": false,
+          "notes": "",
+          "project_code": "REV",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "published_at": null,
+          "published_by_id": null,
+          "publishing_info": {},
+          "resolution": "4096x2160",
+          "review_media": null,
+          "review_media_job": {
+            "attempts": 0,
+            "color_space": "",
+            "created_by": {
+              "id": "e3d4ec9e-e7df-453d-acf4-f31e5b3509b6",
+              "name": "Ben Example"
+            },
+            "download_url": null,
+            "error_code": "",
+            "error_message": "",
+            "filmstrip_tiles": 0,
+            "filmstrip_url": null,
+            "finished_at": null,
+            "frames_until": null,
+            "id": "2e57d59e-fbf4-4f6f-ac55-0bf0d893beb5",
+            "kind": "still",
+            "links_expire_at": null,
+            "probe": null,
+            "proxy_url": null,
+            "published_file_id": null,
+            "queued_at": "2026-12-14T04:31:00.631183Z",
+            "remake_of": null,
+            "sequence": null,
+            "source": "upload",
+            "source_name": "rev_sh030.png",
+            "source_size": 70,
+            "started_at": null,
+            "status": "queued",
+            "storage_readable": false,
+            "thumbnail_url": null,
+            "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc"
+          },
+          "shot_id": "218f2f3e-63a2-4c34-8c8a-94c05ea0b093",
+          "source_file_url": "",
+          "start_frame": null,
+          "status": "Pending Review",
+          "tags": [],
+          "task_code": "REV_SH030_LGT",
+          "task_department": "Lighting",
+          "task_id": "f132beb4-e30a-4780-83af-82df1b1e52a9",
+          "task_reviewer_id": "fe59a4e9-6e1e-41f0-9e58-e1f8f0b73f7f",
+          "task_reviewer_name": "Sam Example",
+          "task_title": "Lighting",
+          "thumbnail_url": "",
+          "updated_at": "2026-12-14T04:31:00.615717Z",
+          "uuid": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc",
+          "version_index": 1,
+          "version_number": "v001",
+          "video_url": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "d2fec26c-ead4-43f6-a5b3-33e902502417"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/versions/?project=0815bd7a-afb1-46ae-8814-48720b521669&ordering=created_at&page_size=200&to_review=mine&checked=false"
+    },
+    "status": 200
+  },
+  "sam_create": {
+    "body": {
+      "client_only": false,
+      "code": "REV_PL002",
+      "description": "",
+      "entries": [
+        {
+          "id": "d7d6de9e-40fa-4d37-839d-bb6f3a6acd4f",
+          "item_order": 1,
+          "legacy_id": "",
+          "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9",
+          "version_number": "v001"
+        },
+        {
+          "id": "f0b2aaa2-46e2-479b-a800-c139af76986a",
+          "item_order": 2,
+          "legacy_id": "",
+          "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc",
+          "version_number": "v001"
+        }
+      ],
+      "id": "d99720b9-24af-4408-abc6-0d535fe449b6",
+      "name": "Lighting check",
+      "project": "0815bd7a-afb1-46ae-8814-48720b521669",
+      "share_settings": {},
+      "status": "Active",
+      "uuid": "d99720b9-24af-4408-abc6-0d535fe449b6"
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "abe0d1b8-58df-40b2-8694-090f92e9ff7c"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "entries": [
+          {
+            "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9"
+          },
+          {
+            "version_id": "6f6c804a-f5c9-4037-a52c-b84cd1d5f0fc"
+          }
+        ],
+        "name": "Lighting check",
+        "project": "0815bd7a-afb1-46ae-8814-48720b521669"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/"
+    },
+    "status": 201
+  },
+  "sam_create_no_code": {
+    "body": {
+      "client_only": false,
+      "code": "",
+      "description": "",
+      "entries": [
+        {
+          "id": "f4183693-d7a6-45e3-bcb6-e58e8870aa56",
+          "item_order": 1,
+          "legacy_id": "",
+          "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9",
+          "version_number": "v001"
+        }
+      ],
+      "id": "77d1dfa5-82e5-43eb-8480-c63d7d3bade5",
+      "name": "No code",
+      "project": "0815bd7a-afb1-46ae-8814-48720b521669",
+      "share_settings": {},
+      "status": "Active",
+      "uuid": "77d1dfa5-82e5-43eb-8480-c63d7d3bade5"
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "8fc09dbb-e3b4-4c23-a366-71dae982ac0c"
+    },
+    "request": {
+      "body": {
+        "entries": [
+          {
+            "version_id": "d1fd4230-8fb9-4d08-a63c-f39f419fa4e9"
+          }
+        ],
+        "name": "No code",
+        "project": "0815bd7a-afb1-46ae-8814-48720b521669"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/"
+    },
+    "status": 201
+  },
+  "sam_create_no_name": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "78c01701-32d4-4681-9a09-781b4e22544c"
+      },
+      "name": [
+        "This field is required."
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "78c01701-32d4-4681-9a09-781b4e22544c"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "entries": [],
+        "project": "0815bd7a-afb1-46ae-8814-48720b521669"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/"
+    },
+    "status": 400
+  },
+  "sam_create_other_project": {
+    "body": {
+      "entries": [
+        "Entry 2: Unknown version."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "8662cca8-d8f4-44b0-9ac3-b068a1081508"
+      }
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "8662cca8-d8f4-44b0-9ac3-b068a1081508"
+    },
+    "request": {
+      "body": {
+        "code": "<redacted>",
+        "entries": [
+          {
+            "version_id": "21fc174a-4b5c-4267-8563-32c78f37d988"
+          },
+          {
+            "version_id": "fd092f7a-b1cf-42ec-8d4f-4d8a0f5cb9bc"
+          }
+        ],
+        "name": "Mixed",
+        "project": "0815bd7a-afb1-46ae-8814-48720b521669"
+      },
+      "method": "POST",
+      "path": "/api/v1/playlists/"
+    },
+    "status": 400
+  },
+  "sam_existing_detail": {
+    "body": {
+      "activity": [],
+      "client_only": false,
+      "code": "REV_PL001",
+      "created_at": "2026-12-14T04:31:00.912650Z",
+      "description": "",
+      "entries": [
+        {
+          "id": "580b2bfa-c195-4d83-9d21-b634dec0c5b4",
+          "item_order": 1,
+          "legacy_id": "",
+          "version_id": "21fc174a-4b5c-4267-8563-32c78f37d988",
+          "version_number": "v001"
+        }
+      ],
+      "id": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86",
+      "is_archived": false,
+      "name": "Monday dailies",
+      "notes_waiting": 0,
+      "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+      "share_settings": {},
+      "status": "Active",
+      "updated_at": "2026-12-14T04:31:00.912658Z",
+      "uuid": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "44280d80-733e-4484-ae8e-5fe40d22f1a0"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/playlists/1eacfa0b-bdd8-4d06-880c-bfc71d05ca86/"
+    },
+    "status": 200
+  },
+  "sam_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-14T04:30:58.281549+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "Sam Example",
+      "id": "fe59a4e9-6e1e-41f0-9e58-e1f8f0b73f7f",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.create",
+        "asset.delete",
+        "asset.update",
+        "asset.view",
+        "audit.view",
+        "automation.create",
+        "automation.delete",
+        "automation.update",
+        "automation.view",
+        "delivery.approve",
+        "delivery.create",
+        "delivery.update",
+        "delivery.view",
+        "episode.create",
+        "episode.delete",
+        "episode.update",
+        "episode.view",
+        "file.delete",
+        "identity.user.view",
+        "masterdata.partner.view",
+        "media.create",
+        "media.delete",
+        "media.update",
+        "media.view",
+        "note.create",
+        "note.delete",
+        "note.update",
+        "playlist.create",
+        "playlist.delete",
+        "playlist.update",
+        "playlist.view",
+        "project.create",
+        "project.delete",
+        "project.update",
+        "project.view",
+        "publishing.create",
+        "publishing.deprecate",
+        "publishing.revoke",
+        "publishing.update",
+        "publishing.view",
+        "review.approve",
+        "review.create",
+        "review.delete",
+        "review.update",
+        "review.view",
+        "schedule.approve",
+        "schedule.create",
+        "schedule.delete",
+        "schedule.manage",
+        "schedule.update",
+        "schedule.view",
+        "schedule.view_rates",
+        "sequence.create",
+        "sequence.delete",
+        "sequence.update",
+        "sequence.view",
+        "shot.approve",
+        "shot.create",
+        "shot.delete",
+        "shot.update",
+        "shot.view",
+        "show.create",
+        "show.delete",
+        "show.update",
+        "show.view",
+        "task.approve",
+        "task.create",
+        "task.delete",
+        "task.update",
+        "task.view",
+        "tasktemplate.create",
+        "tasktemplate.delete",
+        "tasktemplate.manage_studio",
+        "tasktemplate.update",
+        "tasktemplate.view",
+        "timelog.approve",
+        "timelog.create",
+        "timelog.delete",
+        "timelog.manage",
+        "timelog.update",
+        "timelog.view",
+        "timelog.view_all",
+        "track.create",
+        "track.delete",
+        "track.update",
+        "track.view",
+        "version.create",
+        "version.delete",
+        "version.publish",
+        "version.update",
+        "version.view",
+        "workflow.create",
+        "workflow.delete",
+        "workflow.update",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "32e1c84a-9c47-493f-9ad1-fcf3c0396e50",
+          "project_code": "OTH",
+          "project_id": "988d8edb-1f01-417c-863d-7d754dc3d194",
+          "role": "Supervisor",
+          "roles": [
+            "Supervisor"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "fe59a4e9-6e1e-41f0-9e58-e1f8f0b73f7f",
+          "vendor_id": ""
+        },
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "4c301a58-8ca8-4d61-aa39-0e7b421d2fc9",
+          "project_code": "REV",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "role": "Supervisor",
+          "roles": [
+            "Supervisor"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "fe59a4e9-6e1e-41f0-9e58-e1f8f0b73f7f",
+          "vendor_id": ""
+        }
+      ],
+      "role": "VFX Supervisor",
+      "updated_at": "2026-12-14T04:30:58.281996+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "11cbd5fd-f58c-461d-98bd-7da0b8181dfb"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "sam_playlists": {
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "activity": [],
+          "client_only": false,
+          "code": "REV_PL001",
+          "created_at": "2026-12-14T04:31:00.912650Z",
+          "description": "",
+          "entries": [
+            {
+              "id": "580b2bfa-c195-4d83-9d21-b634dec0c5b4",
+              "item_order": 1,
+              "legacy_id": "",
+              "version_id": "21fc174a-4b5c-4267-8563-32c78f37d988",
+              "version_number": "v001"
+            }
+          ],
+          "id": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86",
+          "is_archived": false,
+          "name": "Monday dailies",
+          "project_id": "0815bd7a-afb1-46ae-8814-48720b521669",
+          "share_settings": {},
+          "status": "Active",
+          "updated_at": "2026-12-14T04:31:00.912658Z",
+          "uuid": "1eacfa0b-bdd8-4d06-880c-bfc71d05ca86"
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "6bcd6faa-33fa-4768-9ce6-76b111076cf2"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/playlists/?project=0815bd7a-afb1-46ae-8814-48720b521669&page_size=50"
+    },
+    "status": 200
+  }
+}
