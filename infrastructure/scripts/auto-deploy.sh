@@ -35,7 +35,7 @@
 # deploy or a rollback.
 #
 # State (DEPLOY_STATE_DIR, default ~/.local/state/studiohub-deploy): `config` (read on every start), `deployed`,
-# `failed`, `paused`, `deploy.log`, the lock, and `bin/auto-deploy.sh`, the copy cron runs. The copy is replaced
+# `failed`, `paused`, `deploy.log`, `last-pass` (time and outcome of the last pass), the lock, and `bin/auto-deploy.sh`, the copy cron runs. The copy is replaced
 # (atomically) from the checkout after each deploy, so a change to this script takes effect from the next pass.
 #
 # config, or the environment:
@@ -331,35 +331,58 @@ deploy() {
     exit 1
 }
 
+# The time and outcome of the last pass, in last-pass (overwritten, so it does not grow): a quiet pass writes nothing
+# to deploy.log, and cron.log only gets errors, so this is what shows that cron runs. `status` prints it.
+PASS_RESULT=""
+note_pass() {
+    local rc=$?
+    [ "$rc" -eq 0 ] || PASS_RESULT="${PASS_RESULT:-stopped}: ended with exit $rc (see deploy.log, cron.log)"
+    printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$PASS_RESULT" > "$STATE/last-pass"
+}
+
 cmd_run() {
     need_root
     exec 9> "$STATE/lock"
     flock -n 9 || exit 0
+    trap note_pass EXIT
+    PASS_RESULT="paused: $(cat "$STATE/paused" 2>/dev/null || true)"
     [ ! -e "$STATE/paused" ] || exit 0
 
     local target deployed state
+    PASS_RESULT="could not reach origin (git ls-remote)"
     target="$(timeout 60 git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" || exit 0
+    PASS_RESULT="no branch $BRANCH on origin"
     [ -n "$target" ] || exit 0
     deployed="$(cat "$STATE/deployed" 2>/dev/null || git rev-parse HEAD)"
+    PASS_RESULT="up to date: $BRANCH is ${target:0:8}, deployed"
     [ "$target" != "$deployed" ] || exit 0
+    PASS_RESULT="$BRANCH ${target:0:8} was skipped (failed, held or red checks): waiting for a new commit or retry"
     [ "$target" != "$(cat "$STATE/failed" 2>/dev/null || true)" ] || exit 0
 
+    PASS_RESULT="reading the checks of ${target:0:8}"
     state="$(checks_state "$target")"
     case "$state" in
         red:* | green | wait) rm -f "$STATE/errors" ;;
     esac
     case "$state" in
-        green) deploy "$target" ;;
+        green)
+            PASS_RESULT="deploying ${target:0:8}"
+            deploy "$target"
+            PASS_RESULT="deployed ${target:0:8}" ;;
         wait)
+            PASS_RESULT="waiting for the checks of ${target:0:8}"
             if [ "$(cat "$STATE/waiting" 2>/dev/null || true)" != "$target" ]; then
                 echo "$target" > "$STATE/waiting"
                 log "WAIT $target: checks not finished yet"
             fi ;;
         red:*)
+            PASS_RESULT="skipped ${target:0:8}: checks did not pass"
             echo "$target" > "$STATE/failed"
             log "SKIP $target: checks did not pass (${state#red:})"
             alert SKIP "$target" "not deployed: GitHub's checks did not pass (${state#red:}); production keeps $(cat "$STATE/deployed" 2>/dev/null || echo '?')" ;;
-        *) error "$target" "could not read the checks (${state:-no answer})" ;;
+        *)
+            PASS_RESULT="could not read the checks of ${target:0:8}"
+            error "$target" "could not read the checks (${state:-no answer})" ;;
     esac
 }
 
@@ -373,6 +396,17 @@ cmd_status() {
         echo "deployed:  $deployed"
     fi
     echo "site says: $(curl -sk -m 10 "$SITE_URL/api/v1/info/version/" || echo 'no answer')"
+    if [ -r "$STATE/last-pass" ]; then
+        local age=$(( $(date +%s) - $(stat -c %Y "$STATE/last-pass") ))
+        echo "last pass: $(cat "$STATE/last-pass") ($((age / 60)) min ago)"
+        if ! flock -n "$STATE/lock" true; then
+            echo "           a pass is running now (a deploy takes a few minutes)"
+        elif [ "$age" -ge 300 ]; then
+            echo "           no pass for over 5 minutes: is cron running? (crontab -l, cron.log)"
+        fi
+    else
+        echo "last pass: none recorded yet"
+    fi
     [ -e "$STATE/failed" ] && echo "skipped:   $(cat "$STATE/failed") (failed, held or red checks; 'retry' to try it again)"
     [ -e "$STATE/paused" ] && echo "PAUSED:    $(cat "$STATE/paused")"
     if [ -n "$ALERT_EMAIL" ]; then

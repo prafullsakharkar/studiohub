@@ -24,7 +24,7 @@ tried again until the next push to `main`, or `retry`.
 
 ```bash
 S=~/.local/state/studiohub-deploy/bin/auto-deploy.sh
-$S status                 # what is deployed, what the site says, what was skipped, the last log lines
+$S status                 # what is deployed, what the site says, the last pass, what was skipped, the last log lines
 $S checks                 # what GitHub's checks say for main's newest commit: green, wait or red
 $S pause "reason"         # stop deploying (see below)
 $S resume
@@ -32,8 +32,14 @@ $S retry                  # try the skipped commit again, e.g. after fixing the 
 $S alert-test             # mail a test alert to DEPLOY_ALERT_EMAIL
 ```
 
-The log is `~/.local/state/studiohub-deploy/deploy.log`. Each step's output is beside it: `build.log`, `check.log`,
-`backup.log`, `migrate.log`, `init_platform.log`, `up.log`. Errors from cron itself go to `cron.log`.
+The log is `~/.local/state/studiohub-deploy/deploy.log`. It gets a line only when something happens (`WAIT`, `DEPLOY`,
+`OK`, `SKIP`, `HELD`, `FAILED`, `ERROR`, `PAUSED`, ...): a pass that finds nothing new writes nothing there. Each
+step's output is beside it: `build.log`, `check.log`, `backup.log`, `migrate.log`, `init_platform.log`, `up.log`.
+
+`cron.log` gets only what a pass writes to its error output, so it stays empty while all is well. To see that cron
+runs, look at `last-pass`: the time and outcome of the last pass (`up to date: main is 12e16ccd, deployed`,
+`waiting for the checks of ...`, `paused: ...`), overwritten every 2 minutes. `status` prints it as `last pass`, and
+says so when no pass has run for over 5 minutes.
 
 ## Alerts by mail
 
