@@ -1,0 +1,584 @@
+{
+  "admin_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-14T06:18:18.004342+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "Root Example",
+      "id": "d4390dda-d9ad-4552-96ce-9a9d19dacd14",
+      "is_active": true,
+      "is_staff": true,
+      "is_superuser": true,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "project.create",
+        "project.view",
+        "project.update",
+        "project.delete",
+        "shot.create",
+        "shot.view",
+        "shot.update",
+        "shot.delete",
+        "shot.approve",
+        "asset.create",
+        "asset.view",
+        "asset.update",
+        "asset.delete",
+        "task.create",
+        "task.view",
+        "task.update",
+        "task.delete",
+        "task.approve",
+        "review.create",
+        "review.view",
+        "review.approve",
+        "audit.view",
+        "settings.update",
+        "user.manage"
+      ],
+      "project_memberships": [],
+      "role": "",
+      "updated_at": "2026-12-14T06:18:18.004350+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "fa9dd526-9108-4f38-bfd2-c89e420b66ca"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "artist_names": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "9373a54e-75bd-4e75-8df0-719f7d946b9e"
+      }
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "9373a54e-75bd-4e75-8df0-719f7d946b9e"
+    },
+    "request": {
+      "body": {
+        "coordinator": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 403
+  },
+  "clear_coordinator": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "PFP",
+      "color_space": "ACEScg",
+      "coordinator": null,
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "name": "Project form people",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor": "d5285940-d091-4846-85b2-e36fed86a131",
+      "thumbnail_url": "",
+      "type": "Feature Film",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": ""
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "a9afa606-629c-4222-bde6-547c732795f3"
+    },
+    "request": {
+      "body": {
+        "coordinator": null
+      },
+      "method": "PATCH",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 200
+  },
+  "cora_me": {
+    "body": {
+      "auth_source": "local",
+      "avatar_url": null,
+      "created_at": "2026-12-14T06:18:18.072489+00:00",
+      "email": "user@example.test",
+      "first_name": "",
+      "full_name": "Cora Example",
+      "id": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+      "is_active": true,
+      "is_staff": false,
+      "is_superuser": false,
+      "last_name": "",
+      "mfa_required": false,
+      "must_change_password": false,
+      "permissions": [
+        "asset.view",
+        "episode.view",
+        "identity.user.view",
+        "media.create",
+        "media.view",
+        "note.create",
+        "playlist.view",
+        "project.view",
+        "publishing.view",
+        "review.view",
+        "schedule.create",
+        "schedule.view",
+        "sequence.view",
+        "shot.view",
+        "show.view",
+        "task.update",
+        "task.view",
+        "tasktemplate.view",
+        "timelog.create",
+        "timelog.update",
+        "timelog.view",
+        "track.view",
+        "version.create",
+        "version.view",
+        "workflow.view"
+      ],
+      "project_memberships": [
+        {
+          "client_id": "",
+          "department": "",
+          "department_id": "",
+          "id": "d8b63940-909c-4126-94cf-4ae866b0f563",
+          "project_code": "PFP",
+          "project_id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "role": "Artist",
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "user_id": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+          "vendor_id": ""
+        }
+      ],
+      "role": "Artist",
+      "updated_at": "2026-12-14T06:18:18.072916+00:00"
+    },
+    "headers": {
+      "Allow": "GET, PATCH, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4e94f4e8-edf6-426c-89d5-c0c0e319ea59"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/auth/me/"
+    },
+    "status": 200
+  },
+  "members": {
+    "body": {
+      "count": 3,
+      "results": [
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-14T06:18:19.487916Z",
+          "department": "",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "d8b63940-909c-4126-94cf-4ae866b0f563",
+          "name": "Cora Example",
+          "projectId": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "project_code": "PFP",
+          "project_id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "project_name": "Project form people",
+          "role": "Artist",
+          "role_id": null,
+          "roles": [
+            "Artist"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-14T06:18:19.487922Z",
+          "userId": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+          "user_id": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-14T06:18:19.474435Z",
+          "department": "",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "d1332a78-5cf9-4086-9a27-6264baeb694e",
+          "name": "Mei Example",
+          "projectId": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "project_code": "PFP",
+          "project_id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "project_name": "Project form people",
+          "role": "Lead",
+          "role_id": null,
+          "roles": [
+            "Lead"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-14T06:18:19.474442Z",
+          "userId": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+          "user_id": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+          "vendor_id": ""
+        },
+        {
+          "avatar_url": null,
+          "client_id": "",
+          "created_at": "2026-12-14T06:18:19.459976Z",
+          "department": "",
+          "department_id": "",
+          "email": "user@example.test",
+          "id": "95c9dd11-f35b-4590-8f13-fddb9815e27e",
+          "name": "Sam Example",
+          "projectId": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "project_code": "PFP",
+          "project_id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+          "project_name": "Project form people",
+          "role": "Supervisor",
+          "role_id": null,
+          "roles": [
+            "Supervisor"
+          ],
+          "scope": "PROJECT",
+          "show_code": "",
+          "show_id": null,
+          "status": "active",
+          "team_id": "",
+          "updated_at": "2026-12-14T06:18:19.459983Z",
+          "userId": "d5285940-d091-4846-85b2-e36fed86a131",
+          "user_id": "d5285940-d091-4846-85b2-e36fed86a131",
+          "vendor_id": ""
+        }
+      ]
+    },
+    "headers": {
+      "Allow": "GET, POST, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "88695f0d-6b82-4793-bbec-88409d79277c"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/organizations/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/members/"
+    },
+    "status": 200
+  },
+  "name_people": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "PFP",
+      "color_space": "ACEScg",
+      "coordinator": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "name": "Project form people",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor": "d5285940-d091-4846-85b2-e36fed86a131",
+      "thumbnail_url": "",
+      "type": "Feature Film",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": ""
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "4c0fc343-c87b-42e5-9457-ac235783832d"
+    },
+    "request": {
+      "body": {
+        "cg_supervisor": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+        "coordinator": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+        "supervisor": "d5285940-d091-4846-85b2-e36fed86a131"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 200
+  },
+  "project_before": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "approved_shots": 0,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor_id": null,
+      "cg_supervisor_name": "",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "PFP",
+      "color_space": "ACEScg",
+      "coordinator_id": null,
+      "coordinator_name": "",
+      "created_at": "2026-12-14T06:18:19.444429Z",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+      "in_progress_shots": 0,
+      "name": "Project form people",
+      "project_code": "PFP",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor_id": null,
+      "supervisor_name": "",
+      "thumbnail_url": "",
+      "total_assets": 0,
+      "total_shots": 0,
+      "type": "Feature Film",
+      "updated_at": "2026-12-14T06:18:19.444437Z",
+      "uuid": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": "",
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "e108b224-ebc5-46f8-ae19-9c43138831b5"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 200
+  },
+  "project_cleared": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "approved_shots": 0,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor_id": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+      "cg_supervisor_name": "Mei Example",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "PFP",
+      "color_space": "ACEScg",
+      "coordinator_id": null,
+      "coordinator_name": "",
+      "created_at": "2026-12-14T06:18:19.444429Z",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+      "in_progress_shots": 0,
+      "name": "Project form people",
+      "project_code": "PFP",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor_id": "d5285940-d091-4846-85b2-e36fed86a131",
+      "supervisor_name": "Sam Example",
+      "thumbnail_url": "",
+      "total_assets": 0,
+      "total_shots": 0,
+      "type": "Feature Film",
+      "updated_at": "2026-12-14T06:18:19.616027Z",
+      "uuid": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": "",
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "1691a89c-241f-4f51-9e1d-f83df8c3832b"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 200
+  },
+  "project_named": {
+    "body": {
+      "approve_task_on_version_approval": false,
+      "approved_shots": 0,
+      "aspect_ratio": "2.39:1",
+      "budget_usd": "0.00",
+      "cg_supervisor_id": "1f5b43b1-281f-4f2c-ab17-c680a94b7c1a",
+      "cg_supervisor_name": "Mei Example",
+      "client_contact_id": "",
+      "client_contact_name": "",
+      "client_id": "",
+      "client_name": "",
+      "code": "PFP",
+      "color_space": "ACEScg",
+      "coordinator_id": "a48777b3-c8b7-4ebb-9097-c927c9fde0a9",
+      "coordinator_name": "Cora Example",
+      "created_at": "2026-12-14T06:18:19.444429Z",
+      "delivery_date": null,
+      "description": "",
+      "fps": "24.000",
+      "id": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+      "in_progress_shots": 0,
+      "name": "Project form people",
+      "project_code": "PFP",
+      "render_folder": "",
+      "resolution": "4096x2160 (4K DCI)",
+      "review_burn_ins": false,
+      "review_downloads": "internal",
+      "review_grades": false,
+      "review_look": "",
+      "review_slate_note": "",
+      "review_slates": false,
+      "review_source_folder": "",
+      "review_source_root": "",
+      "review_view": "",
+      "start_date": null,
+      "status": "In Progress",
+      "supervisor_id": "d5285940-d091-4846-85b2-e36fed86a131",
+      "supervisor_name": "Sam Example",
+      "thumbnail_url": "",
+      "total_assets": 0,
+      "total_shots": 0,
+      "type": "Feature Film",
+      "updated_at": "2026-12-14T06:18:19.575535Z",
+      "uuid": "37df081e-8710-4c4a-a9b9-537ed55a7dcb",
+      "vendor_ids": [],
+      "vendor_names": [],
+      "vendor_team_ids": [],
+      "work_folder": "",
+      "work_root": "",
+      "workflow_type": "standard"
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "d9b260bc-2677-40d6-aaef-bb7367c3668a"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 200
+  },
+  "unknown_person": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "1d4f72de-af23-484e-abbe-4ea1e4afefac"
+      },
+      "supervisor": [
+        "Invalid pk \"3bab7aa8-a090-48da-bc07-78c8b636d7cf\" - object does not exist."
+      ]
+    },
+    "headers": {
+      "Allow": "GET, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "Content-Type": "application/json",
+      "X-Request-ID": "1d4f72de-af23-484e-abbe-4ea1e4afefac"
+    },
+    "request": {
+      "body": {
+        "supervisor": "3bab7aa8-a090-48da-bc07-78c8b636d7cf"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/projects/37df081e-8710-4c4a-a9b9-537ed55a7dcb/"
+    },
+    "status": 400
+  }
+}
