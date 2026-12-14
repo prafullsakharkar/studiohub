@@ -132,6 +132,7 @@ Authentication secrets should be rotated periodically.
 | `EMAIL_HOST_PASSWORD` | SMTP password |
 | `EMAIL_USE_TLS` | Enable TLS |
 | `EMAIL_USE_SSL` | Implicit TLS (port 465); not together with `EMAIL_USE_TLS` |
+| `EMAIL_CA_CERT` | Certificates (PEM) the relay's certificate may chain to, trusted for mail only on top of the system CAs: an internal CA such as Zimbra's, or the relay's own certificate. One line, with `\n` for each line break. Empty: system CAs only |
 | `DEFAULT_FROM_EMAIL` | Sender address |
 
 These are environment variables only. Django 6.1 replaced its own `EMAIL_*` settings with `MAILERS`, so
