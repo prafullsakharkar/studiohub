@@ -65,8 +65,12 @@ WORKDIR /app
 # the fixed 1.3.1-1+deb13u1 was already published). Installing an installed package upgrades it.
 # libzstd1 likewise: the scan of 2026-11-30 reported CVE-2026-124851 in the base image's 1.5.7+dfsg-1, fixed in
 # Debian's 1.5.7+dfsg-1+deb13u1.
+# libc6 and libc-bin likewise: the scan of 2026-12-14 reported CVE-2026-136270 (glibc) in the base image's
+# 2.41-12+deb13u4, fixed in Debian's 2.41-12+deb13u6.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
+        libc-bin \
+        libc6 \
         libssl3 \
         libzstd1 \
         zlib1g \
