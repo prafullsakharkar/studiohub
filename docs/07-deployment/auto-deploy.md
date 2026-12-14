@@ -29,10 +29,39 @@ $S checks                 # what GitHub's checks say for main's newest commit: g
 $S pause "reason"         # stop deploying (see below)
 $S resume
 $S retry                  # try the skipped commit again, e.g. after fixing the environment file
+$S alert-test             # mail a test alert to DEPLOY_ALERT_EMAIL
 ```
 
 The log is `~/.local/state/studiohub-deploy/deploy.log`. Each step's output is beside it: `build.log`, `check.log`,
 `backup.log`, `migrate.log`, `init_platform.log`, `up.log`. Errors from cron itself go to `cron.log`.
+
+## Alerts by mail
+
+With `DEPLOY_ALERT_EMAIL` in the state folder's `config`, the server mails what went wrong:
+
+```bash
+DEPLOY_ALERT_EMAIL=ops@intra.example.com          # one address, or several separated by commas
+DEPLOY_ALERT_ON="HELD FAILED SKIP ERROR WARN"     # the default; add OK to hear of every deploy
+```
+
+| Event | When |
+|---|---|
+| `HELD` | The build, `check --deploy`, the migration list or the backup failed, or PostgreSQL changes major version. Production is untouched. |
+| `FAILED` | `migrate` failed, or the new stack did not become healthy and was rolled back. The mail says whether the rollback became healthy. |
+| `SKIP` | GitHub's checks failed for `main`'s newest commit, so it is not deployed. |
+| `ERROR` | The checks could not be read, or the checkout has local changes, for 5 passes in a row (10 minutes). Once per commit. |
+| `WARN` | `init_platform` failed; the deploy went on. |
+| `OK` | A deploy went live. Off unless added to `DEPLOY_ALERT_ON`. |
+
+Each mail carries the commit, what runs now, what the site answers, the last 25 lines of `deploy.log` and the end of
+the step's own log (`check.log`, `migrate.log`, ...) when there is one. It is sent by Django in a one-off container of
+the django image (`compose run --entrypoint python`, without waiting for the database), so the `EMAIL_*` settings and
+`DEFAULT_FROM_EMAIL` of `infrastructure/compose/.env` apply, and it goes out even when PostgreSQL is down. The relay
+must accept the address: a relay that only delivers to its own domains refuses the others ("Relay access denied").
+A mail that cannot be sent within 2 minutes is noted in the log (`alert (...) NOT mailed`, details in `alert.log`) and
+never stops a deploy or a rollback.
+
+`auto-deploy.sh alert-test` mails a test alert; `status` shows where alerts go.
 
 ## Releases that need a step by hand
 
@@ -65,7 +94,8 @@ On the production server, from the production checkout, with the stack already r
 
    Cron runs that copy, never the checkout's file, which changes as commits are checked out. Each successful deploy
    replaces the copy with the deployed commit's version.
-3. Optional: put a read-only GitHub token in a file and name it as `DEPLOY_GITHUB_TOKEN_FILE` in `config`. Without
+3. Alerts: set `DEPLOY_ALERT_EMAIL` in `config` (see "Alerts by mail") and run `alert-test`.
+4. Optional: put a read-only GitHub token in a file and name it as `DEPLOY_GITHUB_TOKEN_FILE` in `config`. Without
    one, GitHub allows 60 API requests an hour per address. The script asks only while a new commit's checks are
    running, about 5 times per push.
 

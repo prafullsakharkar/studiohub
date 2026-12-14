@@ -11,6 +11,7 @@
 #   auto-deploy.sh retry           try again a commit whose deploy failed or was held (it is skipped otherwise)
 #   auto-deploy.sh checks [SHA]    what GitHub's checks say for a commit (default: the newest of main): green,
 #                                  wait or red, as a pass would read them
+#   auto-deploy.sh alert-test      mail a test alert to DEPLOY_ALERT_EMAIL, as a failed deploy would
 #   auto-deploy.sh uninstall       remove the cron entry (the state folder is kept)
 #
 # A pass does nothing unless main has moved past the deployed commit. It deploys the newest commit of main only,
@@ -26,6 +27,12 @@
 # A failure before step 3 leaves production untouched. A failure after it puts the previous images and commit
 # back and restarts them; migrations are not reversed (the backup is named in the log). A failed or held commit
 # is not tried again until main moves on or `retry` is run.
+#
+# Alerts: with DEPLOY_ALERT_EMAIL set, a held, failed or skipped deploy is mailed there with the log lines that
+# explain it, through Django's mailer (a one-off container of the django image that runs at the time, so the
+# EMAIL_* settings of the environment file apply). A check that cannot be read is mailed once it has failed 5
+# passes in a row (10 minutes), once per commit. A mail that cannot be sent is noted in the log; it never stops a
+# deploy or a rollback.
 #
 # State (DEPLOY_STATE_DIR, default ~/.local/state/studiohub-deploy): `config` (read on every start), `deployed`,
 # `failed`, `paused`, `deploy.log`, the lock, and `bin/auto-deploy.sh`, the copy cron runs. The copy is replaced
@@ -43,6 +50,8 @@
 #   DEPLOY_SITE_URL            address checked after the switch (https://localhost)
 #   BACKUP_DIR                 where pre-migration backups go (<checkout>/../studiohub-backups)
 #   BACKUP_CERT                the backup certificate (BACKUP_DIR/backup-cert.pem)
+#   DEPLOY_ALERT_EMAIL         where alerts go: one address or several, separated by commas (none: no alerts)
+#   DEPLOY_ALERT_ON            the events mailed ("HELD FAILED SKIP ERROR WARN"); add OK to hear of every deploy
 
 set -euo pipefail
 export PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -59,6 +68,8 @@ REQUIRED_CHECKS="${DEPLOY_REQUIRED_CHECKS:-CI}"
 IF_RUN_CHECKS="${DEPLOY_IF_RUN_CHECKS:-Containers}"
 HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
 SITE_URL="${DEPLOY_SITE_URL:-https://localhost}"
+ALERT_EMAIL="${DEPLOY_ALERT_EMAIL:-}"
+ALERT_ON="${DEPLOY_ALERT_ON:-HELD FAILED SKIP ERROR WARN}"
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$STATE/deploy.log"; printf '%s\n' "$*"; }
 die() { echo "auto-deploy.sh: $*" >&2; exit 1; }
@@ -77,6 +88,72 @@ image_id() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
 
 # `docker compose run` of a one-off Django command in the image just built, beside the running stack.
 manage() { "${COMPOSE[@]}" run --rm --no-deps -T django python manage.py "$@" < /dev/null; }
+
+# The mail itself, sent by Django in the container (DEFAULT_FROM_EMAIL, the default mailer).
+ALERT_PY='
+import os
+import django
+django.setup()
+from django.core.mail import send_mail
+to = [a.strip() for a in os.environ["ALERT_TO"].replace(";", ",").split(",") if a.strip()]
+subject = " ".join(os.environ["ALERT_SUBJECT"].split())[:200]
+send_mail(subject, os.environ["ALERT_BODY"], None, to)
+print("sent to", ", ".join(to))
+'
+
+# alert <event> <sha> <what happened>: mail DEPLOY_ALERT_EMAIL when the event is in DEPLOY_ALERT_ON (TEST always).
+# Never fails: a mail that cannot be sent is logged and the pass goes on.
+alert() {
+    local event="$1" sha="$2" what="$3" body steplog host
+    [ -n "$ALERT_EMAIL" ] || return 0
+    if [ "$event" != TEST ]; then
+        case " $ALERT_ON " in *" $event "*) ;; *) return 0 ;; esac
+    fi
+    host="$(hostname -f 2>/dev/null || hostname)"
+    body="$(
+        printf '%s\n\n' "$what"
+        printf 'Server:    %s (%s)\n' "$host" "$ROOT"
+        printf 'Commit:    %s\n' "$sha"
+        printf 'Running:   %s\n' "$(cat "$STATE/deployed" 2>/dev/null || echo '?') ($(git -C "$ROOT" describe --tags 2>/dev/null || echo '?'))"
+        printf 'Site says: %s\n\n' "$(curl -sk -m 10 "$SITE_URL/api/v1/info/version/" || echo 'no answer')"
+        printf 'On the server: %s/bin/auto-deploy.sh status | retry | resume (docs/07-deployment/auto-deploy.md)\n\n' "$STATE"
+        printf -- '--- last entries of %s/deploy.log\n' "$STATE"
+        tail -n 25 "$STATE/deploy.log" 2>/dev/null || true
+        # The step's own log, when the message names one (check.log, migrate.log, ...).
+        steplog="$(grep -o -E "$STATE/[a-z_]+\.log" <<< "$what" | head -1 || true)"
+        if [ -n "$steplog" ] && [ -r "$steplog" ]; then
+            printf -- '\n--- last lines of %s\n' "$steplog"
+            tail -n 40 "$steplog"
+        fi
+    )"
+    # Not through the image's entrypoint, which waits for the database without end: an alert matters most when the
+    # database is down. A time limit, so that a mail server that does not answer cannot hold the pass.
+    if timeout 120 "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint python \
+        -e "ALERT_TO=$ALERT_EMAIL" -e "ALERT_SUBJECT=[StudioHub production] $event ${sha:0:8}: $what" -e "ALERT_BODY=$body" \
+        django -c "$ALERT_PY" < /dev/null > "$STATE/alert.log" 2>&1; then
+        log "  alert ($event) mailed to $ALERT_EMAIL"
+    else
+        log "  alert ($event) NOT mailed: see $STATE/alert.log"
+    fi
+    return 0
+}
+
+# error <sha> <message>: logged on every pass; mailed once per commit, when it has lasted 5 passes in a row.
+error() {
+    local sha="$1" count=1 last="" n=0
+    log "ERROR $sha: $2"
+    if [ -r "$STATE/errors" ]; then
+        read -r last n < "$STATE/errors" || true
+        if [ "$last" = "$sha" ]; then
+            count=$((n + 1))
+        fi
+    fi
+    echo "$sha $count" > "$STATE/errors"
+    if [ "$count" -eq 5 ]; then
+        alert ERROR "$sha" "$2 (for 10 minutes)"
+    fi
+    return 0
+}
 
 github_repo() {
     if [ -n "${DEPLOY_GITHUB_REPO:-}" ]; then echo "$DEPLOY_GITHUB_REPO"; return; fi
@@ -157,13 +234,17 @@ hold() {  # hold <sha> <reason>: production untouched, the commit is not tried a
     log "HELD $1: $2"
     echo "$1" > "$STATE/failed"
     restore_previous "$PREV"
+    alert HELD "$1" "deploy held, production untouched: $2"
     exit 1
 }
 
 deploy() {
     local target="$1" version img id pending pg_old pg_new backup_note=""
     PREV="$(git rev-parse HEAD)"
-    [ -z "$(git status --porcelain --untracked-files=no)" ] || die "the checkout has local changes to tracked files; not deploying"
+    if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+        error "$target" "the checkout $ROOT has local changes to tracked files; not deploying"
+        exit 1
+    fi
 
     git fetch -q --tags origin
     git checkout -q --detach "$target"
@@ -211,6 +292,7 @@ deploy() {
             log "FAILED $target: migrate failed (see $STATE/migrate.log); the database may be partly migrated$backup_note"
             echo "$target" > "$STATE/failed"
             restore_previous "$PREV"
+            alert FAILED "$target" "migrate failed (see $STATE/migrate.log): production still runs $(git describe --tags), on a database that may be partly migrated$backup_note"
             exit 1
         fi
         log "  migrations applied"
@@ -218,6 +300,7 @@ deploy() {
 
     if ! manage init_platform > "$STATE/init_platform.log" 2>&1; then
         log "  init_platform failed (see $STATE/init_platform.log); continuing, the previous reference data stays"
+        alert WARN "$target" "init_platform failed during the deploy of $version (see $STATE/init_platform.log); the deploy goes on with the previous reference data"
     fi
 
     "${COMPOSE[@]}" up -d --no-build > "$STATE/up.log" 2>&1 || true
@@ -230,6 +313,7 @@ deploy() {
         done < "$STATE/previous-images"
         refresh_copy
         log "OK $target ($version) is live$backup_note"
+        alert OK "$target" "$version is live$backup_note"
         return 0
     fi
 
@@ -239,8 +323,10 @@ deploy() {
     "${COMPOSE[@]}" up -d --no-build > "$STATE/up.log" 2>&1 || true
     if wait_healthy "$(git describe --tags)"; then
         log "  rolled back: $PREV ($(git describe --tags)) is live again"
+        alert FAILED "$target" "$version did not become healthy and was rolled back: $(git describe --tags) is live again$backup_note"
     else
         log "  ROLLBACK DID NOT BECOME HEALTHY: production needs attention"
+        alert FAILED "$target" "$version did not become healthy, and the rollback to $(git describe --tags) did not either: PRODUCTION NEEDS ATTENTION$backup_note"
     fi
     exit 1
 }
@@ -260,6 +346,9 @@ cmd_run() {
 
     state="$(checks_state "$target")"
     case "$state" in
+        red:* | green | wait) rm -f "$STATE/errors" ;;
+    esac
+    case "$state" in
         green) deploy "$target" ;;
         wait)
             if [ "$(cat "$STATE/waiting" 2>/dev/null || true)" != "$target" ]; then
@@ -268,8 +357,9 @@ cmd_run() {
             fi ;;
         red:*)
             echo "$target" > "$STATE/failed"
-            log "SKIP $target: checks did not pass (${state#red:})" ;;
-        *) log "ERROR $target: could not read the checks (${state:-no answer})" ;;
+            log "SKIP $target: checks did not pass (${state#red:})"
+            alert SKIP "$target" "not deployed: GitHub's checks did not pass (${state#red:}); production keeps $(cat "$STATE/deployed" 2>/dev/null || echo '?')" ;;
+        *) error "$target" "could not read the checks (${state:-no answer})" ;;
     esac
 }
 
@@ -285,6 +375,11 @@ cmd_status() {
     echo "site says: $(curl -sk -m 10 "$SITE_URL/api/v1/info/version/" || echo 'no answer')"
     [ -e "$STATE/failed" ] && echo "skipped:   $(cat "$STATE/failed") (failed, held or red checks; 'retry' to try it again)"
     [ -e "$STATE/paused" ] && echo "PAUSED:    $(cat "$STATE/paused")"
+    if [ -n "$ALERT_EMAIL" ]; then
+        echo "alerts:    $ALERT_EMAIL on $ALERT_ON"
+    else
+        echo "alerts:    off (DEPLOY_ALERT_EMAIL is not set)"
+    fi
     echo "cron:      $(crontab -l 2>/dev/null | grep -F "$STATE/bin/auto-deploy.sh" || echo 'not installed')"
     echo "--- last entries of $STATE/deploy.log"
     tail -n 15 "$STATE/deploy.log" 2>/dev/null || true
@@ -322,9 +417,14 @@ case "${1:-}" in
     resume) rm -f "$STATE/paused"; log "RESUMED" ;;
     retry) rm -f "$STATE/failed" "$STATE/waiting"; log "RETRY: the skipped commit will be tried on the next pass" ;;
     uninstall) cmd_uninstall ;;
+    alert-test)
+        need_root
+        [ -n "$ALERT_EMAIL" ] || die "DEPLOY_ALERT_EMAIL is not set (state folder's config)"
+        alert TEST "$(git rev-parse HEAD)" "a test of the deploy alerts, sent by hand; nothing happened to production"
+        tail -n 1 "$STATE/deploy.log" ;;
     checks)
         need_root
         sha="${2:-$(timeout 60 git ls-remote origin "refs/heads/$BRANCH" | cut -f1)}"
         echo "$sha $(checks_state "$sha")" ;;
-    *) sed -n '3,15p' "$0"; exit 2 ;;
+    *) sed -n '3,16p' "$0"; exit 2 ;;
 esac
