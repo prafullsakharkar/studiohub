@@ -17,6 +17,7 @@ import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { MemberSelect } from '@/modules/production/work/pickers';
 import { Button } from '@/shared/components/Button';
 import { cn } from '@/shared/utils/cn';
+import { AddToPlaylistDialog } from './AddToPlaylist';
 import { checkedLine } from './VersionDecision';
 import { LONG_WAIT_DAYS, dailiesLink, departmentChoices, queueParams, waitingDays } from './reviewQueues';
 import type { QueueScope, ReviewQueue } from './reviewQueues';
@@ -43,6 +44,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  * My Reviews (CR-93): everything waiting for review that is the caller's to see to, in four queues. What is assigned
  * to them, what a lead passed to them, their department's work (leads: `task.create`) and work nobody reviews
  * (supervisors and producers: `task.approve` or `project.update`, Q-93-2). A row opens Dailies on the same queue.
+ * Ticked rows play by themselves in Dailies, or go into a playlist of the project (`playlist.create`/`.update`).
  */
 export const MyReviewsPage: React.FC = () => {
   const { user } = useCurrentUser();
@@ -52,6 +54,8 @@ export const MyReviewsPage: React.FC = () => {
   const canLead = useCan('task.create');
   const canRoute = useCan(['task.approve', 'project.update'], { mode: 'any' });
   const canSetReviewer = useCan('task.update');
+  const canCreatePlaylist = useCan('playlist.create');
+  const canUpdatePlaylist = useCan('playlist.update');
   const tabs = TABS.filter((t) => (t.queue === 'department' ? canLead : t.queue === 'none' ? canRoute : true));
   const wanted = params.get('tab') as ReviewQueue | null;
   const tab = tabs.find((t) => t.queue === wanted) ?? tabs[0];
@@ -105,6 +109,18 @@ export const MyReviewsPage: React.FC = () => {
   const countOf = (i: number) => (tabs[i].queue === tab.queue ? list.data?.count : counts[i]?.data?.count);
   const rows = list.data?.results ?? [];
   const now = new Date();
+  // The ticks belong to one queue as asked: another tab, department or project starts with none.
+  const asking = JSON.stringify(request);
+  const [ticks, setTicks] = useState<{ asking: string; ids: ReadonlySet<string> }>({ asking, ids: new Set() });
+  // Dropped when the queue changes, so coming back to it does not bring them back.
+  if (ticks.asking !== asking) setTicks({ asking, ids: new Set() });
+  const tickedIds = ticks.asking === asking ? ticks.ids : new Set<string>();
+  // In the queue's order, and only rows still on the page.
+  const ticked = rows.filter((v) => tickedIds.has(v.id));
+  const setTicked = (ids: Iterable<string>) => setTicks({ asking, ids: new Set(ids) });
+  const toggle = (id: string) => setTicked(tickedIds.has(id) ? [...tickedIds].filter((t) => t !== id) : [...tickedIds, id]);
+  const allTicked = rows.length > 0 && ticked.length === rows.length;
+  const [adding, setAdding] = useState(false);
 
   return (
     <div className="w-full space-y-4 p-4 sm:p-6">
@@ -144,10 +160,29 @@ export const MyReviewsPage: React.FC = () => {
         </p>
       ) : (
         <QueryBoundary isLoading={list.isLoading} error={list.error} onRetry={() => void list.refetch()} entityName="versions" isEmpty={rows.length === 0} empty={{ title: 'Nothing waits here', description: tab.empty }}>
+          <div role="toolbar" aria-label="Ticked versions" className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-slate-400">{ticked.length === 0 ? 'Tick versions to play them by themselves or keep them in a playlist.' : `${plural(ticked.length, 'version')} ticked`}</span>
+            <Link to={dailiesLink(scope, undefined, ticked.map((v) => v.id))} aria-disabled={ticked.length === 0} className={cn('rounded-lg border border-slate-700 px-3 py-1.5 text-slate-200 hover:border-cyan-500/60', ticked.length === 0 && 'pointer-events-none opacity-50')}>
+              Play ticked
+            </Link>
+            {(canCreatePlaylist || canUpdatePlaylist) && (
+              <Button size="sm" variant="outline" disabled={ticked.length === 0} onClick={() => setAdding(true)}>
+                Add to playlist
+              </Button>
+            )}
+            {ticked.length > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => setTicked([])}>
+                Clear ticks
+              </Button>
+            )}
+          </div>
           <div className="overflow-x-auto rounded-xl border border-slate-800">
             <table className="w-full text-left text-xs text-slate-200">
               <thead className="text-slate-400">
                 <tr>
+                  <th className="w-8 px-3 py-2">
+                    <input type="checkbox" aria-label="Tick every version shown" checked={allTicked} onChange={() => setTicked(allTicked ? [] : rows.map((v) => v.id))} />
+                  </th>
                   <th className="px-3 py-2 font-medium">Version</th>
                   <th className="px-3 py-2 font-medium">Task</th>
                   <th className="px-3 py-2 font-medium">Artist</th>
@@ -160,7 +195,7 @@ export const MyReviewsPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {rows.map((v) => (
-                  <Row key={v.id} version={v} link={dailiesLink(scope, v.id)} now={now} canSetReviewer={tab.queue === 'none' && canSetReviewer} />
+                  <Row key={v.id} version={v} link={dailiesLink(scope, v.id)} now={now} canSetReviewer={tab.queue === 'none' && canSetReviewer} ticked={tickedIds.has(v.id)} onTick={() => toggle(v.id)} />
                 ))}
               </tbody>
             </table>
@@ -168,16 +203,32 @@ export const MyReviewsPage: React.FC = () => {
           {(list.data?.count ?? 0) > rows.length && <p className="mt-2 text-xs text-slate-400">The first {rows.length} of {list.data?.count}; Dailies plays them all.</p>}
         </QueryBoundary>
       )}
+      {adding && project && (
+        <AddToPlaylistDialog
+          isOpen
+          project={project}
+          versions={ticked}
+          canCreate={canCreatePlaylist}
+          canUpdate={canUpdatePlaylist}
+          onClose={(added) => {
+            setAdding(false);
+            if (added) setTicked([]);
+          }}
+        />
+      )}
     </div>
   );
 };
 
-const Row: React.FC<{ version: Version; link: string; now: Date; canSetReviewer: boolean }> = ({ version: v, link, now, canSetReviewer }) => {
+const Row: React.FC<{ version: Version; link: string; now: Date; canSetReviewer: boolean; ticked: boolean; onTick: () => void }> = ({ version: v, link, now, canSetReviewer, ticked, onTick }) => {
   const days = waitingDays(v.created_at, now);
   const thumbnail = versionThumbnail(v);
   const [setting, setSetting] = useState(false);
   return (
     <tr aria-label={v.code}>
+      <td className="px-3 py-2">
+        <input type="checkbox" aria-label={`Tick ${v.code}`} checked={ticked} onChange={onTick} />
+      </td>
       <td className="px-3 py-2">
         <div className="flex items-center gap-2">
           {thumbnail ? <img src={thumbnail} alt="" className="h-9 w-16 rounded object-cover" /> : <div className="h-9 w-16 rounded bg-slate-800" />}
