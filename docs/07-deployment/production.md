@@ -347,6 +347,20 @@ Build from `main` or a release tag. The release tags sit on `main`'s merge commi
 does not contain, so on `develop` `git describe --tags` finds an older tag (`v4.30.1-38-g20f4000b`
 while 4.32.0 is out).
 
+On hosts with many CPUs, images from releases up to 4.50.0 fail to build at
+`uv sync` with `No file descriptors available (os error 24)`. uv starts one bytecode-compile worker
+per CPU, and the build container's soft limit is 1024 open files. Later releases cap the workers
+(`UV_CONCURRENT_INSTALLS=16` in the Dockerfile's builder stage). To build an older release on such a
+host, build the two Django images with a higher limit under the names compose uses, build the other
+images with compose, then start with `up -d --no-build`:
+
+```bash
+B="docker buildx build --ulimit nofile=65536:524288 -f infrastructure/docker/django/Dockerfile \
+  --build-arg APP_VERSION=$(git describe --tags) --load ."
+$B --target app -t vfx-platform-django -t vfx-platform-celery -t vfx-platform-celery-beat -t vfx-platform-flower
+$B --target worker -t vfx-platform-celery-media
+```
+
 # Database Connections
 
 `start-prod.sh` starts uvicorn (ASGI) with `DB_CONN_MAX_AGE=0`: each request closes its PostgreSQL connection
