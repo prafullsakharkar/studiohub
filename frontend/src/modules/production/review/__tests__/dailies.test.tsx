@@ -286,6 +286,30 @@ describe('Dailies on a queue of My Reviews (CR-93)', () => {
     expect([list?.get('task_department'), list?.get('status'), list?.has('to_review')]).toEqual(['Lighting', 'Pending Review', false]);
   });
 
+  it('plays only the versions ticked there, in the queue’s order', async () => {
+    const three: Version = { ...two, id: 'three', code: 'THIRD' };
+    backend({ queue: [one, two, three] });
+    show(supervisor, <DailiesPage />, `/dailies?queue=none&only=three%2C${one.id}`);
+    expect(await form(one)).toBeTruthy();
+    expect(screen.getByText('The versions you ticked in My Reviews, oldest first.')).toBeTruthy();
+    const reel = screen.getByRole('list', { name: 'Versions in these dailies' });
+    expect(within(reel).getAllByRole('button').map((b) => b.querySelector('span')?.textContent)).toEqual([one.code, 'THIRD']);
+  });
+
+  it('says so when nothing ticked still waits in the queue', async () => {
+    backend({ queue: [one] });
+    show(supervisor, <DailiesPage />, '/dailies?queue=none&only=gone');
+    expect(await screen.findByText('The versions you ticked in My Reviews no longer wait in that queue.')).toBeTruthy();
+  });
+
+  it('ignores ticks without a queue, and plays its own', async () => {
+    backend({ queue: [one, two] });
+    show(supervisor, <DailiesPage />, '/dailies?only=two');
+    expect(await form(one)).toBeTruthy();
+    expect(screen.getByText('Versions waiting for your review, oldest first.')).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Versions in these dailies' })).getAllByRole('button')).toHaveLength(2);
+  });
+
   it('falls back to its own queue for a queue it does not know', async () => {
     const { calls } = backend({ queue: [one] });
     show(supervisor, <DailiesPage />, '/dailies?queue=department');
