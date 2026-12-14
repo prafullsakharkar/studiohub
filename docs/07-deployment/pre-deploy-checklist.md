@@ -22,6 +22,7 @@ It does not connect to the database. It must exit 0. Two things are expected and
 | `identity.E002` | `API_KEY_PEPPER` is empty (API keys and tokens cannot be made or checked) | `python -c "import secrets; print(secrets.token_urlsafe(48))"`; changing it later invalidates every stored credential |
 | `core.E001` | a Redis URL for the cache, the broker or the result backend has no password | `redis://:<password>@host:port/db`, and `requirepass` on Redis |
 | `core.E003` | mail goes over SMTP without TLS, or `EMAIL_USE_TLS` and `EMAIL_USE_SSL` are both on | `EMAIL_USE_TLS=true` with port 587, or `EMAIL_USE_SSL=true` with 465 |
+| `core.E008` | `EMAIL_CA_CERT` is set but holds no readable PEM certificate | paste the relay's CA certificate (or its own), BEGIN and END lines included, on one line with `\n` for each line break; see below |
 | `core.E004` | `FRONTEND_BASE_URL` is not `https://…` (reset emails would carry no usable link) | the web client's https address |
 | `core.E006`, `core.E007` | the database or Redis link is not verified or not encrypted, with `INTERNAL_TLS_REQUIRED=true` (warnings `W006`/`W007` without it) | `DB_SSLMODE=verify-full` and `DB_SSLROOTCERT`; `REDIS_TLS=true`, `rediss://` URLs, `REDIS_CA_CERT` |
 | `core.W001`, `core.W002` | the Django admin or the API docs are on | `ADMIN_ENABLED=false`, `API_DOCS_ENABLED=false` |
@@ -34,6 +35,15 @@ It does not connect to the database. It must exit 0. Two things are expected and
 `DELIVERY_SECRET_KEY` (a Fernet key, different from the MFA one) is not checked, but without it setting or reading a delivery passcode answers 503.
 
 `DIRECTORY_ENCRYPTION_KEY` (another Fernet key) protects the directory (LDAP) service account's password (ADR-0039). It is only needed where directory sign-in is used: without it the password cannot be saved on Settings -> System -> Directory (LDAP) (503) and directory sign-in stays off; local accounts are unaffected. `DIRECTORY_LOGIN_FORCE_OFF=true` turns directory sign-in off whatever the screen says. Run `manage.py ldap_sync` on a schedule (it deactivates accounts whose entry is gone and changes nothing when the directory is down).
+
+**A mail relay with its own CA (`EMAIL_CA_CERT`).** When mail fails with `CERTIFICATE_VERIFY_FAILED` ("unable to get local issuer certificate"), the relay's certificate comes from a CA the system does not know; Zimbra issues its own and does not send it. Trust it for mail only by putting the CA's certificate, or the relay's own, into `EMAIL_CA_CERT` on one line. From the server, for STARTTLS on port 25 (use `-connect <host>:465` without `-starttls` for implicit TLS):
+
+```bash
+openssl s_client -starttls smtp -connect mail.example.net:25 </dev/null 2>/dev/null \
+  | openssl x509 | awk 'NF {printf "%s\\n", $0}'
+```
+
+Compare the certificate with the one the mail administrator has before trusting it. The host name is still checked. A relay's own certificate has to be put in again when the relay renews it; a CA's certificate lasts until the CA is replaced.
 
 The compose template `infrastructure/compose/.env.example` carries every variable above. (Until this checklist was written it lacked `MFA_ENCRYPTION_KEY`, `MFA_ENCRYPTION_ENABLED`, `DELIVERY_SECRET_KEY`, `API_KEY_PEPPER` and `API_KEY_ACCEPT_LEGACY_HASH`, so a deployment made from it failed this check on the first two errors.) Copy it to `infrastructure/compose/.env`, replace every `CHANGE_ME` (the Django secret key among them), and fill the three empty secrets (`MFA_ENCRYPTION_KEY`, `DELIVERY_SECRET_KEY`, `API_KEY_PEPPER`).
 
