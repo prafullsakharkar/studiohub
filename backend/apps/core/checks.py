@@ -8,10 +8,11 @@ They run only with ``--deploy`` so development and the test suite are not affect
 
 from __future__ import annotations
 
+import ssl
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.core.checks import Error, Tags, Warning, register
+from django.core.checks import CheckMessage, Error, Tags, Warning, register
 
 _MIN_SECRET_KEY_LENGTH = 32
 
@@ -106,7 +107,7 @@ def mail_is_sent_over_tls(app_configs, **kwargs):
     the web client's https address (without it the email carries a bare token).
     """
 
-    findings = []
+    findings: list[CheckMessage] = []
     mailer = getattr(settings, "MAILERS", {}).get("default", {})
     backend = mailer.get("BACKEND", "")
 
@@ -131,6 +132,23 @@ def mail_is_sent_over_tls(app_configs, **kwargs):
                     id="core.E003",
                 )
             )
+
+        # A certificate that cannot be read would only fail when the first mail is sent.
+        cadata = str(options.get("ssl_cadata") or "")  # pyright: ignore[reportAny]
+        if cadata:
+            try:
+                ssl.create_default_context().load_verify_locations(cadata=cadata)
+            except (ssl.SSLError, ValueError):
+                findings.append(
+                    Error(
+                        "EMAIL_CA_CERT holds no readable PEM certificate.",
+                        hint=(
+                            "Paste the mail server's CA certificate (or its own), BEGIN and END lines "
+                            + "included; on one line, write \\n for each line break."
+                        ),
+                        id="core.E008",
+                    )
+                )
 
     base_url = getattr(settings, "FRONTEND_BASE_URL", "") or ""
 

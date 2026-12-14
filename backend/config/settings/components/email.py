@@ -10,6 +10,18 @@ from typing import TypedDict
 
 from config.env import settings
 
+DJANGO_SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+# Django's SMTP backend that also trusts EMAIL_CA_CERT (its path still ends in ``smtp.EmailBackend``, so the
+# deploy check on TLS applies to it).
+CA_SMTP_BACKEND = "apps.core.mail.smtp.EmailBackend"
+
+
+def pem_from_env(value: str) -> str:
+    """EMAIL_CA_CERT as PEM text: ``\\n`` in the one-line form becomes a line break."""
+
+    return value.replace("\\n", "\n").strip()
+
 
 class MailerConfig(TypedDict):
     BACKEND: str
@@ -38,7 +50,14 @@ def build_mailers(env) -> dict[str, MailerConfig]:
     if password:
         options["password"] = password
 
-    return {"default": {"BACKEND": env.email_backend, "OPTIONS": options}}
+    backend = str(env.email_backend)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    ca_cert = pem_from_env(str(env.email_ca_cert or ""))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+
+    if ca_cert and backend in (DJANGO_SMTP_BACKEND, CA_SMTP_BACKEND):
+        backend = CA_SMTP_BACKEND
+        options["ssl_cadata"] = ca_cert
+
+    return {"default": {"BACKEND": backend, "OPTIONS": options}}
 
 
 MAILERS = build_mailers(settings)
