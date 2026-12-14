@@ -45,6 +45,7 @@ on 2026-12-14). The owner wants a push to `main` to reach production with no ste
 - A release whose checklist entry needs a step by hand must have that step done before it reaches `main`, or deploys
   must be paused first.
 - The record of deploys is the server's log (`~/.local/state/studiohub-deploy/deploy.log`), not the Actions tab.
-  Failure e-mails wait until outgoing mail works.
+  A held, failed or skipped deploy is also mailed to `DEPLOY_ALERT_EMAIL`, through Django's mailer in a one-off
+  container of the image that runs, so no second set of mail settings exists (amended 2026-12-14).
 - Rolling back after a migration brings back the old code on the new schema. That is safe while migrations stay
   additive, as the project's migrations have been. Otherwise restore the backup.
