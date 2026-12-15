@@ -420,6 +420,9 @@ Production logging includes:
 - Audit Logs
 - Infrastructure Logs
 
+The stack writes every container's output to one file per service and day on the server, kept 90 days:
+[`log-files.md`](log-files.md).
+
 Logs should be centralized and retained according to policy.
 
 ---

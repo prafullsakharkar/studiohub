@@ -20,14 +20,23 @@
 #                  -f infrastructure/compose/compose.prod.yml \
 #                  exec django python manage.py migrate --noinput
 
-# Container logs (the application logs to stderr) rotate on the host so they cannot fill the disk,
-# but the Docker json-file driver is local, not a retained record. For audit-grade log retention
-# ship them to a central collector (see docs/10-security/tpn-immediate-remediation.md, TM-011).
+# Container logs (the application logs to stderr) go to the `log-files` service, which writes one file per
+# service and day into LOG_FILES_DIR on the host (docs/07-deployment/log-files.md). They survive a deploy, which
+# replaces the containers. `docker compose logs` still works: Docker keeps its own rotating copy per container.
+# `fluentd-async`: a container starts and runs without the collector, and its lines wait in memory until it is
+# back. The address is the host's loopback, because the Docker daemon connects, not the container.
+# The files are local, not a tamper-proof record. For audit-grade log retention ship them to a central collector
+# (see docs/10-security/tpn-immediate-remediation.md, TM-011).
 x-logging: &default-logging
-  driver: json-file
+  driver: fluentd
   options:
-    max-size: "20m"
-    max-file: "10"
+    fluentd-address: "127.0.0.1:24224"
+    fluentd-async: "true"
+    fluentd-request-ack: "true"
+    fluentd-sub-second-precision: "true"
+    labels: "com.docker.compose.service"
+    cache-max-size: "20m"
+    cache-max-file: "10"
 
 services:
 
@@ -47,6 +56,35 @@ services:
       - tls_data:/tls
       - tls_ca:/ca
     restart: "no"
+
+  # ------------------------------------------------------------------ Log files
+  # Root inside the container only to write into a folder another account owns; every other capability is dropped.
+  log-files:
+    # Its own output cannot go through itself.
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "10"
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/log-files/Dockerfile
+    restart: always
+    environment:
+      LOG_FILES_KEEP_DAYS: ${LOG_FILES_KEEP_DAYS:-90}
+    ports:
+      - "127.0.0.1:24224:24224"
+    volumes:
+      - ${LOG_FILES_DIR:-../../../studiohub-logs}:/logs
+      - ../docker/log-files:/owner:ro   # read for its owner only: the account the log folder is given to
+    read_only: true
+    tmpfs:
+      - /var/lib/vector
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      - logging
 
   # ------------------------------------------------------------------ Nginx
   nginx:
@@ -269,6 +307,9 @@ volumes:
 
 networks:
   public:
+
+  # The log collector alone: it reaches no other service.
+  logging:
 
   # A fixed subnet so TRUSTED_PROXY_IPS (and FORWARDED_ALLOW_IPS) can name the proxy's range.
   # Keep it in step with the value in the env file; change both if it clashes with your network.

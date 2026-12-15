@@ -18,3 +18,12 @@ misconfigurations:
       The official postgres image's entrypoint starts as root only to prepare the data directory, then
       drops to the `postgres` user (gosu) before the server starts.
     expired_at: 2027-03-31
+
+  - id: DS-0002
+    paths:
+      - docker/log-files/Dockerfile
+    statement: >-
+      The log collector writes into a host folder owned by the deploying account, whose id the image cannot know.
+      compose.prod.yml drops every capability but CHOWN, DAC_OVERRIDE and FOWNER, makes its root file system
+      read-only, forbids new privileges and publishes its port on the host's loopback only.
+    expired_at: 2027-03-31
