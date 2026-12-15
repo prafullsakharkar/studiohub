@@ -141,20 +141,12 @@ class DirectorySignIn:
 
         try:
             with transaction.atomic():
-                user = UserService.create(email=email)
-                user.set_unusable_password()
-                user.save(update_fields=["password"])
-                cls._write_profile(user, entry)
-                ExternalIdentity.objects.create(
-                    user=user,
-                    provider=PROVIDER,
-                    subject=entry.subject,
-                    username=entry.username,
-                    dn=entry.dn,
-                    last_synced_at=timezone.now(),
+                user = cls.make_account(
+                    entry,
+                    email=email,
+                    description="Account created at its first directory sign-in.",
                 )
                 cls._grant_default_role(user, config.default_role_code)
-                cls._record_created(user, entry)
         except IntegrityError:
             # Two first sign-ins at once: the other one made the account.
             linked = (
@@ -166,6 +158,31 @@ class DirectorySignIn:
                 raise
             return linked.user
 
+        return user
+
+    @classmethod
+    def make_account(cls, entry: DirectoryEntry, *, email: str, description: str, metadata=None):
+        """
+        The account of a directory entry: no usable password, the profile from the entry, the link,
+        and the ``user_created`` event. Its role is the caller's to give. Shared by the first
+        sign-in and by an administrator adding directory people (CR-96), so the two never drift.
+        Run it inside a transaction; the People record follows after commit (DOM-MD-PER-10).
+        """
+        from apps.identity.services.user import UserService
+
+        user = UserService.create(email=email)
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+        cls._write_profile(user, entry)
+        ExternalIdentity.objects.create(
+            user=user,
+            provider=PROVIDER,
+            subject=entry.subject,
+            username=entry.username,
+            dn=entry.dn,
+            last_synced_at=timezone.now(),
+        )
+        cls._record_created(user, entry, description=description, metadata=metadata)
         return user
 
     @staticmethod
@@ -293,13 +310,15 @@ class DirectorySignIn:
         RoleService.grant_on_provisioning(role=role, user=user)
 
     @classmethod
-    def _record_created(cls, user, entry: DirectoryEntry) -> None:
+    def _record_created(
+        cls, user, entry: DirectoryEntry, *, description: str, metadata=None
+    ) -> None:
         from apps.identity.choices import SecurityEventType
         from apps.identity.services.security_event import SecurityEventService
 
         SecurityEventService.create(
             user=user,
             event_type=SecurityEventType.USER_CREATED,
-            description="Account created at its first directory sign-in.",
-            metadata={"provider": PROVIDER.value, "username": entry.username},
+            description=description,
+            metadata={"provider": PROVIDER.value, "username": entry.username, **(metadata or {})},
         )

@@ -2,7 +2,7 @@
 
 Branch `feature/access-screen` (from develop `85f8884f`). Asked by the owner on 2026-12-15 ("the simplest way to assign roles to people"). **Frontend only:** no backend file changed. The routes it uses already existed, and their answers are captured.
 
-**Its other half is CR-96**, PROPOSED in `backend-change-requests.md` and waiting for the owner's answers (Q-96-1..3). It adds directory people before their first sign-in, with the role they need, and its dialog is built once CR-96 is applied.
+**Its other half is CR-96**, approved and applied on the same branch (`backend-cr-96-verification.md`). It adds directory people before their first sign-in, with the role they need, through the tab's **Add from directory…** dialog.
 
 ## What changed
 

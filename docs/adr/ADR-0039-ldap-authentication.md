@@ -129,6 +129,16 @@ settings, including on/off, are managed **from the frontend**.
      when the switch is on: whoever controls an entry's `mail` can sign in as the matching ordinary
      account. It was accepted by the owner so that accounts imported before the directory (ATOM)
      can sign in without an administrator linking each one.
+   - **Amendment (2026-12-15, CR-96).** An administrator with `identity.directory.manage` may make
+     the account of a directory entry before its first sign-in (`POST /api/v1/identity/directory/add/`,
+     the People tab's Add from directory). It is made exactly as the first sign-in makes it (the same
+     code, `DirectorySignIn.make_account`), with a role the administrator chooses in place of the
+     default one, given under every rule of a single role assignment; an entry that already has an
+     account is given that role too. Every rule above still holds: no `mail`, no account, and an
+     e-mail that belongs to another account is never taken over. Directory sign-in must be on. The
+     first sign-in then signs in to that account. Why: production gives everyone `artist` at first
+     sign-in, and the directory carries no title or department to read a role from, so leads and
+     supervisors otherwise start with an artist's screens until someone notices.
 
 7. **Later sign-ins refresh the account.** Name and e-mail are copied from the directory on each
    successful sign-in (an e-mail already used by another account is kept as it was and logged); the

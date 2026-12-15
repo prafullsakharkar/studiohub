@@ -2960,7 +2960,18 @@ On My Work, with the toolbar on project A, the card can say "3 to review" when a
 
 **Risk.** Low. The route is read only. Without `project` nothing changes, and the e-mail keeps its meaning under Q-95-1 = A. No permission code changes.
 
-### CR-96: add directory people before they sign in, with the role they need (**feature**, **PROPOSED**)
+### CR-96: add directory people before they sign in, with the role they need (**feature**, **APPLIED**)
+
+**Approved** by the owner on 2026-12-15: Q-96-1 = A, Q-96-2 = A, Q-96-3 = A. **Applied** on `feature/access-screen` (ADR-0039 decision 6 amended, API-ID-09; `docs/sync/backend-cr-96-verification.md`). Settled while building:
+- **`own_account`:** a new status for the caller's own entry when a role is chosen. Nobody changes their own roles, so it is skipped and the rest goes on, rather than refusing the whole request.
+- **A username that now names another entry** (the account linked to it belongs to an earlier entry) is `ambiguous`, as sign-in refuses it.
+- **Giving a role here also needs `identity.role.update`,** the code `POST /roles/{id}/users/` needs, besides `identity.directory.manage`. Without a role, the default role is given, as at sign-in.
+- **The role checks run before the directory is asked,** so a check (dry run) is refused the same way.
+- **Two entries with the same e-mail in one request:** the second is `email_taken`.
+- **An `exists` account that already holds the role** isn't given it again: there is no second audit row.
+- **The 409 says** "Directory sign-in is off; an added account could not sign in."
+- **The account-making code** moved from `DirectorySignIn.provision` into `DirectorySignIn.make_account`, used by both. Sign-in's behaviour and event text are unchanged.
+
 
 Asked by the owner on 2026-12-15 ("the simplest way to assign roles to people"). It goes with the Access screen's **People** tab (`/access/people`, frontend only). That tab shows everyone with their roles and gives or removes a role for every ticked person in one action, using `POST`/`DELETE /roles/{id}/users/` per person.
 

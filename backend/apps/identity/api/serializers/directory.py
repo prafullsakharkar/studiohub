@@ -95,3 +95,23 @@ class DirectorySyncSerializer(serializers.Serializer[Any]):
     """``POST …/directory/sync/`` (CR-58)."""
 
     dry_run = serializers.BooleanField(default=False)
+
+
+class DirectoryAddSerializer(serializers.Serializer[Any]):
+    """
+    ``POST …/directory/add/`` (CR-96): directory usernames to make accounts for before they sign in,
+    and the role to give them (else the configured default role).
+    """
+
+    usernames = serializers.ListField(
+        child=serializers.CharField(max_length=255, allow_blank=True, trim_whitespace=True),
+        min_length=1,
+        max_length=200,
+    )
+    role_id = serializers.UUIDField(required=False, allow_null=True)
+    dry_run = serializers.BooleanField(default=False)
+
+    def validate_usernames(self, value: list[str]) -> list[str]:
+        if not any(name.strip() for name in value):
+            raise serializers.ValidationError("Name at least one username.")
+        return value
