@@ -28,8 +28,6 @@ dependencies = [
     "django-celery-results>=2.6",
     # Images
     "pillow>=13.0.0",
-    # JSON
-    "orjson>=3.11",
     # Authentication
     "argon2-cffi>=25.1",
     # API
