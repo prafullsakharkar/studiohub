@@ -35,6 +35,7 @@ $S alert-test             # mail a test alert to DEPLOY_ALERT_EMAIL
 The log is `~/.local/state/studiohub-deploy/deploy.log`. It gets a line only when something happens (`WAIT`, `DEPLOY`,
 `OK`, `SKIP`, `HELD`, `FAILED`, `ERROR`, `PAUSED`, ...): a pass that finds nothing new writes nothing there. Each
 step's output is beside it: `build.log`, `check.log`, `backup.log`, `migrate.log`, `init_platform.log`, `up.log`.
+The application's own logs are in [`log-files.md`](log-files.md).
 
 `cron.log` gets only what a pass writes to its error output, so it stays empty while all is well. To see that cron
 runs, look at `last-pass`: the time and outcome of the last pass (`up to date: main is 12e16ccd, deployed`,

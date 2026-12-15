@@ -65,3 +65,8 @@ updates:
     directory: "/infrastructure/docker/postgres"
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "docker"
+    directory: "/infrastructure/docker/log-files"
+    schedule:
+      interval: "weekly"

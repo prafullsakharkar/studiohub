@@ -353,6 +353,8 @@ stdout
 stderr
 ```
 
+The production stack writes them to one file per service and day on the host ([`log-files.md`](../07-deployment/log-files.md)).
+
 Production environments should forward logs to centralized logging systems.
 
 ---
