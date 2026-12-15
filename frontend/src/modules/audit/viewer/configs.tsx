@@ -4,7 +4,7 @@ import { ChangeDiff } from '@/components/history/EntityHistory';
 import { Badge } from '@/shared/components/Badge';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { LogListConfig } from './LogListPage';
-import { formatDateTime } from '@/core/locale/studioLocale';
+import { formatDateTime, formatNumber } from '@/core/locale/studioLocale';
 
 const when = (iso: string | null | undefined) => formatDateTime(iso);
 const who = (r: { user_name?: string; user_email?: string }) => r.user_name || r.user_email || '—';
@@ -108,11 +108,37 @@ export const apiRequestsConfig: LogListConfig<ApiRequestLog> = {
   ],
 };
 
-const jobStatuses = ['queued', 'running', 'completed', 'failed', 'cancelled'].map((s) => ({ value: s, label: s }));
+/** The statuses the backend writes (`BackgroundJob.STATUS_CHOICES`); "started" is running. */
+const jobStatuses = [
+  { value: 'queued', label: 'Queued' },
+  { value: 'started', label: 'Started' },
+  { value: 'progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
 
+/** A Celery task's row names the task in `description` (CR-97); a job without one shows its type. */
+const jobName = (r: BackgroundJob) => r.description || r.job_type;
+
+/** How long the job ran, from its start to its end; blank until both are known. */
+export function jobDuration(r: Pick<BackgroundJob, 'started_at' | 'completed_at'>): string {
+  if (!r.started_at || !r.completed_at) return '—';
+  const ms = Date.parse(r.completed_at) - Date.parse(r.started_at);
+  if (!Number.isFinite(ms) || ms < 0) return '—';
+  if (ms < 1000) return `${formatNumber(ms)} ms`;
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${formatNumber(Math.round(seconds * 10) / 10)} s`;
+  return `${formatNumber(Math.floor(seconds / 60))} min ${formatNumber(Math.round(seconds % 60))} s`;
+}
+
+/**
+ * Every background task the workers ran (CR-97) and the two inline jobs (delivery Submit, export Republish).
+ * The page only records what ran: there is no Retry or Cancel, the backend refuses both (409 `not_supported`).
+ */
 export const backgroundJobsConfig: LogListConfig<BackgroundJob> = {
   title: 'Background jobs',
-  subtitle: 'Queued and finished jobs. Cancelling or retrying needs audit.update.',
+  subtitle: 'What ran in the background and how it ended: review copies, e-mails, scheduled work, exports.',
   queryKey: [...auditKeys.all, 'background-jobs'],
   fetchPage: auditApi.backgroundJobs.list,
   searchPlaceholder: 'Search job, type, worker…',
@@ -121,19 +147,16 @@ export const backgroundJobsConfig: LogListConfig<BackgroundJob> = {
     { key: 'status', label: 'Status', options: jobStatuses },
     { key: 'job_type', label: 'Job type' },
   ],
-  rowTitle: (r) => `${r.job_type} ${r.job_id}`,
+  rowTitle: (r) => `${jobName(r)} ${r.job_id}`,
   columns: [
     { header: 'Created', sort: 'created_at', cell: (r) => when(r.created_at) },
-    { header: 'Type', sort: 'job_type', cell: (r) => r.job_type },
+    { header: 'Job', sort: 'description', cell: (r) => <span className="font-mono text-xs">{jobName(r)}</span> },
     { header: 'Status', sort: 'status', cell: (r) => <StatusBadge status={r.status} /> },
-    { header: 'Progress', sort: 'progress', cell: (r) => `${r.progress}%` },
+    { header: 'Took', cell: (r) => jobDuration(r) },
+    { header: 'Message', cell: (r) => <span className="line-clamp-1">{r.error_message || '—'}</span> },
     { header: 'Worker', sort: 'worker_id', cell: (r) => r.worker_id || '—' },
   ],
   detail: (r) => json(r),
-  actions: [
-    { label: 'Cancel job', when: (r) => r.status === 'queued' || r.status === 'running', confirm: (r) => `Cancel job ${r.job_id}?`, run: (r) => auditApi.backgroundJobs.cancel(r.id) },
-    { label: 'Retry', when: (r) => r.status === 'failed', confirm: (r) => `Run job ${r.job_id} again?`, run: (r) => auditApi.backgroundJobs.retry(r.id) },
-  ],
 };
 
 export const errorLogsConfig: LogListConfig<ErrorLog> = {

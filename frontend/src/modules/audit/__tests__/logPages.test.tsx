@@ -9,7 +9,7 @@ import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
-import { apiRequestsConfig, backgroundJobsConfig, changeLogsConfig, errorLogsConfig } from '../viewer/configs';
+import { apiRequestsConfig, backgroundJobsConfig, changeLogsConfig, errorLogsConfig, jobDuration } from '../viewer/configs';
 import { AuditWorkspacePage } from '../pages/AuditWorkspacePage';
 import { JobsWorkspacePage } from '../pages/JobsWorkspacePage';
 import { SystemLogsWorkspacePage } from '../pages/SystemLogsWorkspacePage';
@@ -95,36 +95,36 @@ describe('api requests', () => {
   });
 });
 
-describe('background jobs and error log actions', () => {
-  const jobs = flow.jobs_list.body.results as Array<{ id: string; job_id: string; status: string }>;
-  const queued = jobs.find((j) => j.status === 'cancelled' || j.status === 'queued') as { id: string; job_id: string; status: string };
+describe('background jobs (CR-97) and error log actions', () => {
+  const tasks = loadSample<Record<string, Captured>>('audit/_task_jobs_cr97_flow.json');
+  const rows = tasks.tasks_list.body.results as Array<Record<string, unknown>>;
 
-  it('Cancel is offered only on queued/running jobs and Retry only on failed ones, and each posts to its route', async () => {
-    const rows = [
-      { ...jobs[0], id: 'j-queued', job_id: 'job-queued', status: 'queued' },
-      { ...jobs[0], id: 'j-failed', job_id: 'job-failed', status: 'failed' },
-      { ...jobs[0], id: 'j-done', job_id: 'job-done', status: 'completed' },
-    ];
-    const { calls } = mockFetch((c) => (c.method === 'POST' ? { body: rows[0] } : { body: { count: 3, next: null, previous: null, results: rows } }));
+  it('lists each task by name with how it ended, and offers no Retry or Cancel', async () => {
+    const { calls } = mockFetch(() => ({ body: tasks.tasks_list.body }));
     renderPage(<LogListPage config={backgroundJobsConfig} />, superuser);
-    await screen.findByRole('button', { name: /^Cancel job report job-queued/ });
-    expect(screen.queryByRole('button', { name: /^Cancel job report job-failed/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /^Retry report job-failed/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Retry report job-done/ })).toBeNull();
-    expect(queued).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /^Retry report job-failed/ }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-    expect(path(calls.find((c) => c.method === 'POST')!)).toBe('/api/v1/audit/background-jobs/j-failed/retry/');
+    const table = await screen.findByRole('table', { name: 'Background jobs' });
+    for (const name of ['production.process_review_media', 'exports.render_package', 'audit.purge']) {
+      expect(within(table).getByText(name)).toBeTruthy();
+    }
+    expect(within(table).getByText('OSError: No space left on device writing EXP-0001')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(Retry|Cancel job)/ })).toBeNull();
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+    expect(rows.map((r) => r.status)).toEqual(['queued', 'failed', 'completed']);
   });
 
-  it('hides every action from a caller without audit.update', async () => {
-    const rows = [{ ...jobs[0], id: 'j-failed', job_id: 'job-failed', status: 'failed' }];
-    mockFetch(() => ({ body: { count: 1, next: null, previous: null, results: rows } }));
-    renderPage(<LogListPage config={backgroundJobsConfig} />, artist);
+  it('filters by the statuses the backend writes', async () => {
+    const { calls } = mockFetch(() => ({ body: tasks.tasks_failed.body }));
+    renderPage(<LogListPage config={backgroundJobsConfig} />, superuser);
     await screen.findByRole('table', { name: 'Background jobs' });
-    expect(screen.queryByRole('button', { name: /^Retry/ })).toBeNull();
+    chooseValue(screen.getByLabelText('Filter by status'), 'started');
+    await waitFor(() => expect(calls.some((c) => new URL(c.url).searchParams.get('status') === 'started')).toBe(true));
+  });
+
+  it('shows how long a job took, and nothing until it has ended', () => {
+    const done = rows.find((r) => r.status === 'completed') as { started_at: string; completed_at: string };
+    expect(jobDuration(done)).toMatch(/^\d[\d,.]* (ms|s)$/);
+    expect(jobDuration({ started_at: '2026-12-15T06:00:00Z', completed_at: '2026-12-15T06:02:05Z' })).toBe('2 min 5 s');
+    expect(jobDuration({ started_at: '2026-12-15T06:00:00Z', completed_at: null })).toBe('—');
   });
 
   it('resolving an error posts to the resolve route', async () => {
