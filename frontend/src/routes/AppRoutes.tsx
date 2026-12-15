@@ -113,7 +113,7 @@ const CreateTeamPage = lazyNamed(() => import('@/modules/teams'), 'CreateTeamPag
 const EditTeamPage = lazyNamed(() => import('@/modules/teams'), 'EditTeamPage');
 const AccountLayout = lazyNamed(() => import('@/modules/identity/account/AccountLayout'), 'AccountLayout');const ProfilePage = lazyNamed(() => import('@/modules/identity/account/ProfilePage'), 'ProfilePage');const SecurityPage = lazyNamed(() => import('@/modules/identity/account/SecurityPage'), 'SecurityPage');const SessionsPage = lazyNamed(() => import('@/modules/identity/account/SessionsPage'), 'SessionsPage');const TokensPage = lazyNamed(() => import('@/modules/identity/account/TokensPage'), 'TokensPage');const CreatePositionPage = lazyNamed(() => import('@/modules/directory/positionPages'), 'CreatePositionPage');
 const EditPositionPage = lazyNamed(() => import('@/modules/directory/positionPages'), 'EditPositionPage');
-const PositionsListPage = lazyNamed(() => import('@/modules/directory/positionPages'), 'PositionsListPage');const GroupDetailPage = lazyNamed(() => import('@/modules/identity/pages/GroupDetailPage'), 'GroupDetailPage');const GroupsPage = lazyNamed(() => import('@/modules/identity/pages/GroupsPage'), 'GroupsPage');const PermissionsPage = lazyNamed(() => import('@/modules/identity/pages/PermissionsPage'), 'PermissionsPage');const RoleDetailPage = lazyNamed(() => import('@/modules/identity/pages/RoleDetailPage'), 'RoleDetailPage');const RolesPage = lazyNamed(() => import('@/modules/identity/pages/RolesPage'), 'RolesPage');const SecurityLogPage = lazyNamed(() => import('@/modules/identity/pages/SecurityLogPage'), 'SecurityLogPage');const DirectorySettingsPage = lazyNamed(() => import('@/modules/identity/pages/DirectorySettingsPage'), 'DirectorySettingsPage');import { PreserveQueryRedirect } from './PreserveQueryRedirect';
+const PositionsListPage = lazyNamed(() => import('@/modules/directory/positionPages'), 'PositionsListPage');const GroupDetailPage = lazyNamed(() => import('@/modules/identity/pages/GroupDetailPage'), 'GroupDetailPage');const GroupsPage = lazyNamed(() => import('@/modules/identity/pages/GroupsPage'), 'GroupsPage');const PermissionsPage = lazyNamed(() => import('@/modules/identity/pages/PermissionsPage'), 'PermissionsPage');const RoleDetailPage = lazyNamed(() => import('@/modules/identity/pages/RoleDetailPage'), 'RoleDetailPage');const RolesPage = lazyNamed(() => import('@/modules/identity/pages/RolesPage'), 'RolesPage');const SecurityLogPage = lazyNamed(() => import('@/modules/identity/pages/SecurityLogPage'), 'SecurityLogPage');const PeopleAccessPage = lazyNamed(() => import('@/modules/identity/pages/PeopleAccessPage'), 'PeopleAccessPage');const AccessHome = lazyNamed(() => import('@/modules/identity/pages/PeopleAccessPage'), 'AccessHome');const DirectorySettingsPage = lazyNamed(() => import('@/modules/identity/pages/DirectorySettingsPage'), 'DirectorySettingsPage');import { PreserveQueryRedirect } from './PreserveQueryRedirect';
 const AutomationFormPage = lazyNamed(() => import('@/modules/workflows'), 'AutomationFormPage');
 const AutomationsPage = lazyNamed(() => import('@/modules/workflows'), 'AutomationsPage');
 const WorkflowFormPage = lazyNamed(() => import('@/modules/workflows'), 'WorkflowFormPage');
@@ -614,7 +614,9 @@ export const AppRoutes: React.FC = () => {
 
             <Route path="/permissions" element={<PreserveQueryRedirect to="/access" />} />
 
-            <Route path="/access" element={<Navigate to="/access/roles" replace />} />
+            <Route path="/access" element={<AccessHome />} />
+
+            <Route path="/access/people" element={<PeopleAccessPage />} />
 
             <Route path="/access/roles" element={<RolesPage />} />
 

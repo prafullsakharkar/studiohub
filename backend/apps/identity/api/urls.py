@@ -144,4 +144,9 @@ urlpatterns = router_urls + [
         DirectoryConfigurationViewSet.as_view({"post": "sync"}),
         name="directory-sync",
     ),
+    path(
+        "directory/add/",
+        DirectoryConfigurationViewSet.as_view({"post": "add"}),
+        name="directory-add",
+    ),
 ]
