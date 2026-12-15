@@ -7,7 +7,7 @@ deploy, which replaces the containers and the logs Docker keeps for them.
 /srv/local/code/studiohub-logs/        # LOG_FILES_DIR; by default `studiohub-logs` beside the checkout
   django-2026-12-15.log                # API requests, errors, tracebacks
   nginx-2026-12-15.log                 # browser requests, 502s
-  celery-…  celery-beat-…  celery-media-…  postgres-…  redis-…  tls-init-…
+  celery-…  celery-beat-…  celery-media-…  postgres-…  redis-…
 ```
 
 - **A new file every day.** The day and the times are UTC, so in India a new file starts at 05:30.
@@ -46,7 +46,8 @@ loopback only (`127.0.0.1:24224`) and is on a network of its own.
 - **The application does not depend on it.** When the collector is down, containers start and run, their lines wait in
   memory and are written once it is back. One line may then appear twice.
 - A container that stops while the collector is down loses its waiting lines, and one that prints hundreds of lines
-  and exits at once can lose the last ones.
+  and exits at once can lose the last ones. `tls-init` usually has no file: it finishes before the collector is
+  ready. Read it with `docker logs vfx-platform-tls-init-1`.
 - A line over 16 KB, which Docker cuts into parts, is written whole.
 - Any account on the server can send lines to the loopback port, so the files are for finding faults, not evidence.
   The audit trail is in the database (`audit_logs`), and audit-grade retention still needs a central collector (TM-011).
