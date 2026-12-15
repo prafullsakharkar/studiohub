@@ -10,6 +10,10 @@ drift apart.
   would take the account over); an administrator links an account once they know the two are the
   same person. From then on the account signs in with the directory username only: its local
   password is removed and its sessions end.
+- ``add`` (CR-96): an administrator makes the accounts of directory people before their first
+  sign-in, as that sign-in would, with the role they need instead of the default one. An entry
+  that already has an account gets the role too; an e-mail that belongs to an unlinked account is
+  never taken over (``link`` does that on purpose).
 - ``sync``: an account whose entry is gone, no longer matches the filter (the place to exclude
   disabled accounts), or now belongs to another entry is deactivated: its sessions, tokens and keys
   end. Every other directory account has its name and e-mail refreshed. The directory is asked
@@ -86,6 +90,55 @@ class SyncResult:
         }
 
 
+class AddStatus:
+    """What ``add`` did, or would do, with one username (CR-96)."""
+
+    ADDED = "added"
+    WOULD_ADD = "would_add"
+    EXISTS = "exists"
+    OWN_ACCOUNT = "own_account"
+    NOT_FOUND = "not_found"
+    AMBIGUOUS = "ambiguous"
+    NO_EMAIL = "no_email"
+    EMAIL_TAKEN = "email_taken"
+
+
+#: Usernames one ``add`` request may name (Q-96-3): one directory search each.
+ADD_LIMIT = 200
+
+
+@dataclass(frozen=True)
+class AddRow:
+    username: str
+    status: str
+    email: str = ""
+    display_name: str = ""
+    dn: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "username": self.username,
+            "status": self.status,
+            "email": self.email,
+            "display_name": self.display_name,
+            "dn": self.dn,
+        }
+
+
+@dataclass
+class AddResult:
+    dry_run: bool
+    role: dict[str, str] | None
+    rows: list[AddRow] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "dry_run": self.dry_run,
+            "role": self.role,
+            "rows": [row.as_dict() for row in self.rows],
+        }
+
+
 def _refused(name: str, message: str) -> serializers.ValidationError:
     return serializers.ValidationError({name: [message]})
 
@@ -151,6 +204,152 @@ class DirectoryAccountService:
                 metadata=metadata,
             )
         return LinkResult(email=user.email, username=entry.username, dn=entry.dn, linked=True)
+
+    @classmethod
+    def add(
+        cls,
+        *,
+        actor: User | None,
+        usernames: list[str],
+        role_id: Any = None,
+        dry_run: bool,
+    ) -> AddResult:
+        """
+        Make the accounts of directory people before they sign in (CR-96).
+
+        Every username is looked up before anything changes, and the writes are one transaction.
+        With ``role_id`` the role is given by ``RoleService.assign_user`` with the caller as the
+        actor, so a single assignment's rules hold; they are checked once, before anything is
+        made. Without it a new account gets the configured default role, as at sign-in.
+
+        Raises ``DirectorySignInOff`` while directory sign-in is off, ``DirectoryUnreachable``
+        (nothing changed) when the directory cannot be asked, ``ValidationError`` on ``role_id``
+        and ``PermissionDenied`` when the caller may not give the role.
+        """
+        from rest_framework.exceptions import PermissionDenied
+
+        from apps.identity.constants.permissions import RolePermissions
+        from apps.identity.models import Role, UserRole
+        from apps.identity.services.rbac import RoleService
+        from apps.identity.services.user import UserService
+
+        config = DirectoryConfigurationService.active()
+        if config is None:
+            raise DirectorySignInOff(
+                "Directory sign-in is off; an added account could not sign in."
+            )
+
+        role = None
+        if role_id is not None:
+            role = Role.objects.filter(pk=role_id, is_deleted=False).first()
+            if role is None:
+                raise _refused("role_id", "No role has this id.")
+            if not role.is_active:
+                raise _refused("role_id", "This role is not active.")
+            # The checks of a single assignment (``POST /roles/{id}/users/``), made once up front.
+            if not RoleService._actor_holds(actor, RolePermissions.UPDATE):
+                raise PermissionDenied("Giving a role needs the identity.role.update permission.")
+            RoleService._guard_system_mutation(role, actor)
+            RoleService._require_holds_role(actor, role)
+
+        names: list[str] = []
+        seen: set[str] = set()
+        for raw in usernames:
+            name = raw.strip()
+            if name and name.lower() not in seen:
+                seen.add(name.lower())
+                names.append(name)
+
+        try:
+            client = DirectoryConfigurationService.client(config)
+            found: dict[str, Any] = {}
+            for name in names:
+                try:
+                    found[name] = client.find(name)
+                except DirectoryAmbiguous:
+                    found[name] = AddStatus.AMBIGUOUS
+        except (DirectoryUnavailable, DirectorySecretUnavailable) as exc:
+            raise _unreachable(exc) from None
+
+        result = AddResult(
+            dry_run=dry_run,
+            role={"id": str(role.pk), "code": role.code, "name": role.name} if role else None,
+        )
+        to_make = []
+        to_give = []
+        emails: set[str] = set()
+        for name in names:
+            entry = found[name]
+            if entry is None or entry == AddStatus.AMBIGUOUS:
+                status_ = AddStatus.NOT_FOUND if entry is None else AddStatus.AMBIGUOUS
+                result.rows.append(AddRow(username=name, status=status_))
+                continue
+            row = {
+                "username": entry.username or name,
+                "email": entry.email,
+                "display_name": entry.display_name
+                or f"{entry.first_name} {entry.last_name}".strip(),
+                "dn": entry.dn,
+            }
+            linked = (
+                ExternalIdentity.objects.select_related("user")
+                .filter(provider=ExternalIdentityProvider.LDAP, subject=entry.subject)
+                .first()
+            )
+            if linked is not None:
+                if role is not None and actor is not None and linked.user.pk == actor.pk:
+                    # Nobody changes their own roles; the rest of the list goes on.
+                    result.rows.append(AddRow(status=AddStatus.OWN_ACCOUNT, **row))
+                    continue
+                if (
+                    role is not None
+                    and not UserRole.objects.filter(
+                        user=linked.user, role=role, is_deleted=False
+                    ).exists()
+                ):
+                    to_give.append(linked.user)
+                result.rows.append(AddRow(status=AddStatus.EXISTS, **row))
+                continue
+            if ExternalIdentity.objects.filter(
+                provider=ExternalIdentityProvider.LDAP, username__iexact=entry.username or name
+            ).exists():
+                # The username now names another entry: sign-in refuses it, so does this.
+                result.rows.append(AddRow(status=AddStatus.AMBIGUOUS, **row))
+                continue
+            if not entry.email:
+                result.rows.append(AddRow(status=AddStatus.NO_EMAIL, **row))
+                continue
+            email = UserService._normalized_email(entry.email)
+            if email in emails or User.all_objects.filter(email__iexact=email).exists():
+                result.rows.append(AddRow(status=AddStatus.EMAIL_TAKEN, **row))
+                continue
+            emails.add(email)
+            to_make.append((entry, email))
+            result.rows.append(
+                AddRow(status=AddStatus.WOULD_ADD if dry_run else AddStatus.ADDED, **row)
+            )
+
+        if dry_run:
+            return result
+
+        metadata: dict[str, Any] = {"origin": "directory_add"}
+        if actor is not None:
+            metadata["actor"] = str(actor.pk)
+        with transaction.atomic():
+            for entry, email in to_make:
+                user = DirectorySignIn.make_account(
+                    entry,
+                    email=email,
+                    description="Account added from the directory by an administrator.",
+                    metadata=metadata,
+                )
+                if role is None:
+                    DirectorySignIn._grant_default_role(user, config.default_role_code)
+                else:
+                    RoleService.assign_user(role=role, user=user, actor=actor)
+            for user in to_give:
+                RoleService.assign_user(role=role, user=user, actor=actor)
+        return result
 
     @classmethod
     def sync(cls, *, actor: User | None, dry_run: bool) -> SyncResult:

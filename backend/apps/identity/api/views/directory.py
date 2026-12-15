@@ -2,7 +2,8 @@
 The directory (LDAP) settings: ``GET``/``PATCH /api/v1/identity/directory/``,
 ``POST …/test-connection/`` and ``POST …/test-user/`` (ADR-0039 decision 3), and linking an account
 and syncing the directory accounts, ``POST …/link/`` and ``POST …/sync/`` (decisions 6 and 10,
-CR-58; the same service as ``ldap_link`` and ``ldap_sync``).
+CR-58; the same service as ``ldap_link`` and ``ldap_sync``), and adding directory people before
+they sign in, ``POST …/add/`` (CR-96).
 
 Every action needs ``identity.directory.manage`` (the platform administrator).
 """
@@ -19,6 +20,7 @@ from apps.core.api.throttling import FailClosedScopedRateThrottle
 from apps.core.api.viewsets.base import BaseViewSet
 from apps.core.permissions.base import IsAuthenticatedPermission
 from apps.identity.api.serializers.directory import (
+    DirectoryAddSerializer,
     DirectoryConfigurationSerializer,
     DirectoryLinkSerializer,
     DirectorySyncSerializer,
@@ -42,11 +44,12 @@ class DirectoryConfigurationViewSet(BaseViewSet):  # pyright: ignore[reportMissi
         "test_user": (DirectoryPermissions.MANAGE,),
         "link": (DirectoryPermissions.MANAGE,),
         "sync": (DirectoryPermissions.MANAGE,),
+        "add": (DirectoryPermissions.MANAGE,),
     }
 
     def get_throttles(self) -> list[Any]:
         # These open outbound connections: rate them like other sensitive calls.
-        if self.action in ("test_connection", "test_user", "link", "sync"):
+        if self.action in ("test_connection", "test_user", "link", "sync", "add"):
             self.throttle_scope = "sensitive"
             return [FailClosedScopedRateThrottle()]
         return super().get_throttles()
@@ -99,5 +102,17 @@ class DirectoryConfigurationViewSet(BaseViewSet):  # pyright: ignore[reportMissi
         serializer.is_valid(raise_exception=True)
         result = DirectoryAccountService.sync(
             actor=request.user, dry_run=serializer.validated_data["dry_run"]
+        )
+        return Response(result.as_dict())
+
+    @extend_schema(request=DirectoryAddSerializer, responses=OpenApiTypes.OBJECT)
+    def add(self, request, *args, **kwargs):
+        serializer = DirectoryAddSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = DirectoryAccountService.add(
+            actor=request.user,
+            usernames=serializer.validated_data["usernames"],
+            role_id=serializer.validated_data.get("role_id"),
+            dry_run=serializer.validated_data["dry_run"],
         )
         return Response(result.as_dict())
