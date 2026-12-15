@@ -2959,3 +2959,65 @@ On My Work, with the toolbar on project A, the card can say "3 to review" when a
 - **Captured** from the test database: a person with work on two projects, the summary read for each project and without one.
 
 **Risk.** Low. The route is read only. Without `project` nothing changes, and the e-mail keeps its meaning under Q-95-1 = A. No permission code changes.
+
+### CR-96: add directory people before they sign in, with the role they need (**feature**, **PROPOSED**)
+
+Asked by the owner on 2026-12-15 ("the simplest way to assign roles to people"). It goes with the Access screen's **People** tab (`/access/people`, frontend only). That tab shows everyone with their roles and gives or removes a role for every ticked person in one action, using `POST`/`DELETE /roles/{id}/users/` per person.
+
+**Problem.** A directory (LDAP) account exists only after its first sign-in (`DirectorySignIn.provision`, ADR-0039 decision 6). It gets the configured `default_role_code` (production: `artist`). `DirectoryAccountService.link` and `.sync` only touch accounts that already exist. So an administrator can't give a lead, supervisor or coordinator their role ahead of time. Each of them signs in, finds an artist's screens, and waits until someone notices and changes the role.
+
+**Evidence** (production, read only, 2026-12-14):
+- Directory sign-in is on. The only account is the local administrator, and nobody has signed in through the directory yet.
+- The directory has 175 groups under `ou=Groups`, but they are shows and departments (`ASE`, `rsm`, `anim`, `lit`, `prod`, `it`…), not jobs. Person entries carry no title or department attribute.
+- So the role can't be read from the directory. Someone has to name it.
+
+**Change** (no migration, no new permission):
+- **New route:** `POST /api/v1/identity/directory/add/`, `identity.directory.manage`, rated like `link`/`sync` (scope `sensitive`). Body:
+  - `usernames`: 1–200 directory usernames, trimmed, duplicates dropped;
+  - `role_id`: a role UUID, optional;
+  - `dry_run`: boolean.
+- **The service:** `DirectoryAccountService.add` asks the directory about every username before anything changes, so an outage changes nothing (503 `directory_unavailable`). It answers one row per username: `{username, status, email, display_name, dn}`. The status is one of:
+  - `added`, or `would_add` on a dry run: an account is made exactly as a first sign-in makes it (`DirectorySignIn.provision`'s body, shared, not copied: profile, `ExternalIdentity`, no usable password, the People record after commit). The security event says an administrator added it.
+  - `exists`: the entry is already linked to an account. With `role_id`, that account is given the role as well (Q-96-1).
+  - `not_found`, `ambiguous` (more than one entry matches), `no_email`, `email_taken`: the entry's e-mail belongs to an account that isn't linked. It is never taken over here; **Link** on the Directory (LDAP) screen does that on purpose.
+- **The role.** With `role_id`, the role is given through `RoleService.assign_user(actor=caller)`. Every rule of a single assignment still holds:
+  - a system role needs a superuser (all seeded roles are system roles);
+  - the caller must hold every permission the role grants;
+  - nobody changes their own roles.
+
+  A refusal leaves the whole request unchanged: it is checked once, before anything is made, as 403 or 400 on `role_id`. Without `role_id`, the configured default role is given, as at sign-in (Q-96-2).
+- **Directory sign-in must be on:** 409 `directory_sign_in_off`, as `sync`. An account made while it is off couldn't sign in.
+- **No partial writes:** one transaction for the accounts that are made. A dry run writes nothing.
+- **Frontend:** the People tab's **Add from directory** dialog. Paste usernames (commas, spaces or lines), choose a role, and **Check** (dry run) shows each row's status. **Add** then makes the accounts.
+
+**Why no frontend workaround.** The browser can't create a directory account. `POST /identity/users/` makes a local account with a password, which is exactly what ADR-0039 keeps directory people from having. Linking it afterwards (`…/link/`) needs one call per person and ends the account's sessions. It would also leave a local password set for a moment, and it can't be made atomic.
+
+**Questions for the owner:**
+- **Q-96-1, a username that already has an account.**
+  - **A (recommended):** give that account the chosen role too, so one pasted list works whether people have signed in or not.
+  - **B:** leave it alone and report `exists`.
+- **Q-96-2, the role of a new account.**
+  - **A (recommended):** the chosen role instead of the default; with no role chosen, the default.
+  - **B:** the default and the chosen role.
+- **Q-96-3, the limit.**
+  - **A (recommended):** 200 usernames per request, one directory search each.
+  - **B:** 500, as the bulk routes.
+
+**Tests.**
+- **Backend:**
+  - each status;
+  - a dry run writes nothing;
+  - an outage half-way changes nothing (503);
+  - sign-in off is 409;
+  - a system role by a non-superuser is 403, and nothing is made;
+  - a role the caller doesn't fully hold is 403;
+  - the caller's own username is refused for a role;
+  - the default role without `role_id`;
+  - Q-96-1 for an existing account;
+  - the People record is made after commit;
+  - a later sign-in of an added account signs in to it, with no second account;
+  - 201 usernames is 400.
+- **Frontend:** the dialog parses the list, checks, then adds, shows each row's status and refreshes the People tab.
+- **Captured** from the test database: a check and an add with each status.
+
+**Risk.** Low to medium. New accounts appear only for entries the directory already lets sign in, and only on an administrator's request, with the role rules of a single assignment. Nothing about sign-in changes. The one new power: an administrator can make an account for someone who never asked for one. The entry could sign in anyway, and an unused account holds no session.
