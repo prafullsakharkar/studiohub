@@ -21,6 +21,7 @@ from django.utils import timezone
 
 from apps.audit.models.api_request import APIRequest
 from apps.audit.models.audit_log import AuditLog
+from apps.audit.models.background_job import BackgroundJob
 from apps.audit.models.change_log import ChangeLog
 from apps.audit.models.track import Track
 
@@ -32,6 +33,7 @@ TARGETS: tuple[tuple[str, Any, str, bool], ...] = (
     ("change_logs", ChangeLog, "AUDIT_RETENTION_DAYS", True),
     ("api_requests", APIRequest, "API_REQUEST_RETENTION_DAYS", True),
     ("tracks", Track, "TRACK_RETENTION_DAYS", False),
+    ("background_jobs", BackgroundJob, "BACKGROUND_JOB_RETENTION_DAYS", False),  # CR-97
 )
 
 

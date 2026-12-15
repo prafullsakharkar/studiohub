@@ -1,0 +1,161 @@
+{
+ "task_cancel_refused": {
+  "body": {
+   "detail": "A background job cannot be retried or cancelled from here: this page only records what ran. Run the work again from where it started.",
+   "error": {
+    "code": "not_supported",
+    "request_id": "35484563-e2af-4618-8666-c4fed9c5b45b"
+   }
+  },
+  "request": {
+   "body": {},
+   "method": "POST",
+   "path": "/api/v1/audit/background-jobs/7ca5e7d7-243d-417b-9f5c-ede006b5c1f1/cancel/"
+  },
+  "status": 409
+ },
+ "task_detail": {
+  "body": {
+   "completed_at": null,
+   "created_at": "2026-12-15T06:29:39.341551Z",
+   "description": "production.process_review_media",
+   "error_message": "",
+   "id": "7ca5e7d7-243d-417b-9f5c-ede006b5c1f1",
+   "job_id": "6327d773-c080-460a-a269-5c30d7ddcdf8",
+   "job_type": "task",
+   "progress": 0,
+   "queue_name": "media",
+   "result_data": {},
+   "started_at": null,
+   "status": "queued",
+   "updated_at": "2026-12-15T06:29:39.341559Z",
+   "uuid": "7ca5e7d7-243d-417b-9f5c-ede006b5c1f1",
+   "worker_id": ""
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/audit/background-jobs/7ca5e7d7-243d-417b-9f5c-ede006b5c1f1/"
+  },
+  "status": 200
+ },
+ "task_retry_refused": {
+  "body": {
+   "detail": "A background job cannot be retried or cancelled from here: this page only records what ran. Run the work again from where it started.",
+   "error": {
+    "code": "not_supported",
+    "request_id": "4da59eed-4415-459a-a111-9e77692dd870"
+   }
+  },
+  "request": {
+   "body": {},
+   "method": "POST",
+   "path": "/api/v1/audit/background-jobs/7ca5e7d7-243d-417b-9f5c-ede006b5c1f1/retry/"
+  },
+  "status": 409
+ },
+ "tasks_failed": {
+  "body": {
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "completed_at": "2026-12-15T06:29:39.333667Z",
+     "created_at": "2026-12-15T06:29:39.328602Z",
+     "description": "exports.render_package",
+     "error_message": "OSError: No space left on device writing EXP-0001",
+     "id": "815f3d50-9ed0-4080-a71d-c64283b387ba",
+     "job_id": "9b0c9661-3a90-4f80-a620-79aef3ac141f",
+     "job_type": "task",
+     "progress": 0,
+     "queue_name": "",
+     "result_data": {
+      "state": "FAILURE"
+     },
+     "started_at": "2026-12-15T06:29:39.327107Z",
+     "status": "failed",
+     "updated_at": "2026-12-15T06:29:39.335851Z",
+     "uuid": "815f3d50-9ed0-4080-a71d-c64283b387ba",
+     "worker_id": "worker-1"
+    }
+   ]
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/audit/background-jobs/?job_type=task&status=failed"
+  },
+  "status": 200
+ },
+ "tasks_list": {
+  "body": {
+   "count": 3,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "completed_at": null,
+     "created_at": "2026-12-15T06:29:39.341551Z",
+     "description": "production.process_review_media",
+     "error_message": "",
+     "id": "7ca5e7d7-243d-417b-9f5c-ede006b5c1f1",
+     "job_id": "6327d773-c080-460a-a269-5c30d7ddcdf8",
+     "job_type": "task",
+     "progress": 0,
+     "queue_name": "media",
+     "result_data": {},
+     "started_at": null,
+     "status": "queued",
+     "updated_at": "2026-12-15T06:29:39.341559Z",
+     "uuid": "7ca5e7d7-243d-417b-9f5c-ede006b5c1f1",
+     "worker_id": ""
+    },
+    {
+     "completed_at": "2026-12-15T06:29:39.333667Z",
+     "created_at": "2026-12-15T06:29:39.328602Z",
+     "description": "exports.render_package",
+     "error_message": "OSError: No space left on device writing EXP-0001",
+     "id": "815f3d50-9ed0-4080-a71d-c64283b387ba",
+     "job_id": "9b0c9661-3a90-4f80-a620-79aef3ac141f",
+     "job_type": "task",
+     "progress": 0,
+     "queue_name": "",
+     "result_data": {
+      "state": "FAILURE"
+     },
+     "started_at": "2026-12-15T06:29:39.327107Z",
+     "status": "failed",
+     "updated_at": "2026-12-15T06:29:39.335851Z",
+     "uuid": "815f3d50-9ed0-4080-a71d-c64283b387ba",
+     "worker_id": "worker-1"
+    },
+    {
+     "completed_at": "2026-12-15T06:29:39.324735Z",
+     "created_at": "2026-12-15T06:29:39.190436Z",
+     "description": "audit.purge",
+     "error_message": "",
+     "id": "24a522e1-bfdc-4669-bead-b4b6c3bf9cb6",
+     "job_id": "faf3a794-06b7-43a6-8900-d1da162d02c4",
+     "job_type": "task",
+     "progress": 100,
+     "queue_name": "",
+     "result_data": {
+      "state": "SUCCESS"
+     },
+     "started_at": "2026-12-15T06:29:39.182060Z",
+     "status": "completed",
+     "updated_at": "2026-12-15T06:29:39.325390Z",
+     "uuid": "24a522e1-bfdc-4669-bead-b4b6c3bf9cb6",
+     "worker_id": "worker-1"
+    }
+   ]
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/audit/background-jobs/?job_type=task"
+  },
+  "status": 200
+ }
+}

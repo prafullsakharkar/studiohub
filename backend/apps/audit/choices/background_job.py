@@ -22,6 +22,7 @@ class JobType(models.TextChoices):
     BACKUP = "backup", _("Backup")
     REINDEX = "reindex", _("Reindex")
     OTHER = "other", _("Other")
+    TASK = "task", _("Task")
 
 
 class JobStatus(models.TextChoices):

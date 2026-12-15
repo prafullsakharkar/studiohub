@@ -114,40 +114,21 @@ class TestAuditLogViewSetPermissions:
 
 
 class TestBackgroundJobActions:
-    """Retry/cancel actions (frontend job cards call these in both modes)."""
+    """Retry/cancel (refused since CR-97) and resolving an error."""
 
     @pytest.mark.django_db
-    def test_retry_job_requeues(self, admin_client) -> None:
+    def test_retry_and_cancel_answer_409_and_change_nothing(self, admin_client) -> None:
+        """CR-97 (Q-97-2 = A): both only ever changed the row, so both are refused on every row."""
         from apps.audit.models.background_job import BackgroundJob
         from apps.audit.tests.factories import BackgroundJobFactory
 
-        job = BackgroundJobFactory.create(
-            status=BackgroundJob.STATUS_FAILED, progress=80
-        )
-        url = reverse(
-            "api:v1:audit:background-job-retry", kwargs={"uuid": job.uuid}
-        )
-        response = admin_client.post(url)
-        assert response.status_code == status.HTTP_200_OK
+        job = BackgroundJobFactory.create(status=BackgroundJob.STATUS_FAILED, progress=80)
+        for name in ("retry", "cancel"):
+            url = reverse(f"api:v1:audit:background-job-{name}", kwargs={"uuid": job.uuid})
+            response = admin_client.post(url)
+            assert response.status_code == status.HTTP_409_CONFLICT
         job.refresh_from_db()
-        assert job.status == BackgroundJob.STATUS_QUEUED
-        assert job.progress == 0
-
-    @pytest.mark.django_db
-    def test_cancel_job(self, admin_client) -> None:
-        from apps.audit.models.background_job import BackgroundJob
-        from apps.audit.tests.factories import BackgroundJobFactory
-
-        job = BackgroundJobFactory.create(
-            status=BackgroundJob.STATUS_PROGRESS, progress=40
-        )
-        url = reverse(
-            "api:v1:audit:background-job-cancel", kwargs={"uuid": job.uuid}
-        )
-        response = admin_client.post(url)
-        assert response.status_code == status.HTTP_200_OK
-        job.refresh_from_db()
-        assert job.status == BackgroundJob.STATUS_CANCELLED
+        assert (job.status, job.progress) == (BackgroundJob.STATUS_FAILED, 80)
 
     @pytest.mark.django_db
     def test_resolve_error_log(self, admin_client) -> None:
