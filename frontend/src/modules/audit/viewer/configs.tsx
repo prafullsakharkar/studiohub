@@ -1,5 +1,5 @@
 import { auditApi, auditKeys } from '@/api/audit/audit';
-import type { ActivityEntry, ApiRequestLog, AuditLogEntry, BackgroundJob, ChangeLog, ErrorLog, TrackEvent } from '@/api/audit/audit';
+import type { ActivityEntry, ApiRequestLog, AuditLogEntry, BackgroundJob, ChangeLog, ErrorLog } from '@/api/audit/audit';
 import { ChangeDiff } from '@/components/history/EntityHistory';
 import { Badge } from '@/shared/components/Badge';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -106,25 +106,6 @@ export const apiRequestsConfig: LogListConfig<ApiRequestLog> = {
     { header: 'Time (ms)', value: (r) => r.response_time_ms },
     { header: 'User', value: (r) => who(r) },
   ],
-};
-
-export const tracksConfig: LogListConfig<TrackEvent> = {
-  title: 'Tracking events',
-  subtitle: 'Interface events reported by the app.',
-  queryKey: [...auditKeys.all, 'tracks'],
-  fetchPage: auditApi.tracks.list,
-  searchPlaceholder: 'Search event, page, session…',
-  dateRange: true,
-  filters: [{ key: 'event_type', label: 'Event type' }],
-  rowTitle: (r) => `${r.event_type} ${r.event_name}`,
-  columns: [
-    { header: 'When', sort: 'created_at', cell: (r) => when(r.created_at) },
-    { header: 'Type', sort: 'event_type', cell: (r) => r.event_type },
-    { header: 'Event', sort: 'event_name', cell: (r) => r.event_name },
-    { header: 'Page', cell: (r) => <span className="line-clamp-1">{r.page_title || r.page_url}</span> },
-    { header: 'User', cell: who },
-  ],
-  detail: (r) => json(r),
 };
 
 const jobStatuses = ['queued', 'running', 'completed', 'failed', 'cancelled'].map((s) => ({ value: s, label: s }));

@@ -133,22 +133,6 @@ export interface ErrorLog {
   created_at: string;
 }
 
-export interface TrackEvent {
-  id: string;
-  event_type: string;
-  event_name: string;
-  user: string | null;
-  user_email: string;
-  user_name: string;
-  session_id: string;
-  page_url: string;
-  page_title: string;
-  element_id: string;
-  element_text: string;
-  metadata: unknown;
-  created_at: string;
-}
-
 const root = '/api/v1/audit';
 const detail = <T>(base: string) => (id: string, signal?: AbortSignal) => apiClient.get<T>(`${base}${id}/`, { signal });
 
@@ -157,7 +141,6 @@ export const auditApi = {
   auditLogs: { list: listFetcher<AuditLogEntry>(`${root}/`), get: detail<AuditLogEntry>(`${root}/`) },
   activity: { list: listFetcher<ActivityEntry>(`${root}/activity/`) },
   apiRequests: { list: listFetcher<ApiRequestLog>(`${root}/api-requests/`), get: detail<ApiRequestLog>(`${root}/api-requests/`) },
-  tracks: { list: listFetcher<TrackEvent>(`${root}/tracks/`) },
   backgroundJobs: {
     list: listFetcher<BackgroundJob>(`${root}/background-jobs/`),
     cancel: (id: string) => apiClient.post<BackgroundJob>(`${root}/background-jobs/${id}/cancel/`, {}),
