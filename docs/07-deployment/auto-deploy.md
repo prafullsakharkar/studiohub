@@ -29,6 +29,7 @@ $S checks                 # what GitHub's checks say for main's newest commit: g
 $S pause "reason"         # stop deploying (see below)
 $S resume
 $S retry                  # try the skipped commit again, e.g. after fixing the environment file
+$S backup                 # take the nightly backup now (backups.md)
 $S alert-test             # mail a test alert to DEPLOY_ALERT_EMAIL
 ```
 
@@ -42,13 +43,15 @@ runs, look at `last-pass`: the time and outcome of the last pass (`up to date: m
 `waiting for the checks of ...`, `paused: ...`), overwritten every 2 minutes. `status` prints it as `last pass`, and
 says so when no pass has run for over 5 minutes.
 
+The same pass takes the nightly backup: [`backups.md`](backups.md).
+
 ## Alerts by mail
 
 With `DEPLOY_ALERT_EMAIL` in the state folder's `config`, the server mails what went wrong:
 
 ```bash
 DEPLOY_ALERT_EMAIL=ops@intra.example.com          # one address, or several separated by commas
-DEPLOY_ALERT_ON="HELD FAILED SKIP ERROR WARN"     # the default; add OK to hear of every deploy
+DEPLOY_ALERT_ON="HELD FAILED SKIP ERROR WARN BACKUP"  # the default; add OK to hear of every deploy
 ```
 
 | Event | When |
