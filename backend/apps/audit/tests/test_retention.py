@@ -42,7 +42,13 @@ def test_nothing_is_removed_inside_its_window(windows):
 
     counts = retention.purge_expired(now=_later(30))
 
-    assert counts == {"audit_logs": 0, "change_logs": 0, "api_requests": 0, "tracks": 0}
+    assert counts == {
+        "audit_logs": 0,
+        "change_logs": 0,
+        "api_requests": 0,
+        "tracks": 0,
+        "background_jobs": 0,
+    }
     assert AuditLog.objects.count() == 1
 
 
@@ -101,7 +107,14 @@ def test_dry_run_counts_and_deletes_nothing(windows):
 
     counts = retention.purge_expired(dry_run=True, now=_later(731))
 
-    assert counts == {"audit_logs": 1, "change_logs": 1, "api_requests": 1, "tracks": 1}
+    # No background job seeded here; CR-97's own tests cover that table.
+    assert counts == {
+        "audit_logs": 1,
+        "change_logs": 1,
+        "api_requests": 1,
+        "tracks": 1,
+        "background_jobs": 0,
+    }
     assert AuditLog.objects.count() == 1
     assert Track.objects.count() == 1
 

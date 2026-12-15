@@ -98,7 +98,7 @@ export interface BackgroundJob {
   updated_at: string;
   job_id: string;
   job_type: string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | string;
+  status: 'queued' | 'started' | 'progress' | 'completed' | 'failed' | 'cancelled' | string;
   progress: number;
   description: string;
   queue_name: string;
@@ -133,22 +133,6 @@ export interface ErrorLog {
   created_at: string;
 }
 
-export interface TrackEvent {
-  id: string;
-  event_type: string;
-  event_name: string;
-  user: string | null;
-  user_email: string;
-  user_name: string;
-  session_id: string;
-  page_url: string;
-  page_title: string;
-  element_id: string;
-  element_text: string;
-  metadata: unknown;
-  created_at: string;
-}
-
 const root = '/api/v1/audit';
 const detail = <T>(base: string) => (id: string, signal?: AbortSignal) => apiClient.get<T>(`${base}${id}/`, { signal });
 
@@ -157,12 +141,8 @@ export const auditApi = {
   auditLogs: { list: listFetcher<AuditLogEntry>(`${root}/`), get: detail<AuditLogEntry>(`${root}/`) },
   activity: { list: listFetcher<ActivityEntry>(`${root}/activity/`) },
   apiRequests: { list: listFetcher<ApiRequestLog>(`${root}/api-requests/`), get: detail<ApiRequestLog>(`${root}/api-requests/`) },
-  tracks: { list: listFetcher<TrackEvent>(`${root}/tracks/`) },
-  backgroundJobs: {
-    list: listFetcher<BackgroundJob>(`${root}/background-jobs/`),
-    cancel: (id: string) => apiClient.post<BackgroundJob>(`${root}/background-jobs/${id}/cancel/`, {}),
-    retry: (id: string) => apiClient.post<BackgroundJob>(`${root}/background-jobs/${id}/retry/`, {}),
-  },
+  // Retry and Cancel are refused by the backend (409 `not_supported`, CR-97): the page only lists.
+  backgroundJobs: { list: listFetcher<BackgroundJob>(`${root}/background-jobs/`) },
   errorLogs: {
     list: listFetcher<ErrorLog>(`${root}/error-logs/`),
     get: detail<ErrorLog>(`${root}/error-logs/`),

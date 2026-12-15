@@ -48,7 +48,7 @@ export const auditRoutes = (
       <Route path="/system-logs" element={<SystemLogsWorkspacePage />} />
     </Route>
 
-    <Route element={<PermissionRoute permissions={['background_jobs.view', 'page.background_jobs', 'tracks.view', 'page.tracks']} requireAny={true} />}>
+    <Route element={<PermissionRoute permissions={['background_jobs.view', 'page.background_jobs']} requireAny={true} />}>
       <Route path="/jobs" element={<JobsWorkspacePage />} />
     </Route>
 
@@ -84,8 +84,8 @@ export const auditRoutes = (
       <Route path="/background-jobs" element={<TabRedirect to="/jobs" tab="background-jobs" />} />
     </Route>
 
-    <Route element={<PermissionRoute permissions={['tracks.view', 'page.tracks']} requireAny={true} />}>
-      <Route path="/tracks" element={<TabRedirect to="/jobs" tab="tracks" />} />
+    <Route element={<PermissionRoute permissions={['background_jobs.view', 'page.background_jobs']} requireAny={true} />}>
+      <Route path="/tracks" element={<TabRedirect to="/jobs" tab="background-jobs" />} />
     </Route>
   </>
 );

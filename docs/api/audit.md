@@ -13,7 +13,7 @@ platform-wide list for everyone with `audit.view`. Resources follow Core convent
 | `/api/v1/audit` | `GET /api/v1/audit/` (list) + `GET /api/v1/audit/<uuid>/` (detail), frontend `AuditLog` shape | none — POST/PATCH/DELETE 405 |
 | `/api/v1/audit/tracks` | `GET` list/detail + `POST /` ingest (`TrackIngestSerializer` in, full shape out) | client telemetry ingest (org/user resolved server-side) |
 | `/api/v1/audit/api-requests` | `GET` list/detail | none (written by telemetry middleware) |
-| `/api/v1/audit/background-jobs` | `GET` list/detail + `POST :uuid/retry/` + `POST :uuid/cancel/` | retry/cancel actions |
+| `/api/v1/audit/background-jobs` | `GET` list/detail; `POST :uuid/retry/` and `:uuid/cancel/` answer 409 `not_supported` (CR-97) | every Celery task run is a row (`job_type=task`, `description` = the task's name), from `apps/audit/signals/celery_jobs.py` |
 | `/api/v1/audit/change-logs` | `GET` list/detail | none (written by change-tracking signals) |
 | `/api/v1/audit/error-logs` | `GET` list/detail + `POST :uuid/resolve/` | resolve action |
 | `/api/v1/audit/login-history` | `GET` list/detail | none |
@@ -88,7 +88,7 @@ The tables `audit_logs`, `change_logs` and `api_requests` cannot be changed afte
 `audit.purge` (Celery beat, 03:45 daily) or `manage.py audit_purge [--dry-run]` removes rows older than
 their window, in batches, and writes one audit entry saying what was removed. Windows, in days
 (`0` keeps the table): `AUDIT_RETENTION_DAYS` = 730 (audit and change logs),
-`API_REQUEST_RETENTION_DAYS` = 180, `TRACK_RETENTION_DAYS` = 90.
+`API_REQUEST_RETENTION_DAYS` = 180, `TRACK_RETENTION_DAYS` = 90, `BACKGROUND_JOB_RETENTION_DAYS` = 30 (CR-97).
 
 ## Attachment events
 
