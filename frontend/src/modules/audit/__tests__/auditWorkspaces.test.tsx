@@ -56,7 +56,8 @@ describe('audit workspace routing', () => {
       ['/change-logs', '/system-logs', 'change-logs'],
       ['/login-history', '/system-logs', 'login-history'],
       ['/background-jobs', '/jobs', 'background-jobs'],
-      ['/tracks', '/jobs', 'tracks'],
+      // The Tracks tab is gone (nothing records usage events); old links open the background jobs.
+      ['/tracks', '/jobs', 'background-jobs'],
     ];
     for (const [legacy, to, tab] of cases) {
       const route = routes.find((r) => r.path === legacy);

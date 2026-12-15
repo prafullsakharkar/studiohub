@@ -383,6 +383,9 @@ class Settings(BaseSettings):
 
     track_retention_days: int = Field(default=90, alias="TRACK_RETENTION_DAYS")
 
+    # Background Jobs: every Celery task run is a row (CR-97), about 315 a day from the scheduled tasks alone.
+    background_job_retention_days: int = Field(default=30, alias="BACKGROUND_JOB_RETENTION_DAYS")
+
     ####################################################################
     # Security alerts
     ####################################################################

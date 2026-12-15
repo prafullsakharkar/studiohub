@@ -395,11 +395,10 @@ export const Sidebar: React.FC = () => {
         {
           id: 'jobs',
           to: '/jobs',
-          label: 'Jobs & Tracks',
+          label: 'Background Jobs',
           icon: Cpu,
           pagePermission: 'page.background_jobs',
-          permissions: ['background_jobs.view', 'tracks.view'],
-          requireAny: true,
+          permissions: ['background_jobs.view'],
         },
       ],
     },

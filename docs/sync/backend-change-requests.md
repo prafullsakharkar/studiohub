@@ -3032,3 +3032,77 @@ Asked by the owner on 2026-12-15 ("the simplest way to assign roles to people").
 - **Captured** from the test database: a check and an add with each status.
 
 **Risk.** Low to medium. New accounts appear only for entries the directory already lets sign in, and only on an administrator's request, with the role rules of a single assignment. Nothing about sign-in changes. The one new power: an administrator can make an account for someone who never asked for one. The entry could sign in anyway, and an unused account holds no session.
+
+### CR-97: Background Jobs records every background task (**feature** + **fix**, **APPLIED**)
+
+Asked by the owner on 2026-12-15 ("not able to see any jobs and tracks"; chose "record every task"). **Approved 2026-12-15 with Q-97-1 = A, Q-97-2 = A, Q-97-3 = A**, applied on `feature/task-jobs` (`docs/sync/backend-cr-97-verification.md`). The Tracks tab, which nothing ever fed, was removed on the frontend on `feature/task-jobs` (no backend change).
+
+**Problem.** `/jobs` lists `audit.BackgroundJob` rows. Only two actions write one: **Submit** on a delivery and **Republish** on an export job (`BackgroundJobService.enqueue_and_run`, run inline in the request). The work that really runs in the background is never recorded, so nobody can see whether it ran or why it failed:
+- review copies (`production.process_review_media` and `discard_review_media`, on the media queue);
+- the daily summary e-mails;
+- Dailies session notes;
+- the 8 scheduled tasks of `CELERY_BEAT_SCHEDULE`.
+
+**Evidence** (2026-12-15, read only): `background_jobs` has 0 rows on production and on the development database, though both run Celery workers and beat.
+
+**Change** (one state-only migration):
+- **The audit app listens to Celery's own signals** (`apps/audit/signals/celery_jobs.py`, connected in `AuditConfig.ready`). Core imports nothing from audit (ADR-0026), and no task changes. One row per task id:
+  - `before_task_publish` (in the process that sends the task: web, beat or a worker) makes the row `queued` (Q-97-1), with the queue's name;
+  - `task_prerun` makes it `started`, with `started_at` and the worker's host name. A row missing because it was sent from outside Django is made here;
+  - `task_postrun` and `task_failure` make it `completed` (`progress` 100) or `failed`, with `completed_at` and the exception's class and message (2,000 characters, no traceback);
+  - `task_retry` makes it `queued` again, with the reason in `error_message`.
+- **Each row records:**
+  - `job_type`: a new choice, `task`, on the column's choices. Migration `audit.0004` changes only the choices, no SQL;
+  - `description`: the task's name, such as `notifications.daily_summary`;
+  - `job_id`: Celery's task id;
+  - `result_data`: `{"state": …}` only. Arguments and return values are never stored, because they can name people or files.
+- **Recording never breaks a task.** A failed write is logged and the task goes on. Each write is one short `UPDATE` or `INSERT` outside the task's own transaction.
+- **Retention:** `BACKGROUND_JOB_RETENTION_DAYS` (default 30, `0` keeps everything) is added to `audit.purge` (`RetentionService`), not append-only. The scheduled tasks alone make about 315 rows a day, about 9,500 in 30 days.
+- **Cancel and Retry** on a task row answer 409 `not_supported` (Q-97-2): they would change only the row.
+
+**Why no frontend workaround.** The browser can't see Celery: only the workers know a task ran.
+
+**Found while reading, not changed here:**
+- **The list's status filter offers "running"**, which the backend never writes (it writes `started` and `progress`). So **Cancel** never shows on a started job. Fixed on the frontend with this CR.
+- **Retry and Cancel on the two inline job types** also only change the row: Retry "re-queues" a job nothing will pick up. Q-97-2.
+
+**Questions for the owner:**
+- **Q-97-1, queued rows.**
+  - **A (recommended):** record a task when it is sent, so work waiting for a busy worker (review copies) shows as Queued.
+  - **B:** only when a worker starts it.
+- **Q-97-2, Cancel and Retry.**
+  - **A (recommended):** refuse them (409) on every row, and remove the buttons, since none of them stops or re-runs anything.
+  - **B:** refuse them only on task rows, and keep today's behaviour for delivery and export jobs.
+- **Q-97-3, retention.**
+  - **A (recommended):** 30 days.
+  - **B:** 90 days, like tracks.
+
+**Tests.**
+- **Backend** (eager Celery and a real `apply_async` through the in-memory broker):
+  - a task's row goes queued, then started, then completed;
+  - a failing task's row is failed, with its message and no traceback;
+  - a retry;
+  - a task sent from outside Django gets a row at start;
+  - no arguments or return values are stored;
+  - a failed write leaves the task's result unchanged;
+  - the purge removes rows older than the setting, and `0` keeps them;
+  - Cancel and Retry are 409 under Q-97-2;
+  - the existing delivery and export jobs are unchanged;
+  - `apps/core/tests/test_bootstrap.py`'s per-app migration limit goes up for `audit`.
+- **Frontend:** the status filter uses the backend's words, and no Cancel or Retry (Q-97-2 = A).
+- **Captured:** a list with a completed, a failed and a queued task row.
+
+**Risk.** Low.
+- **Load:** one small write per state change, about 315 a day from the scheduled tasks plus one per review copy.
+- **Tests:** every test that runs a task eagerly now writes rows. Any test that counts queries around a task needs its number raised, and is named in the verification.
+- **A full table** is kept in check by the purge.
+
+**Settled while building:**
+- **Celery already shields a task from a receiver that fails:** `Signal.send` catches and logs it. The recorder's own catch keeps that quiet, and its savepoint is what matters: a failed write inside the sender's transaction would otherwise break that transaction. A test runs a task inside `transaction.atomic()` with a write that fails, then writes again.
+- **A retry's reason reads "Retrying after RuntimeError: …"**, taken from the exception the `Retry` carries. The next start clears it, so a completed row shows no message.
+- **A sender's late commit:** if a worker starts the task before the sender's transaction commits, the worker makes the row and the sender's insert, in its savepoint, updates it.
+- **The worker's host name is the `worker_id`**, and the queue comes from the routing key (`celery`, or `media` for review copies).
+- **Scope of the 30 days:** delivery Submit and export Republish rows are purged with the rest.
+- **Retry and Cancel** keep their `audit.update` gate, answer 409 `not_supported` on every row, and the routes stay. `BackgroundJobService.retry_job`/`cancel_job` are removed.
+- **Frontend:** a Job column (the task's name), Took, Message, the backend's six statuses, no row actions; `auditApi.backgroundJobs.cancel`/`retry` are removed.
+

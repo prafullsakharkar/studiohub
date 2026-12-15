@@ -31,6 +31,8 @@ class BackgroundJob(EntityModel, TimeStampedModel):
     TYPE_BACKUP = "backup"
     TYPE_REINDEX = "reindex"
     TYPE_OTHER = "other"
+    # A Celery task, recorded by apps.audit.signals.celery_jobs (CR-97); description = the task's name.
+    TYPE_TASK = "task"
     
     TYPE_CHOICES = [
         (TYPE_EXPORT, _("Export")),
@@ -43,6 +45,7 @@ class BackgroundJob(EntityModel, TimeStampedModel):
         (TYPE_BACKUP, _("Backup")),
         (TYPE_REINDEX, _("Reindex")),
         (TYPE_OTHER, _("Other")),
+        (TYPE_TASK, _("Task")),
     ]
     
     # Job status

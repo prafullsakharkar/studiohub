@@ -122,17 +122,11 @@ describe('log pages, end to end', () => {
     );
   }, 60000);
 
-  it('cancels a queued job, retries a failed one and resolves an error', async () => {
+  it('lists jobs without Retry or Cancel (refused since CR-97) and resolves an error', async () => {
     await signInManager();
     render(tree(<LogListPage config={backgroundJobsConfig} />));
-    fireEvent.click(await screen.findByRole('button', { name: /^Cancel job report live-job-queued/ }, { timeout: 15000 }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel job' }));
-    await waitFor(async () => expect((await auditApi.backgroundJobs.list({ job_type: 'report', status: 'cancelled' })).results.some((j) => j.job_id === 'live-job-queued')).toBe(true), { timeout: 15000 });
-    expect(screen.queryByRole('button', { name: /^Cancel job report live-job-queued/ })).toBeNull();
-
-    fireEvent.click(await screen.findByRole('button', { name: /^Retry report live-job-failed/ }, { timeout: 15000 }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Retry' }));
-    await waitFor(async () => expect((await auditApi.backgroundJobs.list({ status: 'failed' })).results.some((j) => j.job_id === 'live-job-failed')).toBe(false), { timeout: 15000 });
+    await screen.findByRole('button', { name: /^Details of report live-job-failed/ }, { timeout: 15000 });
+    expect(screen.queryByRole('button', { name: /^(Retry|Cancel job)/ })).toBeNull();
     cleanup();
 
     render(tree(<LogListPage config={errorLogsConfig} />));
