@@ -11,6 +11,7 @@
 #   auto-deploy.sh retry           try again a commit whose deploy failed or was held (it is skipped otherwise)
 #   auto-deploy.sh checks [SHA]    what GitHub's checks say for a commit (default: the newest of main): green,
 #                                  wait or red, as a pass would read them
+#   auto-deploy.sh backup          take the nightly backup now
 #   auto-deploy.sh alert-test      mail a test alert to DEPLOY_ALERT_EMAIL, as a failed deploy would
 #   auto-deploy.sh uninstall       remove the cron entry (the state folder is kept)
 #
@@ -34,8 +35,13 @@
 # passes in a row (10 minutes), once per commit. A mail that cannot be sent is noted in the log; it never stops a
 # deploy or a rollback.
 #
+# Nightly backup (docs/07-deployment/backups.md): the first pass after DEPLOY_BACKUP_AT takes an encrypted backup of
+# the database and the uploads, deploys paused or not, and copies it to DEPLOY_BACKUP_COPY_DIR when that is set. One
+# that fails is mailed (BACKUP) and tried again every hour. It shares the lock, so it never overlaps a deploy.
+#
 # State (DEPLOY_STATE_DIR, default ~/.local/state/studiohub-deploy): `config` (read on every start), `deployed`,
-# `failed`, `paused`, `deploy.log`, `last-pass` (time and outcome of the last pass), the lock, and `bin/auto-deploy.sh`, the copy cron runs. The copy is replaced
+# `failed`, `paused`, `deploy.log`, `nightly.log`,
+# `nightly-done` and `nightly-tried` (the last nightly backup taken, the last one tried), `last-pass` (time and outcome of the last pass), the lock, and `bin/auto-deploy.sh`, the copy cron runs. The copy is replaced
 # (atomically) from the checkout after each deploy, so a change to this script takes effect from the next pass.
 #
 # config, or the environment:
@@ -50,8 +56,13 @@
 #   DEPLOY_SITE_URL            address checked after the switch (https://localhost)
 #   BACKUP_DIR                 where pre-migration backups go (<checkout>/../studiohub-backups)
 #   BACKUP_CERT                the backup certificate (BACKUP_DIR/backup-cert.pem)
+#   DEPLOY_BACKUP_AT           when the nightly backup is due, server time ("01:00"; "off" for none)
+#   DEPLOY_BACKUP_KEEP         nightly backups to keep, here and in the copy folder (14)
+#   DEPLOY_BACKUP_COPY_DIR     a folder on another disk or server to copy each nightly backup to (none)
+#   DEPLOY_BACKUP_MIN_FREE_GB  disk space a backup must leave free; below it the uploads are left out (20)
+#   DEPLOY_BACKUP_TIMEOUT      longest a backup, and then its copy, may take, as for timeout(1) ("2h")
 #   DEPLOY_ALERT_EMAIL         where alerts go: one address or several, separated by commas (none: no alerts)
-#   DEPLOY_ALERT_ON            the events mailed ("HELD FAILED SKIP ERROR WARN"); add OK to hear of every deploy
+#   DEPLOY_ALERT_ON            the events mailed ("HELD FAILED SKIP ERROR WARN BACKUP"); add OK to hear of every deploy
 
 set -euo pipefail
 export PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -69,7 +80,14 @@ IF_RUN_CHECKS="${DEPLOY_IF_RUN_CHECKS:-Containers}"
 HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-300}"
 SITE_URL="${DEPLOY_SITE_URL:-https://localhost}"
 ALERT_EMAIL="${DEPLOY_ALERT_EMAIL:-}"
-ALERT_ON="${DEPLOY_ALERT_ON:-HELD FAILED SKIP ERROR WARN}"
+ALERT_ON="${DEPLOY_ALERT_ON:-HELD FAILED SKIP ERROR WARN BACKUP}"
+BACKUPS="$(realpath -m "${BACKUP_DIR:-$ROOT/../studiohub-backups}")"
+CERT_FILE="${BACKUP_CERT:-$BACKUPS/backup-cert.pem}"
+BACKUP_AT="${DEPLOY_BACKUP_AT:-01:00}"
+NIGHTLY_KEEP="${DEPLOY_BACKUP_KEEP:-14}"
+COPY_DIR="${DEPLOY_BACKUP_COPY_DIR:-}"
+MIN_FREE_GB="${DEPLOY_BACKUP_MIN_FREE_GB:-20}"
+BACKUP_TIMEOUT="${DEPLOY_BACKUP_TIMEOUT:-2h}"
 
 log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$STATE/deploy.log"; printf '%s\n' "$*"; }
 die() { echo "auto-deploy.sh: $*" >&2; exit 1; }
@@ -278,11 +296,9 @@ deploy() {
     fi
     pending="$(grep -c '^\[ \]' <<< "$plan" || true)"
     if [ "${pending:-0}" -gt 0 ]; then
-        local backup_dir="${BACKUP_DIR:-$ROOT/../studiohub-backups}"
-        local cert="${BACKUP_CERT:-$backup_dir/backup-cert.pem}"
-        [ -r "$cert" ] || hold "$target" "$pending migrations to apply and no backup certificate at $cert"
+        [ -r "$CERT_FILE" ] || hold "$target" "$pending migrations to apply and no backup certificate at $CERT_FILE"
         log "  $pending migrations: backing the database up first"
-        if ! COMPOSE="${COMPOSE[*]}" BACKUP_CERT="$cert" infrastructure/scripts/backup.sh backup --no-media --out "$backup_dir" \
+        if ! COMPOSE="${COMPOSE[*]}" BACKUP_CERT="$CERT_FILE" infrastructure/scripts/backup.sh backup --no-media --out "$BACKUPS" \
             > "$STATE/backup.log" 2>&1; then
             hold "$target" "the backup failed (see $STATE/backup.log)"
         fi
@@ -331,6 +347,82 @@ deploy() {
     exit 1
 }
 
+# --- nightly backup ----------------------------------------------------------------------------------------------
+
+mtime() { stat -c %Y "$1" 2>/dev/null || echo 0; }
+
+# Due when none was taken since the last DEPLOY_BACKUP_AT, and none was tried in the last hour.
+nightly_due() {
+    local now at
+    [ "$BACKUP_AT" != off ] || return 1
+    now="$(date +%s)"
+    if ! at="$(date -d "today $BACKUP_AT" +%s 2>/dev/null)"; then
+        at=0  # unreadable: say so through nightly()
+    fi
+    [ "$now" -ge "$at" ] || at="$(date -d "yesterday $BACKUP_AT" +%s)"
+    [ "$at" -eq 0 ] || [ "$(mtime "$STATE/nightly-done")" -lt "$at" ] || return 1
+    [ $((now - $(mtime "$STATE/nightly-tried"))) -ge 3600 ]
+}
+
+# nightly_problem <what>: logged every time; mailed once a day, however often the backup is tried again.
+nightly_problem() {
+    log "BACKUP $1"
+    if [ $(($(date +%s) - $(mtime "$STATE/nightly-alerted"))) -ge 72000 ]; then
+        touch "$STATE/nightly-alerted"
+        alert BACKUP "$(git rev-parse HEAD)" "$1"
+    fi
+}
+
+run_backup_sh() {  # its output goes to nightly.log
+    COMPOSE="${COMPOSE[*]}" BACKUP_CERT="$CERT_FILE" BACKUP_KEEP="$NIGHTLY_KEEP" \
+        timeout -k 60 "$BACKUP_TIMEOUT" infrastructure/scripts/backup.sh "$@" < /dev/null >> "$STATE/nightly.log" 2>&1
+}
+
+# Space the uploads need, in KB (0 when it cannot be read: the backup then says what is wrong).
+media_kb() { "${COMPOSE[@]}" exec -T django du -sk /app/media < /dev/null 2>/dev/null | cut -f1 | grep -E '^[0-9]+$' || echo 0; }
+
+# Take the nightly backup. Returns 1 when there is none, or the uploads or the copy are missing from it. A database
+# backup that worked counts as done: the rest is reported, and tried again the next night.
+nightly() {
+    local dir="$BACKUPS/nightly" free need args=() made problem=""
+    touch "$STATE/nightly-tried"
+    : > "$STATE/nightly.log"
+    if ! date -d "today $BACKUP_AT" > /dev/null 2>&1 && [ "$BACKUP_AT" != off ]; then
+        nightly_problem "no nightly backup: DEPLOY_BACKUP_AT is '$BACKUP_AT', not a time like 01:00"
+        return 1
+    fi
+    if [ ! -r "$CERT_FILE" ]; then
+        nightly_problem "no nightly backup: there is no backup certificate at $CERT_FILE"
+        return 1
+    fi
+    (umask 077; mkdir -p "$dir")
+
+    free="$(df -Pk "$dir" | awk 'NR == 2 {print $4}')"
+    need="$(media_kb)"
+    if [ $((free - need)) -lt $((MIN_FREE_GB * 1024 * 1024)) ]; then
+        args=(--no-media)
+        problem="the uploads ($((need / 1024)) MB) were left out: $((free / 1024)) MB are free and $MIN_FREE_GB GB must stay free"
+    fi
+
+    if ! run_backup_sh backup --out "$dir" "${args[@]}"; then
+        nightly_problem "the nightly backup failed (see $STATE/nightly.log); it is tried again every hour"
+        return 1
+    fi
+    made="$(grep -o '^Backup complete: .*' "$STATE/nightly.log" | tail -1 | cut -d' ' -f3-)"
+    echo "$made" > "$STATE/nightly-done"
+    log "BACKUP $made ($(du -sh "$made" | cut -f1))"
+
+    if [ -n "$COPY_DIR" ] && ! run_backup_sh copy "$made" "$COPY_DIR"; then
+        problem="${problem:+$problem; and }it could not be copied to $COPY_DIR (see $STATE/nightly.log)"
+    fi
+    if [ -n "$problem" ]; then
+        nightly_problem "a nightly backup was taken, but $problem"
+        return 1
+    fi
+    rm -f "$STATE/nightly-alerted"
+    return 0
+}
+
 # The time and outcome of the last pass, in last-pass (overwritten, so it does not grow): a quiet pass writes nothing
 # to deploy.log, and cron.log only gets errors, so this is what shows that cron runs. `status` prints it.
 PASS_RESULT=""
@@ -345,6 +437,10 @@ cmd_run() {
     exec 9> "$STATE/lock"
     flock -n 9 || exit 0
     trap note_pass EXIT
+    if nightly_due; then
+        PASS_RESULT="taking the nightly backup"
+        nightly || true
+    fi
     PASS_RESULT="paused: $(cat "$STATE/paused" 2>/dev/null || true)"
     [ ! -e "$STATE/paused" ] || exit 0
 
@@ -407,6 +503,15 @@ cmd_status() {
     else
         echo "last pass: none recorded yet"
     fi
+    if [ "$BACKUP_AT" = off ]; then
+        echo "backup:    off (DEPLOY_BACKUP_AT)"
+    elif [ -r "$STATE/nightly-done" ]; then
+        echo "backup:    $(cat "$STATE/nightly-done") ($((($(date +%s) - $(mtime "$STATE/nightly-done")) / 3600)) h ago; every night at $BACKUP_AT$([ -z "$COPY_DIR" ] || echo ", copied to $COPY_DIR"))"
+    else
+        echo "backup:    none taken yet (every night at $BACKUP_AT)"
+    fi
+    [ -n "$COPY_DIR" ] || echo "           not copied to another disk (DEPLOY_BACKUP_COPY_DIR is not set)"
+    [ -e "$STATE/nightly-alerted" ] && echo "           PROBLEM: $(grep ' BACKUP ' "$STATE/deploy.log" | tail -1)"
     [ -e "$STATE/failed" ] && echo "skipped:   $(cat "$STATE/failed") (failed, held or red checks; 'retry' to try it again)"
     [ -e "$STATE/paused" ] && echo "PAUSED:    $(cat "$STATE/paused")"
     if [ -n "$ALERT_EMAIL" ]; then
@@ -451,6 +556,11 @@ case "${1:-}" in
     resume) rm -f "$STATE/paused"; log "RESUMED" ;;
     retry) rm -f "$STATE/failed" "$STATE/waiting"; log "RETRY: the skipped commit will be tried on the next pass" ;;
     uninstall) cmd_uninstall ;;
+    backup)
+        need_root
+        exec 9> "$STATE/lock"
+        flock -w 600 9 || die "another pass has held the lock for 10 minutes"
+        nightly || die "see $STATE/nightly.log" ;;
     alert-test)
         need_root
         [ -n "$ALERT_EMAIL" ] || die "DEPLOY_ALERT_EMAIL is not set (state folder's config)"
@@ -460,5 +570,5 @@ case "${1:-}" in
         need_root
         sha="${2:-$(timeout 60 git ls-remote origin "refs/heads/$BRANCH" | cut -f1)}"
         echo "$sha $(checks_state "$sha")" ;;
-    *) sed -n '3,16p' "$0"; exit 2 ;;
+    *) sed -n '3,17p' "$0"; exit 2 ;;
 esac
