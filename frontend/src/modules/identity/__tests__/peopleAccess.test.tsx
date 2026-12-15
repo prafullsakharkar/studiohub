@@ -1,0 +1,200 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthContext } from '@/core/auth/AuthContext';
+import type { AuthContextValue } from '@/core/auth/AuthContext';
+import { tokenStorage } from '@/core/auth/tokenStorage';
+import { mockFetch } from '@/test/fetchMock';
+import type { MockCall, MockReply } from '@/test/fetchMock';
+import { loadSample } from '@/test/samples';
+import { chooseOption } from '@/test/select';
+import type { User } from '@/types/identity';
+import { PeopleAccessPage } from '../pages/PeopleAccessPage';
+import { matchesRole, rolesByUser } from '../peopleAccess';
+
+type Captured = { status: number; body: any };
+const flow = loadSample<Record<string, Captured>>('identity/_identity_admin_flow.json');
+const auth = loadSample('identity/_auth_flow.json');
+const superuser = auth.me_admin.body as unknown as User;
+const artist = auth.me_artist.body as unknown as User;
+
+const path = (c: MockCall) => new URL(c.url).pathname;
+
+// The captured rows, renamed into one small studio: Ana already holds Reviewer (the captured holder), Ben holds nothing
+// directly but is in the captured Lighting crew group, which carries Reviewer; the superuser is the signed-in caller.
+const holding = flow.roles_users_get.body.items[0];
+const reviewer = holding.role as { id: string; name: string; code: string };
+const userRow = flow.users_list.body.items[0];
+const ana = { ...userRow, id: holding.user.id, email: 'ana@example.test', display_name: 'Ana Lima', full_name: 'Ana Lima', is_active: true };
+const ben = { ...userRow, id: 'b0000000-0000-4000-8000-000000000001', email: 'ben@example.test', display_name: 'Ben Ito', full_name: 'Ben Ito', is_active: true };
+const cy = { ...userRow, id: 'c0000000-0000-4000-8000-000000000002', email: 'cy@example.test', display_name: 'Cy Old', full_name: 'Cy Old', is_active: false };
+const me = { ...userRow, id: superuser.id, email: 'admin@example.test', display_name: 'Admin', full_name: 'Admin', is_active: true };
+const reviewerRow = { ...flow.roles_list.body.results[0], id: reviewer.id, name: reviewer.name, code: reviewer.code, is_system: false, is_active: true };
+const group = flow.groups_list_with_row.body.results[0];
+const groupMember = { ...flow.groups_members_get.body.items[0], user: { id: ben.id, email: ben.email, is_active: true } };
+
+function server(refuse?: string) {
+  return (call: MockCall): MockReply => {
+    const p = path(call);
+    if (call.method === 'POST') {
+      const body = (call.body ?? {}) as { user_id: string };
+      if (body.user_id === refuse) return { status: 403, body: { detail: 'System records may only be modified by a superuser.' } };
+      return { status: flow.roles_users_assign.status, body: flow.roles_users_assign.body };
+    }
+    if (call.method === 'DELETE') return { status: flow.roles_users_unassign.status, body: flow.roles_users_unassign.body };
+    if (p === '/api/v1/identity/users/') return { body: [ana, ben, cy, me] };
+    if (p === '/api/v1/roles/') return { body: { ...flow.roles_list.body, count: 1, next: null, results: [reviewerRow] } };
+    if (p === `/api/v1/roles/${reviewer.id}/users/`) return { body: flow.roles_users_get.body.items };
+    if (p === '/api/v1/groups/') return { body: flow.groups_list_with_row.body };
+    if (p === `/api/v1/groups/${group.id}/members/`) return { body: [groupMember] };
+    if (p === `/api/v1/groups/${group.id}/roles/`) return { body: flow.groups_roles_get.body.items };
+    return { status: 404, body: { detail: 'Not found.' } };
+  };
+}
+
+function renderPage(user: User) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const refreshUser = vi.fn().mockResolvedValue(undefined);
+  render(
+    <QueryClientProvider client={client}>
+      <AuthContext.Provider value={{ user, refreshUser } as unknown as AuthContextValue}>
+        <MemoryRouter initialEntries={['/access/people']}>
+          <Routes>
+            <Route path="/access/people" element={<PeopleAccessPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>
+  );
+  return { refreshUser };
+}
+
+const table = () => screen.getByRole('table', { name: 'People and their roles' });
+const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
+
+beforeEach(() => {
+  localStorage.clear();
+  tokenStorage.setTokens({ access: 'a1', refresh: 'r1' });
+});
+afterEach(() => {
+  cleanup();
+  tokenStorage.clearTokens();
+  vi.unstubAllGlobals();
+});
+
+describe('rolesByUser', () => {
+  it('collects direct roles and roles through groups, and the role filter reads both', () => {
+    const role = { id: 'r1', name: 'Lead', code: 'lead' };
+    const g = { id: 'g1', name: 'Comp', code: 'comp' };
+    const map = rolesByUser([{ role, userIds: ['u1'] }], [{ group: g, memberIds: ['u2'], roles: [role] }]);
+    expect(map.get('u1')?.direct).toEqual([role]);
+    expect(map.get('u2')?.viaGroups).toEqual([{ role, group: g }]);
+    expect(matchesRole(map.get('u2') ?? { direct: [], viaGroups: [] }, { kind: 'role', roleId: 'r1' })).toBe(true);
+    expect(matchesRole({ direct: [], viaGroups: [] }, { kind: 'none' })).toBe(true);
+  });
+});
+
+describe('Access → People', () => {
+  it('lists the active people with their direct roles and the roles their groups give', async () => {
+    mockFetch(server());
+    renderPage(superuser);
+
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+    expect(within(rowOf('Ben Ito')).getByText(`${reviewer.name} · ${group.name}`)).toBeTruthy();
+    expect(within(rowOf('Admin')).getByText('No role')).toBeTruthy();
+    expect(within(table()).queryByText('Cy Old')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Show inactive accounts'));
+    expect(within(table()).getByText('Cy Old')).toBeTruthy();
+  });
+
+  it('filters by role, counting a role that comes through a group', async () => {
+    mockFetch(server());
+    renderPage(superuser);
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+
+    chooseOption(screen.getByLabelText('Filter by role'), reviewer.name);
+    expect(within(table()).getByText('Ana Lima')).toBeTruthy();
+    expect(within(table()).getByText('Ben Ito')).toBeTruthy();
+    expect(within(table()).queryByText('Admin')).toBeNull();
+
+    chooseOption(screen.getByLabelText('Filter by role'), 'No role');
+    expect(within(table()).getByText('Admin')).toBeTruthy();
+    expect(within(table()).queryByText('Ana Lima')).toBeNull();
+  });
+
+  it('gives a role to every ticked person in one action, skipping who has it and the caller', async () => {
+    const { calls } = mockFetch(server());
+    const { refreshUser } = renderPage(superuser);
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+
+    for (const name of ['Ana Lima', 'Ben Ito', 'Admin']) fireEvent.click(screen.getByLabelText(`Tick ${name}`));
+    expect(screen.getByText('3 people ticked')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Give role/ }));
+    const dialog = await screen.findByRole('dialog');
+    chooseOption(within(dialog).getByLabelText('Role'), reviewer.name);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Give role' }));
+
+    const status = await within(dialog).findByRole('status');
+    // Ben holds Reviewer only through his group, so he gets it directly; Ana already had it; the caller is left alone.
+    expect(status.textContent).toContain(`Gave ${reviewer.name} to 1 person.`);
+    expect(status.textContent).toContain('Already had it: Ana Lima.');
+    expect(status.textContent).toContain('Your own roles were left alone');
+    const posts = calls.filter((c) => c.method === 'POST');
+    expect(posts.map((c) => [path(c), c.body])).toEqual([[`/api/v1/roles/${reviewer.id}/users/`, { user_id: ben.id }]]);
+    expect(refreshUser).toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.getByText('Tick people to give or remove a role for all of them.')).toBeTruthy();
+  });
+
+  it('keeps going when the server refuses one person, and says why', async () => {
+    mockFetch(server(ben.id));
+    renderPage(superuser);
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+
+    fireEvent.click(screen.getByLabelText('Show inactive accounts'));
+    for (const name of ['Ben Ito', 'Cy Old']) fireEvent.click(screen.getByLabelText(`Tick ${name}`));
+    fireEvent.click(screen.getByRole('button', { name: /Give role/ }));
+    const dialog = await screen.findByRole('dialog');
+    chooseOption(within(dialog).getByLabelText('Role'), reviewer.name);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Give role' }));
+
+    const status = await within(dialog).findByRole('status');
+    expect(status.textContent).toContain(`Gave ${reviewer.name} to 1 person.`);
+    expect(status.textContent).toContain('Not changed: Ben Ito: System records may only be modified by a superuser.');
+  });
+
+  it('removes only a role given directly, and offers only roles a ticked person holds', async () => {
+    const { calls } = mockFetch(server());
+    renderPage(superuser);
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+
+    fireEvent.click(screen.getByLabelText('Tick Ben Ito'));
+    fireEvent.click(screen.getByRole('button', { name: /Remove role/ }));
+    let dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/None of the ticked people holds a role directly/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.click(screen.getByLabelText('Tick Ana Lima'));
+    fireEvent.click(screen.getByRole('button', { name: /Remove role/ }));
+    dialog = await screen.findByRole('dialog');
+    chooseOption(within(dialog).getByLabelText('Role'), reviewer.name);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove role' }));
+
+    const status = await within(dialog).findByRole('status');
+    expect(status.textContent).toContain(`Removed ${reviewer.name} from 1 person.`);
+    expect(status.textContent).toContain('Did not hold it directly: Ben Ito.');
+    const deletes = calls.filter((c) => c.method === 'DELETE');
+    expect(deletes.map((c) => c.body)).toEqual([{ user_id: ana.id }]);
+  });
+
+  it('a person without the user and role permissions is told what they need and nothing is asked', async () => {
+    const { calls } = mockFetch(server());
+    renderPage(artist);
+    expect(await screen.findByRole('note')).toBeTruthy();
+    expect(calls).toHaveLength(0);
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+});
