@@ -464,6 +464,8 @@ Production backups include:
 - Configuration
 - Uploaded Assets
 
+The database and the uploads are backed up every night: [`backups.md`](backups.md).
+
 Backup integrity should be verified regularly.
 
 ---

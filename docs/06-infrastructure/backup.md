@@ -281,6 +281,7 @@ Recommended targets
 > **Tooling.** `infrastructure/scripts/backup.sh` now takes encrypted database and upload backups and
 > restores or verifies them (see `docs/10-security/encryption.md`). It is a periodic logical backup, so on
 > its own it supports an RPO equal to the backup interval, not minutes; continuous archiving is not provided.
+> On production it runs every night (`docs/07-deployment/backups.md`), so the RPO is one day.
 
 | Metric | Target |
 |---------|---------|
