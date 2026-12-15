@@ -81,6 +81,38 @@ export interface DirectorySyncResult {
   skipped: string[];
 }
 
+/**
+ * What `POST …/add/` (CR-96) did, or would do on a check, with one username:
+ * - `added` / `would_add`: an account made as a first sign-in makes it, with the chosen role (else the default role);
+ * - `exists`: the entry already has an account; with a role, it is given that role too;
+ * - `own_account`: the caller's own account, whose roles are not changed;
+ * - `not_found`, `ambiguous` (more than one entry, or the username moved to another entry), `no_email`;
+ * - `email_taken`: the entry's e-mail belongs to an account not linked to it (Link does that on purpose).
+ */
+export type DirectoryAddStatus = 'added' | 'would_add' | 'exists' | 'own_account' | 'not_found' | 'ambiguous' | 'no_email' | 'email_taken';
+
+export interface DirectoryAddRow {
+  username: string;
+  status: DirectoryAddStatus;
+  email: string;
+  display_name: string;
+  dn: string;
+}
+
+/**
+ * `POST …/add/` (CR-96): directory people added before their first sign-in. 403 when the caller may not give the
+ * role (a system role needs a superuser), 400 on `usernames` (1 to 200) or `role_id`, 409 `directory_sign_in_off`,
+ * 503 `directory_unavailable` (nothing changed). Shape from `_directory_add_cr96_flow.json`.
+ */
+export interface DirectoryAddResult {
+  dry_run: boolean;
+  role: { id: string; code: string; name: string } | null;
+  rows: DirectoryAddRow[];
+}
+
+/** Usernames one add may name (Q-96-3). */
+export const DIRECTORY_ADD_LIMIT = 200;
+
 export const directoryKeys = createQueryKeys('identity-directory');
 
 const BASE = '/api/v1/identity/directory/';
@@ -92,4 +124,5 @@ export const directoryApi = {
   testUser: (username: string) => apiClient.post<DirectoryUserResult>(`${BASE}test-user/`, { username }),
   link: (body: { email: string; username: string; dry_run: boolean }) => apiClient.post<DirectoryLinkResult>(`${BASE}link/`, body),
   sync: (dryRun: boolean) => apiClient.post<DirectorySyncResult>(`${BASE}sync/`, { dry_run: dryRun }),
+  add: (body: { usernames: string[]; role_id?: string | null; dry_run: boolean }) => apiClient.post<DirectoryAddResult>(`${BASE}add/`, body),
 };

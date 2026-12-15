@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { Minus, Plus, Users } from 'lucide-react';
+import { Minus, Plus, UserPlus, Users } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { groupKeys, roleKeys } from '@/api/identity/rbac';
 import { userKeys } from '@/api/identity/users';
@@ -17,6 +17,7 @@ import { SearchInput } from '@/shared/components/SearchInput';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { PageShell, Table, inputClass } from '../components/ui';
 import type { TableSort } from '../components/ui';
+import { AddFromDirectoryDialog } from '../components/AddFromDirectoryDialog';
 import { RoleChangeDialog } from '../components/RoleChangeDialog';
 import { useAccessOverview } from '../hooks/useAccessOverview';
 import { useAfterAccessChange } from '../hooks/useIdentityData';
@@ -37,7 +38,7 @@ const parseFilter = (value: string): RoleFilter => (value === '' ? { kind: 'any'
 export const PeopleAccessPage: React.FC = () => {
   const canSee = useCan(['identity.user.view', 'identity.role.view']);
   return (
-    <PageShell title="People" subtitle="Everyone who can sign in, and the roles they hold. Tick people to give or remove a role for all of them at once." tabs={ACCESS_TABS}>
+    <PageShell title="People" subtitle="Everyone who can sign in, and the roles they hold. Tick people to give or remove a role for all of them at once, or add directory people before they first sign in." tabs={ACCESS_TABS}>
       {canSee ? (
         <PeopleAccess />
       ) : (
@@ -60,6 +61,8 @@ const PeopleAccess: React.FC = () => {
   const { user: me } = useAuth();
   const canEdit = useCan('identity.role.update');
   const canSeeGroups = useCan('identity.group.view');
+  const canAdd = useCan('identity.directory.manage');
+  const [adding, setAdding] = useState(false);
   const afterChange = useAfterAccessChange();
   const overview = useAccessOverview({ withGroups: canSeeGroups });
 
@@ -143,6 +146,11 @@ const PeopleAccess: React.FC = () => {
           />
           Show inactive accounts
         </label>
+        {canAdd && (
+          <Button size="sm" variant="outline" className="sm:ml-auto" leftIcon={<UserPlus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+            Add from directory…
+          </Button>
+        )}
       </div>
 
       {canEdit && (
@@ -196,6 +204,8 @@ const PeopleAccess: React.FC = () => {
           itemLabel="people"
         />
       </QueryBoundary>
+
+      {adding && <AddFromDirectoryDialog roles={overview.roles} onChanged={() => afterChange(roleKeys.all, userKeys.all)} onClose={() => setAdding(false)} />}
 
       {changing && (
         <RoleChangeDialog

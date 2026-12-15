@@ -10,11 +10,13 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import { chooseOption } from '@/test/select';
 import type { User } from '@/types/identity';
+import { parseUsernames } from '../components/AddFromDirectoryDialog';
 import { PeopleAccessPage } from '../pages/PeopleAccessPage';
 import { matchesRole, rolesByUser } from '../peopleAccess';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('identity/_identity_admin_flow.json');
+const added = loadSample<Record<string, Captured>>('identity/_directory_add_cr96_flow.json');
 const auth = loadSample('identity/_auth_flow.json');
 const superuser = auth.me_admin.body as unknown as User;
 const artist = auth.me_artist.body as unknown as User;
@@ -31,12 +33,20 @@ const ben = { ...userRow, id: 'b0000000-0000-4000-8000-000000000001', email: 'be
 const cy = { ...userRow, id: 'c0000000-0000-4000-8000-000000000002', email: 'cy@example.test', display_name: 'Cy Old', full_name: 'Cy Old', is_active: false };
 const me = { ...userRow, id: superuser.id, email: 'admin@example.test', display_name: 'Admin', full_name: 'Admin', is_active: true };
 const reviewerRow = { ...flow.roles_list.body.results[0], id: reviewer.id, name: reviewer.name, code: reviewer.code, is_system: false, is_active: true };
+const lead = added.add.body.role as { id: string; name: string; code: string };
+const leadRow = { ...reviewerRow, id: lead.id, name: lead.name, code: lead.code, is_system: true };
 const group = flow.groups_list_with_row.body.results[0];
 const groupMember = { ...flow.groups_members_get.body.items[0], user: { id: ben.id, email: ben.email, is_active: true } };
 
-function server(refuse?: string) {
+const ADD = '/api/v1/identity/directory/add/';
+
+function server(refuse?: string, adding: Record<'check' | 'add', Captured> = { check: added.add_check, add: added.add }) {
   return (call: MockCall): MockReply => {
     const p = path(call);
+    if (p === ADD) {
+      const c = (call.body as { dry_run: boolean }).dry_run ? adding.check : adding.add;
+      return { status: c.status, body: c.body };
+    }
     if (call.method === 'POST') {
       const body = (call.body ?? {}) as { user_id: string };
       if (body.user_id === refuse) return { status: 403, body: { detail: 'System records may only be modified by a superuser.' } };
@@ -44,8 +54,9 @@ function server(refuse?: string) {
     }
     if (call.method === 'DELETE') return { status: flow.roles_users_unassign.status, body: flow.roles_users_unassign.body };
     if (p === '/api/v1/identity/users/') return { body: [ana, ben, cy, me] };
-    if (p === '/api/v1/roles/') return { body: { ...flow.roles_list.body, count: 1, next: null, results: [reviewerRow] } };
+    if (p === '/api/v1/roles/') return { body: { ...flow.roles_list.body, count: 1, next: null, results: [reviewerRow, leadRow] } };
     if (p === `/api/v1/roles/${reviewer.id}/users/`) return { body: flow.roles_users_get.body.items };
+    if (p === `/api/v1/roles/${lead.id}/users/`) return { body: [] };
     if (p === '/api/v1/groups/') return { body: flow.groups_list_with_row.body };
     if (p === `/api/v1/groups/${group.id}/members/`) return { body: [groupMember] };
     if (p === `/api/v1/groups/${group.id}/roles/`) return { body: flow.groups_roles_get.body.items };
@@ -196,5 +207,83 @@ describe('Access → People', () => {
     expect(await screen.findByRole('note')).toBeTruthy();
     expect(calls).toHaveLength(0);
     expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+});
+
+describe('Access → People → Add from directory (CR-96)', () => {
+  it('reads pasted usernames: commas, spaces and lines, duplicates dropped', () => {
+    expect(parseUsernames(' jdoe, sam\nghost;;JDOE  twin ')).toEqual(['jdoe', 'sam', 'ghost', 'twin']);
+  });
+
+  async function openDialog() {
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Add from directory/ }));
+    return screen.findByRole('dialog');
+  }
+
+  it('checks first, then adds exactly what was checked, with the chosen role', async () => {
+    const { calls } = mockFetch(server());
+    const { refreshUser } = renderPage(superuser);
+    const dialog = await openDialog();
+
+    const add = () => within(dialog).getByRole('button', { name: /^Add/ }) as HTMLButtonElement;
+    expect(add().disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText('Directory usernames'), { target: { value: 'jdoe, sam ghost\nnomail taken twin jdoe' } });
+    chooseOption(within(dialog).getByLabelText('Role'), lead.name);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check' }));
+
+    const status = await within(dialog).findByRole('status');
+    expect(status.textContent).toContain(`1 person will be added as ${lead.name}; 1 person with an account will hold ${lead.name}.`);
+    const checkRows = within(status).getByRole('list', { name: 'What adding would do' });
+    expect(within(checkRows).getByText('Will be added')).toBeTruthy();
+    expect(within(checkRows).getByText('Not in the directory')).toBeTruthy();
+    expect(within(checkRows).getByText(/belongs to another account/)).toBeTruthy();
+    const posts = () => calls.filter((c) => path(c) === ADD).map((c) => c.body);
+    expect(posts()).toEqual([{ usernames: ['jdoe', 'sam', 'ghost', 'nomail', 'taken', 'twin'], role_id: lead.id, dry_run: true }]);
+
+    fireEvent.click(add());
+    await within(dialog).findByText(`Added 1 person as ${lead.name}; 1 person with an account now holds ${lead.name}.`);
+    expect(posts()[1]).toEqual({ usernames: ['jdoe', 'sam', 'ghost', 'nomail', 'taken', 'twin'], role_id: lead.id, dry_run: false });
+    expect(within(dialog).getByRole('list', { name: 'What was done' })).toBeTruthy();
+    expect(refreshUser).toHaveBeenCalled();
+  });
+
+  it('an edit after the check asks for a new check before adding', async () => {
+    mockFetch(server());
+    renderPage(superuser);
+    const dialog = await openDialog();
+    const names = within(dialog).getByLabelText('Directory usernames');
+    fireEvent.change(names, { target: { value: 'jdoe' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check' }));
+    await within(dialog).findByRole('status');
+    expect((within(dialog).getByRole('button', { name: /^Add/ }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.change(names, { target: { value: 'jdoe kim' } });
+    expect(within(dialog).queryByRole('status')).toBeNull();
+    expect((within(dialog).getByRole('button', { name: /^Add/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the server's refusal and adds nothing", async () => {
+    const { calls } = mockFetch(server(undefined, { check: added.add_system_role_not_superuser, add: added.add }));
+    renderPage(superuser);
+    const dialog = await openDialog();
+    fireEvent.change(within(dialog).getByLabelText('Directory usernames'), { target: { value: 'jdoe' } });
+    chooseOption(within(dialog).getByLabelText('Role'), lead.name);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check' }));
+
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(added.add_system_role_not_superuser.body.detail);
+    expect((within(dialog).getByRole('button', { name: /^Add/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls.filter((c) => path(c) === ADD)).toHaveLength(1);
+  });
+
+  it('refuses more than 200 names before asking', async () => {
+    const { calls } = mockFetch(server());
+    renderPage(superuser);
+    const dialog = await openDialog();
+    fireEvent.change(within(dialog).getByLabelText('Directory usernames'), { target: { value: Array.from({ length: 201 }, (_, i) => `u${i}`).join(' ') } });
+
+    expect(within(dialog).getByText('That is 201: add at most 200 at a time.')).toBeTruthy();
+    expect((within(dialog).getByRole('button', { name: 'Check' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls.filter((c) => path(c) === ADD)).toHaveLength(0);
   });
 });
