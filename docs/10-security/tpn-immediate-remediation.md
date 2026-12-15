@@ -215,8 +215,9 @@ templates already do); recreate the compose network once so the fixed subnet tak
   This narrows what `audit.view` returns; roles that relied on seeing the whole log now need a platform
   administrator role.
 - **Attachment events (TM-012).** Upload, update, delete and download each write an audit log row.
-- **Container logs.** `compose.prod.yml` rotates each service's log (20 MB x 10 files). That keeps the disk
-  safe; it is not a retained record. Ship container logs to a central collector with its own retention.
+- **Container logs.** `compose.prod.yml` writes each service's output to a daily file on the host, kept 90 days
+  (`docs/07-deployment/log-files.md`), beside Docker's own rotating copy (20 MB x 10 files). The files can be
+  changed by whoever administers the host, so they are not a tamper-proof record. Ship container logs to a central collector with its own retention.
 - **Existing rows.** Rows written before this change have no `project_id`, so they are administrator-only.
   They are not backfilled; backfill is a data decision for the operator.
 

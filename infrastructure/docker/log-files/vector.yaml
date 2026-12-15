@@ -1,0 +1,45 @@
+# One file per service and day: /logs/<service>-<YYYY-MM-DD>.log (docs/07-deployment/log-files.md).
+# Docker's fluentd logging driver sends every container's output here (x-logging in compose.prod.yml).
+
+data_dir: /var/lib/vector
+
+sources:
+  docker:
+    type: fluent
+    mode: tcp
+    address: 0.0.0.0:24224
+
+transforms:
+  # Docker cuts a line longer than 16 KB (a long traceback in JSON) into parts: put them together again.
+  split:
+    type: route
+    inputs: [docker]
+    route:
+      parts: exists(.partial_id)
+  joined:
+    type: reduce
+    inputs: [split.parts]
+    group_by: [container_id, source, partial_id]
+    merge_strategies:
+      log: concat_raw
+    ends_when: .partial_last == "true"
+
+  line:
+    type: remap
+    inputs: [joined, split._unmatched]
+    source: |
+      # The service name becomes a file name: only a plain one is used.
+      service = string(."com.docker.compose.service") ?? ""
+      if !match(service, r'^[a-z0-9][a-z0-9_-]*$') { service = "other" }
+      .service = service
+      # Uvicorn's lines carry no time of their own, so every line starts with Docker's (UTC).
+      time = format_timestamp!(.timestamp, format: "%Y-%m-%dT%H:%M:%S%.3fZ")
+      .message = time + " " + (string(.log) ?? "")
+
+sinks:
+  files:
+    type: file
+    inputs: [line]
+    path: "/logs/{{ service }}-%Y-%m-%d.log"
+    encoding:
+      codec: text
