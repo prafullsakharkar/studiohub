@@ -3131,3 +3131,42 @@ No API field, route or permission changes, and the frontend needs no change.
   - **B:** personal access tokens count too, so the panel does update it, and so does any script using the person's token. API keys still don't count.
 
 **Tests.** A request after sign-in sets `last_seen`; a second within a minute writes nothing; a cache or database fault doesn't fail the request; `updated_at` stays and no user signal fires; a token request leaves it alone (A) or sets it (B); the migration fills empty values only.
+
+---
+
+### CR-99: a Redis outage neither fails a saved submit nor the whole site (**fix**, **APPLIED**)
+
+Found on 2026-12-15 while running the browser smokes without Redis. The owner asked for a change request on 2026-12-16. **Approved 2026-12-16 with Q-99-1 = A**, applied on `fix/submit-queue-failure` (`docs/sync/backend-cr-99-verification.md`).
+
+**Problem.** Redis holds both the cache and Celery's queue.
+1. **A submit answers 500 although it worked.** `POST tasks/{id}/submit/` saves the version and moves the task, then queues the review copy after the commit (`review_media.enqueue`). When the queue can't be reached, that raises, so the artist sees an error. Submitting again makes a second version. The copy is never made: the row stays `queued` until the sweep fails it as a timeout a day later. The other callers of `enqueue` behave the same way: upload, retry, remake, a copy from storage, and completing a sequence.
+2. **Every signed-in request answers 500 while Redis is down.** `SessionStatusCache.is_active` reads the cache with no fallback. The permission cache and the rate limits already have one (`PermissionCacheService`, `ResilientScopedRateThrottle`), so this is the one step that stops the site. Signing out fails for the same reason (`SessionStatusCache.invalidate`).
+
+**Evidence** (2026-12-16, requests with a real session against the test database, Redis addresses pointing at a closed port):
+
+| Down | `GET tasks/{id}/` | First submit | Second submit | Versions saved |
+|---|---|---|---|---|
+| The queue only | 200 | 500 | 500 | **2** |
+| All of Redis | **500** | 500 | 500 | 0 |
+
+So today the double submit needs the queue to fail while the cache answers, or Redis to stop between the session check and the end of the upload: a narrow window. Production's logs, kept since 2026-12-15, show no such error. **Fixing only the second problem would widen that window to the whole outage**, so they are proposed together.
+
+**Change** (no migration, API field, route or permission change):
+- **`enqueue`** logs a failed send as an error and returns. The submit answers 202 with the copy `queued`, as when the worker is busy.
+- **The sweep** (`production.sweep_review_media`, every 10 minutes) sends again each copy that has been `queued` for 10 minutes, at most once an hour per copy. A copy whose message was lost is then made within about 20 minutes of Redis coming back. A second message is harmless: `ReviewMediaService.process` takes only a `queued` row, under a lock. After a day the copy still fails as today.
+- **`SessionStatusCache.is_active`** reads the session row from the database when the cache fails, and logs a warning. The database is what the cache copies, so a revoked or expired session is still refused, and at once. If the database fails too, the request fails as today.
+- **`SessionStatusCache.invalidate`** logs a warning and goes on. The session row already says it has ended, and a copy left in Redis expires within the 60 seconds it has today.
+
+**Why no frontend workaround.** The browser can't tell a saved submit from a failed one.
+
+**Not covered:**
+- Signing in and renewing a session still need Redis: their rate limits refuse on purpose when it is down (`FailClosedScopedRateThrottle`), and an MFA code is checked through it. So people already signed in keep working only until their access token runs out, at most 30 minutes.
+- A Redis that accepts connections and never answers still holds requests up; only a refused or failed connection is quick.
+- While Redis is down, each signed-in request reads the session and the permissions from the database.
+
+**Question for the owner:**
+- **Q-99-1, what to fix.**
+  - **A (recommended):** both. People already signed in then work through an outage of up to 30 minutes, and review copies are only late.
+  - **B:** only the submit (`enqueue` and the sweep). An outage still stops every page.
+
+**Tests.** The table above, with the expected 200, 202 and one version; a revoked and an expired session refused with the cache down; signing out with the cache down ends the session; the sweep sends a waiting copy again, not a fresh one, not twice within the hour, and not one that is being made; the day-old failure unchanged.

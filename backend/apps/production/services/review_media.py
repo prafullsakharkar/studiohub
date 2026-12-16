@@ -36,6 +36,7 @@ from typing import Any
 import structlog
 from celery.exceptions import SoftTimeLimitExceeded
 from django.conf import settings
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -62,8 +63,12 @@ Code = ReviewMedia.ErrorCode
 
 #: a row left in ``processing`` this long was dropped by its worker
 STALE_PROCESSING = timedelta(minutes=45)
-#: a row still ``queued`` this long lost its message (the broker was emptied)
+#: a row still ``queued`` this long is given up, though the sweep sent it again (``RESEND_AFTER``)
 STALE_QUEUED = timedelta(hours=24)
+#: a row ``queued`` this long may have lost its message: the sweep sends it again (CR-99) ...
+RESEND_AFTER = timedelta(minutes=10)
+#: ... at most once in this long, so a busy worker's backlog does not fill the queue with repeats
+RESEND_EVERY = timedelta(hours=1)
 #: a sequence ``uploading`` with no part for this long was abandoned (C-RP-31)
 STALE_UPLOADING = timedelta(hours=24)
 #: the whole job's budget, shared by its commands (the task's soft limit is a little longer)
@@ -105,8 +110,11 @@ def _publish_finished(row: ReviewMedia) -> None:
     )
 
 
-def enqueue(media_id: Any) -> None:
-    """Queue the processing job; called once the upload or retry is committed.
+def enqueue(media_id: Any) -> bool:
+    """Queue the processing job, and say whether it was sent; called once the upload or retry is committed.
+
+    A broker that cannot be reached is logged, never raised (CR-99): the row is saved, so the request
+    worked, and an error would make the person send the same work again. The sweep queues it later.
 
     Sent by name through the project's Celery app (``core.celery``). The web process loads that app
     nowhere else, and Celery's default app knows neither the broker nor the routes, so a
@@ -115,7 +123,26 @@ def enqueue(media_id: Any) -> None:
     from core.celery import app
 
     # The task keeps no result (``ignore_result``): nothing subscribes to the result backend.
-    app.send_task(PROCESS_TASK, args=[str(media_id)], ignore_result=True)
+    try:
+        app.send_task(PROCESS_TASK, args=[str(media_id)], ignore_result=True)
+    except Exception as error:  # noqa: BLE001 - kombu, redis and socket errors alike
+        logger.error("review_media_not_queued", media=str(media_id), reason=type(error).__name__)
+        return False
+    return True
+
+
+def _resend(media_id: Any) -> bool:
+    """Queue a waiting row again, unless that was done within ``RESEND_EVERY`` (CR-99).
+
+    A repeat is harmless: ``process`` takes only a ``queued`` row, under a lock.
+    """
+    key = f"review_media.resent:{media_id}"
+    if not cache.add(key, 1, int(RESEND_EVERY.total_seconds())):
+        return False
+    if enqueue(media_id):
+        return True
+    cache.delete(key)  # not sent: the next sweep tries again
+    return False
 
 
 def discard_later(relative: str) -> None:
@@ -1620,7 +1647,10 @@ class ReviewMediaService:
 
     @staticmethod
     def sweep() -> int:
-        """Fail jobs a worker dropped (``processing`` 45 minutes) or a broker lost (``queued`` a day).
+        """Fail jobs a worker dropped (``processing`` 45 minutes) or nobody took (``queued`` a day).
+
+        A row ``queued`` for ten minutes is sent to the worker again first, in case its message was
+        lost (CR-99).
 
         A sequence left ``uploading`` a day after its last part is removed, and its frames deleted
         by the ``media`` worker (C-RP-31). A sequence whose frames were kept past ``frames_until``
@@ -1673,4 +1703,10 @@ class ReviewMediaService:
         processing, queued = counts
         if processing or queued:
             logger.warning("review_media_swept", processing=processing, queued=queued)
+        waiting = ReviewMedia.objects.filter(
+            status=Status.QUEUED, queued_at__lt=now - RESEND_AFTER
+        ).values_list("pk", flat=True)
+        resent = sum(_resend(media_id) for media_id in waiting)
+        if resent:
+            logger.warning("review_media_resent", count=resent)
         return processing + queued + len(abandoned) + len(expired)
