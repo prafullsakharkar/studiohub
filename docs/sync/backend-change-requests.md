@@ -3106,3 +3106,28 @@ Asked by the owner on 2026-12-15 ("not able to see any jobs and tracks"; chose "
 - **Retry and Cancel** keep their `audit.update` gate, answer 409 `not_supported` on every row, and the routes stay. `BackgroundJobService.retry_job`/`cancel_job` are removed.
 - **Frontend:** a Job column (the task's name), Took, Message, the backend's six statuses, no row actions; `auditApi.backgroundJobs.cancel`/`retry` are removed.
 
+---
+
+### CR-98: "Last seen" is never recorded (**fix**, **APPLIED**)
+
+Reported by the owner on 2026-12-16 ("Unable to see last seen in people tab"). **Approved 2026-12-16 with Q-98-1 = A**, applied on `fix/last-seen` (`docs/sync/backend-cr-98-verification.md`).
+
+**Problem.** Access → People has a Last seen column, and the Account section a "Last seen" line. Both read `User.last_seen`, and both say "Never" for everyone. Nothing in the running code writes that field: `AuthenticationService.update_last_login` is the only writer, and nothing calls it.
+
+**Evidence** (2026-12-16, read only). On production 0 of 3 active accounts have a `last_seen`, while 2 of them have sessions, the newest used on 2026-12-15 at 13:03 UTC. `git grep update_last_login` finds only its definition.
+
+**Change:**
+- **`SessionActivity.touch`** (`apps/identity/authentication/session_status.py`) also sets the person's `last_seen`. It already runs on every signed-in request and writes `UserSession.last_activity` at most once a minute per session. This adds one `UPDATE` by primary key at that same moment, through the queryset: no `post_save` signal, no `updated_at` change, and still never a failed request.
+- **Migration `identity.0007`** (data only, no schema change) fills an empty `last_seen` from the person's newest session `last_activity`, so the column is right straight after the deploy. Its reverse does nothing.
+- **The unused `AuthenticationService.update_last_login` is removed**, in its own commit.
+
+No API field, route or permission changes, and the frontend needs no change.
+
+**Why no frontend workaround.** The field is always `null` in the API, and the People tab cannot read other people's sessions.
+
+**Question for the owner:**
+- **Q-98-1, what counts as seen.**
+  - **A (recommended):** using StudioHub in the browser. Personal access tokens and API keys don't count, because a script can use one while the person is away. Working only in the Nuke, Maya or Houdini panel therefore doesn't update it.
+  - **B:** personal access tokens count too, so the panel does update it, and so does any script using the person's token. API keys still don't count.
+
+**Tests.** A request after sign-in sets `last_seen`; a second within a minute writes nothing; a cache or database fault doesn't fail the request; `updated_at` stays and no user signal fires; a token request leaves it alone (A) or sets it (B); the migration fills empty values only.

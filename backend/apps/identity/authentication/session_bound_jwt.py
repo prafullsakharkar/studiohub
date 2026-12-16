@@ -42,6 +42,6 @@ class SessionBoundJWTAuthentication(JWTAuthentication):
 
         restrictions.enforce(request, user, validated_token.payload)
 
-        SessionActivity.touch(jti)
+        SessionActivity.touch(jti, user.pk)
 
         return result
