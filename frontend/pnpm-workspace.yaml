@@ -1,3 +1,9 @@
 allowBuilds:
   esbuild: true
   msw: true
+
+# Kept here, not under "pnpm" in package.json: pnpm 11 and later ignore that field, and Dependabot runs a newer pnpm than
+# we do, so its pull requests lost the pin and failed the install.
+overrides:
+  # openapi-typescript > @redocly/openapi-core asks for 5.x; GHSA-g3hv-75wg-m249 is fixed only from 11.0.1.
+  minimatch: ^11.0.1
