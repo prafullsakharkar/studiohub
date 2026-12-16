@@ -14,7 +14,6 @@ from django.contrib.auth import (
 )
 from django.core import signing
 from django.core.cache import cache
-from django.utils import timezone
 
 from apps.core.services.business import BusinessService
 from apps.identity.authentication.exceptions import (
@@ -633,14 +632,6 @@ class AuthenticationService(
         return cls.user_model.objects.filter(
             **lookup,
         ).exists()
-
-    @classmethod
-    def update_last_login(cls, user):
-        user.last_seen = timezone.now()
-        user.save(
-            update_fields=["last_seen"],
-        )
-        return user
 
 
 # ----------------------------------------------------------------------

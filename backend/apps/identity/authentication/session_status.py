@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from django.core.cache import cache
 from django.utils import timezone
 
@@ -65,15 +67,17 @@ TOUCH_INTERVAL_SECONDS = 60
 
 class SessionActivity:
     """
-    Records that a session is in use, for the idle timeout.
+    Records that a session is in use: ``last_activity`` for the idle timeout, and the person's
+    ``last_seen``, which Access → People shows (CR-98).
 
-    Called on every authenticated request but writes at most once a minute per session (one
-    ``UPDATE``, no read). A cache outage skips the write rather than failing the request; the cost is
+    Called on every request signed in with a session but writes at most once a minute per session
+    (two ``UPDATE``s, no read). ``last_seen`` is set through the queryset: being seen is not a change
+    to the account, so no signal fires and ``updated_at`` stays. A cache outage skips the write rather than failing the request; the cost is
     an idle clock that runs a little long, never a refused request.
     """
 
     @classmethod
-    def touch(cls, jti: str | None) -> None:
+    def touch(cls, jti: str | None, user_id: Any) -> None:
         if not jti:
             return
 
@@ -81,8 +85,10 @@ class SessionActivity:
             if not cache.add(f"{TOUCH_PREFIX}:{jti}", 1, TOUCH_INTERVAL_SECONDS):
                 return
 
-            from apps.identity.models import UserSession
+            from apps.identity.models import User, UserSession
 
-            UserSession.objects.filter(access_token_jti=jti).update(last_activity=timezone.now())
+            now = timezone.now()
+            UserSession.objects.filter(access_token_jti=jti).update(last_activity=now)
+            User.objects.filter(pk=user_id).update(last_seen=now)
         except Exception:  # noqa: BLE001 - bookkeeping must never break a request
             return
