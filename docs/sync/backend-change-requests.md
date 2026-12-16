@@ -3134,9 +3134,9 @@ No API field, route or permission changes, and the frontend needs no change.
 
 ---
 
-### CR-99: a Redis outage neither fails a saved submit nor the whole site (**fix**, **PROPOSED**)
+### CR-99: a Redis outage neither fails a saved submit nor the whole site (**fix**, **APPLIED**)
 
-Found on 2026-12-15 while running the browser smokes without Redis. The owner asked for a change request on 2026-12-16.
+Found on 2026-12-15 while running the browser smokes without Redis. The owner asked for a change request on 2026-12-16. **Approved 2026-12-16 with Q-99-1 = A**, applied on `fix/submit-queue-failure` (`docs/sync/backend-cr-99-verification.md`).
 
 **Problem.** Redis holds both the cache and Celery's queue.
 1. **A submit answers 500 although it worked.** `POST tasks/{id}/submit/` saves the version and moves the task, then queues the review copy after the commit (`review_media.enqueue`). When the queue can't be reached, that raises, so the artist sees an error. Submitting again makes a second version. The copy is never made: the row stays `queued` until the sweep fails it as a timeout a day later. The other callers of `enqueue` behave the same way: upload, retry, remake, a copy from storage, and completing a sequence.

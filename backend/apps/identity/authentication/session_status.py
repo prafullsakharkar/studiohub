@@ -1,14 +1,29 @@
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from django.core.cache import cache
 from django.utils import timezone
 
+from apps.core.api.diagnostics import events
+from apps.core.api.diagnostics.reasons import classify_cache_error
+from apps.core.logging.logger import get_logger
 from apps.identity.choices import SessionStatus
 
 CACHE_PREFIX = "identity.session.status"
 CACHE_TTL_SECONDS = 60
+
+
+def _log_cache_error(operation: str, exc: Exception, fallback: str) -> None:
+    get_logger("cache").warning(
+        events.CACHE_ERROR,
+        backend=type(cache).__name__,
+        operation=operation,
+        reason=classify_cache_error(exc),
+        exception_type=type(exc).__name__,
+        fallback=fallback,
+    )
 
 
 class SessionStatusCache:
@@ -18,28 +33,46 @@ class SessionStatusCache:
     The snapshot (60 s TTL) is refreshed from the DB on miss. Revocation
     therefore propagates to in-flight access tokens within ~60 s instead of
     the full access-token lifetime.
+
+    Without the cache (Redis down) every check reads the session row (CR-99): slower, and no less
+    strict, since the row is what the snapshot copies. A database that fails too fails the request.
     """
 
     @classmethod
     def is_active(cls, jti: str) -> bool:
         key = f"{CACHE_PREFIX}:{jti}"
-        status = cache.get(key)
+
+        try:
+            status = cache.get(key)
+        except Exception as exc:  # noqa: BLE001 - any cache fault: the session row decides
+            _log_cache_error("session_status", exc, "session_row")
+            return cls._load(jti) == "active"
 
         if status is None:
             status = cls._load(jti)
-            cache.set(
-                key,
-                status,
-                CACHE_TTL_SECONDS,
-            )
+            with contextlib.suppress(Exception):
+                cache.set(
+                    key,
+                    status,
+                    CACHE_TTL_SECONDS,
+                )
 
         return status == "active"
 
     @classmethod
     def invalidate(cls, jti: str | None) -> None:
-        """Evict a snapshot so the next request re-reads the session row."""
-        if jti:
+        """
+        Evict a snapshot so the next request re-reads the session row.
+
+        A cache fault must not undo the sign-out or revocation that called this (CR-99): the row
+        already says the session ended, and a snapshot that survives expires within its TTL.
+        """
+        if not jti:
+            return
+        try:
             cache.delete(f"{CACHE_PREFIX}:{jti}")
+        except Exception as exc:  # noqa: BLE001 - any cache fault
+            _log_cache_error("session_status_evict", exc, "snapshot_ttl")
 
     @classmethod
     def _load(cls, jti: str) -> str:

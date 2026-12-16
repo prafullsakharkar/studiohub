@@ -94,7 +94,7 @@ Details settled while building RP-5 (the owner is told in [rp-5-verification.md]
   - A published version takes an upload too. The review copy is not one of the fields publishing freezes.
   - *(Changed by C-RP-26 in RP-10: an artist now manages the movie of their own version.)* Upload, retry and remove need `version.update`, which artists do not hold. Artists see and play review movies but do not upload them; org-admin, production-admin, vfx-supervisor and lead-artist do (platform-admin holds every code).
   - The switch is read before the request body, so a refused 2 GB body is not spooled first.
-  - A row still `queued` after 24 hours is failed with `timeout` by the sweep (its message was lost, for example when the broker was emptied), so the version is not blocked for ever.
+  - A row still `queued` after 24 hours is failed with `timeout` by the sweep (its message was lost, for example when the broker was emptied), so the version is not blocked for ever. From 10 minutes on, the sweep sends it again, at most once an hour; a send that fails is logged and the request still answers 202 (CR-99).
 - **The version shape:**
   - The probe in responses has no exact `frame_rate`: `fps` is the rate rounded to three decimals (23.976). The exact rate is stored and drives the proxy.
   - The links are relative (`/api/v1/review-media/…`), and the frontend makes them absolute against the API's address.
