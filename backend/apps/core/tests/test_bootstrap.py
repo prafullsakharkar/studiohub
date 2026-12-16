@@ -353,7 +353,8 @@ class TestFreshInitialMigrations:
             # directory sign-in (ADR-0039, CR-40) to a users table deployed databases already hold,
             # and its 0004 the TLS options of that configuration row (CR-41), and its 0005 frees the codes of
             # roles and groups deleted before deleting released them (CR-59), and its 0006 the switch that
-            # links an existing account at directory sign-in (CR-61); production's 0003 adds the
+            # links an existing account at directory sign-in (CR-61), and its 0007 fills when people were last
+            # seen from their sessions (CR-98, data only); production's 0003 adds the
             # version of a review comment and annotation, and its 0004 drops six JSON copies from the
             # versions table (review-pipeline RP-1, C-RP-05 and WP 1.6), both on tables deployed
             # databases already hold; its 0005 adds note replies, links and a task to the notes table,
@@ -389,7 +390,7 @@ class TestFreshInitialMigrations:
                 "audit": 4,
                 "core": 3,
                 "deliveries": 3,
-                "identity": 6,
+                "identity": 7,
                 "notifications": 8,
                 "production": 27,
             }.get(app, 2)
