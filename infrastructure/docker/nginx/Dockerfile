@@ -35,6 +35,10 @@ COPY infrastructure/docker/nginx/security-headers.conf /etc/nginx/security-heade
 
 COPY --from=frontend /frontend/dist/ /usr/share/nginx/html/
 
+# The base image trails Alpine's security fixes. Kept after the COPY above on purpose: the server builds with the layer
+# cache, and an earlier step would run once and then be reused; here it runs again whenever the frontend changes.
+RUN apk upgrade --no-cache
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]

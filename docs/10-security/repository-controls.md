@@ -11,7 +11,7 @@ repository administrator, because they cannot be set from a commit.
 | Static security analysis (flake8-bandit rules) | `backend/ruff.toml` (`S`), run by `ruff check` |
 | Secret scan of every push and pull request | `ci.yml` (job `secrets`), `.gitleaks.toml` |
 | Dependency audit of the locked runtime set, weekly | `.github/workflows/dependency-audit.yml` |
-| Image build, image vulnerability scan, Dockerfile and compose misconfiguration scan, weekly | `.github/workflows/containers.yml`, `.trivyignore.yaml` |
+| Build and vulnerability scan of the django, media worker, nginx and log-files images, Dockerfile and compose misconfiguration scan, weekly | `.github/workflows/containers.yml`, `.trivyignore.yaml` |
 | Actions pinned to commit SHAs; token limited to `contents: read`; no persisted checkout credentials | all workflows |
 | Base images pinned by digest | `infrastructure/docker/*/Dockerfile`, `infrastructure/compose/compose.yml` |
 | Dependency, Actions and image update PRs | `.github/dependabot.yml` |
@@ -63,5 +63,9 @@ Read with `infrastructure/scripts/github-settings.sh`:
 
 ## Known gaps
 
+- **The PostgreSQL image is not scanned.** Updating it recreates the database container, so it is taken on purpose
+  with a short stop, not whenever a fix appears. Dependabot proposes new base images.
+- **The server builds with Docker's layer cache.** The nginx image's `apk upgrade` runs again when the frontend or
+  the base image changes, not at every deploy, while CI always builds afresh: a green scan describes a fresh build.
 - nginx and postgres images start as root by design of the official images; accepted with an expiry in
   `.trivyignore.yaml`.
