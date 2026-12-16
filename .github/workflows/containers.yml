@@ -1,6 +1,6 @@
 name: Containers
 
-# Builds the production image and scans it, and scans the Dockerfiles and compose files for
+# Builds the production images (all but PostgreSQL's) and scans them, and scans the Dockerfiles and compose files for
 # misconfigurations. Runs when the build inputs change and every Monday, because new CVEs in a base
 # image appear without any commit. Findings that are accepted on purpose are in .trivyignore.yaml
 # with a reason and an expiry; anything else fails the job.
@@ -94,5 +94,32 @@ jobs:
       - name: Scan the media worker (fixed HIGH and CRITICAL findings fail the job)
         run: >-
           docker run --rm -v "$RUNNER_TEMP/studiohub-worker.tar:/image.tar:ro" "$TRIVY_IMAGE"
+          image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
+          --exit-code 1
+
+  # The other images the server builds. PostgreSQL's is not here: docs/10-security/repository-controls.md
+  # ("Known gaps") says why.
+  service-image:
+    name: Service image vulnerabilities (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [nginx, log-files]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: docker build -f "infrastructure/docker/${{ matrix.image }}/Dockerfile" -t studiohub-service:scan .
+
+      - name: Export the image to a file
+        run: docker save studiohub-service:scan -o "$RUNNER_TEMP/studiohub-service.tar"
+
+      - name: Scan (fixed HIGH and CRITICAL findings fail the job)
+        run: >-
+          docker run --rm -v "$RUNNER_TEMP/studiohub-service.tar:/image.tar:ro" "$TRIVY_IMAGE"
           image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
           --exit-code 1
