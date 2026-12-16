@@ -3108,9 +3108,9 @@ Asked by the owner on 2026-12-15 ("not able to see any jobs and tracks"; chose "
 
 ---
 
-### CR-98: "Last seen" is never recorded (**fix**, **PROPOSED**)
+### CR-98: "Last seen" is never recorded (**fix**, **APPLIED**)
 
-Reported by the owner on 2026-12-16 ("Unable to see last seen in people tab").
+Reported by the owner on 2026-12-16 ("Unable to see last seen in people tab"). **Approved 2026-12-16 with Q-98-1 = A**, applied on `fix/last-seen` (`docs/sync/backend-cr-98-verification.md`).
 
 **Problem.** Access → People has a Last seen column, and the Account section a "Last seen" line. Both read `User.last_seen`, and both say "Never" for everyone. Nothing in the running code writes that field: `AuthenticationService.update_last_login` is the only writer, and nothing calls it.
 
