@@ -1,6 +1,6 @@
 import { serverMessage } from '@/api/errors/serverMessage';
 import { rolesApi } from '@/api/identity/rbac';
-import type { GroupRef, RoleRef } from '@/api/identity/rbac';
+import type { GroupRef, RolePermissionGrant, RoleRef } from '@/api/identity/rbac';
 import type { UserSummary } from '@/api/identity/users';
 
 /** The roles one person holds: given to them, and through the groups they are in. */
@@ -28,6 +28,26 @@ export function rolesByUser(
   for (const { role, userIds } of roleHolders) for (const id of userIds) entry(id).direct.push(role);
   for (const { group, memberIds, roles } of groups) for (const id of memberIds) for (const role of roles) entry(id).viaGroups.push({ role, group });
   return byUser;
+}
+
+/** The seeded role behind the AI Assistant check (CR-103): it grants `assistant.use` and nothing else. */
+export const ASSISTANT_ROLE = 'ai-assistant';
+const ASSISTANT_PERMISSION = 'assistant.use';
+
+/** Whether a role's grants (`GET /roles/{id}/permissions/`) open the assistant now. */
+export const opensAssistant = (grants: readonly RolePermissionGrant[], now = Date.now()) =>
+  grants.some((g) => g.permission.code === ASSISTANT_PERMISSION && g.granted && (!g.expires_at || Date.parse(g.expires_at) > now));
+
+/** How a person has the assistant: ticked (the role given directly), through something else they hold, or not at all. */
+export type AssistantAccess = { kind: 'ticked' } | { kind: 'through'; name: string } | { kind: 'none' };
+
+/** `openingRoles`: the ids of the active roles that open the assistant. What a tick can't take away wins over the tick. */
+export function assistantAccess(roles: PersonRoles, openingRoles: ReadonlySet<string>): AssistantAccess {
+  const other = roles.direct.find((r) => r.code !== ASSISTANT_ROLE && openingRoles.has(r.id));
+  if (other) return { kind: 'through', name: `the role ${other.name}` };
+  const group = roles.viaGroups.find((g) => openingRoles.has(g.role.id));
+  if (group) return { kind: 'through', name: `the group ${group.group.name}` };
+  return roles.direct.some((r) => r.code === ASSISTANT_ROLE) ? { kind: 'ticked' } : { kind: 'none' };
 }
 
 /** A person's name as the table shows it: the display name, else the e-mail. */

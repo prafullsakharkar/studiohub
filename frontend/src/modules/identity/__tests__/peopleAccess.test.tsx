@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
+import { notify } from '@/core/notifications/notify';
 import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
@@ -12,7 +13,7 @@ import { chooseOption } from '@/test/select';
 import type { User } from '@/types/identity';
 import { parseUsernames } from '../components/AddFromDirectoryDialog';
 import { PeopleAccessPage } from '../pages/PeopleAccessPage';
-import { matchesRole, rolesByUser } from '../peopleAccess';
+import { assistantAccess, matchesRole, opensAssistant, rolesByUser } from '../peopleAccess';
 
 type Captured = { status: number; body: any };
 const flow = loadSample<Record<string, Captured>>('identity/_identity_admin_flow.json');
@@ -207,6 +208,95 @@ describe('Access → People', () => {
     expect(await screen.findByRole('note')).toBeTruthy();
     expect(calls).toHaveLength(0);
     expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+});
+
+describe('Access → People → AI Assistant (CR-103)', () => {
+  const assistant = { id: 'a0000000-0000-4000-8000-000000000103', name: 'AI Assistant', code: 'ai-assistant' };
+  const captured = flow.roles_permissions_get.body.items[0];
+  const grant = { ...captured, granted: true, expires_at: null, permission: { ...captured.permission, code: 'assistant.use' } };
+  const assistantRow = { ...leadRow, ...assistant };
+  const check = (name: string) => screen.getByLabelText(`AI Assistant for ${name}`) as HTMLInputElement;
+
+  /** The studio above with the seeded role: `holders` have it now, and `opening` are the roles that open the assistant. */
+  function withAssistant(holders: string[], opening: string[] = [assistant.id], refuse?: string) {
+    const held = new Set(holders);
+    const rest = server(refuse);
+    return (call: MockCall): MockReply => {
+      const p = path(call);
+      const users = `/api/v1/roles/${assistant.id}/users/`;
+      if (p === '/api/v1/roles/' && call.method === 'GET') return { body: { ...flow.roles_list.body, count: 3, next: null, results: [reviewerRow, leadRow, assistantRow] } };
+      if (p.endsWith('/permissions/')) return { body: opening.some((id) => p.includes(id)) ? [grant] : flow.roles_permissions_get.body.items };
+      if (p !== users) return rest(call);
+      if (call.method === 'GET') return { body: [...held].map((id) => ({ ...holding, role: assistant, user: { ...holding.user, id } })) };
+      const reply = rest(call);
+      const { user_id } = call.body as { user_id: string };
+      if ((reply.status ?? 200) < 300) call.method === 'POST' ? held.add(user_id) : held.delete(user_id);
+      return reply;
+    };
+  }
+
+  it('a tick gives the role to that person only, and clearing it removes it', async () => {
+    const { calls } = mockFetch(withAssistant([ana.id]));
+    renderPage(superuser);
+    await waitFor(() => expect(check('Ana Lima').checked).toBe(true));
+    expect(check('Ben Ito').checked).toBe(false);
+
+    fireEvent.click(check('Ben Ito'));
+    await waitFor(() => expect([check('Ben Ito').checked, check('Ben Ito').disabled]).toEqual([true, false]));
+    expect(within(rowOf('Ben Ito')).getByText('AI Assistant')).toBeTruthy();
+    fireEvent.click(check('Ana Lima'));
+    await waitFor(() => expect([check('Ana Lima').checked, check('Ana Lima').disabled]).toEqual([false, false]));
+
+    const changes = calls.filter((c) => c.method !== 'GET').map((c) => [c.method, path(c), c.body]);
+    expect(changes).toEqual([
+      ['POST', `/api/v1/roles/${assistant.id}/users/`, { user_id: ben.id }],
+      ['DELETE', `/api/v1/roles/${assistant.id}/users/`, { user_id: ana.id }],
+    ]);
+  });
+
+  it('goes back and says why when the server refuses', async () => {
+    const said = vi.spyOn(notify, 'error').mockImplementation(() => undefined as never);
+    mockFetch(withAssistant([], [assistant.id], ben.id));
+    renderPage(superuser);
+    await waitFor(() => expect(check('Ben Ito').disabled).toBe(false));
+    fireEvent.click(check('Ben Ito'));
+    await waitFor(() => expect(said).toHaveBeenCalledWith('Ben Ito: System records may only be modified by a superuser.'));
+    await waitFor(() => expect([check('Ben Ito').checked, check('Ben Ito').disabled]).toEqual([false, false]));
+    said.mockRestore();
+  });
+
+  it('is on and locked for who has it through another role or a group, and locked on your own row', async () => {
+    mockFetch(withAssistant([], [assistant.id, reviewer.id]));
+    renderPage(superuser);
+    await waitFor(() => expect(check('Ana Lima').checked).toBe(true));
+    expect([check('Ana Lima').disabled, check('Ana Lima').title]).toEqual([true, `Has it through the role ${reviewer.name}`]);
+    expect([check('Ben Ito').checked, check('Ben Ito').title]).toEqual([true, `Has it through the group ${group.name}`]);
+    expect([check('Admin').disabled, check('Admin').title]).toEqual([true, 'Your own roles: someone else must change them']);
+  });
+
+  it('only a superuser may change it: the server refuses a seeded role to anybody else', async () => {
+    mockFetch(withAssistant([ana.id]));
+    renderPage({ ...superuser, is_superuser: false, permissions: ['identity.user.view', 'identity.role.view', 'identity.role.update'] } as User);
+    await waitFor(() => expect(check('Ana Lima').checked).toBe(true));
+    expect([check('Ben Ito').disabled, check('Ben Ito').title]).toEqual([true, 'Only a superuser can change it']);
+  });
+
+  it('a server without the role shows no check and reads no grants', async () => {
+    const { calls } = mockFetch(server());
+    renderPage(superuser);
+    await waitFor(() => expect(within(rowOf('Ana Lima')).getByText(reviewer.name)).toBeTruthy());
+    expect(screen.queryByRole('columnheader', { name: 'AI Assistant' })).toBeNull();
+    expect(calls.filter((c) => path(c).endsWith('/permissions/'))).toHaveLength(0);
+  });
+
+  it('an expired or withdrawn grant opens nothing, and a tick beside another way in stays locked', () => {
+    expect(opensAssistant([grant])).toBe(true);
+    expect(opensAssistant([{ ...grant, expires_at: '2020-01-01T00:00:00Z' }])).toBe(false);
+    expect(opensAssistant([{ ...grant, granted: false }])).toBe(false);
+    const both = { direct: [assistant, reviewer], viaGroups: [] };
+    expect(assistantAccess(both, new Set([assistant.id, reviewer.id]))).toEqual({ kind: 'through', name: `the role ${reviewer.name}` });
+    expect(assistantAccess(both, new Set([assistant.id]))).toEqual({ kind: 'ticked' });
   });
 });
 

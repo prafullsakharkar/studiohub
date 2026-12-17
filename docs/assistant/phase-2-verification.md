@@ -58,4 +58,4 @@ PLAN.md, "Decided while building phase 2". The largest: the model chooses, and c
 
 ## Needed before anybody can use it
 
-The steps of [INSTALL.md](INSTALL.md), with the owner's yes, and two decisions named there: what happens to the server's present Ollama, and who gets the assistant first (`ASSISTANT_PEOPLE`; nobody until it is set).
+The steps of [INSTALL.md](INSTALL.md), with the owner's yes, and one decision named there: what happens to the server's present Ollama. It opens to all internal staff at once (the owner, 2026-12-17: `ASSISTANT_PEOPLE=everyone`), each with the AI Assistant check on Access → People (CR-103).

@@ -9,7 +9,7 @@ Written 2026-12-17. **Not carried out yet.** The release itself installs nothing
 | Question | Choices |
 |---|---|
 | **What happens to the server's present Ollama?** Any model it loads takes the card from the assistant | **A (recommended):** stop it and keep its files. Ask the studio first who uses it. **B:** leave it. The assistant is then slow whenever somebody uses it |
-| **Who gets it first?** `ASSISTANT_PEOPLE` in the env file names them. They also need the permission `assistant.use`, which every internal role has. One question is answered at a time, and up to 8 wait | **A (recommended):** three to five named people, from different roles. **B:** `everyone`, all internal staff at once |
+| **Who gets it first?** A person needs the **AI Assistant** check on Access → People (CR-103), and `ASSISTANT_PEOPLE` in the env file must let them in. One question is answered at a time, and up to 8 wait | **Decided 2026-12-17: everyone**, all internal staff at once: `ASSISTANT_PEOPLE=everyone`, and everybody ticked in step 6. Vendors and clients stay out |
 
 ## Before
 
@@ -63,14 +63,14 @@ It must end with `copied qwen3.8:27b: 17G in the volume`. If it finds no such fo
 sudo systemctl disable --now ollama
 ```
 
-**5. Switch the assistant on.** Add these lines to `infrastructure/compose/.env`, with the addresses the people sign in to StudioHub with:
+**5. Switch the assistant on.** Add these lines to `infrastructure/compose/.env`:
 
 ```
 COMPOSE_PROFILES=assistant
-ASSISTANT_PEOPLE=first.person@example.com,second.person@example.com
+ASSISTANT_PEOPLE=everyone
 ```
 
-An empty `ASSISTANT_PEOPLE` opens it to nobody. A list that cannot be read stops the assistant from starting, and its log says why.
+`everyone` leaves the choice to the checks on Access → People. Addresses, separated by commas, narrow it further; empty opens it to nobody. A list that cannot be read stops the assistant from starting, and its log says why.
 
 ```bash
 dc build assistant
@@ -87,7 +87,9 @@ sleep 60; dc exec assistant-model ollama ps    # the model is loaded, "Forever",
 curl -sk -o /dev/null -w '%{http_code}\n' https://localhost/assistant/v1/me      # 401: it answers and wants a sign-in
 ```
 
-Then in a browser, as one of the people named: the button is in the header, and "which tasks are overdue" gives the same tasks as the Tasks page. As anybody else: no button.
+Then, as a superuser, in **Access → People**: tick one other person's **AI Assistant** check. For everybody at once: "Tick all shown (every page)", **Give role…**, AI Assistant. Superusers and Platform Admins have it already, and nobody can tick themselves. Do it after step 7, when the speed is known.
+
+In a browser, as the person ticked: the button is in the header, and "which tasks are overdue" gives the same tasks as the Tasks page. As somebody not ticked, and as a vendor: no button.
 
 **7. Measure the speed,** which could not be done before: ask ten different questions and read the times. `model_seconds` is the model's part, `seconds` the whole answer.
 
@@ -113,7 +115,8 @@ The model and the conversations stay in their volumes. To remove them too: `dock
 
 ## Afterwards
 
-- **More people, or fewer:** change `ASSISTANT_PEOPLE` (`everyone` for all internal staff), then `dc up -d --no-build --wait --wait-timeout 180 assistant`. It takes a few seconds and ends the questions being answered at that moment. People see the change when they next load the page. A person taken off the list can't open their earlier conversations, which are still deleted after 30 days.
+- **One person more, or fewer:** their **AI Assistant** check on Access → People. They see the change when they next load the page. **New people start without it.**
+- **Everybody at once, from the server:** change `ASSISTANT_PEOPLE`, then `dc up -d --no-build --wait --wait-timeout 180 assistant`. It takes a few seconds and ends the questions being answered at that moment. People see the change when they next load the page. A person taken off the list can't open their earlier conversations, which are still deleted after 30 days.
 - **Deploys** build and start the assistant after StudioHub. If it does not start, the deploy still counts as good, and a `WARN` mail says so.
 - **A restart of the server** starts it by itself, and it loads the model at once. The first minute's questions may wait for that.
 - **Logs:** `assistant-….log` and `assistant-model-….log` beside the others ([log-files.md](../07-deployment/log-files.md)). Each question leaves one line: the person's id, the action, the outcome and the times; never the question or the answer.
