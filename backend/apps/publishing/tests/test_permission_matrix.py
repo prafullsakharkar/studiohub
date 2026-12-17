@@ -52,6 +52,7 @@ EXPECTED = {
     "lead-artist": {P.VIEW, P.CREATE},
     "artist": {P.VIEW},
     "org-member": set(),
+    "ai-assistant": set(),  # only `assistant.use` (docs/sync CR-103)
 }
 
 

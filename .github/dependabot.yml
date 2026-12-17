@@ -15,6 +15,15 @@ updates:
       python-minor-and-patch:
         update-types: ["minor", "patch"]
 
+  - package-ecosystem: "uv"
+    directory: "/assistant"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      assistant-minor-and-patch:
+        update-types: ["minor", "patch"]
+
   # The frontend (React, Vite, vitest, Biome ...): one grouped pull request a week for minor and patch updates, so the
   # CI `frontend` job (typecheck, Biome, tests, build) judges each batch; a major update is its own pull request.
   # pnpm settings (the minimatch pin) belong in frontend/pnpm-workspace.yaml: Dependabot runs a newer pnpm than CI, which
@@ -69,5 +78,10 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/infrastructure/docker/log-files"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "docker"
+    directory: "/infrastructure/docker/assistant"
     schedule:
       interval: "weekly"

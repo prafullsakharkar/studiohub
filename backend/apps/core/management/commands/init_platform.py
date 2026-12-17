@@ -212,6 +212,11 @@ PARTNER_VIEW = "masterdata.partner.view"
 # so the vfx-supervisor, who shares that set, does not.
 PROJECT_VIEW_BUDGET = "project.view_budget"
 
+# The chat that answers from StudioHub's data (docs/sync CR-102). One role carries it, `ai-assistant`, ticked per person
+# on Access -> People (CR-103); platform-admin holds it with the full catalog. StudioHub itself never checks it; the
+# assistant service does, and leaves out every vendor and client member whatever their role.
+ASSISTANT_USE = "assistant.use"
+
 # Writes path templates, studio-wide and per project (review-pipeline RP-4, Q-RP-23). Held by
 # production-admin and org-admin (platform-admin holds the full catalog); not in
 # PRODUCTION_FULL_PERMISSIONS, so the vfx-supervisor, who shares that set, does not.
@@ -298,6 +303,9 @@ def _extend_permission_specs() -> None:
     if "production.purge" not in known:
         PERMISSION_SPECS.append(("production.purge", "production_archive", "purge"))
         known.add("production.purge")
+    if ASSISTANT_USE not in known:
+        PERMISSION_SPECS.append((ASSISTANT_USE, "assistant", "use"))
+        known.add(ASSISTANT_USE)
     for spec in OPT_IN_PERMISSIONS:
         if spec[0] not in known:
             PERMISSION_SPECS.append(spec)
@@ -322,11 +330,15 @@ VFX_SUPERVISOR_WITHHELD = frozenset(
 # makes an existing database match the matrix (docs/delivery-pipeline Q34, answered A in Q40).
 # Only system roles are touched; the codes are never in that role's own matrix.
 WITHDRAWN_GRANTS: dict[str, tuple[str, ...]] = {
-    "vfx-supervisor": tuple(sorted(VFX_SUPERVISOR_WITHHELD)),
+    "vfx-supervisor": (*sorted(VFX_SUPERVISOR_WITHHELD), ASSISTANT_USE),
     # Artists no longer read deliveries: they carry the client's name and answer (docs/sync CR-53).
-    "artist": ("delivery.view",),
+    "artist": ("delivery.view", ASSISTANT_USE),
     # Leads no longer approve or reopen shots: that is the supervisor's sign-off (docs/sync CR-87).
-    "lead-artist": ("shot.approve",),
+    "lead-artist": ("shot.approve", ASSISTANT_USE),
+    # The assistant is given per person, through the role `ai-assistant` (docs/sync CR-103).
+    "org-admin": (ASSISTANT_USE,),
+    "org-member": (ASSISTANT_USE,),
+    "production-admin": (ASSISTANT_USE,),
 }
 
 # Production admins track contract and budget figures; supervisors, leads and
@@ -450,6 +462,14 @@ ROLE_SPECS: list[dict[str, Any]] = [
         "priority": 40,
         "scope": "project",
         "permissions": PRODUCTION_ARTIST_PERMISSIONS,
+    },
+    {
+        # Given on top of a person's other roles, and the only thing it grants (docs/sync CR-103).
+        "code": "ai-assistant",
+        "name": "AI Assistant",
+        "priority": 40,
+        "scope": "organization",  # a project-scope role would also get the directory reads
+        "permissions": [ASSISTANT_USE],
     },
 ]
 

@@ -27,6 +27,9 @@
 # back. The address is the host's loopback, because the Docker daemon connects, not the container.
 # The files are local, not a tamper-proof record. For audit-grade log retention ship them to a central collector
 # (see docs/10-security/tpn-immediate-remediation.md, TM-011).
+#
+# The assistant (CR-102) is off until COMPOSE_PROFILES=assistant is in the env file: its two services need an NVIDIA card
+# that Docker can hand out and the model in `assistant_models`. docs/assistant/INSTALL.md.
 x-logging: &default-logging
   driver: fluentd
   options:
@@ -107,6 +110,7 @@ services:
     networks:
       - public
       - backend
+      - assistant-web
 
   # ------------------------------------------------------------------ Django
   django:
@@ -128,9 +132,10 @@ services:
       DJANGO_TLS_CERTFILE: /tls/django.pem
       DJANGO_TLS_KEYFILE: /tls/django.key
       # nginx is the only proxy and the backend subnet is fixed below, so the trusted range is known
-      # here; the env file may still override it (TPN review TM-014).
-      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.31.250.0/24}
-      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.31.250.0/24}
+      # here; the env file may still override it (TPN review TM-014). The assistant's range is always added: it passes
+      # the person's address on, and only it and Django are on that network.
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.31.250.0/24},172.31.251.0/24
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.31.250.0/24},172.31.251.0/24
     depends_on:
       tls-init:
         condition: service_completed_successfully
@@ -150,6 +155,93 @@ services:
       start_period: 30s
     networks:
       - backend
+      - assistant-api
+
+  # ------------------------------------------------------------------ Assistant (profile `assistant`)
+  # Answers as the signed-in person through StudioHub's API. It has no database address, password or route
+  # (docs/assistant/PLAN.md, section 3), and no way out of the server.
+  assistant:
+    logging: *default-logging
+    profiles: ["assistant"]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/assistant/Dockerfile
+    command:
+      - uvicorn
+      - studiohub_assistant.app:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8010
+      - --no-server-header
+      - --no-access-log                  # nginx has one; each question leaves one line without its words
+      - --ssl-certfile=/tls/assistant.pem
+      - --ssl-keyfile=/tls/assistant.key
+    restart: always
+    environment:
+      ASSISTANT_MODEL_URL: http://assistant-model:11434
+      ASSISTANT_WARM_UP: "true"
+      ASSISTANT_API_URL: https://django:8000
+      ASSISTANT_API_CA: /tls/ca.pem
+      ASSISTANT_API_HOST: localhost   # in DJANGO_ALLOWED_HOSTS already, for Django's health check
+      ASSISTANT_TIME_ZONE: ${TIME_ZONE:-UTC}
+      ASSISTANT_PEOPLE: ${ASSISTANT_PEOPLE:-}   # addresses, or `everyone`; empty: nobody
+    depends_on:
+      tls-init:
+        condition: service_completed_successfully
+      django:
+        condition: service_healthy
+      assistant-model:
+        condition: service_healthy
+    volumes:
+      - assistant_data:/data
+      - tls_data:/tls:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request as u; u.urlopen('https://localhost:8010/assistant/v1/health/live', timeout=3, context=ssl.create_default_context(cafile='/tls/ca.pem'))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - assistant-web
+      - assistant-api
+      - assistant-ai
+
+  # The model server. Only the assistant reaches it, and it reaches nothing: the model is put into its volume by hand
+  # (docs/assistant/INSTALL.md), which is mounted read-only.
+  assistant-model:
+    logging: *default-logging
+    profiles: ["assistant"]
+    image: ollama/ollama:0.34.4@sha256:8262851b2846b87c649eddf3e76beb270c52f4d1bc94559f47efde16b0841551
+    restart: always
+    user: "10003:10003"
+    environment:
+      HOME: /tmp
+      OLLAMA_MODELS: /models
+      OLLAMA_NOPRUNE: "1"
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_KEEP_ALIVE: "-1"            # the model stays on the card
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    devices:
+      - nvidia.com/gpu=all               # from NVIDIA's container toolkit (CDI)
+    volumes:
+      - assistant_models:/models:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - assistant-ai
 
   # ------------------------------------------------------------------ Celery
   celery:
@@ -304,6 +396,9 @@ volumes:
   tls_data:
   # The CA key. Only tls-init mounts it; back it up with the other secrets or accept re-issuing the CA.
   tls_ca:
+  # The assistant's conversations (30 days), and the model's files.
+  assistant_data:
+  assistant_models:
 
 networks:
   public:
@@ -317,3 +412,23 @@ networks:
     ipam:
       config:
         - subnet: 172.31.250.0/24
+
+  # The assistant's three networks. `internal` closes the way out; `isolated` also takes the server's own address off
+  # them, without which a container still reaches every port the server listens on (assistant/proof/run.sh).
+  # nginx and Django share `backend` only: on a second common network nginx could reach Django from an address outside
+  # the trusted range, and every person would be logged under nginx's address.
+  assistant-web:     # nginx, assistant
+    internal: true
+    driver_opts: &isolated
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+
+  assistant-api:     # assistant, django; fixed, because TRUSTED_PROXY_IPS names it
+    internal: true
+    driver_opts: *isolated
+    ipam:
+      config:
+        - subnet: 172.31.251.0/24
+
+  assistant-ai:      # assistant, assistant-model
+    internal: true
+    driver_opts: *isolated

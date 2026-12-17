@@ -113,6 +113,7 @@ Domain behaviour stays in `src/modules/<module>/`.
 |---|---|
 | `AppLayout`, `Sidebar`, `Header`, `Breadcrumbs`, `ProjectSwitcher` | `layouts/` |
 | `LayoutDensityControl` | `shared/layouts/LayoutDensityControl` |
+| `AssistantButton` (the chat panel, CR-102) | `modules/assistant`; a box that floats on the right moves beside the open panel with the `assistant-open:` variant |
 | error pages | `pages/` (401, 403, 404, 500, no project access) |
 
 ## Small utilities

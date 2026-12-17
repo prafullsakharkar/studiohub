@@ -20,6 +20,7 @@ import {
 import { useCoachMarkStore } from '@/shared/stores/useCoachMarkStore';
 import { useSidebarStore } from '@/shared/stores/useSidebarStore';
 import { useThemeMode } from '@/providers/ThemeProvider';
+import { AssistantButton } from '@/modules/assistant';
 import { DesktopNotices, NotificationBell } from '@/modules/notifications';
 import { KeyboardShortcutsModal } from '@/shared/components/KeyboardShortcutsModal';
 import { useKeyboardNavigation } from '@/shared/hooks/useKeyboardNavigation';
@@ -172,6 +173,9 @@ export const Header: React.FC = () => {
           >
             {resolvedMode === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-500" />}
           </button>
+
+          {/* The chat that answers from StudioHub's data (CR-102); drawn only where the service offers it */}
+          <AssistantButton />
 
           {/* Notifications: the server's inbox (review pipeline RP-6) */}
           <NotificationBell />

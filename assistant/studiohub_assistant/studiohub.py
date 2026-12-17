@@ -1,0 +1,132 @@
+"""StudioHub's API, always as the person who is asking: there is no account of the assistant's own."""
+
+from __future__ import annotations
+
+import asyncio
+import ssl
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+from studiohub_assistant.config import Settings
+
+API = "/api/v1/"
+PAGE = 500  # the most rows the API gives at once
+# Answers to a signed-in person who may do nothing else until they have settled it.
+_UNSETTLED = {"mfa_enrollment_required", "password_change_required"}
+
+
+class StudioHubError(Exception):
+    code = "studiohub_unavailable"
+
+
+class SignInNeeded(StudioHubError):
+    code = "sign_in_needed"
+
+
+class Unsettled(StudioHubError):
+    """
+    Signed in, but a password change or two-factor set-up comes first.
+
+    Not a 401: the web application signs the person out on one.
+    """
+
+    code = "sign_in_unfinished"
+
+
+class NotOffered(StudioHubError):
+    """This person may not use the assistant."""
+
+    code = "not_offered"
+
+
+class Hidden(StudioHubError):
+    """Not found or not allowed: the two are never told apart, so that an answer gives away nothing."""
+
+    code = "hidden"
+
+
+@dataclass(frozen=True, slots=True)
+class Person:
+    id: str
+    name: str
+    email: str = ""
+
+
+def connect(settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        base_url=settings.api_url,
+        headers={"Host": settings.api_host} if settings.api_host else None,
+        timeout=httpx.Timeout(settings.api_timeout, connect=3.0),
+        verify=ssl.create_default_context(cafile=settings.api_ca) if settings.api_ca else True,
+        # As in model.py: no proxy from the environment and no redirect may carry the person's token elsewhere.
+        trust_env=False,
+        follow_redirects=False,
+        transport=transport,
+    )
+
+
+class StudioHub:
+    """One question's worth of calls. Holds the person's token in memory and goes away with the question."""
+
+    def __init__(self, http: httpx.AsyncClient, token: str, *, client_address: str | None = None) -> None:
+        self._http = http
+        self._headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        if client_address:
+            # So that StudioHub's own logs name the person's computer. It believes this only from a trusted proxy.
+            self._headers["X-Forwarded-For"] = client_address
+        self._slots = asyncio.Semaphore(6)
+
+    def __repr__(self) -> str:
+        return "<StudioHub>"
+
+    async def get(self, path: str, **params: Any) -> dict[str, Any]:
+        try:
+            async with self._slots:
+                response = await self._http.get(API + path, params=params, headers=self._headers)
+            body = response.json() if response.content else {}
+        except (httpx.HTTPError, ValueError) as error:
+            raise StudioHubError("StudioHub did not answer") from error
+        if response.status_code == httpx.codes.UNAUTHORIZED:
+            raise SignInNeeded("the person has to sign in again")
+        if _code(body) in _UNSETTLED:
+            raise Unsettled("the person has to finish signing in first")
+        if response.status_code in {httpx.codes.FORBIDDEN, httpx.codes.NOT_FOUND}:
+            raise Hidden("not found or not allowed")
+        if response.status_code != httpx.codes.OK or not isinstance(body, dict):
+            raise StudioHubError(f"StudioHub answered {response.status_code}")
+        return body
+
+    async def count(self, path: str, **params: Any) -> int:
+        return int((await self.get(path, page_size=1, **params))["count"])
+
+    async def person(self) -> Person:
+        """
+        Who the token belongs to, if they may use the assistant.
+
+        A token of a person who still owes a password change or MFA passes ``auth/me``, so a plain route is
+        asked too. Members for a vendor or a client are left out even when their role would allow it
+        (Q-102-4: the studio's own people first).
+        """
+        me, _ = await asyncio.gather(self.get("auth/me/"), self._settled())
+        if me.get("must_change_password"):
+            raise Unsettled("the person has to change their password first")
+        allowed = me.get("is_superuser") is True or "assistant.use" in (me.get("permissions") or [])
+        outside = any(one.get("vendor_id") or one.get("client_id") for one in me.get("project_memberships") or [])
+        if not allowed or outside:
+            raise NotOffered("not offered to this person")
+        return Person(id=str(me["id"]), name=str(me.get("full_name") or ""), email=str(me.get("email") or ""))
+
+    async def _settled(self) -> None:
+        try:
+            await self.get("projects/", page_size=1)
+        except Hidden:
+            return
+
+
+def _code(body: Any) -> str | None:
+    if not isinstance(body, dict):
+        return None
+    nested = body.get("error")
+    return body.get("code") or (nested.get("code") if isinstance(nested, dict) else None)

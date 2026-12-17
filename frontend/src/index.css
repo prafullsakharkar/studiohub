@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* While the assistant's panel is open on the right (modules/assistant): what floats there moves aside. */
+@custom-variant assistant-open (body[data-assistant] &);
+
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {

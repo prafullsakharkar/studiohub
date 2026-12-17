@@ -197,6 +197,22 @@ export class ApiClient implements IApiClient {
     return this.dispatch<T>('DELETE', url, undefined, options);
   }
 
+  /** The response itself, once its status is known to be good: for an answer that arrives in parts, or has no body. */
+  public async raw(method: 'GET' | 'POST', rawUrl: string, body?: unknown, options?: RequestOptions): Promise<Response> {
+    const url = normalizeApiPath(rawUrl);
+    return this.executeWithAuthRetry(url, options, async () => {
+      const response = await this.client(url, {
+        ...options,
+        method,
+        json: body,
+        searchParams: this.sanitizeParams(options?.params),
+        signal: options?.signal,
+        timeout: options?.timeout ?? false,
+      } as KyOptions);
+      return response;
+    });
+  }
+
   public async upload<T>(rawUrl: string, formData: FormData, options?: RequestOptions): Promise<T> {
     const url = normalizeApiPath(rawUrl);
     return this.executeWithAuthRetry(url, options, async () => {

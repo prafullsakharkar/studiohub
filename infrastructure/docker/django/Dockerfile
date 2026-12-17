@@ -67,12 +67,15 @@ WORKDIR /app
 # Debian's 1.5.7+dfsg-1+deb13u1.
 # libc6 and libc-bin likewise: the scan of 2026-12-14 reported CVE-2026-136270 (glibc) in the base image's
 # 2.41-12+deb13u4, fixed in Debian's 2.41-12+deb13u6.
+# login.defs and passwd likewise: CVE-2026-150246 in the base image on 2026-12-17, fixed in Debian.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
         libc-bin \
         libc6 \
         libssl3 \
         libzstd1 \
+        login.defs \
+        passwd \
         zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 app \

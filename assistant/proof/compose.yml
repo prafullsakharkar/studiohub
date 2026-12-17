@@ -1,0 +1,34 @@
+# Proof that the assistant can reach its two neighbours and nothing else (run.sh). No real service is started: `api`,
+# `model` and `database` are plain listeners standing in for StudioHub, the model server and PostgreSQL.
+name: studiohub-assistant-proof
+
+x-stand-in: &stand-in
+  image: studiohub-assistant:proof
+  command: ["python", "/proof/listen.py"]
+  volumes: ["./listen.py:/proof/listen.py:ro"]
+  healthcheck: { disable: true }
+
+services:
+  assistant:
+    image: studiohub-assistant:proof
+    environment: { ASSISTANT_MODEL_URL: "http://model:11434", ASSISTANT_MODEL: "stand-in:1b" }
+    volumes: ["./check.py:/proof/check.py:ro"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [assistant-api, assistant-ai]
+    depends_on: [api, model, database]
+  api: { <<: *stand-in, networks: [assistant-api, backend] }
+  model: { <<: *stand-in, networks: [assistant-ai] }
+  database: { <<: *stand-in, networks: [backend] }
+
+networks:
+  # `internal` closes the way out. `isolated` also takes the host's own address off the network: without it a container
+  # still reaches every port the host listens on, its PostgreSQL included.
+  assistant-api:
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  assistant-ai:
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  backend:

@@ -49,7 +49,7 @@ export const ActiveTimerBanner: React.FC = () => {
 
   return (
     <>
-      <div className="fixed top-16 right-6 z-40 animate-fade-in">
+      <div className="fixed top-16 right-6 assistant-open:max-sm:hidden assistant-open:right-[464px] z-40 animate-fade-in">
         <div className="bg-slate-900/95 border border-indigo-500/50 rounded-xl p-3.5 shadow-2xl backdrop-blur-md flex items-center gap-4 text-slate-100 min-w-[340px]">
           {/* Pulse Indicator */}
           <div className="relative flex items-center justify-center">

@@ -20,7 +20,7 @@ LEAF_DAYS="${LEAF_DAYS:-397}"
 CA_DAYS="${CA_DAYS:-3650}"
 
 # service:uid that owns (and alone may read) the private key
-SERVICES="postgres:999 redis:999 django:10001"
+SERVICES="postgres:999 redis:999 django:10001 assistant:10002"
 
 umask 077
 mkdir -p "$CA_DIR" "$TLS_DIR"
