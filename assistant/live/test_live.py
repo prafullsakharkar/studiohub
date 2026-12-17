@@ -190,7 +190,9 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
 
     assert connection.settings_dict["NAME"].startswith("test_"), "refusing: not a test database"
     ids = seed(django_user_model.objects)
-    settings = Settings(api_url=live_server.url.replace("localhost", "127.0.0.1"), data_file=str(tmp_path / "chats"))
+    settings = Settings(
+        api_url=live_server.url.replace("localhost", "127.0.0.1"), data_file=str(tmp_path / "chats"), people="everyone"
+    )
     chosen: dict = {}
 
     def model(_: httpx.Request) -> httpx.Response:
@@ -222,6 +224,10 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
             "Vendor": 403,
             "Norole": 403,
         }
+        named = settings.model_copy(update={"people": "lead@example.test"})
+        with TestClient(create_app(named)) as few:
+            codes = {who: few.get("/assistant/v1/me", headers=people[who]).status_code for who in ("Lead", "Admin")}
+        assert codes == {"Lead": 204, "Admin": 403}
         enable_mfa(django_user_model.objects.get(email="vendor@example.test"))
         vendor = client.get("/assistant/v1/me", headers=people["Vendor"])
         assert (vendor.status_code, vendor.json()) == (403, {"error": "not_offered"})

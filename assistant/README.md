@@ -25,7 +25,8 @@ With `ASSISTANT_CAPTURE=<file>` it also records `docs/sync/samples/assistant/_ch
 and `-k test_serve` it keeps that StudioHub running, its address in the file, until the file is deleted.
 
 To see the panel, run the service and `pnpm dev` (it passes `/assistant/` on to `ASSISTANT_URL`, by default port 8010). The
-person's role needs `assistant.use`, which `init_platform` gives.
+person's role needs `assistant.use`, which `init_platform` gives, and `ASSISTANT_PEOPLE` their address or `everyone`:
+empty, it is open to nobody.
 
 | Where | What |
 |---|---|

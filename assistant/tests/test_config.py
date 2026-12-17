@@ -47,3 +47,9 @@ def test_the_environment_is_read(monkeypatch):
     monkeypatch.setenv("ASSISTANT_MODEL_URL", "https://ollama.com")
     with pytest.raises(ValidationError):
         Settings()
+
+
+@pytest.mark.parametrize("people", ["ana", "ana@example.test bo@example.test", "everyone,ana@example.test", "@", "*"])
+def test_a_list_of_people_that_cannot_be_read_stops_the_start(people):
+    with pytest.raises(ValidationError):
+        Settings(people=people)

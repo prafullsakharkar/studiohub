@@ -83,8 +83,8 @@ class FakeStudioHub:
     def __init__(self) -> None:
         self.data = data()
         self.people = {
-            "ana": {"id": ANA, "full_name": "Ana Iyer", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE, GOA}},
-            "bo": {"id": BO, "full_name": "Bo Rao", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE}},
+            "ana": {"id": ANA, "full_name": "Ana Iyer", "email": "Ana@example.test", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE, GOA}},
+            "bo": {"id": BO, "full_name": "Bo Rao", "email": "bo@example.test", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE}},
         }  # fmt: skip
         self.requests: list[httpx.Request] = []
         self.answers: dict[str, httpx.Response] = {}

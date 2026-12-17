@@ -184,6 +184,7 @@ services:
       ASSISTANT_API_CA: /tls/ca.pem
       ASSISTANT_API_HOST: localhost   # in DJANGO_ALLOWED_HOSTS already, for Django's health check
       ASSISTANT_TIME_ZONE: ${TIME_ZONE:-UTC}
+      ASSISTANT_PEOPLE: ${ASSISTANT_PEOPLE:-}   # addresses, or `everyone`; empty: nobody
     depends_on:
       tls-init:
         condition: service_completed_successfully

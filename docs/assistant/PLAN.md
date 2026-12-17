@@ -68,7 +68,8 @@ Conversations are kept in the assistant's own file (SQLite, on a volume), which 
 4. **Counts come from the person's own lists,** not from the project dashboard, which some members can't open and which counts more than they may see.
 5. **A code alone,** such as `SH010_COMP`, skips the model.
 6. **A filter the person did not write is dropped,** and a name nobody has is said. Neither may turn into a wrong figure.
-7. **The toolbar's project counts** unless the question names another. One the person can't open is "I can't find a project called …", never answered for the toolbar's.
+7. **Named people first.** `ASSISTANT_PEOPLE` on the server lists who may use it, on top of `assistant.use`; empty is nobody, `everyone` is all internal staff (Q-102-4).
+8. **The toolbar's project counts** unless the question names another. One the person can't open is "I can't find a project called …", never answered for the toolbar's.
 
 ## 4. Permissions
 

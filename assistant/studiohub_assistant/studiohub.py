@@ -51,6 +51,7 @@ class Hidden(StudioHubError):
 class Person:
     id: str
     name: str
+    email: str = ""
 
 
 def connect(settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
@@ -115,7 +116,7 @@ class StudioHub:
         outside = any(one.get("vendor_id") or one.get("client_id") for one in me.get("project_memberships") or [])
         if not allowed or outside:
             raise NotOffered("not offered to this person")
-        return Person(id=str(me["id"]), name=str(me.get("full_name") or ""))
+        return Person(id=str(me["id"]), name=str(me.get("full_name") or ""), email=str(me.get("email") or ""))
 
     async def _settled(self) -> None:
         try:

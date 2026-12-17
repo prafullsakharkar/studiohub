@@ -28,7 +28,9 @@ class Site:
         self.choices = list(choices)
         self.asked: list[list[dict]] = []
         self.file = tmp_path / "chats.sqlite3"
-        self.settings = Settings(data_file=str(self.file), model="stand-in:1b", **settings)
+        self.settings = Settings(
+            **{"data_file": str(self.file), "model": "stand-in:1b", "people": "everyone"} | settings
+        )
         self.installed = ["stand-in:1b"]
         model = ModelClient(self.settings, transport=httpx.MockTransport(self._model))
         self.app = create_app(self.settings, model=model, http=connect(self.settings, transport=self.hub.transport()))
@@ -134,6 +136,42 @@ def test_who_it_is_offered_to(tmp_path, change, status):
         assert client.get("/assistant/v1/me", headers=sign("ana")).status_code == status
         if status != 204:
             assert client.get(LISTS, headers=sign("ana")).status_code == status
+
+
+@pytest.mark.parametrize(
+    ("people", "open_to"),
+    [
+        ("", set()),
+        ("ana@example.test", {"ana"}),
+        (" BO@example.test , ana@example.test,", {"ana", "bo"}),
+        ("diana@example.test,ana@example.test.org", set()),
+        ("Everyone", {"ana", "bo"}),
+    ],
+)
+def test_it_is_open_to_the_people_named_and_to_nobody_by_default(tmp_path, people, open_to):
+    site = Site(tmp_path, people=people)
+    with TestClient(site.app) as client:
+        for who in ("ana", "bo"):
+            me = client.get("/assistant/v1/me", headers=sign(who))
+            asked = client.post(CHAT, json={"message": "SH010"}, headers=sign(who))
+            if who in open_to:
+                assert (me.status_code, asked.status_code) == (204, 200)
+            else:
+                assert (me.status_code, asked.status_code, asked.json()) == (403, 403, {"error": "not_offered"})
+
+
+def test_being_named_does_not_replace_studiohubs_permission(tmp_path):
+    site = Site(tmp_path, people="ana@example.test")
+    site.hub.people["ana"]["permissions"] = []
+    with TestClient(site.app) as client:
+        assert client.get("/assistant/v1/me", headers=sign("ana")).status_code == 403
+
+
+def test_a_person_without_an_address_is_not_one_of_the_people_named(tmp_path):
+    site = Site(tmp_path, people="")
+    site.hub.people["ana"]["email"] = None
+    with TestClient(site.app) as client:
+        assert client.get("/assistant/v1/me", headers=sign("ana")).status_code == 403
 
 
 def test_a_person_who_still_owes_mfa_is_not_served(tmp_path):

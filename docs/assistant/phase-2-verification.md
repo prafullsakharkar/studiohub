@@ -58,4 +58,4 @@ PLAN.md, "Decided while building phase 2". The largest: the model chooses, and c
 
 ## Needed before anybody can use it
 
-The steps of [INSTALL.md](INSTALL.md), with the owner's yes, and two decisions named there: what happens to the server's present Ollama, and whether a few people or all internal staff get the assistant first.
+The steps of [INSTALL.md](INSTALL.md), with the owner's yes, and two decisions named there: what happens to the server's present Ollama, and who gets the assistant first (`ASSISTANT_PEOPLE`; nobody until it is set).

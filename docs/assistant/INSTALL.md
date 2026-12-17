@@ -9,7 +9,7 @@ Written 2026-12-17. **Not carried out yet.** The release itself installs nothing
 | Question | Choices |
 |---|---|
 | **What happens to the server's present Ollama?** Any model it loads takes the card from the assistant | **A (recommended):** stop it and keep its files. Ask the studio first who uses it. **B:** leave it. The assistant is then slow whenever somebody uses it |
-| **Who sees the assistant?** The permission `assistant.use` is in every internal role, artists included, so **all internal staff see the button as soon as it is on**. One question is answered at a time, and up to 8 wait | **A (recommended):** a few named people first. This needs a small addition to the service, which is not built. **B:** everybody at once |
+| **Who gets it first?** `ASSISTANT_PEOPLE` in the env file names them. They also need the permission `assistant.use`, which every internal role has. One question is answered at a time, and up to 8 wait | **A (recommended):** three to five named people, from different roles. **B:** `everyone`, all internal staff at once |
 
 ## Before
 
@@ -63,11 +63,14 @@ It must end with `copied qwen3.8:27b: 17G in the volume`. If it finds no such fo
 sudo systemctl disable --now ollama
 ```
 
-**5. Switch the assistant on.** Add this line to `infrastructure/compose/.env`:
+**5. Switch the assistant on.** Add these lines to `infrastructure/compose/.env`, with the addresses the people sign in to StudioHub with:
 
 ```
 COMPOSE_PROFILES=assistant
+ASSISTANT_PEOPLE=first.person@example.com,second.person@example.com
 ```
+
+An empty `ASSISTANT_PEOPLE` opens it to nobody. A list that cannot be read stops the assistant from starting, and its log says why.
 
 ```bash
 dc build assistant
@@ -84,7 +87,7 @@ sleep 60; dc exec assistant-model ollama ps    # the model is loaded, "Forever",
 curl -sk -o /dev/null -w '%{http_code}\n' https://localhost/assistant/v1/me      # 401: it answers and wants a sign-in
 ```
 
-Then in a browser, as an internal person: the button is in the header, and "which tasks are overdue" gives the same tasks as the Tasks page. As a vendor: no button.
+Then in a browser, as one of the people named: the button is in the header, and "which tasks are overdue" gives the same tasks as the Tasks page. As anybody else: no button.
 
 **7. Measure the speed,** which could not be done before: ask ten different questions and read the times. `model_seconds` is the model's part, `seconds` the whole answer.
 
@@ -104,12 +107,13 @@ Takes a minute and does not touch StudioHub:
 dc --profile assistant down assistant assistant-model     # these two only; the others keep running
 ```
 
-Take `COMPOSE_PROFILES=assistant` out of the env file, or the next deploy starts it again. `sudo systemctl enable --now ollama` brings the old Ollama back. The button goes away when people next load the page.
+Take the line `COMPOSE_PROFILES=assistant` out of the env file, or the next deploy starts it again. `sudo systemctl enable --now ollama` brings the old Ollama back. The button goes away when people next load the page.
 
 The model and the conversations stay in their volumes. To remove them too: `docker volume rm vfx-platform_assistant_models vfx-platform_assistant_data`. **The conversations cannot be brought back.**
 
 ## Afterwards
 
+- **More people, or fewer:** change `ASSISTANT_PEOPLE` (`everyone` for all internal staff), then `dc up -d --no-build --wait --wait-timeout 180 assistant`. It takes a few seconds and ends the questions being answered at that moment. People see the change when they next load the page. A person taken off the list can't open their earlier conversations, which are still deleted after 30 days.
 - **Deploys** build and start the assistant after StudioHub. If it does not start, the deploy still counts as good, and a `WARN` mail says so.
 - **A restart of the server** starts it by itself, and it loads the model at once. The first minute's questions may wait for that.
 - **Logs:** `assistant-….log` and `assistant-model-….log` beside the others ([log-files.md](../07-deployment/log-files.md)). Each question leaves one line: the person's id, the action, the outcome and the times; never the question or the answer.
@@ -126,5 +130,7 @@ On 2026-12-17 the whole production stack of this branch ran on the development m
 - **Addresses:** StudioHub's log has the person's own address for the assistant's calls. A forged one is ignored.
 - **Failures,** with the deploy script's own functions: no graphics card, and an assistant that cannot start. StudioHub stayed live and counted as healthy, and the warning was raised. A person asking without a model server reads "unavailable" at once.
 - **Off and on again:** the conversations were still there.
+
+The limit to named people was added after that. It was tested with the real backend code and sign-in (`assistant/live/test_live.py`), not on that stack.
 
 **Not tried:** the real graphics card in a container and NVIDIA's toolkit (steps 2 and 6), the copy of the real 17 GB model (step 3, done with a small one), stopping the present Ollama, the whole deploy script from end to end, and the speed.

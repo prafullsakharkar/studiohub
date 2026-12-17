@@ -88,6 +88,8 @@ def _as_person(view: Callable[[Request, StudioHub, Person], Awaitable[Response]]
         try:
             api = _api(request)
             person = await api.person()
+            if not request.app.state.settings.is_for(person.email):
+                raise NotOffered("not one of the people it is open to yet")
         except StudioHubError as error:
             return _error(error.code, _STATUS.get(error.code, 503))
         response = await view(request, api, person)
