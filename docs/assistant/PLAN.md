@@ -1,6 +1,6 @@
 # StudioHub Assistant: the requirements, fitted to StudioHub
 
-**Status: approved 2026-12-17 with A for Q-102-1 to Q-102-5; phase 1 ([report](phase-1-verification.md)) and phase 2 ([report](phase-2-verification.md)) built; the files for the production server are ready, nothing is installed ([INSTALL.md](INSTALL.md))** (CR-102). This adapts the owner's 14-file prompt pack `AI_Requirements` (P0 to P8, F1 to F3, the contract) to this repository. Where the two differ, the owner's three rules of 2026-12-17 decide.
+**Status: approved 2026-12-17 with A for Q-102-1 to Q-102-5; phase 1 ([report](phase-1-verification.md)) and phase 2 ([report](phase-2-verification.md)) built; installed on the production server on 2026-12-17 ([INSTALL.md](INSTALL.md))** (CR-102). This adapts the owner's 14-file prompt pack `AI_Requirements` (P0 to P8, F1 to F3, the contract) to this repository. Where the two differ, the owner's three rules of 2026-12-17 decide.
 
 ## 1. The rules
 
@@ -114,7 +114,7 @@ The API takes no idempotency keys. The proposal is therefore marked as used befo
 | Production server | RTX A4000, 16 GB | 16.3 GB | EPYC 7773X, 128 threads, 251 GB |
 | Development machine | RTX A4000, 16 GB | 14 GB | Xeon 8273CL, 112 threads, 251 GB |
 
-**The production server has an Ollama already** (a system service, checked 2026-12-17). It holds one model, `Qwen3.8:27B`, which does not fit the card whole: 27% of it runs on the processor. For the assistant it would have to be a container of its own, which needs NVIDIA's container toolkit on the server (not installed; the owner's decision).
+**The production server has an Ollama already** (a system service, checked 2026-12-17). It holds one model, `Qwen3.8:27B`, which does not fit the card whole: 27% of it runs on the processor. For the assistant it would have to be a container of its own, which needs NVIDIA's container toolkit on the server. (Both were done later that day, and this Ollama was stopped: [INSTALL.md](INSTALL.md#carried-out-on-2026-12-17).)
 
 **First model test, 2026-12-17** (`docs/assistant/model_test.py`): 22 invented English questions, each asked once, nine tools, one step allowed. Run on the development machine's **processor only**, 40 threads, because its GPU was in use.
 
@@ -190,10 +190,9 @@ Settled by the owner's rules and the pack: local model, no database access, call
 ## 10. Not verified yet
 
 - How long a person waits for a whole answer, StudioHub's part included, and how many ask at the same moment. The speed of `qwen3.8:27b` on a card that holds it whole.
-- The model server as a container on the production server's GPU: NVIDIA's container toolkit is not installed there.
 - Languages other than English.
 - The user guide: `docs/` is written for developers. "How do I" answers need short pages for users, which have to be written.
-- The production compose file and nginx are ready and tried here without the graphics card ([INSTALL.md](INSTALL.md)). The assistant stays off until `COMPOSE_PROFILES=assistant` is set on the server, which needs the owner's explicit yes.
+- How the production card copes with many questions in a row: it overheats without pauses ([INSTALL.md](INSTALL.md#carried-out-on-2026-12-17)).
 
 ## Appendix: the pack's parameters
 
