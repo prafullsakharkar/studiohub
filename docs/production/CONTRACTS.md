@@ -715,3 +715,11 @@ No migration, no permission code.
 | C-128 | `POST projects/` | The creator became a member, except a superuser or a holder of a role of ADMIN priority. | Every creator becomes a member ("Production Admin", `PROJECT`, `active`). The response is unchanged; `GET /auth/me/` then lists the membership. |
 
 Migration `production.0028`, data only: the creators of existing projects who had no membership row there. No permission code.
+
+## CR-101: administrators by role see every project (D-73)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-129 | `GET`/`PATCH /auth/me/`, and `user` in the answers of `POST /auth/login/` and `POST /auth/mfa/challenge/` | Nothing told an administrator by role from anyone else. | `all_projects` (boolean): the person reaches every project without being a member. |
+
+No migration, no permission code.

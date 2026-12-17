@@ -682,4 +682,12 @@ Asked for by the owner on 2026-12-17. Amends D-14, which gave an administrator n
 * **`POST projects/`** makes its creator a member whoever they are: administrators by role and superusers too. The label stays "Production Admin" and grants nothing.
 * **Why:** the browser knows a superuser but not an administrator by role, and goes by memberships for everyone else. Their new project was missing from the toolbar, and nothing could be created in it.
 * **Existing projects** (data migration `production.0028`): a creator with no membership row gets one. One who was removed, suspended or ended, or whose account is inactive or deleted, stays as they are.
-* **Open (CR-101):** whether an administrator by role sees every project in the toolbar, or only those they are a member of.
+* An administrator by role sees the projects of others too: D-73.
+
+## D-73 An administrator by role sees every project in the browser (CR-101)
+
+Approved by the owner on 2026-12-17: Q-101-1 = A.
+
+* **`GET /auth/me/`** (and the user a sign-in returns) carries `all_projects`: true for a superuser and for a holder of a role of ADMIN priority, from `ProductionBaseSelector.is_platform_admin`, the rule every project route already applies. Read only, and it grants nothing: the server checks each request as before.
+* **The browser** treats such a person as it treated a superuser when the question is which projects they reach: the toolbar, a project's page and the checks inside a project. A narrowed or client membership doesn't narrow them, as on the server.
+* **Permission codes still apply.** An administrator by role without `shot.delete` isn't offered it. What needs `is_superuser` still does.

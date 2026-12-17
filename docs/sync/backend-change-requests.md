@@ -3191,13 +3191,13 @@ Reported by the owner on 2026-12-17: a newly created project is not in the toolb
 
 ---
 
-### CR-101: administrators by role see every project in the browser (**PROPOSED**)
+### CR-101: administrators by role see every project in the browser (**APPLIED**)
 
-Found while fixing CR-100. **Waiting for the owner's answer to Q-101-1.**
+Found while fixing CR-100. **Approved 2026-12-17 with Q-101-1 = A**, applied on `fix/project-creator-member` (`docs/sync/backend-cr-101-verification.md`).
 
 **Problem.** The server lets an administrator by role read and change every project. The browser shows them only the projects they are a member of, for the reason in CR-100. So a project created by one administrator is missing from another's toolbar until somebody adds them as a member, and they cannot add themselves in the browser: the project's page refuses them too.
 
-**Change proposed.** `GET /auth/me/` gains one boolean, `all_projects`: true for superusers and holders of a role of ADMIN priority, which is `ProductionBaseSelector.is_platform_admin`, the rule the server already applies. The frontend's two membership checks (`isUserAssignedToProject`, `membershipAllows`) treat it as they treat a superuser's access to a project; permission codes are still checked. No migration, route or permission change, and nobody reaches anything the server refuses today.
+**Change.** `GET /auth/me/` gains one boolean, `all_projects`: true for superusers and holders of a role of ADMIN priority, which is `ProductionBaseSelector.is_platform_admin`, the rule the server already applies. The frontend's two membership checks (`isUserAssignedToProject`, `membershipAllows`) treat it as they treat a superuser's access to a project; permission codes are still checked. No migration, route or permission change, and nobody reaches anything the server refuses today.
 
 **Question for the owner:**
 - **Q-101-1, what an administrator by role sees in the toolbar.**

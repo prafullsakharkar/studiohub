@@ -8,7 +8,8 @@ import type { PermissionRule } from './permissionMap';
  *
  *   allowed = user.is_superuser
  *           ∨ (backend codes the gate maps to) ⊆ user.permissions       (global)
- *   and, for project data, an active membership of that project.
+ *   and, for project data, an active membership of that project (an administrator by role needs none:
+ *   `user.all_projects`, the server's own rule; the codes above still apply).
  *
  * `user.permissions` comes from `/auth/me/` and holds backend codes only. The server stays
  * authoritative (every request is checked again); this decides what the UI offers.
@@ -34,6 +35,14 @@ export function userHasCode(user: User, code: string): boolean {
   return user.is_superuser === true || (user.permissions ?? []).includes(code);
 }
 
+/**
+ * Whether the user reaches every project without being a member of it: a superuser, or an administrator by role, as
+ * `/auth/me/` says (CR-101). It opens projects only; what the user may do in them still follows their codes.
+ */
+export function reachesEveryProject(user: User): boolean {
+  return user.is_superuser === true || user.all_projects === true;
+}
+
 /** Active membership of a project, matched by id or code (the API accepts both). */
 export function findActiveMembership(user: User, projectId: string): ProjectMembership | undefined {
   const wanted = projectId.toLowerCase();
@@ -55,11 +64,11 @@ export type PartialMembership = 'show' | 'department' | 'external';
  * the backend's `user_has_full_project_access` admits internal memberships bound to no show and naming no
  * department, and never a vendor or client membership (TM-002).
  *
- * `null` for a superuser, for a whole-project membership, and when there is no active membership at all: then the
- * server decides (a platform administrator reaches every project without one).
+ * `null` for a superuser or an administrator by role (whatever their membership says), for a whole-project
+ * membership, and when there is no active membership at all: then the server decides.
  */
 export function partialMembershipOf(user: User | null, projectId: string): PartialMembership | null {
-  if (!user || user.is_superuser || !projectId) return null;
+  if (!user || reachesEveryProject(user) || !projectId) return null;
   const membership = findActiveMembership(user, projectId);
   if (!membership) return null;
   if (membership.vendor_id || membership.client_id) return 'external';
@@ -69,7 +78,7 @@ export function partialMembershipOf(user: User | null, projectId: string): Parti
 }
 
 function membershipAllows(user: User, context: AccessContext): boolean {
-  if (!context.projectId || user.is_superuser) return true;
+  if (!context.projectId || reachesEveryProject(user)) return true;
   const membership = findActiveMembership(user, context.projectId);
   if (!membership) return false;
   if (context.showId && membership.scope === 'SHOW') {
