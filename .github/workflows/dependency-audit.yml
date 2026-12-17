@@ -11,11 +11,15 @@ on:
     paths:
       - "backend/uv.lock"
       - "backend/pyproject.toml"
+      - "assistant/uv.lock"
+      - "assistant/pyproject.toml"
       - ".github/workflows/dependency-audit.yml"
   pull_request:
     paths:
       - "backend/uv.lock"
       - "backend/pyproject.toml"
+      - "assistant/uv.lock"
+      - "assistant/pyproject.toml"
       - ".github/workflows/dependency-audit.yml"
   schedule:
     - cron: "17 5 * * 1"
@@ -26,8 +30,12 @@ permissions:
 
 jobs:
   pip-audit:
-    name: Runtime dependencies (pip-audit)
+    name: Runtime dependencies (pip-audit, ${{ matrix.project }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, assistant]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +48,7 @@ jobs:
           python-version: "3.13"
 
       - name: Export the locked runtime dependencies
-        working-directory: backend
+        working-directory: ${{ matrix.project }}
         run: >-
           uv export --frozen --no-dev --no-emit-project --format requirements-txt
           --output-file "$RUNNER_TEMP/runtime-requirements.txt"

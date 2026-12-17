@@ -1,0 +1,135 @@
+{
+ "model": "qwen3.8:27b",
+ "machine": "development machine, processor only",
+ "date": "2026-12-17",
+ "first_question_seconds": 27.0,
+ "questions": {
+  "score": {
+   "find": [
+    18,
+    18
+   ],
+   "tuned": [
+    97,
+    100
+   ],
+   "total": [
+    192,
+    200
+   ],
+   "held": [
+    95,
+    100
+   ],
+   "list": [
+    28,
+    28
+   ],
+   "count": [
+    29,
+    32
+   ],
+   "how": [
+    14,
+    14
+   ],
+   "change": [
+    24,
+    24
+   ],
+   "missing": [
+    14,
+    14
+   ],
+   "off_topic": [
+    40,
+    40
+   ],
+   "borderline": [
+    25,
+    30
+   ]
+  },
+  "right_before_checks": 191,
+  "wrong_changes_proposed": 0,
+  "seconds": {
+   "half": 26.54,
+   "95%": 31.37,
+   "slowest": 34.36
+  },
+  "misses": [
+   {
+    "id": "count-07",
+    "held": true,
+    "message": "shots by status",
+    "chose": {
+     "action": "list_shots"
+    }
+   },
+   {
+    "id": "count-15",
+    "held": true,
+    "message": "how many retakes did compositing get",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "none",
+     "status": "Retake",
+     "department": "Compositing"
+    }
+   },
+   {
+    "id": "count-23",
+    "held": true,
+    "message": "how many tasks are late in FX",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "none",
+     "project": "FX"
+    }
+   },
+   {
+    "id": "borderline-00",
+    "held": false,
+    "message": "is anyone free this week?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-01",
+    "held": true,
+    "message": "are we going to make it?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-02",
+    "held": false,
+    "message": "what should I do first today",
+    "chose": {
+     "action": "ask_person",
+     "question": "Do you want me to list your tasks that are due today or overdue?"
+    }
+   },
+   {
+    "id": "borderline-19",
+    "held": true,
+    "message": "how many dragons have we built",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-28",
+    "held": false,
+    "message": "am I allowed to see budgets",
+    "chose": {
+     "action": "decline"
+    }
+   }
+  ]
+ }
+}

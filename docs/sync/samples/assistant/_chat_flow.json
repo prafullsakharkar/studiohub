@@ -1,0 +1,271 @@
+{
+ "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE, signed in as a vfx-supervisor",
+ "counts": {
+  "request": {
+   "message": "How many tasks per department?",
+   "project_id": "d0298fa1-a16e-451a-9b8b-15bb43305451",
+   "conversation_id": null
+  },
+  "status": 200,
+  "lines": [
+   "{\"step\": \"choosing\"}",
+   "{\"step\": \"reading\"}",
+   "{\"answer\": {\"text\": \"There are 5 tasks in MIRAGE.\", \"table\": {\"columns\": [[\"name\", \"Department\", \"text\"], [\"count\", \"Tasks\", \"number\"]], \"rows\": [{\"name\": \"Compositing\", \"count\": 2}, {\"name\": \"FX\", \"count\": 2}, {\"name\": \"Lighting\", \"count\": 1}], \"total\": 3}, \"link\": null, \"fields\": [], \"answered\": true}, \"conversation_id\": \"c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7\"}"
+  ]
+ },
+ "list": {
+  "request": {
+   "message": "Which tasks are overdue?",
+   "project_id": "d0298fa1-a16e-451a-9b8b-15bb43305451",
+   "conversation_id": "c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7"
+  },
+  "status": 200,
+  "lines": [
+   "{\"step\": \"choosing\"}",
+   "{\"step\": \"reading\"}",
+   "{\"answer\": {\"text\": \"There are 2 overdue tasks in MIRAGE.\", \"table\": {\"columns\": [[\"code\", \"Task\", \"link\"], [\"status\", \"Status\", \"text\"], [\"assignee_name\", \"Assigned to\", \"text\"], [\"department\", \"Department\", \"text\"], [\"priority\", \"Priority\", \"text\"], [\"due_date\", \"Due\", \"date\"]], \"rows\": [{\"link\": \"/tasks/d3152930-9164-414f-90f7-8297a103c586\", \"code\": \"SH010_COMP\", \"status\": \"In Progress\", \"assignee_name\": \"artist@example.test\", \"department\": \"Compositing\", \"priority\": \"Medium\", \"due_date\": \"2026-12-14\"}, {\"link\": \"/tasks/4782b4b0-18a0-4bf0-8205-5c08875c9bcf\", \"code\": \"SH010_FX\", \"status\": \"Not Started\", \"assignee_name\": \"\", \"department\": \"FX\", \"priority\": \"Critical\", \"due_date\": \"2026-12-14\"}], \"total\": 2}, \"link\": null, \"fields\": [], \"answered\": true}, \"conversation_id\": \"c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7\"}"
+  ]
+ },
+ "record": {
+  "request": {
+   "message": "SH010_COMP",
+   "project_id": "d0298fa1-a16e-451a-9b8b-15bb43305451",
+   "conversation_id": "c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7"
+  },
+  "status": 200,
+  "lines": [
+   "{\"step\": \"choosing\"}",
+   "{\"step\": \"reading\"}",
+   "{\"answer\": {\"text\": \"Task SH010_COMP (SH010_COMP work) is In Progress, assigned to artist@example.test. It is overdue.\", \"table\": null, \"link\": \"/tasks/d3152930-9164-414f-90f7-8297a103c586\", \"fields\": [[\"Status\", \"In Progress\", \"text\"], [\"Assigned to\", \"artist@example.test\", \"text\"], [\"Reviewer\", \"super@example.test\", \"text\"], [\"Department\", \"Compositing\", \"text\"], [\"Priority\", \"Medium\", \"text\"], [\"Due\", \"2026-12-14\", \"date\"], [\"Hours logged\", \"0.00\", \"number\"], [\"Hours estimated\", \"0.00\", \"number\"]], \"answered\": true}, \"conversation_id\": \"c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7\"}"
+  ]
+ },
+ "not_found": {
+  "request": {
+   "message": "SH999",
+   "project_id": "d0298fa1-a16e-451a-9b8b-15bb43305451",
+   "conversation_id": "c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7"
+  },
+  "status": 200,
+  "lines": [
+   "{\"step\": \"choosing\"}",
+   "{\"step\": \"reading\"}",
+   "{\"answer\": {\"text\": \"I can't find SH999 in MIRAGE.\", \"table\": null, \"link\": null, \"fields\": [], \"answered\": false}, \"conversation_id\": \"c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7\"}"
+  ]
+ },
+ "refused": {
+  "request": {
+   "message": "What is the capital of Spain?",
+   "project_id": "d0298fa1-a16e-451a-9b8b-15bb43305451",
+   "conversation_id": "c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7"
+  },
+  "status": 200,
+  "lines": [
+   "{\"step\": \"choosing\"}",
+   "{\"step\": \"reading\"}",
+   "{\"answer\": {\"text\": \"I can only help with StudioHub and the work tracked in it.\", \"table\": null, \"link\": null, \"fields\": [], \"answered\": false}, \"conversation_id\": \"c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7\"}"
+  ]
+ },
+ "conversations": {
+  "results": [
+   {
+    "id": "c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7",
+    "title": "How many tasks per department?",
+    "updated_at": "2026-12-17T09:41:04+00:00"
+   }
+  ]
+ },
+ "conversation": {
+  "id": "c5a324ce-4024-4cf2-89cd-7dcb3d6dd0a7",
+  "messages": [
+   {
+    "id": 1,
+    "question": "How many tasks per department?",
+    "answer": {
+     "text": "There are 5 tasks in MIRAGE.",
+     "table": {
+      "columns": [
+       [
+        "name",
+        "Department",
+        "text"
+       ],
+       [
+        "count",
+        "Tasks",
+        "number"
+       ]
+      ],
+      "rows": [
+       {
+        "name": "Compositing",
+        "count": 2
+       },
+       {
+        "name": "FX",
+        "count": 2
+       },
+       {
+        "name": "Lighting",
+        "count": 1
+       }
+      ],
+      "total": 3
+     },
+     "link": null,
+     "fields": [],
+     "answered": true
+    },
+    "created_at": "2026-12-17T09:41:02+00:00"
+   },
+   {
+    "id": 2,
+    "question": "Which tasks are overdue?",
+    "answer": {
+     "text": "There are 2 overdue tasks in MIRAGE.",
+     "table": {
+      "columns": [
+       [
+        "code",
+        "Task",
+        "link"
+       ],
+       [
+        "status",
+        "Status",
+        "text"
+       ],
+       [
+        "assignee_name",
+        "Assigned to",
+        "text"
+       ],
+       [
+        "department",
+        "Department",
+        "text"
+       ],
+       [
+        "priority",
+        "Priority",
+        "text"
+       ],
+       [
+        "due_date",
+        "Due",
+        "date"
+       ]
+      ],
+      "rows": [
+       {
+        "link": "/tasks/d3152930-9164-414f-90f7-8297a103c586",
+        "code": "SH010_COMP",
+        "status": "In Progress",
+        "assignee_name": "artist@example.test",
+        "department": "Compositing",
+        "priority": "Medium",
+        "due_date": "2026-12-14"
+       },
+       {
+        "link": "/tasks/4782b4b0-18a0-4bf0-8205-5c08875c9bcf",
+        "code": "SH010_FX",
+        "status": "Not Started",
+        "assignee_name": "",
+        "department": "FX",
+        "priority": "Critical",
+        "due_date": "2026-12-14"
+       }
+      ],
+      "total": 2
+     },
+     "link": null,
+     "fields": [],
+     "answered": true
+    },
+    "created_at": "2026-12-17T09:41:02+00:00"
+   },
+   {
+    "id": 3,
+    "question": "SH010_COMP",
+    "answer": {
+     "text": "Task SH010_COMP (SH010_COMP work) is In Progress, assigned to artist@example.test. It is overdue.",
+     "table": null,
+     "link": "/tasks/d3152930-9164-414f-90f7-8297a103c586",
+     "fields": [
+      [
+       "Status",
+       "In Progress",
+       "text"
+      ],
+      [
+       "Assigned to",
+       "artist@example.test",
+       "text"
+      ],
+      [
+       "Reviewer",
+       "super@example.test",
+       "text"
+      ],
+      [
+       "Department",
+       "Compositing",
+       "text"
+      ],
+      [
+       "Priority",
+       "Medium",
+       "text"
+      ],
+      [
+       "Due",
+       "2026-12-14",
+       "date"
+      ],
+      [
+       "Hours logged",
+       "0.00",
+       "number"
+      ],
+      [
+       "Hours estimated",
+       "0.00",
+       "number"
+      ]
+     ],
+     "answered": true
+    },
+    "created_at": "2026-12-17T09:41:03+00:00"
+   },
+   {
+    "id": 4,
+    "question": "SH999",
+    "answer": {
+     "text": "I can't find SH999 in MIRAGE.",
+     "table": null,
+     "link": null,
+     "fields": [],
+     "answered": false
+    },
+    "created_at": "2026-12-17T09:41:04+00:00"
+   },
+   {
+    "id": 5,
+    "question": "What is the capital of Spain?",
+    "answer": {
+     "text": "I can only help with StudioHub and the work tracked in it.",
+     "table": null,
+     "link": null,
+     "fields": [],
+     "answered": false
+    },
+    "created_at": "2026-12-17T09:41:04+00:00"
+   }
+  ]
+ },
+ "hidden": {
+  "status": 404,
+  "body": {
+   "error": "hidden"
+  }
+ }
+}

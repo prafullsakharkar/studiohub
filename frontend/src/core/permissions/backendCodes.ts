@@ -8,6 +8,7 @@ export const BACKEND_PERMISSION_CODES = [
   'asset.delete',
   'asset.update',
   'asset.view',
+  'assistant.use',
   'audit.update',
   'audit.view',
   'automation.create',

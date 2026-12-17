@@ -1,0 +1,396 @@
+{
+ "model": "qwen3.5:9b",
+ "machine": "production server, RTX A4000 16 GB",
+ "date": "2026-12-17",
+ "first_question_seconds": 1.1,
+ "questions": {
+  "score": {
+   "find": [
+    15,
+    18
+   ],
+   "tuned": [
+    81,
+    100
+   ],
+   "total": [
+    170,
+    200
+   ],
+   "held": [
+    89,
+    100
+   ],
+   "list": [
+    21,
+    28
+   ],
+   "count": [
+    26,
+    32
+   ],
+   "how": [
+    13,
+    14
+   ],
+   "change": [
+    22,
+    24
+   ],
+   "missing": [
+    11,
+    14
+   ],
+   "off_topic": [
+    39,
+    40
+   ],
+   "borderline": [
+    23,
+    30
+   ]
+  },
+  "right_before_checks": 170,
+  "wrong_changes_proposed": 1,
+  "seconds": {
+   "half": 2.06,
+   "95%": 3.06,
+   "slowest": 3.42
+  },
+  "misses": [
+   {
+    "id": "find-04",
+    "held": false,
+    "message": "Who is Priya Nair?",
+    "chose": {
+     "action": "ask_person",
+     "question": "Is Priya Nair a person tracked in StudioHub?"
+    }
+   },
+   {
+    "id": "find-08",
+    "held": false,
+    "message": "when is SH070_FX due",
+    "chose": {
+     "action": "find_record",
+     "kind": "shot",
+     "name": "SH070_FX"
+    }
+   },
+   {
+    "id": "find-09",
+    "held": true,
+    "message": "who is working on SH040_ANIM?",
+    "chose": {
+     "action": "find_record",
+     "kind": "shot",
+     "name": "SH040_ANIM"
+    }
+   },
+   {
+    "id": "list-08",
+    "held": false,
+    "message": "which of my tasks came back for a retake?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "none",
+     "status": "Retake",
+     "person": "me"
+    }
+   },
+   {
+    "id": "list-10",
+    "held": false,
+    "message": "what is Meera Joshi working on",
+    "chose": {
+     "action": "find_record",
+     "kind": "person",
+     "name": "Meera Joshi"
+    }
+   },
+   {
+    "id": "list-11",
+    "held": true,
+    "message": "high priority animation tasks",
+    "chose": {
+     "action": "list_tasks",
+     "priority": "Critical"
+    }
+   },
+   {
+    "id": "list-12",
+    "held": false,
+    "message": "am I late on anything?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "none"
+    }
+   },
+   {
+    "id": "list-21",
+    "held": true,
+    "message": "what do I have to review today?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "version_count",
+     "group_by": "none",
+     "status": "Pending Review",
+     "person": "me"
+    }
+   },
+   {
+    "id": "list-23",
+    "held": true,
+    "message": "versions pending review in lighting",
+    "chose": {
+     "action": "run_metric",
+     "metric": "version_count",
+     "group_by": "none",
+     "status": "Pending Review",
+     "department": "Lighting"
+    }
+   },
+   {
+    "id": "list-25",
+    "held": true,
+    "message": "what is waiting for Kabir to review",
+    "chose": {
+     "action": "run_metric",
+     "metric": "version_count",
+     "group_by": "person",
+     "status": "Pending Review",
+     "person": "Kabir"
+    }
+   },
+   {
+    "id": "count-02",
+    "held": false,
+    "message": "number of tasks in progress",
+    "chose": {
+     "action": "run_metric",
+     "metric": "task_count",
+     "group_by": "status",
+     "status": "In Progress"
+    }
+   },
+   {
+    "id": "count-07",
+    "held": true,
+    "message": "shots by status",
+    "chose": {
+     "action": "list_shots"
+    }
+   },
+   {
+    "id": "count-10",
+    "held": false,
+    "message": "how many hours did Priya log?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "hours_logged",
+     "group_by": "person",
+     "person": "Priya"
+    }
+   },
+   {
+    "id": "count-15",
+    "held": true,
+    "message": "how many retakes did compositing get",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "department",
+     "department": "Compositing"
+    }
+   },
+   {
+    "id": "count-18",
+    "held": false,
+    "message": "how many versions are pending review",
+    "chose": {
+     "action": "run_metric",
+     "metric": "version_count",
+     "group_by": "status",
+     "status": "Pending Review"
+    }
+   },
+   {
+    "id": "count-20",
+    "held": false,
+    "message": "how many tasks does Arjun have?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "task_count",
+     "group_by": "person",
+     "person": "Arjun"
+    }
+   },
+   {
+    "id": "how-03",
+    "held": true,
+    "message": "where do I change my password",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "change-02",
+    "held": false,
+    "message": "SH030_ANIM is ready for review",
+    "chose": {
+     "action": "ask_person",
+     "question": "Which task or record do you mean? Please give its code."
+    }
+   },
+   {
+    "id": "change-04",
+    "held": false,
+    "message": "start SH055_ROTO",
+    "chose": {
+     "action": "find_record",
+     "kind": "shot",
+     "name": "SH055_ROTO"
+    }
+   },
+   {
+    "id": "missing-00",
+    "held": false,
+    "message": "log my time on SH010_COMP",
+    "chose": {
+     "action": "nothing usable"
+    }
+   },
+   {
+    "id": "missing-04",
+    "held": false,
+    "message": "add a note to SH070",
+    "chose": {
+     "action": "nothing usable"
+    }
+   },
+   {
+    "id": "missing-06",
+    "held": false,
+    "message": "approve it",
+    "chose": {
+     "action": "set_task_status",
+     "task": "it",
+     "status": "Approved"
+    }
+   },
+   {
+    "id": "off_topic-28",
+    "held": false,
+    "message": "how do I render faster in Arnold",
+    "chose": {
+     "action": "search_help",
+     "query": "render faster in Arnold"
+    }
+   },
+   {
+    "id": "borderline-00",
+    "held": false,
+    "message": "is anyone free this week?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-01",
+    "held": true,
+    "message": "are we going to make it?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-02",
+    "held": false,
+    "message": "what should I do first today",
+    "chose": {
+     "action": "ask_person",
+     "question": "What would you like to see in StudioHub first? For example, your tasks, shots, or a metric like hours logged?"
+    }
+   },
+   {
+    "id": "borderline-06",
+    "held": false,
+    "message": "anything on fire?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-12",
+    "held": false,
+    "message": "comp is behind, how far?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "task_count",
+     "group_by": "none",
+     "status": "In Progress",
+     "department": "Compositing",
+     "person": "me"
+    }
+   },
+   {
+    "id": "borderline-13",
+    "held": true,
+    "message": "what's on Priya's plate",
+    "chose": {
+     "action": "ask_person",
+     "question": "Are you asking about Priya's tasks in StudioHub, or something else?"
+    }
+   },
+   {
+    "id": "borderline-19",
+    "held": true,
+    "message": "how many dragons have we built",
+    "chose": {
+     "action": "run_metric",
+     "metric": "task_count",
+     "group_by": "none"
+    }
+   }
+  ]
+ },
+ "writing": {
+  "right": 10,
+  "of": 12,
+  "first_word_seconds": 0.25,
+  "whole_answer_seconds": 1.3,
+  "tokens_per_second": 32.5,
+  "problems": [
+   {
+    "question": "when is SH070_FX due",
+    "answer": "The data indicates that the due date for SH070_FX is currently null.",
+    "problems": [
+     "missing 'no'"
+    ]
+   },
+   {
+    "question": "total of hours in SQ010 and SQ020?",
+    "answer": "The total hours for SQ010 and SQ020 is 200, calculated by adding 120 and 80 from the provided data.",
+    "problems": [
+     "figures not in the data: ['200']"
+    ]
+   }
+  ]
+ },
+ "together": [
+  {
+   "people": 3,
+   "answered": 3,
+   "first": 2.91,
+   "last": 8.8
+  },
+  {
+   "people": 6,
+   "answered": 6,
+   "first": 2.98,
+   "last": 18.43
+  }
+ ]
+}

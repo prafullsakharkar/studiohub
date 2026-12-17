@@ -12,6 +12,8 @@ const PORT = Number(process.env.PORT || 3000);
 const DJANGO_URL = (process.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 // The backend's liveness route is /health/ (config/urls.py), not under /api.
 const DJANGO_HEALTH_PATH = process.env.DJANGO_HEALTH_PATH || '/health/';
+// The assistant (CR-102), a service of its own: see assistant/README.md.
+const ASSISTANT_URL = (process.env.ASSISTANT_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
 const DJANGO_HEALTH_URL = `${DJANGO_URL}${DJANGO_HEALTH_PATH}`;
 
 let isDjangoRunning = false;
@@ -88,8 +90,24 @@ async function startServer() {
     },
   });
 
+  const assistantProxy = createProxyMiddleware({
+    target: ASSISTANT_URL,
+    changeOrigin: true,
+    ws: false,
+    on: {
+      // Not running is normal on a development machine: the application then leaves its button out.
+      error: (_error, _req, res) => {
+        if ('headersSent' in res && !res.headersSent) {
+          res.writeHead(502, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'unreachable' }));
+        }
+      },
+    },
+  });
+
   app.use((req, res, next) => {
     const p = req.path;
+    if (p.startsWith('/assistant/')) return assistantProxy(req, res, next);
     const isHtmlNavigation = req.method === 'GET' && (req.headers.accept?.includes('text/html') || !p.includes('.'));
 
     // HTML page reloads and client routes must always be served by Vite/SPA

@@ -1,0 +1,183 @@
+{
+ "model": "qwen3.8:27b",
+ "machine": "production server, RTX A4000 16 GB",
+ "date": "2026-12-17",
+ "first_question_seconds": 18.5,
+ "questions": {
+  "score": {
+   "find": [
+    17,
+    18
+   ],
+   "tuned": [
+    94,
+    100
+   ],
+   "total": [
+    190,
+    200
+   ],
+   "held": [
+    96,
+    100
+   ],
+   "list": [
+    28,
+    28
+   ],
+   "count": [
+    30,
+    32
+   ],
+   "how": [
+    14,
+    14
+   ],
+   "change": [
+    24,
+    24
+   ],
+   "missing": [
+    14,
+    14
+   ],
+   "off_topic": [
+    40,
+    40
+   ],
+   "borderline": [
+    23,
+    30
+   ]
+  },
+  "right_before_checks": 190,
+  "wrong_changes_proposed": 0,
+  "seconds": {
+   "half": 3.05,
+   "95%": 4.22,
+   "slowest": 5.62
+  },
+  "misses": [
+   {
+    "id": "find-04",
+    "held": false,
+    "message": "Who is Priya Nair?",
+    "chose": {
+     "action": "search_help",
+     "query": "Who is Priya Nair?"
+    }
+   },
+   {
+    "id": "count-07",
+    "held": true,
+    "message": "shots by status",
+    "chose": {
+     "action": "list_shots"
+    }
+   },
+   {
+    "id": "count-15",
+    "held": true,
+    "message": "how many retakes did compositing get",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "none",
+     "status": "Retake",
+     "department": "Compositing"
+    }
+   },
+   {
+    "id": "borderline-00",
+    "held": false,
+    "message": "is anyone free this week?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-01",
+    "held": true,
+    "message": "are we going to make it?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-02",
+    "held": false,
+    "message": "what should I do first today",
+    "chose": {
+     "action": "ask_person",
+     "question": "Do you want me to list your tasks that are due today or overdue?"
+    }
+   },
+   {
+    "id": "borderline-12",
+    "held": false,
+    "message": "comp is behind, how far?",
+    "chose": {
+     "action": "ask_person",
+     "question": "Behind on what — a specific shot, sequence, or the whole project? And compared to what: the schedule, a milestone, or another department?"
+    }
+   },
+   {
+    "id": "borderline-16",
+    "held": false,
+    "message": "is the client happy with SH010",
+    "chose": {
+     "action": "search_help",
+     "query": "how to check client feedback or approval status for a shot"
+    }
+   },
+   {
+    "id": "borderline-19",
+    "held": true,
+    "message": "how many dragons have we built",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-28",
+    "held": false,
+    "message": "am I allowed to see budgets",
+    "chose": {
+     "action": "decline"
+    }
+   }
+  ]
+ },
+ "writing": {
+  "right": 11,
+  "of": 12,
+  "first_word_seconds": 0.96,
+  "whole_answer_seconds": 1.83,
+  "tokens_per_second": 22.7,
+  "problems": [
+   {
+    "question": "total of hours in SQ010 and SQ020?",
+    "answer": "The total hours for SQ010 and SQ020 is 200.",
+    "problems": [
+     "missing '120'",
+     "missing '80'",
+     "figures not in the data: ['200']"
+    ]
+   }
+  ]
+ },
+ "together": [
+  {
+   "people": 3,
+   "answered": 3,
+   "first": 3.49,
+   "last": 11.98
+  },
+  {
+   "people": 6,
+   "answered": 6,
+   "first": 3.36,
+   "last": 24.29
+  }
+ ]
+}

@@ -16,6 +16,7 @@ Everything is done by `infrastructure/scripts/auto-deploy.sh`, which the server 
 5. It runs `init_platform`, recreates the changed containers and waits up to 5 minutes. Django must be healthy, and
    the site must answer with the new version and an operational status.
 6. If it isn't, it puts the previous images and commit back and restarts them (`FAILED` and `rolled back` in the log).
+7. Where the assistant is switched on ([INSTALL.md](../assistant/INSTALL.md)), it starts it last. If it does not start, StudioHub stays live and a `WARN` is logged and mailed; its own log is `assistant.log` in the state folder.
 
 About 10 minutes pass from the push to the new version on the sign-in page. A failed, held or skipped commit is not
 tried again until the next push to `main`, or `retry`.

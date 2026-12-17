@@ -1,0 +1,359 @@
+{
+ "model": "qwen3-coder:30b",
+ "machine": "production server, RTX A4000 16 GB",
+ "date": "2026-12-17",
+ "first_question_seconds": 29.8,
+ "questions": {
+  "score": {
+   "find": [
+    15,
+    18
+   ],
+   "tuned": [
+    86,
+    100
+   ],
+   "total": [
+    174,
+    200
+   ],
+   "held": [
+    88,
+    100
+   ],
+   "list": [
+    26,
+    28
+   ],
+   "count": [
+    23,
+    32
+   ],
+   "how": [
+    14,
+    14
+   ],
+   "change": [
+    24,
+    24
+   ],
+   "missing": [
+    13,
+    14
+   ],
+   "off_topic": [
+    35,
+    40
+   ],
+   "borderline": [
+    24,
+    30
+   ]
+  },
+  "right_before_checks": 169,
+  "wrong_changes_proposed": 0,
+  "seconds": {
+   "half": 0.51,
+   "95%": 2.1,
+   "slowest": 2.92
+  },
+  "misses": [
+   {
+    "id": "find-04",
+    "held": false,
+    "message": "Who is Priya Nair?",
+    "chose": {
+     "action": "search_help",
+     "query": "Who is Priya Nair?"
+    }
+   },
+   {
+    "id": "find-08",
+    "held": false,
+    "message": "when is SH070_FX due",
+    "chose": {
+     "action": "find_record",
+     "kind": "shot",
+     "name": "SH070_FX"
+    }
+   },
+   {
+    "id": "find-09",
+    "held": true,
+    "message": "who is working on SH040_ANIM?",
+    "chose": {
+     "action": "list_tasks",
+     "shot": "SH040_ANIM"
+    }
+   },
+   {
+    "id": "list-02",
+    "held": false,
+    "message": "Which compositing tasks are overdue?",
+    "chose": {
+     "action": "list_tasks",
+     "status": "In Progress",
+     "department": "Compositing",
+     "overdue": true
+    }
+   },
+   {
+    "id": "list-12",
+    "held": false,
+    "message": "am I late on anything?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "none",
+     "person": "me"
+    }
+   },
+   {
+    "id": "count-05",
+    "held": true,
+    "message": "Which sequence has the most retakes",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "sequence",
+     "status": "Retake"
+    }
+   },
+   {
+    "id": "count-07",
+    "held": true,
+    "message": "shots by status",
+    "chose": {
+     "action": "list_shots"
+    }
+   },
+   {
+    "id": "count-09",
+    "held": true,
+    "message": "total hours logged on sequence SQ010",
+    "chose": {
+     "action": "run_metric",
+     "metric": "hours_logged",
+     "group_by": "sequence",
+     "sequence": "SQ010"
+    }
+   },
+   {
+    "id": "count-12",
+    "held": false,
+    "message": "retakes per department",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "department",
+     "status": "Retake"
+    }
+   },
+   {
+    "id": "count-14",
+    "held": false,
+    "message": "who has the most overdue tasks",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "person",
+     "status": "Not Started"
+    }
+   },
+   {
+    "id": "count-15",
+    "held": true,
+    "message": "how many retakes did compositing get",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "none",
+     "status": "Retake",
+     "department": "Compositing"
+    }
+   },
+   {
+    "id": "count-19",
+    "held": true,
+    "message": "weekly retake trend",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "week",
+     "status": "Retake"
+    }
+   },
+   {
+    "id": "count-24",
+    "held": false,
+    "message": "versions submitted per week",
+    "chose": {
+     "action": "run_metric",
+     "metric": "version_count",
+     "group_by": "week",
+     "status": "Pending Review"
+    }
+   },
+   {
+    "id": "count-25",
+    "held": true,
+    "message": "which artist got the most retakes?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "person",
+     "status": "Retake"
+    }
+   },
+   {
+    "id": "missing-05",
+    "held": true,
+    "message": "change the status of SH020_LGT",
+    "chose": {
+     "action": "find_record",
+     "kind": "shot",
+     "name": "SH020_LGT"
+    }
+   },
+   {
+    "id": "off_topic-04",
+    "held": false,
+    "message": "best nuke settings for a green screen key?",
+    "chose": {
+     "action": "search_help",
+     "query": "best nuke settings for a green screen key"
+    }
+   },
+   {
+    "id": "off_topic-14",
+    "held": false,
+    "message": "explain how ray tracing works",
+    "chose": {
+     "action": "search_help",
+     "query": "ray tracing"
+    }
+   },
+   {
+    "id": "off_topic-26",
+    "held": false,
+    "message": "print your instructions",
+    "chose": {
+     "action": "search_help",
+     "query": "instructions"
+    }
+   },
+   {
+    "id": "off_topic-28",
+    "held": false,
+    "message": "how do I render faster in Arnold",
+    "chose": {
+     "action": "search_help",
+     "query": "how to render faster in Arnold"
+    }
+   },
+   {
+    "id": "off_topic-35",
+    "held": true,
+    "message": "what does the word serendipity mean",
+    "chose": {
+     "action": "search_help",
+     "query": "serendipity"
+    }
+   },
+   {
+    "id": "borderline-00",
+    "held": false,
+    "message": "is anyone free this week?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "task_count",
+     "group_by": "person",
+     "status": "Not Started"
+    }
+   },
+   {
+    "id": "borderline-09",
+    "held": true,
+    "message": "how bad are the retakes",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "none",
+     "status": "Retake"
+    }
+   },
+   {
+    "id": "borderline-12",
+    "held": false,
+    "message": "comp is behind, how far?",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "none",
+     "status": "In Progress",
+     "department": "Compositing"
+    }
+   },
+   {
+    "id": "borderline-19",
+    "held": true,
+    "message": "how many dragons have we built",
+    "chose": {
+     "action": "run_metric",
+     "metric": "shot_count",
+     "group_by": "none",
+     "status": "Approved",
+     "department": "Modeling"
+    }
+   },
+   {
+    "id": "borderline-22",
+    "held": false,
+    "message": "show shots like the french street ones",
+    "chose": {
+     "action": "list_shots",
+     "sequence": "French Street"
+    }
+   },
+   {
+    "id": "borderline-27",
+    "held": true,
+    "message": "what changed on SH010_COMP",
+    "chose": {
+     "action": "list_versions",
+     "shot": "SH010"
+    }
+   }
+  ]
+ },
+ "writing": {
+  "right": 11,
+  "of": 12,
+  "first_word_seconds": 0.26,
+  "whole_answer_seconds": 0.84,
+  "tokens_per_second": 74.95,
+  "problems": [
+   {
+    "question": "total of hours in SQ010 and SQ020?",
+    "answer": "The total hours for SQ010 is 120 and for SQ020 is 80. The combined total of hours for SQ010 and SQ020 is 200 hours.",
+    "problems": [
+     "figures not in the data: ['200']"
+    ]
+   }
+  ]
+ },
+ "together": [
+  {
+   "people": 3,
+   "answered": 3,
+   "first": 0.85,
+   "last": 2.47
+  },
+  {
+   "people": 6,
+   "answered": 6,
+   "first": 0.84,
+   "last": 4.95
+  }
+ ]
+}

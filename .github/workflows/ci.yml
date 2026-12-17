@@ -175,6 +175,37 @@ jobs:
       - name: Test
         run: uv run --no-project --python ${{ matrix.python }} --with pytest==9.2.0 --with "${{ matrix.pin }}" python -m pytest -q -rs
 
+  # The assistant (CR-102, docs/assistant/PLAN.md). Its tests use no model and fail on any use of the network; `proof`
+  # builds the image and shows that its container reaches StudioHub's API and the model server only.
+  assistant:
+    name: Assistant
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: assistant
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Ruff
+        run: uv run ruff check . && uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: Prove what the container can reach
+        run: proof/run.sh
+
   # Scans the commits of the push / pull request for committed secrets (rules and test-only
   # allowances in .gitleaks.toml). Findings in older history are reviewed with
   # `gitleaks detect` and answered by rotating the credential, not by this job.
