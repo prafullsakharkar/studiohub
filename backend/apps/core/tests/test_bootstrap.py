@@ -378,7 +378,8 @@ class TestFreshInitialMigrations:
             # (CR-82); its 0024 a project's render folder, one blank column (CR-84); its 0025 who passed a
             # version on for approval and when, two blank columns on the versions table (CR-86); its 0026 a Dailies
             # session's held decisions, a new table (CR-90); its 0027 a project's CG supervisor, a blank
-            # column, and a default reviewer's department, a blank column with its constraints (CR-94).
+            # column, and a default reviewer's department, a blank column with its constraints (CR-94);
+            # its 0028 the creators who were not members of their own projects, data only (CR-100).
             # notifications' 0002 adds the review kinds and preferences (RP-11), its 0003 the delivery,
             # publishing and milestone kinds (RP-13, WP 13.3), on a table deployed databases already hold;
             # its 0004 the kind for a task's reviewer (RP-19, WP 19.1); its 0005 the daily summary's two columns
@@ -392,7 +393,7 @@ class TestFreshInitialMigrations:
                 "deliveries": 3,
                 "identity": 7,
                 "notifications": 8,
-                "production": 27,
+                "production": 28,
             }.get(app, 2)
             assert len(names) <= limit, (app, names)
 

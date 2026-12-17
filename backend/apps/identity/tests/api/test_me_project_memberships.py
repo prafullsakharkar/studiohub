@@ -9,6 +9,8 @@ from __future__ import annotations
 import pytest
 from rest_framework.test import APIClient
 
+from apps.identity.choices.rbac import RolePriority
+from apps.identity.models import Role, UserRole
 from apps.identity.tests.factories import UserFactory
 from apps.production.models.project_membership import ProjectMembership
 from apps.production.tests.factories import ProjectFactory, ShowFactory
@@ -48,3 +50,21 @@ class TestMeProjectMemberships:
         response = client.get("/api/v1/auth/me/")
         assert response.status_code == 200
         assert response.data["project_memberships"] == []
+
+    @pytest.mark.parametrize(
+        ("kind", "expected"),
+        [("superuser", True), ("admin role", True), ("inactive admin role", False), ("other role", False), ("no role", False)],
+    )
+    def test_all_projects_follows_the_servers_own_rule(self, kind, expected):
+        """CR-101: true exactly for those the project list shows every project to."""
+        user = UserFactory.create(is_superuser=kind == "superuser")
+        if "role" in kind and kind != "no role":
+            priority = RolePriority.ADMIN if "admin" in kind else RolePriority.ADMIN + 1
+            role = Role.objects.create(
+                name="Some role", code="some-role", priority=priority, is_active="inactive" not in kind
+            )
+            UserRole.objects.create(user=user, role=role)
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        assert client.get("/api/v1/auth/me/").data["all_projects"] is expected

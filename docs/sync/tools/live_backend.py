@@ -18,6 +18,7 @@ It seeds (each exercises a different backend rule):
   selfmfa  ordinary user without MFA (Phase 2: voluntary enrollment from My account)
   lead     holds the seeded `lead-artist` role, no MFA (Phase 6: approves time and shots)
   supervisor holds the seeded `vfx-supervisor` role, no MFA (Phase 7: decides reviews)
+  studioadmin holds the seeded `platform-admin` role and is not a superuser, no MFA (CR-100: an administrator by role)
   audit    a queued and a failed background job and an open error log (Phase 4)
   roles    `live-escalation` (grants project.delete, held by nobody), `live-viewer` (grants shot.view) and `live-delegate` (grants identity.role.update/view + identity.user.view)
 
@@ -63,6 +64,7 @@ PASSWORDS = {
     "lead": "Live-Lead-Pass!9",
     "supervisor": "Live-Supervisor-Pass!9",
     "producer": "Live-Producer-Pass!9",
+    "studioadmin": "Live-Studioadmin-Pass!9",
 }
 
 
@@ -198,6 +200,11 @@ def test_serve(live_server, django_user_model, settings, monkeypatch, tmp_path):
     producer.is_active = True
     producer.save()
     UserRole.objects.create(user=producer, role=Role.objects.get(code="production-admin"))
+
+    studioadmin = users.create_user(email="studioadmin@example.test", password=PASSWORDS["studioadmin"])
+    studioadmin.is_active = True
+    studioadmin.save()
+    UserRole.objects.create(user=studioadmin, role=Role.objects.get(code="platform-admin"))
 
     # Deliveries (Phase 8): a project the supervisor, producer, lead and artist belong to, and published
     # versions with registered files (the registry has no UI before Phase 9, so they are built here).

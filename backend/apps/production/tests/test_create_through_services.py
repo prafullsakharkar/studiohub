@@ -79,14 +79,6 @@ class TestProjectCreate:
         assert [row["code"] for row in listed.json()["results"]] == ["NEWP"]
         assert Project.objects.get(code="NEWP").created_by_id == user.id
 
-    def test_platform_admin_gets_no_membership(self):
-        admin = _user(admin=True)
-
-        created = _client(admin).post("/api/v1/projects/", self.BODY, format="json")
-
-        assert created.status_code == 201, created.json()
-        assert not ProjectMembership.objects.filter(user=admin).exists()
-
     def test_a_failure_after_the_insert_leaves_nothing_behind(self):
         user = _user("project.view", "project.create")
 

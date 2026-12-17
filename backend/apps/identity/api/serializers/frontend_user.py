@@ -62,7 +62,7 @@ def serialize_frontend_user(user, request=None) -> dict[str, Any]:
 
     Frontend expects:
       id, email, first_name, last_name, full_name, avatar_url, role,
-      permissions[], project_memberships[],
+      permissions[], project_memberships[], all_projects,
       is_active, is_staff, is_superuser, created_at, updated_at
     """
     # Profile: may not exist for some users; fallback gracefully
@@ -195,6 +195,10 @@ def serialize_frontend_user(user, request=None) -> dict[str, Any]:
     except Exception:
         project_memberships = []
 
+    # CR-101 (D-73): a superuser or a holder of an ADMIN-priority role reaches every project without being a
+    # member. The browser can't tell the second kind from the rest, so the server says so, by its own rule.
+    from apps.production.selectors.base import ProductionBaseSelector
+
     return {
         "id": str(user.id),
         "email": user.email,
@@ -205,6 +209,7 @@ def serialize_frontend_user(user, request=None) -> dict[str, Any]:
         "role": role_name,
         "permissions": permissions,
         "project_memberships": project_memberships,
+        "all_projects": ProductionBaseSelector.is_platform_admin(user),
         "is_active": user.is_active,
         "is_staff": user.is_staff,
         "is_superuser": getattr(user, "is_superuser", False),

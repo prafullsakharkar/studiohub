@@ -75,7 +75,7 @@ Decisions behind this phase: Q17 = **yes** (the generic bulk whitelist in `apps/
 | C-11b | `POST /timelogs/{id}/approve/`, `/reject/` | Any current status. | Approve and reject only from `Submitted` (from `Draft`, `Rejected` or `Approved` they are 400); `Approved` is final. | A second decision on an approved timelog is 400. |
 | C-11c | Review actions | Any status to any status. | `Closed` is final; the rest may move among the open statuses and to `Closed`. | Reopening a closed review is 400. |
 | C-12 | Every create and update through the API | `created_by`/`updated_by` stayed empty (F-M6). | The services receive the user, so both are set. | none |
-| C-12a | `POST /projects/` | Not atomic; the creator was not a member and could not see the project (F-M9). | One transaction: project, the creator's membership (role `Production Admin`, linked to the `production-admin` role when it exists; platform admins get none) and, for episodic projects, `EP101`. A failure leaves nothing. | The creator sees the new project. |
+| C-12a | `POST /projects/` | Not atomic; the creator was not a member and could not see the project (F-M9). | One transaction: project, the creator's membership (role `Production Admin`, linked to the `production-admin` role when it exists; platform admins got none until CR-100, C-128) and, for episodic projects, `EP101`. A failure leaves nothing. | The creator sees the new project. |
 | C-13 | `POST .../bulk-create/` on shots, assets, tasks, sequences, episodes | Items went to `create()` unchecked; the form path accepted every model field (`is_deleted`, `created_by_id` ...); errors returned `str(exc)` (F-H5). | Every item is validated by the entity's create serializer and by the same checks as a single create (episode/sequence chain, same-project references, locked fields, privileged status). The form path only accepts the serializer's writable fields. A rejected item reports `invalid` with the serializer errors. Unexpected failures report `The item could not be created.`; the reason is only logged. | Items that were silently accepted may now be `invalid`. |
 | C-14 | `POST /tasks/bulk-status/` | `queryset.update`, no history, always `success: true`. | One transition per task. Response keeps `success` and `updated_count`, adds `failed_count` and `results[]` (`id`, `status` = `updated` / `not_found` / `invalid`, `error`). `success` is `false` when any item failed. | Read `results`. |
 | C-14a | `POST /tasks/bulk-assign/` | Looped inline. | Same checks as before (P2), written through `TaskService.assign_task`; response adds `results[]`. | none |
@@ -705,5 +705,21 @@ Migrations `production.0027` (two blank columns, the rules' constraints) and `no
 | ID | Route | Before | After |
 |---|---|---|---|
 | C-127 | `GET notifications/summary/` | Every section covered every project the caller can reach. | Takes `project` (a UUID, optional): every section (`came_back`, `notes`, `due`, `to_review`, `review_waiting`, `team_overdue`) is of that project only. Left out or empty: as before. A project the caller can't see, or one that doesn't exist: the empty summary, 200. A value that isn't a UUID: 400 on `project`. The answer's keys are unchanged. The daily e-mail still covers every project. |
+
+No migration, no permission code.
+
+## CR-100: whoever creates a project is a member of it (D-72)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-128 | `POST projects/` | The creator became a member, except a superuser or a holder of a role of ADMIN priority. | Every creator becomes a member ("Production Admin", `PROJECT`, `active`). The response is unchanged; `GET /auth/me/` then lists the membership. |
+
+Migration `production.0028`, data only: the creators of existing projects who had no membership row there. No permission code.
+
+## CR-101: administrators by role see every project (D-73)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-129 | `GET`/`PATCH /auth/me/`, and `user` in the answers of `POST /auth/login/` and `POST /auth/mfa/challenge/` | Nothing told an administrator by role from anyone else. | `all_projects` (boolean): the person reaches every project without being a member. |
 
 No migration, no permission code.
