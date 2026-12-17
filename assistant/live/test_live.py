@@ -212,7 +212,9 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
         return {"Authorization": f"Bearer {answer.json()['tokens']['access']}"}
 
     wrong: list[str] = []
-    people = {name: sign_in(name) for name in ("Admin", "Super", "Lead", "Artist", "Other", "Vendor", "Unticked", "Norole")}
+    people = {
+        name: sign_in(name) for name in ("Admin", "Super", "Lead", "Artist", "Other", "Vendor", "Unticked", "Norole")
+    }
     with TestClient(create_app(settings, model=ModelClient(settings, transport=httpx.MockTransport(model)))) as client:
 
         def ask(who: str, words: str, project: str = "MIRAGE") -> dict:
