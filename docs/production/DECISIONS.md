@@ -11,7 +11,7 @@ Status: **A** answered by the owner, **I** interim (a default used so work could
 | D-03 | Q7: status workflow | A (maps) | One table per entity in `apps/production/constants/workflow.py`, tested table-driven (`tests/test_workflow_table.py`). Working states move freely; only the meaningful states are fenced (below). Per-project configurable status lists stay out of scope. |
 | D-04 | Separation of duties | A | Implemented in `StatusService` (below). |
 | D-05 | Timelog flow | A | Below. |
-| D-06 | Q14: creator's role in a new project | A | Decided, see D-14. The creator gets a membership labelled "Production Admin" (platform admins none); the label grants nothing. The creator may add members to the project they created, if their role holds `project.update`. |
+| D-06 | Q14: creator's role in a new project | A | Decided, see D-14. The creator gets a membership labelled "Production Admin" (platform admins too since D-72); the label grants nothing. The creator may add members to the project they created, if their role holds `project.update`. |
 | D-07 | Role-to-code matrix | proposed | Below; seeded by `init_platform`, pinned by `tests/test_permission_matrix.py`. Needs your approval. |
 | D-08 | `bulk-status` contract | A | Below. |
 | D-09 | Scheduling endpoints | I | Below. |
@@ -674,3 +674,12 @@ Approved by the owner on 2026-12-12: Q-95-1 = A (the daily e-mail keeps covering
 * **A project the caller can't see, or one that doesn't exist,** gives the empty summary, as a list filtered by it gives no rows; a value that isn't an id is a 400 on `project`.
 * **The daily e-mail** (`SummaryService.run`) leaves `project` out: it arrives outside the app, where there is no toolbar.
 * **Frontend:** the Today card sends the toolbar's project (the rule of 2026-12-12, `frontend/CLAUDE.md`), keys its query by it and reads it again on a switch; without a project it is not shown.
+
+## D-72 Whoever creates a project is a member of it (CR-100)
+
+Asked for by the owner on 2026-12-17. Amends D-14, which gave an administrator no membership because the server shows them every project.
+
+* **`POST projects/`** makes its creator a member whoever they are: administrators by role and superusers too. The label stays "Production Admin" and grants nothing.
+* **Why:** the browser knows a superuser but not an administrator by role, and goes by memberships for everyone else. Their new project was missing from the toolbar, and nothing could be created in it.
+* **Existing projects** (data migration `production.0028`): a creator with no membership row gets one. One who was removed, suspended or ended, or whose account is inactive or deleted, stays as they are.
+* **Open (CR-101):** whether an administrator by role sees every project in the toolbar, or only those they are a member of.

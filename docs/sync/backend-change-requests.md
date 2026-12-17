@@ -3170,3 +3170,37 @@ So today the double submit needs the queue to fail while the cache answers, or R
   - **B:** only the submit (`enqueue` and the sweep). An outage still stops every page.
 
 **Tests.** The table above, with the expected 200, 202 and one version; a revoked and an expired session refused with the cache down; signing out with the cache down ends the session; the sweep sends a waiting copy again, not a fresh one, not twice within the hour, and not one that is being made; the day-old failure unchanged.
+
+---
+
+### CR-100: whoever creates a project is a member of it, administrators too (**fix**, **APPLIED**)
+
+Reported by the owner on 2026-12-17: a newly created project is not in the toolbar's project dropdown, so nothing can be created in it, and "those who create new project should be added in that project by default". That request is the approval. Applied on `fix/project-creator-member` (`docs/sync/backend-cr-100-verification.md`).
+
+**Problem.** `POST projects/` makes the creator a member, except an administrator (D-14: they reach every project anyway). The browser can only tell a superuser from `/auth/me/`, not someone who is an administrator **by role** (a role of ADMIN priority, such as `platform-admin`). For that person the toolbar, the project page and every permission check inside a project go by their memberships. So the project they just created is missing from the toolbar, its page says "Project Access Denied", and no sequence, shot, asset or task can be created in it: every create form takes its project from the toolbar.
+
+**Evidence** (2026-12-17, read only). Production has two projects, both created by an administrator by role who is not a superuser, and neither has its creator as a member. `GET projects/` lists both to that person; `filterAccessibleProjects` then drops them.
+
+**Change** (no setting, API field, route or permission change):
+- **`ProjectViewSet._add_creator_membership`** adds every creator, administrators and superusers included, as "Production Admin" (a label that grants nothing, D-14).
+- **Migration `production.0028`** (data only) adds the creator of each existing project who has no membership row there. A creator who was removed from the project, whose membership is suspended or ended, or whose account is inactive or deleted is left alone. Its reverse does nothing.
+
+**Why no frontend workaround.** The browser has nothing that says the person reaches the project.
+
+**Not covered:** an administrator by role who did not create the project: see CR-101.
+
+---
+
+### CR-101: administrators by role see every project in the browser (**PROPOSED**)
+
+Found while fixing CR-100. **Waiting for the owner's answer to Q-101-1.**
+
+**Problem.** The server lets an administrator by role read and change every project. The browser shows them only the projects they are a member of, for the reason in CR-100. So a project created by one administrator is missing from another's toolbar until somebody adds them as a member, and they cannot add themselves in the browser: the project's page refuses them too.
+
+**Change proposed.** `GET /auth/me/` gains one boolean, `all_projects`: true for superusers and holders of a role of ADMIN priority, which is `ProductionBaseSelector.is_platform_admin`, the rule the server already applies. The frontend's two membership checks (`isUserAssignedToProject`, `membershipAllows`) treat it as they treat a superuser's access to a project; permission codes are still checked. No migration, route or permission change, and nobody reaches anything the server refuses today.
+
+**Question for the owner:**
+- **Q-101-1, what an administrator by role sees in the toolbar.**
+  - **A (recommended):** every project, as the server already allows.
+  - **B:** only projects they are a member of, as now. Their own new projects appear through CR-100; for others, somebody adds them.
+
