@@ -1,0 +1,37 @@
+# The StudioHub assistant (CR-102, docs/assistant/PLAN.md): a service of its own, not a backend app.
+[project]
+name = "studiohub-assistant"
+version = "0.1.0"
+description = "Chat over StudioHub's own API, with a local model"
+requires-python = ">=3.14"
+dependencies = [
+    "httpx>=0.28",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "starlette>=1.0",
+    "uvicorn>=0.52",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff==0.17.7"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider --strict-markers"
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "UP", "SIM"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501", "S105", "S106", "S107"]
+# The question set is a table: one question a row.
+"evals/*" = ["E501"]

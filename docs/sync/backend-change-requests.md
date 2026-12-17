@@ -3204,3 +3204,23 @@ Found while fixing CR-100. **Approved 2026-12-17 with Q-101-1 = A**, applied on 
   - **A (recommended):** every project, as the server already allows.
   - **B:** only projects they are a member of, as now. Their own new projects appear through CR-100; for others, somebody adds them.
 
+
+---
+
+### CR-102: StudioHub Assistant, a chat that answers from this software's data and works in it (**APPROVED, phase 1 built**)
+
+Asked for by the owner on 2026-12-17: a chat that answers only from StudioHub, holds a normal conversation, does what the person could do by hand, answers analytical questions, and is fast. The same day the owner set three rules: **a local model, fully offline; no direct database access, reading included; strictly by permission.** Phase 1, the service without a screen, is built on `feature/assistant` ([report](../assistant/phase-1-verification.md)).
+
+**The design, the model test and the phases are in [`docs/assistant/PLAN.md`](../assistant/PLAN.md)**, which fits the owner's `AI_Requirements` pack to this repository.
+
+**What it asks of the backend:**
+- **No change to existing routes or rules.** The assistant is a separate service in `assistant/` that calls the API with the signed-in person's own access token. No StudioHub app imports it.
+- **One permission,** `assistant.use`, seeded by `init_platform` (Q-102-4).
+- **One read-only reporting endpoint,** `GET /api/v1/analytics/query/` (Q-102-2). Hours by person, department or week, and retakes by sequence, can't be had from the API today without reading every row. It gets its own change request before it is built.
+- **Deployment:** new containers on two internal networks, neither of which reaches PostgreSQL or Redis, and a route in nginx.
+
+**Evidence** (2026-12-17): 561 paths and 860 operations, 269 of them reads; unknown filters are ignored and unmatched names return no rows, so the assistant's tools use fixed filter lists and look names up first; production has an idle 16 GB RTX A4000.
+
+**The former AI code is not reused.** `apps/intelligence`, removed on 2026-10-23 (`ebf1f4b4`), called no model: it matched words in the question. It asked only that the caller was signed in, and read every project.
+
+**Questions for the owner:** Q-102-1 to Q-102-5, in section 9 of the plan. **Answered 2026-12-17: A for all five.**

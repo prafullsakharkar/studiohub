@@ -1,0 +1,121 @@
+"""
+Values the person did not write.
+
+A small model fills a gap rather than ask: in the first model test one logged "1 hour" nobody mentioned, and
+another gave a task to the person asking. So for every change, each value has to be found in what the person
+wrote; one that is not becomes a question. This runs before a confirmation card is made, whatever the model.
+"""
+
+from __future__ import annotations
+
+import re
+
+from studiohub_assistant.tools import Action, AddNote, AssignTask, LogTime, SetTaskStatus, is_write
+
+_WORDS = {
+    "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+}  # fmt: skip
+_UNIT = r"(?:h|hr|hrs|hour|hours)\b"
+_ME = re.compile(r"\b(?:me|myself|my|i|i'll|i'm)\b", re.IGNORECASE)
+
+# Words that stand for a record and name none: "approve it" gave a task called "it".
+_STAND_INS = {
+    "it",
+    "this",
+    "that",
+    "these",
+    "those",
+    "them",
+    "task",
+    "shot",
+    "asset",
+    "this task",
+    "this shot",
+    "my task",
+}
+
+# What people write for each status. Longest first where one contains another.
+_STATUS_WORDS = {
+    "Not Started": r"not[ _-]?started|to[ -]?do|reset",
+    "In Progress": r"in[ _-]?progress|start(?:ed|ing)?|begin|began|working on|resume|wip",
+    "Pending Review": r"pending[ _-]?review|(?:for|to|in|into|under) review|ready (?:for|to)|waiting|submit",
+    "Retake": r"re-?takes?|redo|send (?:it )?back|needs? (?:a )?fix|kick(?:ed)? back|revis",
+    "Approved": r"approv|sign(?:ed)?[ -]?off|final(?:ed|led|ize|ise)?\b|done|complete|finish",
+}
+
+
+def _plain(text: str) -> str:
+    return " ".join(re.sub(r"[^\w]+", " ", text.casefold().replace("_", " ")).split())
+
+
+def _mentions(value: str, text: str) -> bool:
+    """Whether ``value`` stands in ``text`` as whole words, whatever the case and punctuation."""
+    wanted = _plain(value)
+    return bool(wanted) and f" {wanted} " in f" {_plain(text)} "
+
+
+_NUMBER = r"\d+(?:[.,]\d+)?"
+_MINUTE = r"(?:m|min|mins|minute|minutes)\b"
+# Each phrase is read once and taken out, the longest forms first: "1 hour 15 minutes" is 1.25, not also 15.
+_TIMES = (
+    (rf"(\d+)\s*{_UNIT}\s*(?:and\s*)?(\d+)\s*{_MINUTE}", lambda m: int(m[1]) + int(m[2]) / 60),
+    (r"\b(\d+)h(\d{2})\b", lambda m: int(m[1]) + int(m[2]) / 60),
+    (r"\b(\d{1,2}):(\d{2})\b", lambda m: int(m[1]) + int(m[2]) / 60),
+    (rf"\b({'|'.join(_WORDS)})\s+and\s+a\s+half\s+{_UNIT}", lambda m: _WORDS[m[1]] + 0.5),
+    (rf"\b({'|'.join(_WORDS)})\s+{_UNIT}\s+and\s+a\s+half\b", lambda m: _WORDS[m[1]] + 0.5),
+    (rf"\bhalf\s+(?:an?\s+)?{_UNIT}", lambda m: 0.5),
+    (rf"(?<![\w.,])({_NUMBER})\s*{_UNIT}", lambda m: float(m[1].replace(",", "."))),
+    (rf"(?<![\w.,])({_NUMBER})\s*{_MINUTE}", lambda m: float(m[1].replace(",", ".")) / 60),
+    (rf"\b({'|'.join(_WORDS)})\s+{_UNIT}", lambda m: float(_WORDS[m[1]])),
+    # Without a unit, only "log 3 on ..." or a message that is the number alone (the answer to "how many hours?").
+    (rf"\blog(?:ged)?\s+({_NUMBER})(?=\s|$)", lambda m: float(m[1].replace(",", "."))),
+    (rf"^\s*({_NUMBER})\s*$", lambda m: float(m[1].replace(",", "."))),
+)
+
+
+def written_hours(text: str) -> set[float]:
+    """Every length of time written in ``text``, in hours."""
+    rest = text.casefold()
+    found: set[float] = set()
+    for pattern, hours in _TIMES:
+        for match in re.finditer(pattern, rest, re.MULTILINE):
+            found.add(hours(match))
+        rest = re.sub(pattern, " ", rest, flags=re.MULTILINE)
+    return found
+
+
+def _person_written(person: str, text: str) -> bool:
+    if person.casefold() in {"me", "myself"}:
+        return bool(_ME.search(text))
+    return _mentions(person, text)
+
+
+def question_for(action: Action, text: str) -> str | None:
+    """
+    The question to ask instead of proposing ``action``, or ``None`` when the person wrote every value.
+
+    ``text`` is what the person wrote in this conversation, never the model's own words or a record's text.
+    """
+    if not is_write(action):
+        return None
+    record = action.record if isinstance(action, AddNote) else getattr(action, "task", "")
+    if _plain(record) in _STAND_INS or not _mentions(record, text):
+        return "Which task or record do you mean? Please give its code."
+    match action:
+        case LogTime() if not any(abs(action.hours - hours) < 0.01 for hours in written_hours(text)):
+            return f"How many hours should I log on {action.task}?"
+        case AssignTask() if not _person_written(action.person, text):
+            return f"Who should {action.task} be assigned to?"
+        case SetTaskStatus() if not re.search(_STATUS_WORDS[action.status], text, re.IGNORECASE):
+            return f"Which status should {action.task} get?"
+        case AddNote() if not _note_written(action.text, text):
+            return f"What should the note on {action.record} say?"
+    return None
+
+
+def _note_written(note: str, text: str) -> bool:
+    """The model may tidy a note, not write one: most of its words have to be the person's."""
+    words = _plain(note).split()
+    theirs = set(_plain(text).split())
+    return bool(words) and sum(word in theirs for word in words) / len(words) >= 0.6

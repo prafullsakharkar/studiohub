@@ -1,0 +1,63 @@
+"""Settings, read from ``ASSISTANT_*`` environment variables. An address outside the studio is refused at start."""
+
+from __future__ import annotations
+
+import ipaddress
+from urllib.parse import urlsplit
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def is_inside(url: str) -> bool:
+    """
+    Whether ``url`` names this machine, a private address or a container (a name without a dot).
+
+    A dotted name is refused even when it is an internal one: whether it stays inside depends on DNS,
+    which can change. Use the address or the container's name.
+    """
+    parts = urlsplit(url)
+    host = parts.hostname
+    if parts.scheme not in {"http", "https"} or not host or parts.username or parts.password:
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        # "2130706433" and "0x7f000001" are addresses to the resolver, not names.
+        return "." not in host and not host[0].isdigit()
+    return (address.is_private or address.is_loopback) and not address.is_unspecified and not address.is_link_local
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="ASSISTANT_", extra="ignore", frozen=True)
+
+    model_url: str = "http://127.0.0.1:11434"
+    model: str = "qwen3.8:27b"
+    # Tokens the model can read at once: instructions, tools, conversation and the data it answers from.
+    context_tokens: int = Field(default=8192, ge=2048)
+    max_answer_tokens: int = Field(default=800, ge=64)
+    # Seconds without a word from the model before giving up (loading it the first time is slow).
+    silence_timeout: float = Field(default=60.0, gt=0)
+    total_timeout: float = Field(default=180.0, gt=0)
+    # Answers made at once, people waiting behind them, and how long they wait.
+    max_running: int = Field(default=1, ge=1)
+    max_waiting: int = Field(default=8, ge=0)
+    wait_timeout: float = Field(default=45.0, gt=0)
+    # After this many failures in a row the model is left alone for `pause_seconds`.
+    failures_before_pause: int = Field(default=3, ge=1)
+    pause_seconds: float = Field(default=20.0, gt=0)
+
+    @field_validator("model_url")
+    @classmethod
+    def _inside_only(cls, value: str) -> str:
+        if not is_inside(value):
+            raise ValueError("the model server must be on this machine, a private address or a container name")
+        return value.rstrip("/")
+
+    @field_validator("model")
+    @classmethod
+    def _local_model(cls, value: str) -> str:
+        # Ollama runs a "...-cloud" / "...:cloud" model on ollama.com, through the same local address.
+        if not value or value.lower().endswith("cloud") or value.count("/") > 1:
+            raise ValueError("name a model that is installed on the model server, not a cloud one")
+        return value

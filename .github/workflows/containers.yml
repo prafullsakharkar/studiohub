@@ -15,6 +15,8 @@ on:
       - "infrastructure/**"
       - "backend/uv.lock"
       - "backend/pyproject.toml"
+      - "assistant/uv.lock"
+      - "assistant/pyproject.toml"
       - ".dockerignore"
       - ".trivyignore.yaml"
       - ".github/workflows/containers.yml"
@@ -23,6 +25,8 @@ on:
       - "infrastructure/**"
       - "backend/uv.lock"
       - "backend/pyproject.toml"
+      - "assistant/uv.lock"
+      - "assistant/pyproject.toml"
       - ".dockerignore"
       - ".trivyignore.yaml"
       - ".github/workflows/containers.yml"
@@ -105,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [nginx, log-files]
+        image: [nginx, log-files, assistant]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
