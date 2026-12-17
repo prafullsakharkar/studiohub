@@ -200,3 +200,21 @@ def test_ready_only_with_the_model_installed(installed, expected):
         return httpx.Response(200, json={"models": [{"name": name} for name in installed]})
 
     assert asyncio.run(client(handler, model="qwen3.5:9b").ready()) is expected
+
+
+def test_warming_up_waits_for_the_server_and_loads_the_model_as_a_question_would():
+    asked = []
+
+    def handler(request):
+        asked.append(json.loads(request.content))
+        if len(asked) == 1:
+            raise httpx.ConnectError("not up yet")
+        return httpx.Response(503 if len(asked) == 2 else 200, json={})
+
+    async def run():
+        model = client(handler, model="stand-in:1b", context_tokens=4096)
+        await asyncio.wait_for(model.warm(again_after=0), 1)
+
+    asyncio.run(run())
+    assert len(asked) == 3
+    assert asked[-1] == {"model": "stand-in:1b", "messages": [], "options": {"num_ctx": 4096}}

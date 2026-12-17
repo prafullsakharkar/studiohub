@@ -1,6 +1,6 @@
 # StudioHub Assistant: the requirements, fitted to StudioHub
 
-**Status: approved 2026-12-17 with A for Q-102-1 to Q-102-5; phase 1 ([report](phase-1-verification.md)) and phase 2 ([report](phase-2-verification.md)) built, phase 2 waiting for review** (CR-102). This adapts the owner's 14-file prompt pack `AI_Requirements` (P0 to P8, F1 to F3, the contract) to this repository. Where the two differ, the owner's three rules of 2026-12-17 decide.
+**Status: approved 2026-12-17 with A for Q-102-1 to Q-102-5; phase 1 ([report](phase-1-verification.md)) and phase 2 ([report](phase-2-verification.md)) built; the files for the production server are ready, nothing is installed ([INSTALL.md](INSTALL.md))** (CR-102). This adapts the owner's 14-file prompt pack `AI_Requirements` (P0 to P8, F1 to F3, the contract) to this repository. Where the two differ, the owner's three rules of 2026-12-17 decide.
 
 ## 1. The rules
 
@@ -45,9 +45,12 @@ nginx ──> assistant ──> local model server (GPU)
               └──> StudioHub API, as that person ──> PostgreSQL
 ```
 
-**The rules are held by the network, not by good behaviour.** Two new Docker networks, both `internal` (no way out) **and `isolated`** (the host has no address on them):
-- `assistant-api`: nginx, django, assistant.
+**The rules are held by the network, not by good behaviour.** Three new Docker networks, all `internal` (no way out) **and `isolated`** (the host has no address on them):
+- `assistant-web`: nginx, assistant.
+- `assistant-api`: assistant, django.
 - `assistant-ai`: assistant, model server.
+
+nginx and django are not together on one of them: nginx could then reach django from an address StudioHub does not trust as its proxy, and everybody would be logged under nginx's address.
 
 PostgreSQL and Redis are on neither, so the assistant has no route to the database and no password for it. The model server is reachable by the assistant only.
 
@@ -189,7 +192,7 @@ Settled by the owner's rules and the pack: local model, no database access, call
 - The model server as a container on the production server's GPU: NVIDIA's container toolkit is not installed there.
 - Languages other than English.
 - The user guide: `docs/` is written for developers. "How do I" answers need short pages for users, which have to be written.
-- The production compose file and nginx must change before anybody can use it. That needs the owner's explicit yes. Until then the release is harmless: the panel's button shows only where the service answers.
+- The production compose file and nginx are ready and tried here without the graphics card ([INSTALL.md](INSTALL.md)). The assistant stays off until `COMPOSE_PROFILES=assistant` is set on the server, which needs the owner's explicit yes.
 
 ## Appendix: the pack's parameters
 

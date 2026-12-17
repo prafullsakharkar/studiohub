@@ -47,10 +47,14 @@ class Settings(BaseSettings):
     # After this many failures in a row the model is left alone for `pause_seconds`.
     failures_before_pause: int = Field(default=3, ge=1)
     pause_seconds: float = Field(default=20.0, gt=0)
+    # Have the model loaded when the service starts, so that the first person does not wait for it.
+    warm_up: bool = False
 
     # StudioHub's own address, and the certificate it is checked against when it is https (the internal one).
     api_url: str = "http://127.0.0.1:8000"
     api_ca: str = ""
+    # The host name StudioHub is asked under, when it does not accept the one in the address (DJANGO_ALLOWED_HOSTS).
+    api_host: str = ""
     api_timeout: float = Field(default=15.0, gt=0)
     # What "today" is for "overdue": the same zone as the backend's TIME_ZONE.
     time_zone: str = "UTC"

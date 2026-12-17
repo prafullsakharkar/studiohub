@@ -52,12 +52,10 @@ PLAN.md, "Decided while building phase 2". The largest: the model chooses, and c
 
 ## Not done
 
-- The production compose file, the nginx route and the server itself: the owner's decision, below.
+- The server itself: the owner's decision, below. (The compose file, the nginx route and the instructions were added afterwards: [INSTALL.md](INSTALL.md).)
 - The type checker and stronger log rules named in the phase 1 report. The service logs the person's id, the action, the outcome and the times; never the question, the answer, a name or the token.
 - Charts: phase 3.
 
-## Needed before anybody can use it, each with the owner's yes
+## Needed before anybody can use it
 
-1. NVIDIA's container toolkit on the production server, and the model in a container of its own, kept in memory.
-2. The assistant's container, the two networks and a volume for its file in `compose.prod.yml`, and the route in nginx.
-3. What happens to the server's present Ollama.
+The steps of [INSTALL.md](INSTALL.md), with the owner's yes, and two decisions named there: what happens to the server's present Ollama, and whether a few people or all internal staff get the assistant first.

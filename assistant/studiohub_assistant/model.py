@@ -111,6 +111,23 @@ class ModelClient:
         wanted = self._settings.model.lower()
         return wanted in names or f"{wanted}:latest" in names
 
+    async def warm(self, *, again_after: float = 15.0) -> None:
+        """Have the model loaded, trying until the server is up: otherwise the first person waits about 20 s for it."""
+        # The same context as a question's: the server loads the model again for another one.
+        body = {
+            "model": self._settings.model,
+            "messages": [],
+            "options": {"num_ctx": self._settings.context_tokens},
+        }
+        while True:
+            try:
+                response = await self._http.post("/api/chat", json=body, timeout=self._settings.total_timeout)
+                if response.status_code == httpx.codes.OK:
+                    return
+            except httpx.HTTPError:
+                pass
+            await asyncio.sleep(again_after)
+
     async def ask(self, messages: list[dict[str, Any]], **options: Any) -> Reply:
         """The whole answer at once (see ``stream`` for the options)."""
         reply = Reply()

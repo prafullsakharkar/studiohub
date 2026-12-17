@@ -14,6 +14,7 @@ The web service, under ``/assistant/v1``.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -206,7 +207,10 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         app.state.store.forget_old()
+        warming = asyncio.create_task(app.state.model.warm()) if settings.warm_up else None
         yield
+        if warming:
+            warming.cancel()
         await app.state.model.close()
         await app.state.http.aclose()
         app.state.store.close()

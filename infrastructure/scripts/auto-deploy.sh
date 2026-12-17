@@ -24,7 +24,9 @@
 #      no backup, no migration, no deploy;
 #   4. `init_platform` (idempotent: adds the codes and grants the release defines);
 #   5. recreates the changed containers and waits until Django is healthy and the site answers with the new
-#      version and an operational status.
+#      version and an operational status;
+#   6. where the assistant is switched on (docs/assistant/INSTALL.md), starts it. If it fails, that is logged and mailed
+#      (WARN) and StudioHub stays live.
 # A failure before step 3 leaves production untouched. A failure after it puts the previous images and commit
 # back and restarts them; migrations are not reversed (the backup is named in the log). A failed or held commit
 # is not tried again until main moves on or `retry` is run.
@@ -97,6 +99,8 @@ need_root() {
     cd "$ROOT"
     COMPOSE=(docker compose -f infrastructure/compose/compose.yml -f infrastructure/compose/compose.prod.yml
              --env-file infrastructure/compose/.env)
+    # StudioHub without the optional services (COMPOSE_PROFILES in the env file): what a deploy starts first.
+    CORE=(env COMPOSE_PROFILES= "${COMPOSE[@]}")
 }
 
 # The images this stack builds (vfx-platform-django, ...), from the compose files of the checked-out commit.
@@ -213,13 +217,14 @@ print("red:" + ",".join(red) if red else ("wait" if waiting else "green"))
 ' <<< "$json"
 }
 
-# Wait for the switched stack: Django healthy, no service restarting, the site answering with this version.
+# Wait for the switched stack: Django healthy, no service restarting, the site answering with this version. The
+# assistant's services are left out (start_assistant); `ps` lists them even when their profile is off.
 wait_healthy() {
     local version="$1" deadline=$((SECONDS + HEALTH_TIMEOUT)) states answer status
     while [ "$SECONDS" -lt "$deadline" ]; do
         states="$("${COMPOSE[@]}" ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null || true)"
         if grep -q '^django running healthy$' <<< "$states" \
-            && ! grep -q -E ' (restarting|exited|dead)| unhealthy$' <<< "$(grep -v '^tls-init ' <<< "$states")"; then
+            && ! grep -q -E ' (restarting|exited|dead)| unhealthy$' <<< "$(grep -v -E '^(tls-init|assistant|assistant-model) ' <<< "$states")"; then
             answer="$(curl -sk -m 10 "$SITE_URL/api/v1/info/version/" || true)"
             status="$(curl -sk -m 10 "$SITE_URL/api/v1/info/status/" || true)"
             if grep -q "\"version\":\"$version\"" <<< "$answer" && grep -q '"status":"operational"' <<< "$status"; then
@@ -230,6 +235,20 @@ wait_healthy() {
     done
     log "  not healthy after ${HEALTH_TIMEOUT}s: $(tr '\n' ';' <<< "${states:-}") version answer: ${answer:-none}"
     return 1
+}
+
+# The assistant (docs/assistant/INSTALL.md), where it is switched on: after StudioHub, and never a reason to roll StudioHub
+# back. A graphics card or a model that is missing is reported, and people work on without it.
+start_assistant() {
+    local target="$1" version="$2"
+    "${COMPOSE[@]}" config --services 2>/dev/null | grep -qx assistant || return 0
+    if "${COMPOSE[@]}" up -d --no-build --wait --wait-timeout 180 assistant > "$STATE/assistant.log" 2>&1; then
+        log "  the assistant is up"
+    else
+        log "  the assistant did not start (see $STATE/assistant.log); StudioHub itself is live"
+        alert WARN "$target" "$version is live, but the assistant did not start (see $STATE/assistant.log)"
+    fi
+    return 0
 }
 
 # Point every built image back at what ran before the deploy, and the checkout at its commit.
@@ -319,7 +338,7 @@ deploy() {
         alert WARN "$target" "init_platform failed during the deploy of $version (see $STATE/init_platform.log); the deploy goes on with the previous reference data"
     fi
 
-    "${COMPOSE[@]}" up -d --no-build > "$STATE/up.log" 2>&1 || true
+    "${CORE[@]}" up -d --no-build > "$STATE/up.log" 2>&1 || true
     if wait_healthy "$version"; then
         echo "$target" > "$STATE/deployed"
         rm -f "$STATE/failed"
@@ -329,6 +348,7 @@ deploy() {
         done < "$STATE/previous-images"
         refresh_copy
         log "OK $target ($version) is live$backup_note"
+        start_assistant "$target" "$version"
         alert OK "$target" "$version is live$backup_note"
         return 0
     fi
@@ -336,7 +356,7 @@ deploy() {
     log "FAILED $target ($version): the new stack did not become healthy; putting $PREV back$backup_note"
     echo "$target" > "$STATE/failed"
     restore_previous "$PREV"
-    "${COMPOSE[@]}" up -d --no-build > "$STATE/up.log" 2>&1 || true
+    "${CORE[@]}" up -d --no-build > "$STATE/up.log" 2>&1 || true
     if wait_healthy "$(git describe --tags)"; then
         log "  rolled back: $PREV ($(git describe --tags)) is live again"
         alert FAILED "$target" "$version did not become healthy and was rolled back: $(git describe --tags) is live again$backup_note"

@@ -30,6 +30,7 @@ WORKDIR /app
 
 # The Debian packages are named so that apt brings them to their newest security release, as in the django image.
 # login.defs and passwd: CVE-2026-150246, in the base image on 2026-12-17.
+# The user is not the django image's 10001: both mount the certificates, and each may read its own key only.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libc-bin \
         libc6 \
@@ -39,8 +40,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         passwd \
         zlib1g \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
+    && groupadd --system --gid 10002 app \
+    && useradd --system --uid 10002 --gid app --home-dir /app --shell /usr/sbin/nologin app \
     && install -d -o app -g app -m 0700 /data \
     && /usr/local/bin/python -m pip uninstall -y pip
 

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import sqlite3
+import time
 
 import httpx
 import pytest
@@ -238,3 +240,28 @@ def test_a_project_that_was_not_found_does_not_follow_into_the_next_question(tmp
         ask(client, "tasks", conversation_id=first["conversation_id"])
     history = [json.loads(one["content"]) for one in site.asked[-1] if one["role"] == "assistant"]
     assert [(one["action"], one["status"], one["project"]) for one in history] == [("list_tasks", "Retake", None)]
+
+
+def test_the_model_is_warmed_up_only_when_asked_for(tmp_path):
+    for wanted in (False, True):
+        site = Site(tmp_path, {"loaded": True}, warm_up=wanted)
+        with TestClient(site.app) as client:
+            client.get("/assistant/v1/health/live")
+            time.sleep(0.05)
+        assert site.asked == ([[]] if wanted else [])
+
+
+def test_studiohub_is_asked_under_the_host_name_it_accepts():
+    heard = []
+
+    def handler(request):
+        heard.append((request.url.host, request.headers["host"]))
+        return httpx.Response(200, json={})
+
+    async def run(**settings):
+        async with connect(Settings(api_url="http://django:8000", **settings), transport=httpx.MockTransport(handler)) as http:  # fmt: skip
+            await http.get("/api/v1/projects/")
+
+    asyncio.run(run(api_host="localhost"))
+    asyncio.run(run())
+    assert heard == [("django", "localhost"), ("django", "django:8000")]

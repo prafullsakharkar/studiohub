@@ -56,6 +56,7 @@ class Person:
 def connect(settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
     return httpx.AsyncClient(
         base_url=settings.api_url,
+        headers={"Host": settings.api_host} if settings.api_host else None,
         timeout=httpx.Timeout(settings.api_timeout, connect=3.0),
         verify=ssl.create_default_context(cafile=settings.api_ca) if settings.api_ca else True,
         # As in model.py: no proxy from the environment and no redirect may carry the person's token elsewhere.
