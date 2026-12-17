@@ -37,6 +37,10 @@ updates:
       # CI and the Docker image run Node 24; types for a newer Node describe APIs the runtime does not have.
       - dependency-name: "@types/node"
         versions: [">=25"]
+      # Vitest 5.1.2 cannot read this jsdom's files, so every test that uploads one fails (vitest-dev/vitest#12288). Only
+      # this version is skipped: a later one is proposed as usual, and CI says whether vitest reads it by then.
+      - dependency-name: "jsdom"
+        versions: ["31.3.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
