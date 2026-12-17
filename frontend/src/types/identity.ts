@@ -53,6 +53,8 @@ export interface User extends Partial<BaseEntity> {
   created_at?: string;
   updated_at?: string;
   project_memberships?: ProjectMembership[];
+  /** Reaches every project without being a member: a superuser, or an administrator by role (CR-101). Permission codes still apply. */
+  all_projects?: boolean;
   vendor_memberships?: UserVendorMembership[];
   client_memberships?: UserClientMembership[];
   vendor_id?: string;

@@ -6,16 +6,21 @@ only: nothing branches on it, the membership grants visibility of the project
 and no permission, so the creator's rights are exactly the global codes they
 already held. The one thing the creator record adds: a creator who holds
 ``project.update`` may add members to the project they created, and to no other.
+Administrators become members too (CR-100, D-72): the browser goes by memberships.
 """
 
 from __future__ import annotations
 
+import importlib
 import re
 from pathlib import Path
 
 import pytest
+from django.apps import apps as django_apps
 from rest_framework.test import APIClient
 
+from apps.identity.choices.rbac import RolePriority
+from apps.identity.models import Role, UserRole
 from apps.identity.services.permission_cache import PermissionCacheService
 from apps.identity.tests.factories import UserFactory
 from apps.identity.tests.rbac_helpers import grant_permissions
@@ -157,3 +162,68 @@ def test_no_production_source_branches_on_the_membership_role_name():
             if pattern.search(line):
                 offenders.append(f"{path.relative_to(root)}:{number}: {line.strip()}")
     assert offenders == []
+
+
+def _admin_by_role():
+    user = UserFactory.create()
+    grant_permissions(user, *CODES)
+    role = Role.objects.create(name="Studio admin", code="studio-admin", priority=RolePriority.ADMIN)
+    UserRole.objects.create(user=user, role=role)
+    return user
+
+
+@pytest.mark.parametrize("kind", ["by role", "superuser"])
+def test_an_administrator_who_creates_a_project_is_a_member_of_it(kind):
+    user = _admin_by_role() if kind == "by role" else UserFactory.create(is_superuser=True)
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    project = _create(client)
+
+    membership = ProjectMembership.objects.get(project=project)
+    assert (membership.user_id, membership.role, membership.scope, membership.status) == (
+        user.id,
+        "Production Admin",
+        "PROJECT",
+        "active",
+    )
+    # What the browser goes by: the toolbar, the project's page and the create forms.
+    me = client.get("/api/v1/auth/me/").json()
+    me = me.get("user", me)
+    assert [m["project_id"] for m in me["project_memberships"]] == [str(project.id)]
+
+
+def test_the_migration_adds_only_creators_who_never_had_a_membership():
+    role = Role.objects.create(name="Production Admin", code="production-admin")
+    missing = _admin_by_role()
+    added = ProjectFactory.create(created_by=missing)
+    removed = ProjectFactory.create(created_by=missing)
+    ProjectMembership.objects.create(user=missing, project=removed, role="Lead")
+    ProjectMembership.objects.filter(project=removed).update(is_deleted=True)
+    suspended = ProjectFactory.create(created_by=missing)
+    ProjectMembership.objects.create(
+        user=missing, project=suspended, role="Lead", status="suspended"
+    )
+    ProjectFactory.create(created_by=UserFactory.create(is_active=False))
+    gone = UserFactory.create()
+    ProjectFactory.create(created_by=gone)
+    type(gone)._base_manager.filter(pk=gone.pk).update(is_deleted=True)
+    ProjectFactory.create(created_by=None)
+    before = set(ProjectMembership.all_objects.values_list("id", "status", "is_deleted"))
+
+    migration = importlib.import_module("apps.production.migrations.0028_cr100_creator_members")
+    migration.add_creators(django_apps, None)
+    migration.add_creators(django_apps, None)  # a second run adds nobody
+
+    rows = ProjectMembership.all_objects.all()
+    assert before <= set(rows.values_list("id", "status", "is_deleted"))
+    new = rows.exclude(id__in=[row[0] for row in before]).get()
+    assert (new.project_id, new.user_id, new.role, new.roles, new.role_ref_id, new.scope, new.status) == (
+        added.id,
+        missing.id,
+        "Production Admin",
+        ["Production Admin"],
+        role.id,
+        "PROJECT",
+        "active",
+    )

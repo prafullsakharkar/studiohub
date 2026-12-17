@@ -380,7 +380,7 @@ These shapes are consumed by the frontend and **must not change** without a cont
 | API-AUTH-01 | `POST /auth/login/` | `{email, password}` (accepts `username` alias); `email` is an e-mail for a local account **or a directory username** (CR-40: no longer an e-mail field; a value with `@` must still be a valid e-mail) | `200 {"tokens":{"access","refresh"},"user":FrontendUser}` |
 | API-AUTH-02 | `POST /auth/refresh/` | `{refresh}` | `200 {"access","refresh"}` (rotated) |
 | API-AUTH-03 | `POST /auth/logout/` | `{refresh?}` | `200 {"detail"}` |
-| API-AUTH-04 | `GET /auth/me/` | — | `200 FrontendUser` |
+| API-AUTH-04 | `GET /auth/me/` | — | `200 FrontendUser` (with `all_projects` since CR-101: reaches every project without being a member) |
 | API-AUTH-05 | `PATCH /auth/me/` | writable Profile fields | `200 FrontendUser` |
 | API-AUTH-06 | `POST /auth/change-password/` | `{old_password,new_password,...}` | `200 {"detail"}`; all sessions revoked. A directory account: `400 password_managed_by_directory` (also for the admin reset; a forgot-password request issues no token, answered as for an unknown address) |
 

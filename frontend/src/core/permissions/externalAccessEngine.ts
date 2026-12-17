@@ -1,5 +1,6 @@
 import { User, getUserMembershipType, MembershipType } from '@/types/identity';
 import { PermissionEvaluationContext, ResourceVisibility, Scope } from '@/types/identity';
+import { reachesEveryProject } from './access';
 import { getUserProjectMembership } from './rbac';
 
 export interface VisibilityEvaluationResult {
@@ -74,8 +75,8 @@ export function isUserAssignedToProject(user: User, projectId: string): boolean 
   if (!user || !projectId) return false;
   if (user.is_active === false) return false;
 
-  // Strict superuser-only (spec §1): role labels grant nothing on their own.
-  if (user.is_superuser) {
+  // Superusers and administrators by role, as the server says (CR-101); role labels grant nothing on their own.
+  if (reachesEveryProject(user)) {
     return true;
   }
 

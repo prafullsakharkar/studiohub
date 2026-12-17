@@ -134,20 +134,17 @@ class ProjectViewSet(ProductionEntityViewSet):  # pyright: ignore[reportMissingT
 
     def _add_creator_membership(self, project):
         """
-        The creator becomes a member, so they can see what they just created.
+        The creator becomes a member, so they can see what they just created and work in it.
 
-        Platform admins see every project anyway and get no membership. The
-        role label is a display value: authorization comes from the permission
-        codes (``ProjectMembership.role_ref`` is not consulted yet, Q9). What the
-        creator can do beyond what their global role allows is managing the
-        project's members, decided by ``created_by`` and not by this role (D-14).
+        Administrators too (CR-100, D-72): the server shows them every project, but the browser goes by
+        memberships for anyone who is not a superuser. The role label is a display value: authorization
+        comes from the permission codes (``ProjectMembership.role_ref`` is not consulted yet, Q9). What the
+        creator can do beyond what their global role allows is managing the project's members, decided by
+        ``created_by`` and not by this role (D-14).
         """
-        user = self.request.user
-        if ProductionBaseSelector.is_platform_admin(user):
-            return
         role_ref = Role.objects.filter(code="production-admin", is_deleted=False).first()
         ProjectMembershipService.add_member(
-            project=project, user=user, role="Production Admin", role_ref=role_ref
+            project=project, user=self.request.user, role="Production Admin", role_ref=role_ref
         )
 
     def _bootstrap_initial_episode(self, project):
