@@ -54,7 +54,7 @@ def test_a_value_the_person_did_not_write_becomes_a_question(answer, message, as
 
 def test_a_value_from_an_earlier_message_counts():
     answer = {"action": "log_time", "task": "SH010_COMP", "hours": 3}
-    assert choosing(answer, "3", earlier=["log my time on SH010_COMP"]).replaced is None
+    assert choosing(answer, "3", earlier=[("log my time on SH010_COMP", {"action": "ask_person"})]).replaced is None
 
 
 @pytest.mark.parametrize(

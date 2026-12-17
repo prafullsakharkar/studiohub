@@ -14,6 +14,10 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 Text = Annotated[str, Field(min_length=1, max_length=200)]
 Code = Annotated[str, Field(min_length=1, max_length=80)]
 
+Project = Annotated[
+    Code | None, Field(default=None, description="a project's code or name, only when the person names one")
+]
+
 TaskStatus = Literal["Not Started", "In Progress", "Pending Review", "Retake", "Approved"]
 ShotStatus = Literal["Not Started", "In Progress", "Pending Review", "Retake", "Approved", "On Hold"]
 Priority = Literal["Critical", "High", "Medium", "Low"]
@@ -31,6 +35,7 @@ class FindRecord(Action):
         description="SH010 is a shot, SH010_COMP (a step of work on it) a task, SH010_COMP_v003 a version"
     )
     name: Code = Field(description="the code or name, as the person wrote it")
+    project: Project
 
 
 class ListTasks(Action):
@@ -43,6 +48,7 @@ class ListTasks(Action):
     assignee: Text | None = Field(default=None, description='a person\'s name, or "me"')
     shot: Code | None = None
     overdue: bool | None = Field(default=None, description="true for tasks past their due date")
+    project: Project
 
 
 class ListShots(Action):
@@ -51,6 +57,7 @@ class ListShots(Action):
     action: Literal["list_shots"]
     status: ShotStatus | None = None
     sequence: Code | None = None
+    project: Project
 
 
 class ListVersions(Action):
@@ -61,6 +68,7 @@ class ListVersions(Action):
     reviewer: Text | None = Field(default=None, description='a person\'s name, or "me"')
     shot: Code | None = None
     department: Text | None = None
+    project: Project
 
 
 class RunMetric(Action):
@@ -73,6 +81,7 @@ class RunMetric(Action):
     department: Text | None = None
     person: Text | None = Field(default=None, description='a person\'s name, or "me"')
     sequence: Code | None = None
+    project: Project
 
 
 class SearchHelp(Action):

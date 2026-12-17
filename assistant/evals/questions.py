@@ -41,6 +41,22 @@ def metric(name: str, group_by: str = "none", **values: Any) -> dict[str, Any]:
     return a("run_metric", metric=name, group_by=group_by, **values)
 
 
+# Beside the 200 of the first test, so that their score stays comparable: a project named in the question.
+PROJECTS: list[tuple[str, Any]] = [
+    ("show me the retakes in GOA", tasks(status="Retake", project="GOA")),
+    ("how many shots does MIRAGE have", metric("shot_count", project="MIRAGE")),
+    ("overdue tasks on project Northwind", tasks(overdue=True, project="northwind")),
+    ("tasks per department in GOA", metric("task_count", "department", project="GOA")),
+    ("my tasks in Goa Nights", tasks(assignee="me", project="goa nights")),
+    ("versions waiting for review in MIRAGE", versions(status="Pending Review", project="MIRAGE")),
+    ("open SH010 in GOA", a("find_record", kind="shot", name="SH010", project="GOA")),
+    ("which department is most behind on NORTHWIND?", metric("overdue_task_count", "department", project="NORTHWIND")),
+    ("shots on hold in the MIRAGE project", shots(status="On Hold", project="MIRAGE")),
+    ("how many tasks are in this project", metric("task_count")),
+    ("FX tasks in progress", tasks(department="fx", status="In Progress")),
+    ("shots in SQ010", shots(sequence="SQ010")),
+]
+
 HELP = a("search_help", query=...)
 REVIEW = "Pending Review"
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -47,12 +48,28 @@ class Settings(BaseSettings):
     failures_before_pause: int = Field(default=3, ge=1)
     pause_seconds: float = Field(default=20.0, gt=0)
 
-    @field_validator("model_url")
+    # StudioHub's own address, and the certificate it is checked against when it is https (the internal one).
+    api_url: str = "http://127.0.0.1:8000"
+    api_ca: str = ""
+    api_timeout: float = Field(default=15.0, gt=0)
+    # What "today" is for "overdue": the same zone as the backend's TIME_ZONE.
+    time_zone: str = "UTC"
+    # Conversations: the file they are kept in, and for how long (Q-102-5).
+    data_file: str = "assistant.sqlite3"
+    keep_days: int = Field(default=30, ge=1)
+
+    @field_validator("model_url", "api_url")
     @classmethod
     def _inside_only(cls, value: str) -> str:
         if not is_inside(value):
-            raise ValueError("the model server must be on this machine, a private address or a container name")
+            raise ValueError("this must be on this machine, a private address or a container name")
         return value.rstrip("/")
+
+    @field_validator("time_zone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        ZoneInfo(value)
+        return value
 
     @field_validator("model")
     @classmethod

@@ -212,6 +212,10 @@ PARTNER_VIEW = "masterdata.partner.view"
 # so the vfx-supervisor, who shares that set, does not.
 PROJECT_VIEW_BUDGET = "project.view_budget"
 
+# The chat that answers from StudioHub's data (docs/sync CR-102, Q-102-4): the studio's own roles. StudioHub itself never
+# checks it; the assistant service does, and leaves out every vendor and client member whatever their role.
+ASSISTANT_USE = "assistant.use"
+
 # Writes path templates, studio-wide and per project (review-pipeline RP-4, Q-RP-23). Held by
 # production-admin and org-admin (platform-admin holds the full catalog); not in
 # PRODUCTION_FULL_PERMISSIONS, so the vfx-supervisor, who shares that set, does not.
@@ -298,6 +302,9 @@ def _extend_permission_specs() -> None:
     if "production.purge" not in known:
         PERMISSION_SPECS.append(("production.purge", "production_archive", "purge"))
         known.add("production.purge")
+    if ASSISTANT_USE not in known:
+        PERMISSION_SPECS.append((ASSISTANT_USE, "assistant", "use"))
+        known.add(ASSISTANT_USE)
     for spec in OPT_IN_PERMISSIONS:
         if spec[0] not in known:
             PERMISSION_SPECS.append(spec)
@@ -409,6 +416,7 @@ ROLE_SPECS: list[dict[str, Any]] = [
             + [PROJECT_VIEW_BUDGET, PUBLISHING_TEMPLATE_MANAGE]
             + ["settings.manage", "settings.update", "user.manage", "publishing.storage.manage"]
             + IDENTITY_ADMIN_PERMISSIONS
+            + [ASSISTANT_USE]
         ),
     },
     {
@@ -416,14 +424,14 @@ ROLE_SPECS: list[dict[str, Any]] = [
         "name": "Organization Member",
         "priority": 40,  # identity RolePriority.MEMBER
         "scope": "organization",
-        "permissions": DIRECTORY_VIEW_PERMISSIONS,
+        "permissions": DIRECTORY_VIEW_PERMISSIONS + [ASSISTANT_USE],
     },
     {
         "code": "production-admin",
         "name": "Production Admin",
         "priority": 20,  # identity RolePriority.MANAGER
         "scope": "project",
-        "permissions": PRODUCTION_ADMIN_PERMISSIONS,
+        "permissions": PRODUCTION_ADMIN_PERMISSIONS + [ASSISTANT_USE],
     },
     {
         "code": "vfx-supervisor",
@@ -435,21 +443,21 @@ ROLE_SPECS: list[dict[str, Any]] = [
         "permissions": [
             c for c in PRODUCTION_FULL_PERMISSIONS if c not in VFX_SUPERVISOR_WITHHELD
         ]
-        + [PARTNER_VIEW],
+        + [PARTNER_VIEW, ASSISTANT_USE],
     },
     {
         "code": "lead-artist",
         "name": "Lead Artist",
         "priority": 30,
         "scope": "project",
-        "permissions": PRODUCTION_LEAD_PERMISSIONS,
+        "permissions": PRODUCTION_LEAD_PERMISSIONS + [ASSISTANT_USE],
     },
     {
         "code": "artist",
         "name": "Artist",
         "priority": 40,
         "scope": "project",
-        "permissions": PRODUCTION_ARTIST_PERMISSIONS,
+        "permissions": PRODUCTION_ARTIST_PERMISSIONS + [ASSISTANT_USE],
     },
 ]
 

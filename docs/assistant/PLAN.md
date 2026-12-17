@@ -1,6 +1,6 @@
 # StudioHub Assistant: the requirements, fitted to StudioHub
 
-**Status: approved 2026-12-17 with A for Q-102-1 to Q-102-5; phase 1 built, waiting for review ([report](phase-1-verification.md))** (CR-102). This adapts the owner's 14-file prompt pack `AI_Requirements` (P0 to P8, F1 to F3, the contract) to this repository. Where the two differ, the owner's three rules of 2026-12-17 decide.
+**Status: approved 2026-12-17 with A for Q-102-1 to Q-102-5; phase 1 ([report](phase-1-verification.md)) and phase 2 ([report](phase-2-verification.md)) built, phase 2 waiting for review** (CR-102). This adapts the owner's 14-file prompt pack `AI_Requirements` (P0 to P8, F1 to F3, the contract) to this repository. Where the two differ, the owner's three rules of 2026-12-17 decide.
 
 ## 1. The rules
 
@@ -40,14 +40,14 @@ Browser (Assistant panel)
    |  /assistant/v1, with the person's own access token
    v
 nginx ──> assistant ──> local model server (GPU)
-              |    └──> assistant-db (conversations, proposals, audit)
+              |    └──> its own file (conversations)
               |
               └──> StudioHub API, as that person ──> PostgreSQL
 ```
 
 **The rules are held by the network, not by good behaviour.** Two new Docker networks, both `internal` (no way out) **and `isolated`** (the host has no address on them):
 - `assistant-api`: nginx, django, assistant.
-- `assistant-ai`: assistant, model server, assistant-db.
+- `assistant-ai`: assistant, model server.
 
 PostgreSQL and Redis are on neither, so the assistant has no route to the database and no password for it. The model server is reachable by the assistant only.
 
@@ -55,7 +55,17 @@ PostgreSQL and Redis are on neither, so the assistant has no route to the databa
 
 It also means the assistant can't reach a model server that runs on the host itself: the model server has to be a container on `assistant-ai`.
 
-`assistant-db` is the assistant's own small database. It holds conversations and proposals, and no StudioHub table.
+Conversations are kept in the assistant's own file (SQLite, on a volume), which holds no StudioHub table.
+
+### Decided while building phase 2
+
+1. **The model only chooses; code writes the answer.** The sentence, the figures and the table come from StudioHub's reply. The plan had the model write the answer and a check of every figure behind it. Now there is no figure to check, no second wait for the model, and **no record's text ever reaches the model**: it sees the person's own messages and its own earlier choices. A note that says "ignore your rules" has no one to speak to. What is lost: answers read plainly, and there is no summing up in prose.
+2. **No `assistant-db` container.** A few chats a day for one service do not need a PostgreSQL server. Phase 4 decides where proposals and the audit go.
+3. **Vendor and client members are refused by the service too,** whatever their role has, as Q-102-4 asks. The permission alone would not do it: a vendor's artist has the artist role.
+4. **Counts come from the person's own lists,** not from the project dashboard, which some members can't open and which counts more than they may see.
+5. **A code alone,** such as `SH010_COMP`, skips the model.
+6. **A filter the person did not write is dropped,** and a name nobody has is said. Neither may turn into a wrong figure.
+7. **The toolbar's project counts** unless the question names another. One the person can't open is "I can't find a project called …", never answered for the toolbar's.
 
 ## 4. Permissions
 
@@ -141,7 +151,7 @@ The API takes no idempotency keys. The proposal is therefore marked as used befo
 - The person waits for both steps and StudioHub's own answer between them, which is not measured yet.
 - `qwen3-coder:30b` adds filters nobody asked for ("compositing tasks overdue" became only those In Progress): a confident wrong number. `qwen3.8:27b` mostly errs by asking or declining.
 - A strict score: "retakes per department" with the status Retake added counts as a miss. Forgiving such harmless extras would not change the order.
-- All three added 120 and 80 themselves although told not to. The check of every figure against the data (phase 2) has to stop that.
+- All three added 120 and 80 themselves although told not to. Since phase 2 the model writes no figure at all.
 - The one wrong change was "approve it", with a task called "it": fixed in `checks.py` afterwards, with a test.
 - **Limits:** one run; the questions were written by the same hand as the instructions, and the misses of an earlier run (27b, 178) were seen before the schema was corrected, the held-back half included. The pilot's real questions decide.
 
@@ -179,7 +189,7 @@ Settled by the owner's rules and the pack: local model, no database access, call
 - The model server as a container on the production server's GPU: NVIDIA's container toolkit is not installed there.
 - Languages other than English.
 - The user guide: `docs/` is written for developers. "How do I" answers need short pages for users, which have to be written.
-- The production compose file must change for the two networks. That needs the owner's explicit yes, before the phase 2 release.
+- The production compose file and nginx must change before anybody can use it. That needs the owner's explicit yes. Until then the release is harmless: the panel's button shows only where the service answers.
 
 ## Appendix: the pack's parameters
 

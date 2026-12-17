@@ -1,0 +1,289 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Answer } from '@/api/assistant/assistant';
+import { AuthContext } from '@/core/auth/AuthContext';
+import { tokenStorage } from '@/core/auth/tokenStorage';
+import { useProductionStore } from '@/core/production/useProductionStore';
+import { loadSample } from '@/test/samples';
+import { AnswerView } from '../AnswerView';
+import { AssistantButton } from '../AssistantButton';
+
+/** The assistant's chat (CR-102), served from docs/sync/samples/assistant/_chat_flow.json. */
+type Said = { request: { message: string; project_id: string }; lines: string[] };
+const flow = loadSample<{ counts: Said; list: Said; record: Said; not_found: Said; conversations: { results: { id: string; title: string }[] }; conversation: { messages: { question: string }[] }; hidden: { status: number; body: unknown } }>('assistant/_chat_flow.json');
+const PROJECT = flow.counts.request.project_id;
+const PAST = flow.conversations.results[0];
+const answerOf = (said: Said): Answer => JSON.parse(said.lines.at(-1) as string).answer;
+
+interface Asked {
+  path: string;
+  method: string;
+  body: any;
+  signal: AbortSignal | null;
+  token: string | null;
+}
+let asked: Asked[];
+/** What `POST chat` answers, one per question; a function may hold its answer back. */
+let replies: (() => Promise<Response> | Response)[];
+let offered: () => Response;
+
+const lines = (...all: string[]) => () => new Response(`${all.join('\n')}\n`, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } });
+const error = (code: string) => lines('{"step": "choosing"}', JSON.stringify({ error: code }));
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+beforeEach(() => {
+  asked = [];
+  replies = [];
+  offered = () => new Response(null, { status: 204 });
+  tokenStorage.setAccessToken('first');
+  tokenStorage.setRefreshToken('refresh');
+  useProductionStore.setState({ activeProjectId: PROJECT });
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(input as string, init);
+    const text = await request.clone().text();
+    const path = new URL(request.url).pathname;
+    asked.push({ path, method: request.method, body: text ? JSON.parse(text) : undefined, signal: request.signal, token: request.headers.get('authorization') });
+    if (path === '/assistant/v1/me') return offered();
+    if (path === '/assistant/v1/conversations') return json(flow.conversations);
+    if (path === `/assistant/v1/conversations/${PAST.id}`) return request.method === 'DELETE' ? new Response(null, { status: 204 }) : json(flow.conversation);
+    if (path === '/api/v1/auth/refresh/') return json({ access: 'second', refresh: 'refresh2' });
+    if (path === '/assistant/v1/chat') return (replies.shift() as () => Response)();
+    throw new Error(`unexpected ${request.method} ${path}`);
+  });
+});
+afterEach(() => {
+  cleanup();
+  tokenStorage.clearTokens();
+  vi.unstubAllGlobals();
+});
+
+const Where = () => <span data-testid="path">{useLocation().pathname}</span>;
+
+function draw(permissions: string[] = ['assistant.use']) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const auth = { user: { id: 'u1', permissions, is_superuser: false, project_memberships: [{ project_id: PROJECT, status: 'active' }] } } as any;
+  return render(
+    <QueryClientProvider client={client}>
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <AssistantButton />
+          <Where />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+async function openPanel() {
+  const drawn = draw();
+  fireEvent.click(await screen.findByRole('button', { name: 'Assistant' }));
+  return drawn;
+}
+function say(text: string) {
+  fireEvent.change(screen.getByLabelText('Your question'), { target: { value: text } });
+  fireEvent.keyDown(screen.getByLabelText('Your question'), { key: 'Enter' });
+}
+const chats = () => asked.filter((one) => one.path === '/assistant/v1/chat');
+
+describe('who sees the assistant', () => {
+  it('a person without assistant.use: no button, and the service is not even asked', async () => {
+    draw(['task.view']);
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByRole('button', { name: 'Assistant' })).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
+  it.each([
+    ['refuses the person', () => json({ error: 'not_offered' }, 403)],
+    ['is not installed (the web server answers with its page)', () => new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } })],
+    ['is not running', () => json({ error: 'unreachable' }, 502)],
+  ])('no button when the service %s', async (_, reply) => {
+    offered = reply;
+    draw();
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByRole('button', { name: 'Assistant' })).toBeNull();
+  });
+});
+
+describe('asking', () => {
+  it("sends the question with the toolbar's project and the person's token, and shows the counts", async () => {
+    replies = [lines(...flow.counts.lines)];
+    await openPanel();
+    say('How many tasks per department?');
+    expect(await screen.findByText('There are 5 tasks in MIRAGE.')).toBeTruthy();
+    expect(chats()[0]).toMatchObject({ token: 'Bearer first', body: { message: 'How many tasks per department?', project_id: PROJECT, conversation_id: null } });
+    const row = screen.getByText('Compositing').closest('tr') as HTMLElement;
+    expect(within(row).getByText('2')).toBeTruthy();
+  });
+
+  it('goes on in the same conversation, and starts another when asked to', async () => {
+    replies = [lines(...flow.counts.lines), lines(...flow.list.lines), lines(...flow.not_found.lines)];
+    await openPanel();
+    say('one');
+    await screen.findByText('There are 5 tasks in MIRAGE.');
+    say('two');
+    await screen.findByText('There are 2 overdue tasks in MIRAGE.');
+    expect(chats()[1].body.conversation_id).toBe(PAST.id);
+    fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(screen.queryByText('There are 5 tasks in MIRAGE.')).toBeNull();
+    say('three');
+    await screen.findByText("I can't find SH999 in MIRAGE.");
+    expect(chats()[2].body.conversation_id).toBeNull();
+  });
+
+  it('a record opens its page, and the panel stays with its conversation', async () => {
+    replies = [lines(...flow.record.lines)];
+    await openPanel();
+    say('SH010_COMP');
+    fireEvent.click(await screen.findByRole('link', { name: 'Open the page' }));
+    expect(screen.getByTestId('path').textContent).toBe(answerOf(flow.record).link);
+    expect(screen.getByText(/^Task SH010_COMP/)).toBeTruthy();
+  });
+
+  it('Stop ends the request and says so; the next question works', async () => {
+    let ended = false;
+    replies = [
+      () => {
+        asked.at(-1)?.signal?.addEventListener('abort', () => {
+          ended = true;
+        });
+        return new Promise((_, reject) => asked.at(-1)?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+      },
+      lines(...flow.counts.lines),
+    ];
+    await openPanel();
+    say('one');
+    expect((await screen.findByRole('status')).textContent).toBe('Working out what you need…');
+    await waitFor(() => expect(chats()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByText('Stopped.')).toBeTruthy();
+    expect(ended).toBe(true);
+    say('two');
+    expect(await screen.findByText('There are 5 tasks in MIRAGE.')).toBeTruthy();
+  });
+
+  it('an answer to a conversation the person has left is not shown in the new one', async () => {
+    let answer: (value: Response) => void = () => undefined;
+    replies = [() => new Promise((done) => (answer = done))];
+    await openPanel();
+    say('one');
+    await waitFor(() => expect(chats()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+    answer(lines(...flow.counts.lines)());
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByText('There are 5 tasks in MIRAGE.')).toBeNull();
+    expect(screen.getByRole('list', { name: 'Examples' })).toBeTruthy();
+    replies = [lines(...flow.not_found.lines)];
+    say('two');
+    await screen.findByText("I can't find SH999 in MIRAGE.");
+    expect(chats()[1].body.conversation_id).toBeNull();
+  });
+
+  it('a token that ran out while the model worked: asked once more with a new one, not again after that', async () => {
+    replies = [error('sign_in_needed'), lines(...flow.counts.lines)];
+    await openPanel();
+    say('one');
+    expect(await screen.findByText('There are 5 tasks in MIRAGE.')).toBeTruthy();
+    expect(chats().map((one) => one.token)).toEqual(['Bearer first', 'Bearer second']);
+
+    replies = [error('sign_in_needed'), error('sign_in_needed')];
+    say('two');
+    expect((await screen.findByRole('alert')).textContent).toContain('Your session ended.');
+    expect(chats()).toHaveLength(4);
+  });
+
+  it.each([
+    ['a busy model', error('model_busy'), 'The assistant is answering other people.'],
+    ['a code it does not know', error('something_new'), 'Something went wrong'],
+    ['an answer cut off half way', lines('{"step": "choosing"}', '{"answer": {"te'), 'Something went wrong'],
+    ['no service', () => json({ error: 'unreachable' }, 502), 'The assistant could not be reached.'],
+    ['a deleted conversation', () => json(flow.hidden.body, flow.hidden.status), 'This conversation was deleted.'],
+  ])('%s is said in words, with the question kept', async (_, reply, words) => {
+    replies = [reply];
+    await openPanel();
+    say('my question');
+    expect((await screen.findByRole('alert')).textContent).toContain(words);
+    expect(screen.getByText('my question')).toBeTruthy();
+  });
+
+  it('closing keeps the conversation, and marks the page for the boxes that float beside the panel', async () => {
+    replies = [lines(...flow.counts.lines)];
+    await openPanel();
+    expect(document.body.dataset.assistant).toBe('open');
+    say('one');
+    await screen.findByText('There are 5 tasks in MIRAGE.');
+    fireEvent.keyDown(screen.getByLabelText('Your question'), { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Assistant' })).toBeNull();
+    expect(document.body.dataset.assistant).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
+    expect(screen.getByText('There are 5 tasks in MIRAGE.')).toBeTruthy();
+  });
+
+  it('Shift+Enter and an empty question send nothing', async () => {
+    await openPanel();
+    const box = screen.getByLabelText('Your question');
+    fireEvent.keyDown(box, { key: 'Enter' });
+    fireEvent.change(box, { target: { value: 'one' } });
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    expect(chats()).toEqual([]);
+  });
+});
+
+describe('earlier conversations', () => {
+  it('opens one, and goes on in it', async () => {
+    replies = [lines(...flow.not_found.lines)];
+    await openPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Conversations' }));
+    fireEvent.click(await screen.findByText(PAST.title));
+    for (const { question } of flow.conversation.messages) expect((await screen.findAllByText(question)).length).toBeGreaterThan(0);
+    say('more');
+    await waitFor(() => expect(chats()[0]?.body.conversation_id).toBe(PAST.id));
+  });
+
+  it('deletes one after asking; Escape closes the question, not the panel', async () => {
+    await openPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Conversations' }));
+    fireEvent.click(await screen.findByRole('button', { name: `Delete ${PAST.title}` }));
+    fireEvent.keyDown(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('region', { name: 'Assistant' })).toBeTruthy();
+    expect(asked.some((one) => one.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: `Delete ${PAST.title}` }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(asked.filter((one) => one.method === 'DELETE').map((one) => one.path)).toEqual([`/assistant/v1/conversations/${PAST.id}`]));
+  });
+});
+
+describe('an answer', () => {
+  const show = (answer: Answer) =>
+    render(
+      <MemoryRouter>
+        <AnswerView answer={answer} />
+      </MemoryRouter>,
+    );
+  const plain: Answer = { text: 'x', table: null, link: null, fields: [], answered: true };
+
+  it('record text is shown as text, and only pages of this application are links', () => {
+    show({
+      ...plain,
+      text: '<img src=x onerror=alert(1)> [click](https://evil.test)',
+      link: 'https://evil.test',
+      table: { columns: [['code', 'Task', 'link']], rows: [{ code: 'A', link: '//evil.test' }, { code: 'B', link: 'javascript:alert(1)' }, { code: 'C', link: '/tasks/1' }], total: 3 },
+    });
+    expect(document.querySelector('img')).toBeNull();
+    expect(screen.getAllByRole('link').map((one) => one.getAttribute('href'))).toEqual(['/tasks/1']);
+  });
+
+  it('says when the rows are only the first of them; frames have no thousands separator', () => {
+    show({ ...plain, fields: [['First frame', 1001, 'frame'], ['Shots', 1200, 'number'], ['Due', null, 'date']], table: { columns: [['n', 'N', 'number']], rows: [{ n: '2.50' }], total: 40 } });
+    expect(screen.getByText('Showing 1 of 40')).toBeTruthy();
+    expect(screen.getByText('1001')).toBeTruthy();
+    expect(screen.getByText('1,200')).toBeTruthy();
+    expect(screen.getByText('2.5')).toBeTruthy();
+    expect(screen.getByText('—')).toBeTruthy();
+  });
+});

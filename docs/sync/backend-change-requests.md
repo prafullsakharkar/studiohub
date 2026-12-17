@@ -3207,15 +3207,15 @@ Found while fixing CR-100. **Approved 2026-12-17 with Q-101-1 = A**, applied on 
 
 ---
 
-### CR-102: StudioHub Assistant, a chat that answers from this software's data and works in it (**APPROVED, phase 1 built**)
+### CR-102: StudioHub Assistant, a chat that answers from this software's data and works in it (**APPROVED, phases 1 and 2 built**)
 
-Asked for by the owner on 2026-12-17: a chat that answers only from StudioHub, holds a normal conversation, does what the person could do by hand, answers analytical questions, and is fast. The same day the owner set three rules: **a local model, fully offline; no direct database access, reading included; strictly by permission.** Phase 1, the service without a screen, is built on `feature/assistant` ([report](../assistant/phase-1-verification.md)).
+Asked for by the owner on 2026-12-17: a chat that answers only from StudioHub, holds a normal conversation, does what the person could do by hand, answers analytical questions, and is fast. The same day the owner set three rules: **a local model, fully offline; no direct database access, reading included; strictly by permission.** Phase 1, the service without a screen, is built on `feature/assistant` ([report](../assistant/phase-1-verification.md)), and so is phase 2, the chat panel with finding, listing and counting ([report](../assistant/phase-2-verification.md)).
 
 **The design, the model test and the phases are in [`docs/assistant/PLAN.md`](../assistant/PLAN.md)**, which fits the owner's `AI_Requirements` pack to this repository.
 
 **What it asks of the backend:**
 - **No change to existing routes or rules.** The assistant is a separate service in `assistant/` that calls the API with the signed-in person's own access token. No StudioHub app imports it.
-- **One permission,** `assistant.use`, seeded by `init_platform` (Q-102-4).
+- **One permission,** `assistant.use`, seeded by `init_platform` (Q-102-4): platform-admin, org-admin, org-member, production-admin, vfx-supervisor, lead-artist, artist. **Applied.** No backend view asks for it; the assistant does, and refuses vendor and client members whatever their role.
 - **One read-only reporting endpoint,** `GET /api/v1/analytics/query/` (Q-102-2). Hours by person, department or week, and retakes by sequence, can't be had from the API today without reading every row. It gets its own change request before it is built.
 - **Deployment:** new containers on two internal networks, neither of which reaches PostgreSQL or Redis, and a route in nginx.
 

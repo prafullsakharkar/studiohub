@@ -43,6 +43,7 @@ frontend/public/seed-media
 # `apps/production/api/serializers/media/` from every image built since v4.1.0
 # (`backend/apps/core/tests/test_image_contents.py` guards this).
 **/db.sqlite3
+**/*.sqlite3*
 backend/media
 backend/static
 backend/staticfiles

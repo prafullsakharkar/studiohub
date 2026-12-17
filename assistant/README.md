@@ -1,8 +1,8 @@
 # StudioHub assistant
 
 Chat over StudioHub's own API with a model that runs in the studio (CR-102; the plan and its decisions are in
-`docs/assistant/PLAN.md`). **Phase 1:** it can choose an action for a question and has a health check. It does not
-call StudioHub yet, and no screen uses it.
+`docs/assistant/PLAN.md`). It finds records, lists and counts them, as the signed-in person; it changes nothing yet.
+The model only chooses what to look up. Code reads StudioHub and writes the answer.
 
 ```bash
 uv sync
@@ -10,17 +10,36 @@ uv run pytest                    # no model and no network: a test that tries to
 uv run ruff check . && uv run ruff format --check .
 proof/run.sh                     # builds the image and shows what its container can and cannot reach (Docker)
 uv run python -m evals.run --model qwen3.8:27b --machine "name, GPU" --out evals/results   # needs a model server
+uv run python -m evals.followups --model qwen3.8:27b --cpu    # follow-up questions; --cpu leaves the graphics card alone
 uv run uvicorn studiohub_assistant.app:create_app --factory --port 8010
 ```
+
+Against the real StudioHub code, on the throwaway test database (from `backend/`; never the development database):
+
+```bash
+uv run --with "httpx>=0.28" --with "starlette>=1.0" pytest -c pyproject.toml --rootdir . \
+    -p no:cacheprovider --no-cov -q ../assistant/live/test_live.py
+```
+
+With `ASSISTANT_CAPTURE=<file>` it also records `docs/sync/samples/assistant/_chat_flow.json`; with `ASSISTANT_SERVE=<file>`
+and `-k test_serve` it keeps that StudioHub running, its address in the file, until the file is deleted.
+
+To see the panel, run the service and `pnpm dev` (it passes `/assistant/` on to `ASSISTANT_URL`, by default port 8010). The
+person's role needs `assistant.use`, which `init_platform` gives.
 
 | Where | What |
 |---|---|
 | `studiohub_assistant/tools.py` | the fixed list of actions the model may choose, and their checks |
 | `studiohub_assistant/checks.py` | a value the person did not write becomes a question, never a guess |
 | `studiohub_assistant/choose.py` | from a message to one checked action |
+| `studiohub_assistant/studiohub.py` | StudioHub's API with the person's token; who may use the assistant |
+| `studiohub_assistant/reads.py` | from an action to the answer: lookups, lists, counts |
+| `studiohub_assistant/store.py` | the conversations, each person's own, deleted after 30 days |
+| `studiohub_assistant/app.py` | the routes under `/assistant/v1` |
 | `studiohub_assistant/model.py` | the model server's client: queue, time limits, stopping |
 | `evals/questions.py` | 200 invented questions; every second one is held back when tuning the instructions |
 | `evals/answers.py` | writing an answer: every figure must stand in the data |
+| `live/` | seven people against the real StudioHub: each gets what StudioHub shows them |
 | `proof/` | the two closed networks, tested from inside the container |
 
 Settings are in `.env.example`.

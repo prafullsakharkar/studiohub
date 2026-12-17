@@ -106,7 +106,7 @@ class ModelClient:
             response = await self._http.get("/api/tags", timeout=3.0)
             response.raise_for_status()
             names = {model["name"].lower() for model in response.json()["models"]}
-        except httpx.HTTPError, ValueError, KeyError, TypeError:
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
             return False
         wanted = self._settings.model.lower()
         return wanted in names or f"{wanted}:latest" in names

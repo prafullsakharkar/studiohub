@@ -91,6 +91,22 @@ def _person_written(person: str, text: str) -> bool:
     return _mentions(person, text)
 
 
+def written(value: str, text: str) -> bool:
+    """
+    Whether the person named this filter: for a read, where the model may write a name out in full.
+
+    "comp" counts for Compositing and "Priya" for Priya Nair; a department nobody mentioned does not.
+    """
+    if _person_written(value, text):
+        return True
+    theirs = _plain(text).split()
+    return any(
+        word == one or (len(one) > 2 and word.startswith(one)) or (len(word) > 2 and one.startswith(word))
+        for word in _plain(value).split()
+        for one in theirs
+    )
+
+
 def question_for(action: Action, text: str) -> str | None:
     """
     The question to ask instead of proposing ``action``, or ``None`` when the person wrote every value.

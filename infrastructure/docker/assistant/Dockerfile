@@ -23,7 +23,8 @@ FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916
 ENV \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/opt/venv/bin:$PATH"
+    PATH="/opt/venv/bin:$PATH" \
+    ASSISTANT_DATA_FILE=/data/assistant.sqlite3
 
 WORKDIR /app
 
@@ -40,10 +41,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
+    && install -d -o app -g app -m 0700 /data \
     && /usr/local/bin/python -m pip uninstall -y pip
 
 COPY --from=builder /opt/venv /opt/venv
 COPY assistant/studiohub_assistant ./studiohub_assistant
+
+# The conversations: the one place the service writes, so the rest of the container can be read-only. Mount a volume here.
+VOLUME /data
 
 USER app
 EXPOSE 8010

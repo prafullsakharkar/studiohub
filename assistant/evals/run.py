@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from evals import answers
+from evals.followups import Processor
 from evals.questions import matches, rows
 from studiohub_assistant.choose import NoChoice, choose
 from studiohub_assistant.config import Settings
@@ -105,13 +106,14 @@ async def together(settings: Settings, people: int) -> dict[str, Any]:
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:11434")
+    parser.add_argument("--cpu", action="store_true", help="leave the graphics card alone")
     parser.add_argument("--model", required=True)
     parser.add_argument("--machine", required=True, help="where the model runs, written into the result")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
     settings = Settings(model_url=args.url, model=args.model, silence_timeout=300, total_timeout=300)
-    client = ModelClient(settings)
+    client = (Processor if args.cpu else ModelClient)(settings)
     try:
         started = time.monotonic()
         await choose(client, "Show me shot SH999")
@@ -122,9 +124,10 @@ async def main() -> None:
             "date": time.strftime("%Y-%m-%d"),
             "first_question_seconds": loaded,
             "questions": await questions(client, args.limit),
-            "writing": await writing(client),
-            "together": [await together(settings, people) for people in (3, 6)],
         }
+        if not args.cpu:
+            result["writing"] = await writing(client)
+            result["together"] = [await together(settings, people) for people in (3, 6)]
     finally:
         await client.close()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -132,7 +135,9 @@ async def main() -> None:
     path.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     asked = result["questions"]
     print(args.model, json.dumps(asked["score"]), "before checks", asked["right_before_checks"], "wrong changes", asked["wrong_changes_proposed"], asked["seconds"])  # fmt: skip
-    print({k: v for k, v in result["writing"].items() if k != "problems"}, result["together"], "->", path)
+    if not args.cpu:
+        print({k: v for k, v in result["writing"].items() if k != "problems"}, result["together"])
+    print("->", path)
 
 
 if __name__ == "__main__":

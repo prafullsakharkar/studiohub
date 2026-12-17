@@ -25,13 +25,16 @@ addopts = "-p no:cacheprovider --strict-markers"
 
 [tool.ruff]
 line-length = 120
-target-version = "py314"
+# The live check imports this code into the backend's environment, which is Python 3.13.
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "S", "UP", "SIM"]
 ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["E501", "S105", "S106", "S107"]
+"{tests,live}/*" = ["E501", "SIM117", "S105", "S106", "S107"]
 # The question set is a table: one question a row.
 "evals/*" = ["E501"]
+# The tables of columns: one kind a row.
+"studiohub_assistant/reads.py" = ["E501"]
