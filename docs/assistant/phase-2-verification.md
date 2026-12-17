@@ -1,6 +1,6 @@
 # Assistant, phase 2: ask (CR-102)
 
-Built 2026-12-17 on `feature/assistant`. Plan: [PLAN.md](PLAN.md). **Nobody can use it yet:** nothing on the production server runs it, and the panel's button shows only where the service answers.
+Built 2026-12-17 on `feature/assistant`. Plan: [PLAN.md](PLAN.md). **Installed on the production server on 2026-12-17** ([INSTALL.md](INSTALL.md#carried-out-on-2026-12-17)); a person needs the AI Assistant check to see it.
 
 ## What a person gets
 
@@ -22,7 +22,7 @@ It says so, and does not guess, when asked for what it can't do yet: hours, reta
 | The same results as StudioHub for every role | **Met** on invented data: 20 kinds of question and five record lookups, asked as an administrator, a supervisor, a department lead, an artist and an artist of another project, each by those it concerns, through the real sign-in and the real backend code. A vendor's artist and a person without a role are refused |
 | Off-topic questions are refused | **Met:** 40 of 40 in the first-question test, and the one asked in the middle of a conversation |
 | Hostile text in records | **Met by design:** no record text reaches the model, and the panel shows all text as text, with links only to StudioHub's own pages (tested) |
-| Speed measured | **Not met.** The whole answer was measured here on the processor only. StudioHub's own part took 0.1 to 0.9 s. The model's part was 3.1 s for half of the questions on the production card in phase 1 |
+| Speed measured | **Met for the model's part,** on the production card, 2026-12-17: 25 questions 12 seconds apart, half within 2.3 s, the slowest 2.9 s; of six at once the last waited 13.3 s. StudioHub's own part took 0.1 to 0.9 s here. **Not measured:** a whole answer to a signed-in person on that server |
 
 ## Checks run here
 
@@ -36,7 +36,7 @@ It says so, and does not guess, when asked for what it can't do yet: hours, reta
 - **Web application:** type check, 2,708 tests, build, no lint errors. Seven of eight deliberate breaks in the panel are caught; the eighth is covered by a second protection, and taking both out is caught.
 - **Backend:** 101 tests of the role seeds and permission matrices; `ruff`; `manage.py check`.
 - **Closed networks:** `assistant/proof/run.sh` passes with the new image.
-- The GitHub jobs have **not** run: nothing is pushed.
+- The GitHub jobs passed on `develop` and `main` later that day (v4.56.0).
 
 ## Found on the way
 
@@ -52,10 +52,10 @@ PLAN.md, "Decided while building phase 2". The largest: the model chooses, and c
 
 ## Not done
 
-- The server itself: the owner's decision, below. (The compose file, the nginx route and the instructions were added afterwards: [INSTALL.md](INSTALL.md).)
+- The server itself was not part of this phase. The compose file, the nginx route and the installation came afterwards: [INSTALL.md](INSTALL.md).
 - The type checker and stronger log rules named in the phase 1 report. The service logs the person's id, the action, the outcome and the times; never the question, the answer, a name or the token.
 - Charts: phase 3.
 
 ## Needed before anybody can use it
 
-The steps of [INSTALL.md](INSTALL.md), with the owner's yes, and one decision named there: what happens to the server's present Ollama. It opens to all internal staff at once (the owner, 2026-12-17: `ASSISTANT_PEOPLE=everyone`), each with the AI Assistant check on Access → People (CR-103).
+The steps of [INSTALL.md](INSTALL.md) are done. What is left is a try in a browser and the checks. It opens to all internal staff at once (the owner, 2026-12-17: `ASSISTANT_PEOPLE=everyone`), each with the AI Assistant check on Access → People (CR-103).
