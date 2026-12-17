@@ -65,10 +65,5 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
-  "description": "StudioHub frontend — VFX & Animation production management platform",
-  "pnpm": {
-    "overrides": {
-      "minimatch": "^11.0.1"
-    }
-  }
+  "description": "StudioHub frontend — VFX & Animation production management platform"
 }
