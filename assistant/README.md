@@ -25,7 +25,7 @@ With `ASSISTANT_CAPTURE=<file>` it also records `docs/sync/samples/assistant/_ch
 and `-k test_serve` it keeps that StudioHub running, its address in the file, until the file is deleted.
 
 To see the panel, run the service and `pnpm dev` (it passes `/assistant/` on to `ASSISTANT_URL`, by default port 8010). The
-person's role needs `assistant.use`, which `init_platform` gives, and `ASSISTANT_PEOPLE` their address or `everyone`:
+person needs the role AI Assistant (Access → People, CR-103), and `ASSISTANT_PEOPLE` their address or `everyone`:
 empty, it is open to nobody.
 
 | Where | What |
@@ -40,7 +40,7 @@ empty, it is open to nobody.
 | `studiohub_assistant/model.py` | the model server's client: queue, time limits, stopping |
 | `evals/questions.py` | 200 invented questions; every second one is held back when tuning the instructions |
 | `evals/answers.py` | writing an answer: every figure must stand in the data |
-| `live/` | seven people against the real StudioHub: each gets what StudioHub shows them |
+| `live/` | eight people against the real StudioHub: each gets what StudioHub shows them |
 | `proof/` | the two closed networks, tested from inside the container |
 
 Settings are in `.env.example`.

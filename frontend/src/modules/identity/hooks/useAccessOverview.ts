@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { groupKeys, groupsApi, roleKeys, rolesApi } from '@/api/identity/rbac';
 import type { Group, Role } from '@/api/identity/rbac';
 import { fetchAllRows } from '@/shared/data/listing';
-import { rolesByUser } from '../peopleAccess';
+import { ASSISTANT_ROLE, opensAssistant, rolesByUser } from '../peopleAccess';
 import type { PersonRoles } from '../peopleAccess';
 import { useUsersIndex } from './useIdentityData';
 
@@ -34,6 +34,14 @@ export function useAccessOverview({ withGroups }: { withGroups: boolean }) {
     queries: roleRows.map((role) => ({
       queryKey: [...roleKeys.detail(role.id), 'users'],
       queryFn: ({ signal }: { signal: AbortSignal }) => rolesApi.users(role.id, signal),
+    })),
+  });
+  // Which roles open the assistant, for its check (CR-103). Only asked where the role behind the check exists.
+  const assistantRole = roleRows.find((r) => r.code === ASSISTANT_ROLE && r.is_active !== false);
+  const grants = useQueries({
+    queries: (assistantRole ? roleRows : []).map((role) => ({
+      queryKey: [...roleKeys.detail(role.id), 'permissions'],
+      queryFn: ({ signal }: { signal: AbortSignal }) => rolesApi.permissions(role.id, signal),
     })),
   });
   const members = useQueries({
@@ -69,10 +77,12 @@ export function useAccessOverview({ withGroups }: { withGroups: boolean }) {
     };
   }, [stamp, withGroups]);
 
-  const all = [users, roles, ...holders, ...(withGroups ? [groups, ...members, ...groupRoles] : [])];
+  const openingRoles = new Set(roleRows.filter((role, i) => role.is_active !== false && opensAssistant(grants[i]?.data ?? [])).map((r) => r.id));
+
+  const all = [users, roles, ...holders, ...grants, ...(withGroups ? [groups, ...members, ...groupRoles] : [])];
   const isLoading = all.some((q) => q.isLoading);
   // A group sub-list the caller may not read only hides the roles that come through groups.
-  const error = users.error ?? roles.error ?? holders.find((q) => q.error)?.error ?? null;
+  const error = users.error ?? roles.error ?? holders.find((q) => q.error)?.error ?? grants.find((q) => q.error)?.error ?? null;
   const groupsIncomplete = withGroups && [groups, ...members, ...groupRoles].some((q) => q.error);
 
   return {
@@ -80,9 +90,13 @@ export function useAccessOverview({ withGroups }: { withGroups: boolean }) {
     roles: roleRows,
     byUser,
     holdersByRole,
+    /** The role behind the AI Assistant check; undefined on a server that has none. */
+    assistantRole,
+    /** The ids of the active roles that open the assistant. */
+    openingRoles,
     isLoading,
     error,
     groupsIncomplete,
-    refetch: () => Promise.all([users.refetch(), roles.refetch(), ...holders.map((q) => q.refetch())]),
+    refetch: () => Promise.all([users.refetch(), roles.refetch(), ...holders.map((q) => q.refetch()), ...grants.map((q) => q.refetch())]),
   };
 }

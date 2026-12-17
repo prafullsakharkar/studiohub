@@ -1,13 +1,17 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { Minus, Plus, UserPlus, Users } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
-import { groupKeys, roleKeys } from '@/api/identity/rbac';
+import { serverMessage } from '@/api/errors/serverMessage';
+import { groupKeys, roleKeys, rolesApi } from '@/api/identity/rbac';
+import type { Role } from '@/api/identity/rbac';
 import { userKeys } from '@/api/identity/users';
 import type { UserSummary } from '@/api/identity/users';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { formatDateTime } from '@/core/locale/studioLocale';
+import { notify } from '@/core/notifications/notify';
 import { useCan } from '@/core/permissions/useCan';
 import { useAuth } from '@/modules/auth';
 import { Badge } from '@/shared/components/Badge';
@@ -21,11 +25,12 @@ import { AddFromDirectoryDialog } from '../components/AddFromDirectoryDialog';
 import { RoleChangeDialog } from '../components/RoleChangeDialog';
 import { useAccessOverview } from '../hooks/useAccessOverview';
 import { useAfterAccessChange } from '../hooks/useIdentityData';
-import { NO_ROLES, matchesRole, matchesSearch, personName } from '../peopleAccess';
-import type { PersonRoles, RoleChangeMode, RoleFilter } from '../peopleAccess';
+import { ASSISTANT_ROLE, NO_ROLES, assistantAccess, matchesRole, matchesSearch, personName } from '../peopleAccess';
+import type { AssistantAccess, PersonRoles, RoleChangeMode, RoleFilter } from '../peopleAccess';
 import { ACCESS_TABS } from '../routes';
 
-const COLUMNS = ['', 'Person', 'Sign-in', 'Roles', 'Last seen', 'Status'] as const;
+const ASSISTANT_COLUMN = 'AI Assistant';
+const COLUMNS = ['', 'Person', 'Sign-in', 'Roles', ASSISTANT_COLUMN, 'Last seen', 'Status'] as const;
 const SORTABLE = ['Person', 'Last seen'];
 
 const parseFilter = (value: string): RoleFilter => (value === '' ? { kind: 'any' } : value === 'none' ? { kind: 'none' } : { kind: 'role', roleId: value });
@@ -74,6 +79,8 @@ const PeopleAccess: React.FC = () => {
   const [pageSize, setPageSize] = useState(50);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [changing, setChanging] = useState<RoleChangeMode | null>(null);
+
+  const { assistantRole } = overview;
 
   const rolesOf = (id: string): PersonRoles => overview.byUser.get(id) ?? NO_ROLES;
 
@@ -172,6 +179,12 @@ const PeopleAccess: React.FC = () => {
 
       {overview.groupsIncomplete && <p className="text-xs text-amber-300">Some groups could not be read: roles that come through them are not shown.</p>}
 
+      {assistantRole && (
+        <p className="text-xs text-slate-400">
+          The {ASSISTANT_COLUMN} check decides who may use the assistant. For many people at once, tick them, then Give role… and choose {assistantRole.name}. Superusers always have it; vendor and client members never do.
+        </p>
+      )}
+
       <QueryBoundary
         isLoading={overview.isLoading}
         error={overview.error}
@@ -180,9 +193,28 @@ const PeopleAccess: React.FC = () => {
         isEmpty={rows.length === 0}
         empty={{ title: 'Nobody found', description: search || filter ? 'Nobody matches the search or the role filter.' : 'No accounts yet.', icon: <Users className="h-8 w-8" /> }}
       >
-        <Table label="People and their roles" columns={COLUMNS} sort={tableSort}>
+        <Table label="People and their roles" columns={assistantRole ? COLUMNS : COLUMNS.filter((c) => c !== ASSISTANT_COLUMN)} sort={tableSort}>
           {pageRows.map((u) => (
-            <PersonRow key={u.id} user={u} roles={rolesOf(u.id)} isMe={u.id === me?.id} tickable={canEdit} ticked={ticked.has(u.id)} onTick={() => toggle(u.id)} />
+            <PersonRow
+              key={u.id}
+              user={u}
+              roles={rolesOf(u.id)}
+              isMe={u.id === me?.id}
+              tickable={canEdit}
+              ticked={ticked.has(u.id)}
+              onTick={() => toggle(u.id)}
+              assistant={
+                assistantRole && (
+                  <AssistantCheck
+                    user={u}
+                    role={assistantRole}
+                    access={assistantAccess(rolesOf(u.id), overview.openingRoles)}
+                    isMe={u.id === me?.id}
+                    canChange={canEdit && Boolean(me?.is_superuser)}
+                  />
+                )
+              }
+            />
           ))}
         </Table>
         {canEdit && (
@@ -205,7 +237,7 @@ const PeopleAccess: React.FC = () => {
         />
       </QueryBoundary>
 
-      {adding && <AddFromDirectoryDialog roles={overview.roles} onChanged={() => afterChange(roleKeys.all, userKeys.all)} onClose={() => setAdding(false)} />}
+      {adding && <AddFromDirectoryDialog roles={overview.roles.filter((r) => r.code !== ASSISTANT_ROLE)} onChanged={() => afterChange(roleKeys.all, userKeys.all)} onClose={() => setAdding(false)} />}
 
       {changing && (
         <RoleChangeDialog
@@ -225,13 +257,47 @@ const PeopleAccess: React.FC = () => {
   );
 };
 
-const PersonRow: React.FC<{ user: UserSummary; roles: PersonRoles; isMe: boolean; tickable: boolean; ticked: boolean; onTick: () => void }> = ({
+/**
+ * Whether this person may use the assistant (CR-103): a tick gives them the AI Assistant role, clearing it removes that role.
+ * Locked where the server would refuse (a seeded role needs a superuser, nobody changes their own roles) and where the
+ * person has the assistant through something else, which a tick can't take away.
+ */
+const AssistantCheck: React.FC<{ user: UserSummary; role: Role; access: AssistantAccess; isMe: boolean; canChange: boolean }> = ({ user: u, role, access, isMe, canChange }) => {
+  const afterChange = useAfterAccessChange();
+  const name = personName(u);
+  const change = useMutation({
+    mutationFn: (give: boolean) => (give ? rolesApi.assignUser(role.id, u.id) : rolesApi.unassignUser(role.id, u.id)),
+    onSuccess: () => afterChange([...roleKeys.detail(role.id), 'users']),
+    onError: (error) => notify.error(`${name}: ${serverMessage(error)}`),
+  });
+  const locked =
+    access.kind === 'through'
+      ? `Has it through ${access.name}`
+      : isMe
+        ? 'Your own roles: someone else must change them'
+        : canChange
+          ? undefined
+          : 'Only a superuser can change it';
+  return (
+    <input
+      type="checkbox"
+      aria-label={`AI Assistant for ${name}`}
+      title={locked}
+      checked={change.isPending ? change.variables : access.kind !== 'none'}
+      disabled={Boolean(locked) || change.isPending}
+      onChange={(e) => change.mutate(e.target.checked)}
+    />
+  );
+};
+
+const PersonRow: React.FC<{ user: UserSummary; roles: PersonRoles; isMe: boolean; tickable: boolean; ticked: boolean; onTick: () => void; assistant?: React.ReactNode }> = ({
   user: u,
   roles,
   isMe,
   tickable,
   ticked,
   onTick,
+  assistant,
 }) => {
   const name = personName(u);
   return (
@@ -258,6 +324,7 @@ const PersonRow: React.FC<{ user: UserSummary; roles: PersonRoles; isMe: boolean
           {roles.direct.length === 0 && roles.viaGroups.length === 0 && <span className="text-slate-500">No role</span>}
         </div>
       </td>
+      {assistant && <td className="px-4 py-2">{assistant}</td>}
       <td className="px-4 py-2 text-slate-400">{u.last_seen ? formatDateTime(u.last_seen) : 'Never'}</td>
       <td className="px-4 py-2">
         <StatusBadge status={u.is_active ? 'Active' : 'Inactive'} />

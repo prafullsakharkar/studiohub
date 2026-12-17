@@ -50,23 +50,25 @@ def seed(users) -> dict:
     gone = ProjectFactory.create(code="GONE", name="Gone")
     sequence = SequenceFactory.create(project=mirage, code="SQ010")
 
-    def person(name: str, role: str, project=None, **membership):
+    def person(name: str, role: str, project=None, *, ticked: bool = True, **membership):
         user = users.create_user(email=f"{name.lower()}@example.test", password=PASSWORD)
         user.is_active = True
         user.save()
-        UserRole.objects.create(user=user, role=Role.objects.get(code=role))
+        for code in (role, "ai-assistant") if ticked else (role,):
+            UserRole.objects.create(user=user, role=Role.objects.get(code=code))
         Person.objects.update_or_create(user=user, defaults={"name": f"{name} Test"})
         for one in [project] if project else []:
             ProjectMembership.objects.create(user=user, project=one, status="active", role=role, **membership)
         return user
 
     people = {
-        "Admin": person("Admin", "platform-admin"),
+        "Admin": person("Admin", "platform-admin", ticked=False),
         "Super": person("Super", "vfx-supervisor", mirage),
         "Lead": person("Lead", "lead-artist", mirage, department=COMP),
         "Artist": person("Artist", "artist", mirage),
         "Other": person("Other", "artist", goa),
         "Vendor": person("Vendor", "artist", mirage, vendor_id="11111111-1111-4111-8111-111111111111"),
+        "Unticked": person("Unticked", "artist", mirage, ticked=False),
         "Norole": users.create_user(email="norole@example.test", password=PASSWORD),
     }
 
@@ -180,6 +182,8 @@ def test_serve(live_server, django_user_model):
 
 @pytest.mark.django_db(transaction=True)
 def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_model, tmp_path):
+    from apps.identity.models import Role
+    from apps.identity.services.rbac import RoleService
     from apps.identity.tests.mfa_helpers import enable_mfa
     from django.db import connection
     from starlette.testclient import TestClient
@@ -208,7 +212,7 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
         return {"Authorization": f"Bearer {answer.json()['tokens']['access']}"}
 
     wrong: list[str] = []
-    people = {name: sign_in(name) for name in ("Admin", "Super", "Lead", "Artist", "Other", "Vendor", "Norole")}
+    people = {name: sign_in(name) for name in ("Admin", "Super", "Lead", "Artist", "Other", "Vendor", "Unticked", "Norole")}
     with TestClient(create_app(settings, model=ModelClient(settings, transport=httpx.MockTransport(model)))) as client:
 
         def ask(who: str, words: str, project: str = "MIRAGE") -> dict:
@@ -222,8 +226,17 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
         assert offered == {
             **dict.fromkeys(("Admin", "Super", "Lead", "Artist", "Other"), 204),
             "Vendor": 403,
+            "Unticked": 403,
             "Norole": 403,
         }
+        # A tick on Access -> People (CR-103), and clearing it, count at the next request.
+        role = Role.objects.get(code="ai-assistant")
+        change = {"role": role, "user": django_user_model.objects.get(email="unticked@example.test")}
+        boss = django_user_model.objects.create_superuser(email="boss@example.test", password=PASSWORD)
+        RoleService.assign_user(**change, actor=boss)
+        assert client.get("/assistant/v1/me", headers=people["Unticked"]).status_code == 204
+        RoleService.unassign_user(**change, actor=boss)
+        assert client.get("/assistant/v1/me", headers=people["Unticked"]).status_code == 403
         named = settings.model_copy(update={"people": "lead@example.test"})
         with TestClient(create_app(named)) as few:
             codes = {who: few.get("/assistant/v1/me", headers=people[who]).status_code for who in ("Lead", "Admin")}
