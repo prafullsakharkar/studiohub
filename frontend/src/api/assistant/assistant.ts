@@ -21,6 +21,9 @@ export interface AnswerTable {
   total: number;
 }
 
+/** How the table is drawn beside the sentence: bars by name, or a line along the weeks. */
+export type Chart = 'bar' | 'line';
+
 export interface Answer {
   text: string;
   table: AnswerTable | null;
@@ -28,6 +31,8 @@ export interface Answer {
   fields: [label: string, value: Value, kind: ValueKind][];
   /** False when the request could not be answered: not found, not understood, not possible. */
   answered: boolean;
+  /** Only beside a table of two rows or more; absent from answers kept from before phase 3. */
+  chart?: Chart | null;
 }
 
 export interface Conversation {

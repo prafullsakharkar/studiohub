@@ -2,7 +2,7 @@
 
 Branch `feature/assistant-analytics`, from `develop`. Approved by the owner on 2026-12-17 with **A for Q-104-1 to Q-104-3**. Decision D-74, contract C-130.
 
-No migration, setting or permission code, and no change to an existing route. One new read-only route: `GET /api/v1/analytics/query/`. **The assistant does not use it yet:** that is the next part of phase 3.
+No migration, setting or permission code, and no change to an existing route. One new read-only route: `GET /api/v1/analytics/query/`. The assistant uses it from phase 3 (`docs/assistant/phase-3-verification.md`).
 
 ## The change
 

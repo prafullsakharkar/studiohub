@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
 
 from studiohub_assistant import tools
+from studiohub_assistant.checks import names_a_time
 from studiohub_assistant.config import Settings
-from studiohub_assistant.reads import Answer, Reader
+from studiohub_assistant.reads import Answer, Reader, dates_of, span
 from studiohub_assistant.studiohub import Person, StudioHub, StudioHubError, connect
+from studiohub_assistant.tools import RunMetric
 from tests.fake_studiohub import ANA, BO, GOA, MIRAGE, FakeStudioHub, _id
 
 
@@ -31,6 +34,10 @@ def count(words: str, metric: str, group_by: str = "none", **more) -> Answer:
 
 def figures(answer: Answer) -> dict:
     return {row["name"]: row["count"] for row in answer.table.rows}
+
+
+def figures_of(answer: Answer) -> dict:
+    return {row["name"]: row["value"] for row in answer.table.rows}
 
 
 def codes(answer: Answer) -> list[str]:
@@ -179,8 +186,8 @@ def test_overdue_per_person():
 @pytest.mark.parametrize(
     "action",
     [
-        {"metric": "hours_logged", "group_by": "person"},
-        {"metric": "retake_count", "group_by": "none"},
+        {"metric": "hours_logged", "group_by": "status"},
+        {"metric": "retake_count", "group_by": "none", "status": "Retake"},
         {"metric": "task_count", "group_by": "week"},
         {"metric": "task_count", "group_by": "person"},
         {"metric": "task_count", "group_by": "none", "status": "On Hold"},
@@ -192,6 +199,261 @@ def test_what_cannot_be_counted_yet_is_said(action):
     answer = read("comp SQ010", {"action": "run_metric", **action})
     assert not answer.answered
     assert not any(letter.isdigit() for letter in answer.text)
+
+
+# -- added up by StudioHub (CR-104)
+
+TODAY = date(2026, 12, 17)  # a Thursday
+
+
+def added_up(words: str, metric: str, group_by: str = "none", *, figures=None, hub=None, **more) -> tuple[Answer, dict]:
+    """The answer, and what was asked of ``analytics/query/``."""
+    hub = hub or FakeStudioHub()
+    hub.added_up = figures or {}
+    answer = read(words, {"action": "run_metric", "metric": metric, "group_by": group_by, **more}, hub=hub)
+    asked = [dict(one.url.params) for one in hub.requests if one.url.path.endswith("/analytics/query/")]
+    assert len(asked) <= 1
+    return answer, asked[0] if asked else {}
+
+
+def now() -> date:
+    return datetime.now(UTC).date()
+
+
+@pytest.mark.parametrize(
+    ("period", "first", "last"),
+    [
+        ("today", date(2026, 12, 17), date(2026, 12, 17)),
+        ("yesterday", date(2026, 12, 16), date(2026, 12, 16)),
+        ("this_week", date(2026, 12, 14), date(2026, 12, 17)),
+        ("last_week", date(2026, 12, 7), date(2026, 12, 13)),
+        ("this_month", date(2026, 12, 1), date(2026, 12, 17)),
+        ("last_month", date(2026, 11, 1), date(2026, 11, 30)),
+        ("last_7_days", date(2026, 12, 11), date(2026, 12, 17)),
+        ("last_30_days", date(2026, 11, 18), date(2026, 12, 17)),
+        ("this_year", date(2026, 1, 1), date(2026, 12, 17)),
+    ],
+)
+def test_a_period_is_worked_out_by_code(period, first, last):
+    assert dates_of(period, TODAY) == (first, last)
+
+
+def test_periods_across_a_year_and_on_a_monday():
+    assert dates_of("last_month", date(2027, 1, 5)) == (date(2026, 12, 1), date(2026, 12, 31))
+    assert dates_of("last_week", date(2027, 1, 1)) == (date(2026, 12, 21), date(2026, 12, 27))
+    assert dates_of("this_week", date(2026, 12, 14)) == (date(2026, 12, 14), date(2026, 12, 14))
+    assert dates_of("last_month", date(2026, 3, 31)) == (date(2026, 2, 1), date(2026, 2, 28))
+
+
+def test_the_days_in_words():
+    assert span(date(2026, 12, 7), date(2026, 12, 7)) == "7 Dec 2026"
+    assert span(date(2026, 12, 7), date(2026, 12, 13)) == "7 to 13 Dec 2026"
+    assert span(date(2026, 11, 18), date(2026, 12, 17)) == "18 Nov to 17 Dec 2026"
+    assert span(date(2026, 12, 28), date(2027, 1, 3)) == "28 Dec 2026 to 3 Jan 2027"
+
+
+@pytest.mark.parametrize(
+    ("words", "named"),
+    [
+        ("hours per week for Meera", False),
+        ("weekly retake trend", False),
+        ("who logged the most hours", False),
+        ("hours in the last fortnight", True),
+        ("retakes in March", True),
+        ("completed tasks since monday", True),
+        ("hours in the last two weeks", True),
+        ("versions in 2025", True),
+    ],
+)
+def test_what_names_a_span_of_time(words, named):
+    assert names_a_time(words) is named
+
+
+def test_hours_last_week_with_those_waiting_for_approval():
+    answer, asked = added_up(
+        "hours logged last week", "hours_logged", period="last_week", figures={"total": "1234.50", "pending": "3.00"}
+    )
+    first, last = dates_of("last_week", now())
+    assert asked == {
+        "measure": "hours",
+        "group_by": "none",
+        "project": MIRAGE,
+        "start_date": first.isoformat(),
+        "end_date": last.isoformat(),
+    }
+    assert (
+        answer.text
+        == f"Approved hours in MIRAGE, last week ({span(first, last)}): 1,234.5. Another 3 are waiting for approval."
+    )
+    assert answer.table is None and answer.chart is None and answer.answered
+
+
+def test_only_their_own_hours_are_said_to_be_theirs():
+    answer, _ = added_up("how many hours were logged", "hours_logged", figures={"total": "4.00", "own_only": True})
+    assert answer.text == "Your approved hours in MIRAGE, all time: 4. You can see only your own hours."
+
+
+def test_a_person_is_asked_for_by_their_account():
+    answer, asked = added_up("hours Bo logged", "hours_logged", person="bo", figures={"total": "7.25"})
+    assert (asked["person"], answer.text) == (BO, "Bo Rao's approved hours in MIRAGE, all time: 7.25.")
+    answer, asked = added_up("my hours", "hours_logged", person="me", figures={"total": "2.00"})
+    assert (asked["person"], answer.text) == (ANA, "Your approved hours in MIRAGE, all time: 2.")
+
+
+def test_another_persons_hours_without_the_right_are_refused_without_a_figure():
+    def refusing() -> FakeStudioHub:
+        hub = FakeStudioHub()
+        hub.answers["analytics/query/"] = httpx.Response(403, json={"detail": "no"})
+        return hub
+
+    answer, _ = added_up("hours Bo logged", "hours_logged", person="bo", hub=refusing())
+    assert (answer.text, answer.answered) == ("You can see only your own logged hours, not another person's.", False)
+    answer, _ = added_up("retakes", "retake_count", hub=refusing())
+    assert answer.text == "The retakes aren't open to you."
+
+
+def test_retakes_by_department_ranked_with_a_chart():
+    groups = [
+        {"id": "Compositing", "label": "Compositing", "value": 3},
+        {"id": "FX", "label": "FX", "value": 1},
+        {"id": None, "label": "", "value": 1},
+    ]
+    answer, asked = added_up(
+        "retakes per department",
+        "retake_count",
+        "department",
+        figures={"total": 5, "groups": groups, "since": "2020-01-01T00:00:00+00:00"},
+    )
+    assert asked == {"measure": "retakes", "group_by": "department", "project": MIRAGE}
+    assert (
+        answer.text
+        == "Retakes in MIRAGE, all time: 5. The status history starts on 1 Jan 2020. Compositing has the most: 3."
+    )
+    assert figures_of(answer) == {"Compositing": 3, "FX": 1, "No department": 1}
+    assert answer.table.columns[0] == ("name", "Department", "text") and answer.chart == "bar"
+
+
+def test_retakes_per_person_are_by_who_has_the_task_now():
+    groups = [{"id": BO, "label": "Bo Rao", "value": 2}, {"id": None, "label": "", "value": 2}]
+    answer, _ = added_up("who got the most retakes", "retake_count", "person", figures={"total": 4, "groups": groups})
+    assert answer.table.columns[0][1] == "Assigned to" and figures_of(answer) == {"Bo Rao": 2, "Nobody": 2}
+    assert "most" not in answer.text
+
+
+def test_history_that_starts_inside_the_period_is_said_and_one_before_it_is_not():
+    first, _ = dates_of("this_year", now())
+    later = (first + timedelta(days=40)).isoformat() + "T09:00:00+00:00"
+    answer, _ = added_up("retakes this year", "retake_count", period="this_year", figures={"total": 2, "since": later})
+    assert (
+        f"The status history starts on {span(first + timedelta(days=40), first + timedelta(days=40))}." in answer.text
+    )
+    answer, _ = added_up(
+        "retakes last week",
+        "retake_count",
+        period="last_week",
+        figures={"total": 2, "since": "2020-01-01T00:00:00+00:00"},
+    )
+    assert "history" not in answer.text
+
+
+def test_completed_tasks_by_week_draw_a_line_and_say_when_weeks_add_up_to_more():
+    weeks = [
+        {"id": "2026-11-30", "label": "2026-11-30", "value": 2},
+        {"id": "2026-12-07", "label": "2026-12-07", "value": 1},
+    ]
+    answer, asked = added_up(
+        "tasks completed per week", "completed_task_count", "week", figures={"total": 2, "groups": weeks}
+    )
+    assert asked["group_by"] == "week" and "start_date" not in asked
+    assert (
+        answer.text
+        == "Completed tasks in MIRAGE, all time: 2. A task finished again in another week counts in both weeks."
+    )
+    assert answer.chart == "line" and answer.table.columns[0] == ("name", "Week of", "date")
+    assert [row["name"] for row in answer.table.rows] == ["2026-11-30", "2026-12-07"]
+
+
+def test_hours_by_person_have_the_waiting_hours_beside_them():
+    groups = [
+        {"id": BO, "label": "Bo Rao", "value": "10.50", "pending": "1.00"},
+        {"id": ANA, "label": "Ana Iyer", "value": "2.00", "pending": "0.00"},
+    ]
+    answer, _ = added_up(
+        "who logged the most hours",
+        "hours_logged",
+        "person",
+        figures={"total": "12.50", "pending": "1.00", "groups": groups},
+    )
+    assert (
+        answer.text
+        == "Approved hours in MIRAGE, all time: 12.5. Another 1 are waiting for approval. Bo Rao has the most: 10.5."
+    )
+    assert answer.table.rows[0] == {"name": "Bo Rao", "value": 10.5, "pending": 1.0}
+    assert [key for key, _, _ in answer.table.columns] == ["name", "value", "pending"]
+
+
+def test_groups_left_out_are_said():
+    groups = [{"id": str(n), "label": f"SQ{n:03d}", "value": 100 - n} for n in range(100)]
+    answer, _ = added_up(
+        "retakes per sequence", "retake_count", "sequence", figures={"total": 9999, "groups": groups, "more": 7}
+    )
+    assert answer.text.endswith("The table shows the first 100 of 107.") and answer.table.total == 107
+    assert answer.chart is None  # too many bars to read
+
+
+def test_per_project_is_over_every_project_open_to_them():
+    answer, asked = added_up("hours per project", "hours_logged", "project", figures={"total": "3.00"})
+    assert "project" not in asked and answer.text.startswith("Approved hours in the projects open to you, all time")
+
+
+def test_filters_are_looked_up_and_one_not_written_is_left_out():
+    _, asked = added_up(
+        "comp retakes in SQ010 for Bo", "retake_count", department="comp", sequence="SQ010", person="bo"
+    )
+    assert (asked["department"], asked["sequence"], asked["person"]) == ("Compositing", _id(50), BO)
+    _, asked = added_up("how many retakes", "retake_count", department="Lighting")
+    assert "department" not in asked
+    answer, asked = added_up("retakes in xyz dept", "retake_count", department="xyz")
+    assert (asked, answer.text) == ({}, "I don't know a department called xyz.")
+
+
+def test_a_period_nobody_wrote_is_left_out_and_one_they_wrote_otherwise_is_said():
+    answer, asked = added_up("how many retakes", "retake_count", period="last_week")
+    assert "start_date" not in asked and ", all time:" in answer.text
+    answer, asked = added_up("retakes in March", "retake_count", period="last_month")
+    assert asked == {} and not answer.answered and answer.text.startswith("I can add up figures for today")
+
+
+def test_versions_over_a_period_are_the_versions_submitted_then():
+    _, asked = added_up("how many versions last week", "version_count", period="last_week")
+    assert asked["measure"] == "submitted_versions"
+    _, asked = added_up("versions per week", "version_count", "week")
+    assert asked["measure"] == "submitted_versions"
+    answer, asked = added_up(
+        "pending review versions last week", "version_count", period="last_week", status="Pending Review"
+    )
+    assert asked == {} and not answer.answered
+    answer, _ = added_up("versions Bo submitted", "submitted_version_count", person="bo", figures={"total": 3})
+    assert answer.text == "Versions submitted by Bo Rao in MIRAGE, all time: 3."
+
+
+def test_figures_as_they_are_now_have_no_period():
+    answer = count("tasks this week", "task_count", period="this_week")
+    assert not answer.answered and answer.text.startswith("I count tasks, shots and versions as they are now.")
+
+
+def test_a_chart_only_beside_a_table_of_two_rows_or_more():
+    assert count("by status", "shot_count", "status").chart == "bar"
+    assert count("approved shots", "shot_count", status="Approved").chart is None
+    assert count("per project", "shot_count", "project").chart == "bar"
+
+
+def test_the_model_may_choose_a_period():
+    assert (
+        RunMetric(action="run_metric", metric="hours_logged", group_by="none", period="last_week").period == "last_week"
+    )
+    with pytest.raises(ValueError):
+        tools.parse({"action": "run_metric", "metric": "hours_logged", "group_by": "none", "period": "last_quarter"})
 
 
 # -- the rest

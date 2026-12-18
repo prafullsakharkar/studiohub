@@ -3251,7 +3251,7 @@ Asked for by the owner on 2026-12-17, after "open for everyone": a check on Acce
 
 ---
 
-### CR-104: one reporting route, so that the assistant can add up hours, retakes and weeks (**APPLIED**, the route; the assistant does not use it yet)
+### CR-104: one reporting route, so that the assistant can add up hours, retakes and weeks (**APPLIED**; the assistant uses it from phase 3)
 
 Phase 3 of the assistant ([`PLAN.md`](../assistant/PLAN.md), section 8). The owner chose the route itself on 2026-12-17 (Q-102-2 = A); this is the request that decision asked for. **Approved 2026-12-17 with A for Q-104-1 to Q-104-3**, applied on `feature/assistant-analytics` (`docs/sync/backend-cr-104-verification.md`).
 

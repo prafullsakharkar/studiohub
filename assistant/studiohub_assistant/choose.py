@@ -49,6 +49,10 @@ something else is also declined.
 change. A complete question stands alone: take no filter and no project from the messages before it.
 - For a question with "how many", "how much", "total", "average", "trend" or "most", use run_metric, and \
 group_by "none" for a single figure.
+- Hours or time spent is hours_logged; tasks finished, done or completed is completed_task_count; versions \
+submitted, sent or made is submitted_version_count; work sent back is retake_count.
+- Write a period only for a time the person names, such as "last week" or "this month". "Per week", "weekly", \
+"week by week" and "trend" are group_by "week", not a period.
 - For a change, use only values the person wrote. If one is missing, use ask_person. Never fill it in yourself.
 - "me", "my" and "I" are the person: write "me" where a name is asked for."""
 
