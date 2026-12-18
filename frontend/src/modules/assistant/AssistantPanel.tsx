@@ -10,6 +10,7 @@ import { Button } from '@/shared/components/Button';
 import { RowActionButton } from '@/shared/components/RowActionButton';
 import { AnswerView } from './AnswerView';
 import { useConversations, useDeleteConversation } from './hooks';
+import { ResizeHandle } from './ResizeHandle';
 
 const LONGEST = 2000;
 const EXAMPLES = ['My tasks in progress', 'How many tasks are overdue per department?', 'Versions waiting for my review', 'How do I submit my work for review?'];
@@ -213,8 +214,9 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
         // A dialog opened from here closes alone.
         if (event.key === 'Escape' && !event.defaultPrevented && !(event.target as Element).closest('[role="dialog"]')) onClose();
       }}
-      className={`${open ? 'flex' : 'hidden'} fixed right-0 top-14 bottom-0 z-[34] w-full sm:w-[440px] flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl`}
+      className={`${open ? 'flex' : 'hidden'} fixed right-0 top-14 bottom-0 z-[34] w-full sm:w-(--assistant-width) flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl`}
     >
+      <ResizeHandle />
       <header className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{listing ? 'Conversations' : 'Assistant'}</h2>
         <div className="flex items-center gap-1.5">

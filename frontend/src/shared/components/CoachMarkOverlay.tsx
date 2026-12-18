@@ -346,7 +346,7 @@ export const GettingStartedBanner: React.FC = () => {
   return (
     <div
       id="getting-started-banner"
-      className="fixed bottom-4 right-4 assistant-open:max-sm:hidden assistant-open:right-[456px] z-40 max-w-sm w-[calc(100vw-2rem)] sm:w-88 rounded-2xl bg-slate-900/95 border border-cyan-500/30 p-4 shadow-2xl shadow-cyan-950/40 backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-300"
+      className="fixed bottom-4 right-4 assistant-open:max-sm:hidden assistant-open:right-[calc(var(--assistant-width)+16px)] z-40 max-w-sm w-[calc(100vw-2rem)] sm:w-88 rounded-2xl bg-slate-900/95 border border-cyan-500/30 p-4 shadow-2xl shadow-cyan-950/40 backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-300"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5">

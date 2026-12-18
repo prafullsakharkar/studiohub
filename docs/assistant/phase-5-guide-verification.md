@@ -8,6 +8,7 @@ Built 2026-12-18 on `feature/assistant-how-to`. Plan: [PLAN.md](PLAN.md). **Not 
 - **46 pages:** an artist's work, submitting and reviewing, leading and coordinating, and a person's own account.
 - A page that needs rights the person's roles don't have says so first, and has no link.
 - When the guide has nothing on a question, the assistant says that, rather than guessing.
+- **The panel's width can be changed:** drag its left edge, or use the arrow keys on it, from 340 px to half of the screen. The browser remembers it. On a phone the panel fills the screen as before.
 
 ## How it works
 
