@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -18,6 +18,7 @@ from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo
 
 from studiohub_assistant.checks import names_a_time, period_written, written
+from studiohub_assistant.days import day_written, without_day
 from studiohub_assistant.guide import Topic
 from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub
 from studiohub_assistant.tools import (
@@ -224,15 +225,22 @@ def chart_for(rows: list[Row], group_by: str) -> Chart | None:
 
 
 class Reader:
-    """Answers one question. ``words`` is everything the person wrote in this conversation."""
+    """Answers one question. ``said`` is what the person wrote in this conversation, the newest last."""
 
     def __init__(
-        self, api: StudioHub, person: Person, project: Row | None, words: str, time_zone: str, page: Topic | None = None
+        self,
+        api: StudioHub,
+        person: Person,
+        project: Row | None,
+        said: Sequence[str],
+        time_zone: str,
+        page: Topic | None = None,
     ) -> None:
         self._api = api
         self._person = person
         self._project = project
-        self._words = words
+        self._said = said
+        self._words = "\n".join(said)
         self._zone = ZoneInfo(time_zone)
         self._today = datetime.now(self._zone).date().isoformat()
         # The guide's page for a "how do I" question (``guide.pick``).
@@ -828,19 +836,30 @@ class Reader:
         self._may("timelog.create", "log time")
         task, link = await self._task_for(action.task)
         amount = hours(Decimal(str(action.hours)).quantize(Decimal("0.01")))
-        when = day(date.fromisoformat(self._today))
-        body = {"task_id": task["id"], "duration_hours": f"{action.hours:.2f}", "date": self._today}
-        rows: list[tuple[str, Any, Any]] = [("Hours", None, amount), ("Date", None, when)]
-        if action.note:
-            body["notes"] = action.note
-            rows.append(("Note", None, action.note))
         unit = "hour" if amount == "1" else "hours"
+        today = date.fromisoformat(self._today)
+        worked = day_written(action.task, self._said, today)
+        if worked is None:
+            raise Unanswered(
+                f"Which day should I log {amount} {unit} on {task['code']} for? I can take today, yesterday, "
+                "a weekday or a date such as 12 Dec, but no day to come."
+            )
+        when = day(worked) if worked == today else f"{worked:%a} {day(worked)}"
+        body = {"task_id": task["id"], "duration_hours": f"{action.hours:.2f}", "date": worked.isoformat()}
+        rows: list[tuple[str, Any, Any]] = [("Hours", None, amount), ("Date", None, when)]
+        if note := without_day(action.note, today):
+            body["notes"] = note
+            rows.append(("Note", None, note))
         self.plan = Plan(
             "POST", "timelogs/", body, f"tasks/{task['id']}/", {}, task["code"], {},
             f"Logged {amount} {unit} on {task['code']} for {when}.",
         )  # fmt: skip
         card = Card(action.action, f"Log time on {task['code']}", rows, link)
-        return Answer(f"Shall I log {amount} {unit} on {task['code']} for today?", link=link, card=card)
+        return Answer(
+            f"Shall I log {amount} {unit} on {task['code']} for {'today' if worked == today else when}?",
+            link=link,
+            card=card,
+        )
 
     async def _note_card(self, action: AddNote) -> Answer:
         self._may("note.create", "add notes")

@@ -197,7 +197,7 @@ async def _answer(
                 project = await api.get(f"projects/{question.project_id}/")
             except Hidden:
                 project = None
-        words = "\n".join([*(said for said, _ in earlier), question.message])
+        words = [*(said for said, _ in earlier), question.message]
         reader = Reader(api, person, project, words, app.state.settings.time_zone, page)
         answer = await reader.answer(action)
         outcome = "proposed" if reader.plan else "answered" if answer.answered else "not answered"
@@ -290,7 +290,7 @@ async def _offer_again(
         project = await api.get(f"projects/{claimed.project}/") if claimed.project else None
     except Hidden:
         project = None
-    reader = Reader(api, person, project, "", request.app.state.settings.time_zone)
+    reader = Reader(api, person, project, [], request.app.state.settings.time_zone)
     answer = await reader.answer(parse(claimed.action))
     return (answer.as_dict(), reader.plan) if reader.plan else None
 

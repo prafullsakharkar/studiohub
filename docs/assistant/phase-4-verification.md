@@ -87,7 +87,12 @@ Built 2026-12-18 on `feature/assistant-do`. Plan: [PLAN.md](PLAN.md), section 6.
 
 ## Known limits
 
-- **Time is logged for today only.** The person can't name another day yet.
+- **A day other than today** (found and fixed 2026-12-18 on `feature/assistant-time-day`, after v4.60.0).
+  - **The fault:** "log 2 hours on SH010_COMP yesterday" offered to log them for today, with "yesterday" as the note. The card said today, but that is easily missed.
+  - **Now:** code reads the day from the person's own words (`assistant/studiohub_assistant/days.py`): today, yesterday, "3 days ago", a weekday, or a date such as 12 Dec. The card and the result name it ("for Thu 17 Dec 2026"), and it is taken out of the note.
+  - **Asked, not guessed:** "last week", "12/10", two days at once, "Monday" said on a Monday, "the notes from Monday". A day to come is not taken.
+  - **The model's instructions are unchanged,** so its measured results stand. Twelve messages of this kind were tried on it on the development machine: it chose to log time, or asked for the missing hours, each time.
+  - **Still possible:** a weekday in what was done ("matched Monday plates") is read as the day of the work. The card's sentence names the day.
 - **A note's first line is its subject;** the rest, if any, is its body. Its category is General.
 - **The card shows StudioHub's own sentence on a refusal,** which can name a permission code ("requires task.approve"), as the screens do.
 

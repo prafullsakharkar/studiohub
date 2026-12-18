@@ -94,7 +94,7 @@ I answer from StudioHub, with what you are allowed to see. You can ask me to:
 - find a project, shot, asset, task, version or person: "open SH010";
 - list tasks, shots and versions: "my tasks in progress";
 - count and add up: "hours logged last week per department";
-- change a task's status, assign it, log time for today or add a note. I show you the change first, and nothing happens until you press Confirm;
+- change a task's status, assign it, log time or add a note. I show you the change first, and nothing happens until you press Confirm;
 - explain how something is done here: "how do I submit an image sequence?"
 
 I can't delete anything, approve time, or answer questions that are not about StudioHub. I run inside the studio, and nothing you write leaves it.

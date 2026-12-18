@@ -24,7 +24,7 @@ def read(words: str, action: dict, *, who="ana", project=MIRAGE, hub: FakeStudio
             row = await api.get(f"projects/{project}/") if project else None
             codes = frozenset(hub.people[who]["permissions"])
             person = Person({"ana": ANA, "bo": BO}[who], who, permissions=codes)
-            return await Reader(api, person, row, words, "UTC").answer(tools.parse(action))
+            return await Reader(api, person, row, [words], "UTC").answer(tools.parse(action))
 
     return asyncio.run(run())
 
