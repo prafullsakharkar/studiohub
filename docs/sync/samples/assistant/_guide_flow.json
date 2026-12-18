@@ -1,0 +1,76 @@
+{
+ "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_GUIDE: phase 5, the user guide",
+ "open": {
+  "text": "Submit an image sequence",
+  "table": null,
+  "link": "/my-work",
+  "fields": [],
+  "chart": null,
+  "guide": [
+   [
+    "steps",
+    [
+     "Press **Submit for review** on your task in **My Work**.",
+     "Choose **Image sequence**.",
+     "Use **Choose a folder** or **Choose frames**. EXR, DPX, TIFF, PNG and JPEG work, named like sh010_comp.1001.exr, with no frame missing.",
+     "Press **Submit for review** and keep the page open until every frame is sent."
+    ]
+   ],
+   [
+    "text",
+    [
+     "If sending stops half way, submit again: the frames go to the same version. If the render is already on the studio's storage, choose **On studio storage** instead, and nothing is uploaded."
+    ]
+   ]
+  ],
+  "guide_title": null,
+  "link_name": "My Work",
+  "card": null,
+  "answered": true
+ },
+ "locked": {
+  "text": "Assign tasks",
+  "table": null,
+  "link": null,
+  "fields": [],
+  "chart": null,
+  "guide": [
+   [
+    "text",
+    [
+     "Your roles don't include this, so you may not see these buttons. An administrator can change that."
+    ]
+   ],
+   [
+    "steps",
+    [
+     "Open **Tasks** in the sidebar.",
+     "For one task, press **Edit** and choose the **Assignee**.",
+     "For several, tick them and press **Assign**, then choose the person."
+    ]
+   ],
+   [
+    "text",
+    [
+     "The list of people shows how much open work each has. You can also ask me, for example \"assign SH010_COMP to Priya\", and press Confirm. A task has one assignee: to share the work, split it."
+    ]
+   ]
+  ],
+  "guide_title": null,
+  "link_name": null,
+  "card": null,
+  "answered": true
+ },
+ "nothing": {
+  "text": "The user guide has nothing on that yet. Your lead or coordinator may know.",
+  "table": null,
+  "link": null,
+  "fields": [],
+  "chart": null,
+  "guide": [],
+  "guide_title": null,
+  "link_name": null,
+  "card": null,
+  "answered": false
+ }
+}

@@ -40,6 +40,7 @@ from starlette.routing import Route
 from studiohub_assistant.changes import carry_out
 from studiohub_assistant.choose import choose
 from studiohub_assistant.config import Settings
+from studiohub_assistant.guide import look_up
 from studiohub_assistant.model import ModelClient, ModelError
 from studiohub_assistant.reads import Plan, Reader
 from studiohub_assistant.store import Claimed, Store
@@ -165,10 +166,12 @@ async def _answer(
     try:
         yield _line(step="choosing")
         action: Action
+        page = None
         if _CODE.fullmatch(question.message):
             action = FindRecord(action="find_record", kind="shot", name=question.message[:80])
         else:
-            action = (await choose(app.state.model, question.message, earlier=earlier)).action
+            choice = await choose(app.state.model, question.message, earlier=earlier)
+            action, page = await look_up(app.state.model, choice, question.message, follows=bool(earlier))
         chosen, thought = action.action, time.monotonic() - started  # type: ignore[attr-defined]
         yield _line(step="reading")
         project = None
@@ -178,7 +181,7 @@ async def _answer(
             except Hidden:
                 project = None
         words = "\n".join([*(said for said, _ in earlier), question.message])
-        reader = Reader(api, person, project, words, app.state.settings.time_zone)
+        reader = Reader(api, person, project, words, app.state.settings.time_zone, page)
         answer = await reader.answer(action)
         outcome = "proposed" if reader.plan else "answered" if answer.answered else "not answered"
         store: Store = app.state.store
