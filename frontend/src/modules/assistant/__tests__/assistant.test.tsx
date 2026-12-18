@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import type { Answer } from '@/api/assistant/assistant';
 import { AuthContext } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
@@ -248,16 +248,22 @@ describe('the width of the panel', () => {
     fireEvent.pointerMove(edge(), { clientX: to });
     fireEvent.pointerUp(edge(), { clientX: to });
   };
+  /** A pointer made by a test is not one the browser knows, so capturing it would be refused. */
+  let capture: MockInstance<Element['setPointerCapture']>;
   beforeEach(() => {
     localStorage.removeItem('studiohub.assistantWidth');
     screenOf(1600);
+    capture = vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => undefined);
   });
+  afterEach(() => capture.mockRestore());
 
   it('dragging the left edge widens it to half of the screen at most, and narrows it to 340', async () => {
     await openPanel();
     expect(width()).toBe('440px');
     dragTo(1160, 1000);
     expect(width()).toBe('600px');
+    // Or the drag would end as soon as the pointer left the narrow edge.
+    expect(capture.mock.contexts).toEqual([edge()]);
     fireEvent.pointerMove(edge(), { clientX: 900 });
     expect(width()).toBe('600px');
     dragTo(1000, 100);
