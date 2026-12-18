@@ -6,6 +6,11 @@ The web service, under ``/assistant/v1``.
     POST   chat                   {"message", "conversation_id"?, "project_id"?} -> one JSON object a line:
                                   {"step": ...} while it works, then {"answer": ..., "conversation_id": ...}
                                   or {"error": ...}
+                                  An answer with a card to confirm comes with "proposal_id", once.
+    POST   changes/{proposal_id}/confirm, changes/{proposal_id}/cancel
+                                  -> {"answer": ...} with the card where it ended, and with a new card and
+                                  "proposal_id" when the record changed first; pressed again, where it ended.
+                                  404 gone, 409 still being carried out, 410 expired
     GET    conversations, conversations/{id}
     DELETE conversations/{id}
 
@@ -22,6 +27,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from typing import Any
 
 import httpx
@@ -31,11 +37,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
+from studiohub_assistant.changes import carry_out
 from studiohub_assistant.choose import choose
 from studiohub_assistant.config import Settings
 from studiohub_assistant.model import ModelClient, ModelError
-from studiohub_assistant.reads import Reader
-from studiohub_assistant.store import Store
+from studiohub_assistant.reads import Plan, Reader
+from studiohub_assistant.store import Claimed, Store
 from studiohub_assistant.studiohub import (
     Hidden,
     NotOffered,
@@ -46,7 +53,7 @@ from studiohub_assistant.studiohub import (
     Unsettled,
     connect,
 )
-from studiohub_assistant.tools import Action, FindRecord
+from studiohub_assistant.tools import Action, FindRecord, parse
 
 BASE = "/assistant/v1"
 MOST_BYTES = 16_384
@@ -66,6 +73,8 @@ class Question(BaseModel):
 
 
 _STATUS = {SignInNeeded.code: 401, NotOffered.code: 403, Unsettled.code: 403, Hidden.code: 404}
+_PROPOSAL = re.compile(r"[A-Za-z0-9_-]{32}")
+_UNCLAIMED = {"gone": 404, "used": 409, "expired": 410}
 
 
 def _error(code: str, status: int) -> JSONResponse:
@@ -169,16 +178,23 @@ async def _answer(
             except Hidden:
                 project = None
         words = "\n".join([*(said for said, _ in earlier), question.message])
-        answer = await Reader(api, person, project, words, app.state.settings.time_zone).answer(action)
-        outcome = "answered" if answer.answered else "not answered"
-        kept = app.state.store.add(
+        reader = Reader(api, person, project, words, app.state.settings.time_zone)
+        answer = await reader.answer(action)
+        outcome = "proposed" if reader.plan else "answered" if answer.answered else "not answered"
+        store: Store = app.state.store
+        kept, message = store.add(
             person.id,
             str(question.conversation_id) if question.conversation_id else None,
             question.message,
             action.model_dump(),
             answer.as_dict(),
         )
-        yield _line(answer=answer.as_dict(), conversation_id=kept)
+        more = {}
+        if reader.plan:
+            # The id goes to this browser once: it is not in the conversation, so a reloaded card can't be confirmed.
+            proposal = store.propose(person.id, message, asdict(reader.plan), action.model_dump(), _id_of(project))
+            more["proposal_id"] = proposal
+        yield _line(answer=answer.as_dict(), conversation_id=kept, **more)
     except (ModelError, StudioHubError) as error:
         outcome = error.code
         yield _line(error=error.code)
@@ -191,6 +207,67 @@ async def _answer(
         line = {"event": "question", "person": person.id, "action": chosen, "outcome": outcome}
         times = {"model_seconds": round(thought, 2), "seconds": round(time.monotonic() - started, 2)}
         log.info(json.dumps({**line, **times}))
+
+
+async def confirm(request: Request, api: StudioHub, person: Person) -> Response:
+    return await _decide(request, api, person, go=True)
+
+
+async def cancel(request: Request, api: StudioHub, person: Person) -> Response:
+    return await _decide(request, api, person, go=False)
+
+
+async def _decide(request: Request, api: StudioHub, person: Person, *, go: bool) -> Response:
+    proposal = str(request.path_params["proposal"])
+    if not _PROPOSAL.fullmatch(proposal):
+        return _error("gone", 404)
+    store: Store = request.app.state.store
+    claimed = store.claim(person.id, proposal)
+    if claimed == "used":
+        # A second press, or a retry after a lost answer: where the first one ended, and nothing written again.
+        message = store.message_of(person.id, proposal)
+        ended = store.answer_of(person.id, message) if message is not None else None
+        if ended and (ended.get("card") or {}).get("state") not in {None, "offered"}:
+            return JSONResponse({"answer": ended})
+    if isinstance(claimed, str):
+        return _error(claimed, _UNCLAIMED[claimed])
+    answer = store.answer_of(person.id, claimed.message)
+    if answer is None or not answer.get("card"):
+        return _error("gone", 404)
+    plan = Plan(**claimed.plan)
+    state, result = await carry_out(api, plan) if go else ("cancelled", "Cancelled: nothing was changed.")
+    answer["card"] = {**answer["card"], "state": state, "result": result}
+    more = {}
+    if state == "changed":
+        offered = await _offer_again(request, api, person, claimed)
+        if offered is not None:
+            again, plan_again = offered
+            answer = {**again, "text": f"{result} {again['text']}"}
+            more["proposal_id"] = store.propose(
+                person.id, claimed.message, asdict(plan_again), claimed.action, claimed.project
+            )
+    store.settle(person.id, claimed.message, answer)
+    # Never the values or the record: which change, by whom, and where it ended.
+    line = {"event": "change", "person": person.id, "action": claimed.action.get("action"), "outcome": state}
+    log.info(json.dumps(line))
+    return JSONResponse({"answer": answer, **more})
+
+
+async def _offer_again(
+    request: Request, api: StudioHub, person: Person, claimed: Claimed
+) -> tuple[dict[str, Any], Plan] | None:
+    """A new card from the record as it is now, after it changed under the old one."""
+    try:
+        project = await api.get(f"projects/{claimed.project}/") if claimed.project else None
+    except Hidden:
+        project = None
+    reader = Reader(api, person, project, "", request.app.state.settings.time_zone)
+    answer = await reader.answer(parse(claimed.action))
+    return (answer.as_dict(), reader.plan) if reader.plan else None
+
+
+def _id_of(project: dict[str, Any] | None) -> str | None:
+    return str(project["id"]) if project and project.get("id") else None
 
 
 def _line(**what: Any) -> str:
@@ -223,6 +300,8 @@ def create_app(
             Route(f"{BASE}/health/ready", ready),
             Route(f"{BASE}/me", _as_person(me)),
             Route(f"{BASE}/chat", _as_person(chat), methods=["POST"]),
+            Route(f"{BASE}/changes/{{proposal}}/confirm", _as_person(confirm), methods=["POST"]),
+            Route(f"{BASE}/changes/{{proposal}}/cancel", _as_person(cancel), methods=["POST"]),
             Route(f"{BASE}/conversations", _as_person(conversations)),
             Route(f"{BASE}/conversations/{{id:uuid}}", _as_person(conversation), methods=["GET", "DELETE"]),
         ],

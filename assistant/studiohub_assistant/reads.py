@@ -21,14 +21,18 @@ from studiohub_assistant.checks import names_a_time, period_written, written
 from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub
 from studiohub_assistant.tools import (
     Action,
+    AddNote,
     AskPerson,
+    AssignTask,
     Decline,
     FindRecord,
     ListShots,
     ListTasks,
     ListVersions,
+    LogTime,
     RunMetric,
     SearchHelp,
+    SetTaskStatus,
     ShotStatus,
     TaskStatus,
 )
@@ -71,6 +75,41 @@ class Table:
 
 
 Chart = Literal["bar", "line"]
+# offered: waiting for Confirm. done, refused, changed (the record moved on first), cancelled, expired, and unknown
+# (sent, and no answer came back) are where it ended.
+CardState = Literal["offered", "done", "refused", "changed", "cancelled", "expired", "unknown"]
+
+
+@dataclass(slots=True)
+class Card:
+    """A change waiting for the person's Confirm: what it does to which record, each value as it is and as it would be."""
+
+    change: str
+    title: str
+    rows: list[tuple[str, Any, Any]]
+    link: str
+    state: CardState = "offered"
+    result: str | None = None
+
+
+@dataclass(slots=True)
+class Plan:
+    """
+    What Confirm does: one call to StudioHub, as the person, and what the record has to say first.
+
+    Kept by the service, never shown to the model and never sent to the browser.
+    """
+
+    method: str
+    path: str
+    body: dict[str, Any]
+    # The record read again just before writing; each of these fields must still hold the value the card showed.
+    check_path: str
+    check: dict[str, Any]
+    record: str
+    # What the record says once it is done: read back when the answer to the call is lost.
+    after: dict[str, Any]
+    done: str
 
 
 @dataclass(slots=True)
@@ -82,6 +121,8 @@ class Answer:
     fields: list[tuple[str, Any, str]] = field(default_factory=list)
     # The table drawn: its first column along one axis, its second as the figures. Only with a table.
     chart: Chart | None = None
+    # A change to confirm, with the values it changes.
+    card: Card | None = None
     # False when the request could not be answered: not found, not understood, not possible yet.
     answered: bool = True
 
@@ -185,6 +226,8 @@ class Reader:
         self._words = words
         self._zone = ZoneInfo(time_zone)
         self._today = datetime.now(self._zone).date().isoformat()
+        # Set with an offered card: what Confirm will do.
+        self.plan: Plan | None = None
 
     async def answer(self, action: Action) -> Answer:
         try:
@@ -207,8 +250,10 @@ class Reader:
                 case SearchHelp():
                     return Answer("I can't explain how things are done in StudioHub yet. I can find records, list "
                                   "tasks, shots and versions, and count them.", answered=False)  # fmt: skip
+                case SetTaskStatus() | AssignTask() | LogTime() | AddNote():
+                    return await self._propose(action)
                 case _:
-                    return await self._not_yet(action)
+                    raise Unanswered("I can't do that yet.")
         except Unanswered as reason:
             return Answer(str(reason), answered=False)
         except Hidden:
@@ -696,17 +741,104 @@ class Reader:
     def _after(said: list[str]) -> list[str]:
         return [one for one in said if one.startswith(_AFTER)]
 
-    # -- changes, not before phase 4 ----------------------------------------------------------------------------
+    # -- changes, made only after the person's Confirm --------------------------------------------------------
 
-    async def _not_yet(self, action: Action) -> Answer:
-        name = getattr(action, "task", None) or getattr(action, "record", "")
-        text = "I can't change anything yet."
+    async def _propose(self, action: Action) -> Answer:
+        """A card for the change, and the plan Confirm carries out. Nothing is written here."""
+        match action:
+            case SetTaskStatus():
+                return await self._status_card(action)
+            case AssignTask():
+                return await self._assign_card(action)
+            case LogTime():
+                return await self._time_card(action)
+            case AddNote():
+                return await self._note_card(action)
+        raise Unanswered("I can't do that yet.")
+
+    def _may(self, code: str, doing: str) -> None:
+        # Only to leave out what the person clearly can't do: StudioHub decides again when the change is sent.
+        if not self._person.may(code):
+            raise Unanswered(f"You can't {doing} in StudioHub, so I can't do it for you.")
+
+    async def _task_for(self, code: str) -> tuple[Row, str]:
+        task = await self._one("task", code)
+        return task, KINDS["task"].page + str(task["id"])
+
+    async def _status_card(self, action: SetTaskStatus) -> Answer:
+        self._may("task.update", "change tasks")
+        task, link = await self._task_for(action.task)
+        if task["status"] == action.status:
+            return Answer(f"{task['code']} is already {action.status}.", link=link, answered=False)
+        self.plan = Plan(
+            "PATCH", f"tasks/{task['id']}/", {"status": action.status}, f"tasks/{task['id']}/",
+            {"status": task["status"]}, task["code"], {"status": action.status}, f"{task['code']} is now {action.status}.",
+        )  # fmt: skip
+        card = Card(
+            action.action, f"Change the status of {task['code']}", [("Status", task["status"], action.status)], link
+        )
+        return Answer(f"Shall I move {task['code']} from {task['status']} to {action.status}?", link=link, card=card)
+
+    async def _assign_card(self, action: AssignTask) -> Answer:
+        self._may("task.update", "assign tasks")
+        task, link = await self._task_for(action.task)
+        user, name = await self._who(action.person)
+        name = (self._person.name or "you") if name == "you" else name
+        if task.get("assignee_id") == user:
+            return Answer(f"{task['code']} is already assigned to {name}.", link=link, answered=False)
+        now = task.get("assignee_name") or "Nobody"
+        self.plan = Plan(
+            "PATCH", f"tasks/{task['id']}/", {"assignee": user}, f"tasks/{task['id']}/",
+            {"assignee_id": task.get("assignee_id")}, task["code"], {"assignee_id": user},
+            f"{task['code']} is now assigned to {name}.",
+        )  # fmt: skip
+        card = Card(action.action, f"Assign {task['code']}", [("Assigned to", now, name)], link)
+        return Answer(f"Shall I assign {task['code']} to {name}?", link=link, card=card)
+
+    async def _time_card(self, action: LogTime) -> Answer:
+        self._may("timelog.create", "log time")
+        task, link = await self._task_for(action.task)
+        amount = hours(Decimal(str(action.hours)).quantize(Decimal("0.01")))
+        when = day(date.fromisoformat(self._today))
+        body = {"task_id": task["id"], "duration_hours": f"{action.hours:.2f}", "date": self._today}
+        rows: list[tuple[str, Any, Any]] = [("Hours", None, amount), ("Date", None, when)]
+        if action.note:
+            body["notes"] = action.note
+            rows.append(("Note", None, action.note))
+        unit = "hour" if amount == "1" else "hours"
+        self.plan = Plan(
+            "POST", "timelogs/", body, f"tasks/{task['id']}/", {}, task["code"], {},
+            f"Logged {amount} {unit} on {task['code']} for {when}.",
+        )  # fmt: skip
+        card = Card(action.action, f"Log time on {task['code']}", rows, link)
+        return Answer(f"Shall I log {amount} {unit} on {task['code']} for today?", link=link, card=card)
+
+    async def _note_card(self, action: AddNote) -> Answer:
+        self._may("note.create", "add notes")
+        project = self._need_project()
         for kind in ("task", "shot", "asset"):
-            exact, _ = await self._look(kind, name)
+            exact, _ = await self._look(kind, action.record)
             if len(exact) == 1:
-                link = KINDS[kind].page + str(exact[0]["id"])
-                return Answer(f"{text} You can do it on the page of {exact[0]['code']}.", link=link, answered=False)
-        return Answer(text, answered=False)
+                break
+        else:
+            raise Unanswered(f"I can't find a task, shot or asset called {action.record}{self._in_project('task')}.")
+        record = exact[0]
+        link = KINDS[kind].page + str(record["id"])
+        first = action.text.strip().splitlines()[0].strip()
+        subject = first if len(first) <= 120 else first[:119] + "…"
+        body: dict[str, Any] = {"subject": subject, "body": "" if action.text.strip() == subject else action.text.strip(), "category": "General"}  # fmt: skip
+        if kind == "task":
+            body["task_id"] = record["id"]
+            if record.get("entity_type") in {"Shot", "Asset"} and record.get("entity_id"):
+                body["links"] = [{"entity_type": record["entity_type"], "entity_id": record["entity_id"]}]
+        else:
+            body["links"] = [{"entity_type": KINDS[kind].label, "entity_id": record["id"]}]
+        self.plan = Plan(
+            "POST", f"/api/organizations/projects/{project['id']}/notes/", body, KINDS[kind].path + str(record["id"]) + "/",
+            {}, record["code"], {}, f"Added the note to {record['code']}.",
+        )  # fmt: skip
+        card = Card(action.action, f"Add a note to {record['code']}", [("Note", None, action.text.strip())], link)
+        return Answer(f"Shall I add this note to {record['code']}?", link=link, card=card)
 
 
 _NO_PROJECT = {"project", "the project", "this project", "my project", "all", "all projects", "every project"}
