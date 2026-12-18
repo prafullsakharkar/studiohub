@@ -11,13 +11,14 @@ import asyncio
 import re
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo
 
 from studiohub_assistant.checks import names_a_time, period_written, written
+from studiohub_assistant.guide import Topic
 from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub
 from studiohub_assistant.tools import (
     Action,
@@ -121,6 +122,12 @@ class Answer:
     fields: list[tuple[str, Any, str]] = field(default_factory=list)
     # The table drawn: its first column along one axis, its second as the figures. Only with a table.
     chart: Chart | None = None
+    # A page of the user guide: its paragraphs, steps and points, with the names on screen between ``**``.
+    guide: list[tuple[str, list[str]]] = field(default_factory=list)
+    # The page's title when the page is only beside the answer, which is a question.
+    guide_title: str | None = None
+    # What the link opens, when it is not a record's own page.
+    link_name: str | None = None
     # A change to confirm, with the values it changes.
     card: Card | None = None
     # False when the request could not be answered: not found, not understood, not possible yet.
@@ -219,13 +226,17 @@ def chart_for(rows: list[Row], group_by: str) -> Chart | None:
 class Reader:
     """Answers one question. ``words`` is everything the person wrote in this conversation."""
 
-    def __init__(self, api: StudioHub, person: Person, project: Row | None, words: str, time_zone: str) -> None:
+    def __init__(
+        self, api: StudioHub, person: Person, project: Row | None, words: str, time_zone: str, page: Topic | None = None
+    ) -> None:
         self._api = api
         self._person = person
         self._project = project
         self._words = words
         self._zone = ZoneInfo(time_zone)
         self._today = datetime.now(self._zone).date().isoformat()
+        # The guide's page for a "how do I" question (``guide.pick``).
+        self._page = page
         # Set with an offered card: what Confirm will do.
         self.plan: Plan | None = None
 
@@ -244,12 +255,11 @@ class Reader:
                 case RunMetric():
                     return await self._metric(action)
                 case AskPerson():
-                    return Answer(action.question, answered=False)
+                    return self._ask(action)
                 case Decline():
                     return Answer("I can only help with StudioHub and the work tracked in it.", answered=False)
                 case SearchHelp():
-                    return Answer("I can't explain how things are done in StudioHub yet. I can find records, list "
-                                  "tasks, shots and versions, and count them.", answered=False)  # fmt: skip
+                    return self._help()
                 case SetTaskStatus() | AssignTask() | LogTime() | AddNote():
                     return await self._propose(action)
                 case _:
@@ -258,6 +268,25 @@ class Reader:
             return Answer(str(reason), answered=False)
         except Hidden:
             return Answer("I can't find that, or it isn't open to you.", answered=False)
+
+    # -- the user guide ------------------------------------------------------------------------------------------
+
+    def _help(self) -> Answer:
+        page = self._page
+        if page is None:
+            return Answer("The user guide has nothing on that yet. Your lead or coordinator may know.", answered=False)
+        blocks = list(page.blocks)
+        if all(self._person.may(code) for code in page.needs):
+            return Answer(page.title, guide=blocks, link=page.link, link_name=page.link_name)
+        # Still explained: the person may be asking for somebody else, or about to ask for the right.
+        missing = "Your roles don't include this, so you may not see these buttons. An administrator can change that."
+        return Answer(page.title, guide=[("text", [missing]), *blocks])
+
+    def _ask(self, action: AskPerson) -> Answer:
+        if self._page is None:
+            return Answer(action.question, answered=False)
+        page = self._help()
+        return replace(page, text=action.question, guide_title=page.text, answered=False)
 
     # -- one record --------------------------------------------------------------------------------------------
 

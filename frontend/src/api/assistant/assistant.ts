@@ -41,6 +41,9 @@ export interface Card {
   result: string | null;
 }
 
+/** A paragraph (one line), numbered steps, or points. */
+export type GuideBlock = [kind: 'text' | 'steps' | 'points', lines: string[]];
+
 export interface Answer {
   text: string;
   table: AnswerTable | null;
@@ -50,6 +53,12 @@ export interface Answer {
   answered: boolean;
   /** Only beside a table of two rows or more; absent from answers kept from before phase 3. */
   chart?: Chart | null;
+  /** A page of the user guide, with the names on screen between `**`; absent from answers kept from before phase 5. */
+  guide?: GuideBlock[];
+  /** The page's title, when the answer is a question back and the page only stands beside it. */
+  guide_title?: string | null;
+  /** What `link` opens, when it is not a record's own page. */
+  link_name?: string | null;
   /** A change to confirm; absent from answers kept from before phase 4. */
   card?: Card | null;
 }

@@ -426,3 +426,53 @@ describe('a change', () => {
     expect(new Set(decisionsAsked().map(({ path }) => path)).size).toBe(1);
   });
 });
+
+/** Phase 5: a page of the user guide (docs/sync/samples/assistant/_guide_flow.json, the real backend). */
+describe('how something is done', () => {
+  const guided = loadSample<{ open: Answer; locked: Answer; nothing: Answer }>('assistant/_guide_flow.json');
+  const show = (answer: Answer) =>
+    render(
+      <MemoryRouter>
+        <AnswerView answer={answer} />
+      </MemoryRouter>,
+    );
+
+  it('shows the steps numbered, the names on screen in bold, and a link to where it starts', () => {
+    const { container } = show(guided.open);
+    expect(screen.getByText('Submit an image sequence')).toBeTruthy();
+    const steps = within(container.querySelector('ol') as HTMLElement).getAllByRole('listitem');
+    expect(steps).toHaveLength(4);
+    expect(steps[0].textContent).toBe('Press Submit for review on your task in My Work.');
+    expect([...steps[0].querySelectorAll('strong')].map((one) => one.textContent)).toEqual(['Submit for review', 'My Work']);
+    expect(container.textContent).not.toContain('**');
+    expect(screen.getByRole('link', { name: 'Open My Work' }).getAttribute('href')).toBe('/my-work');
+  });
+
+  it('a page beyond the person’s roles says so first and opens nothing', () => {
+    const { container } = show(guided.locked);
+    expect(container.querySelectorAll('p')[1].textContent).toBe("Your roles don't include this, so you may not see these buttons. An administrator can change that.");
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('nothing on it in the guide: one sentence', () => {
+    const { container } = show(guided.nothing);
+    expect(container.textContent).toBe('The user guide has nothing on that yet. Your lead or coordinator may know.');
+  });
+
+  it('a question back keeps its words, with the page folded under it', () => {
+    const { container } = show({ ...guided.open, text: 'Which task?', guide_title: 'Submit an image sequence', answered: false });
+    expect(screen.getByText('Which task?').className).not.toContain('font-semibold');
+    const folded = container.querySelector('details') as HTMLDetailsElement;
+    expect(folded.open).toBe(false);
+    expect(folded.querySelector('summary')?.textContent).toBe('From the guide: Submit an image sequence');
+    expect(folded.querySelectorAll('ol li')).toHaveLength(4);
+    expect(container.querySelectorAll('ol')).toHaveLength(1);
+  });
+
+  it('points are a list without numbers, and text in a page is never markup', () => {
+    const { container } = show({ ...guided.open, guide: [['points', ['**Retake**: <b>fix</b> it', 'plain']]] });
+    expect(container.querySelector('ol')).toBeNull();
+    expect(container.querySelectorAll('ul li')[0].textContent).toBe('Retake: <b>fix</b> it');
+    expect(container.querySelector('b')).toBeNull();
+  });
+});

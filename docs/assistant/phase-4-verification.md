@@ -1,6 +1,6 @@
 # Assistant, phase 4: changes after Confirm (CR-102)
 
-Built 2026-12-18 on `feature/assistant-do`. Plan: [PLAN.md](PLAN.md), section 6. **Not released.** StudioHub itself is unchanged: no backend change, no migration, no change request.
+Built 2026-12-18 on `feature/assistant-do`. Plan: [PLAN.md](PLAN.md), section 6. Released in v4.58.0 on 2026-12-18. StudioHub itself is unchanged: no backend change, no migration, no change request.
 
 ## What a person gets
 

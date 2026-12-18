@@ -1,0 +1,462 @@
+{
+ "own": {
+  "right": 85,
+  "of": 93,
+  "seconds": {
+   "half": 3.98,
+   "slowest": 4.9
+  },
+  "misses": [
+   {
+    "question": "why is my task back in retake",
+    "right": [
+     "statuses"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "where are the tasks assigned to me",
+    "right": [
+     "my-work"
+    ],
+    "chose": "action: list_tasks"
+   },
+   {
+    "question": "how do I restart the server",
+    "right": [
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "how do I make a playlist",
+    "right": [
+     "playlist"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "how do I switch on two factor authentication",
+    "right": [
+     "two-factor"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "how do I book a meeting room in Outlook",
+    "right": [
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "why can't I approve this shot",
+    "right": [
+     "sign-off"
+    ],
+    "chose": "approve-rules"
+   },
+   {
+    "question": "who in my team is free",
+    "right": [
+     "my-team"
+    ],
+    "chose": "action: ask_person"
+   }
+  ]
+ },
+ "written_by_model": {
+  "right": 86,
+  "of": 138,
+  "seconds": {
+   "half": 3.98,
+   "slowest": 6.43
+  },
+  "misses": [
+   {
+    "question": "I need to bring the new intern onto the show.",
+    "right": [
+     "add-member"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Can I move this back to in-progress?",
+    "right": [
+     "change-status"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Who should I put on this render?",
+    "right": [
+     "assign",
+     "my-team"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "How is the workload looking across the group?",
+    "right": [
+     "my-team"
+    ],
+    "chose": "action: run_metric"
+   },
+   {
+    "question": "I need this list for the client report.",
+    "right": [
+     "export"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "My phone isn’t getting the code. How do I set up 2FA properly?",
+    "right": [
+     "two-factor"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I lost my phone. How do I log in without the second factor?",
+    "right": [
+     "two-factor"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "Which shots are past due?",
+    "right": [
+     "attention",
+     "my-team"
+    ],
+    "chose": "action: list_shots"
+   },
+   {
+    "question": "I need to sign off on the team’s hours.",
+    "right": [
+     "approve-time"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Did anyone leave feedback on my last pass?",
+    "right": [
+     "read-notes"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Can I start a new work item from the main board?",
+    "right": [
+     "create-task"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I need to hop over to the movie project.",
+    "right": [
+     "switch-project"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Where do I add my version files?",
+    "right": [
+     "attach-file"
+    ],
+    "chose": "submit"
+   },
+   {
+    "question": "Where are the notes from the supervisor?",
+    "right": [
+     "read-notes"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "I want to remove someone who left the team.",
+    "right": [
+     "add-member",
+     "give-role",
+     null
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Can we break this layout into two parts?",
+    "right": [
+     "split-task"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "How do I send this to the lead for review?",
+    "right": [
+     "submit"
+    ],
+    "chose": "pass-on"
+   },
+   {
+    "question": "My screen is cluttered with pop-ups. How do I get these to show on my desktop instead?",
+    "right": [
+     "desktop-notices",
+     "notifications"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "Where do I type my query?",
+    "right": [
+     "add-note"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I don't see anything in my queue, am I missing something?",
+    "right": [
+     "my-reviews"
+    ],
+    "chose": "no-project"
+   },
+   {
+    "question": "Why am I not seeing the pop-up on my machine? I thought I enabled desktop alerts.",
+    "right": [
+     "desktop-notices"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "What's blocking me from accepting this version?",
+    "right": [
+     "approve-rules",
+     "decide"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "I’ve got a backlog. Can the assistant prioritize my to-dos for me?",
+    "right": [
+     "assistant",
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "Who's falling behind on their assigned shots?",
+    "right": [
+     "my-team",
+     "attention"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "I’m in Houdini and I can’t find the button to sync my render stats.",
+    "right": [
+     "dcc-panel",
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "Can I pull these numbers into Excel?",
+    "right": [
+     "export"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I need to give this cleanup job to someone.",
+    "right": [
+     "assign"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Which folder has the assets I need for this?",
+    "right": [
+     "what-you-need"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I want to hide this old campaign from the view.",
+    "right": [
+     "archive"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I missed today’s summary. Can I get it sent to me again or view an archive?",
+    "right": [
+     "morning-summary",
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I need to set up shot 010 for production.",
+    "right": [
+     "create-shot"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Can I mark this as 'Needs Change'?",
+    "right": [
+     "decide"
+    ],
+    "chose": "statuses"
+   },
+   {
+    "question": "What's on my plate today?",
+    "right": [
+     "my-work",
+     "morning-summary"
+    ],
+    "chose": "action: list_tasks"
+   },
+   {
+    "question": "I want to share this animation task with my partner.",
+    "right": [
+     "split-task"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "What’s blocking our delivery this week?",
+    "right": [
+     "attention"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "How do I bundle these clips into a custom sequence?",
+    "right": [
+     "playlist"
+    ],
+    "chose": null
+   },
+   {
+    "question": "How do I get this local file onto the shared drive for the team?",
+    "right": [
+     "submit-storage",
+     "submit",
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "How do I move finished work out of the active list?",
+    "right": [
+     "archive"
+    ],
+    "chose": "change-status"
+   },
+   {
+    "question": "Can I see a summary of what my team has finished vs. pending?",
+    "right": [
+     "my-team"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "Does this email come in at 8 AM or 9 AM? I’m always late to check my inbox.",
+    "right": [
+     "morning-summary",
+     null
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I need to log a new cleanup job.",
+    "right": [
+     "create-task",
+     "log-time"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "I don’t see my assigned work anywhere.",
+    "right": [
+     "no-project",
+     "my-work"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "How do I confirm these logged days are correct?",
+    "right": [
+     "approve-time",
+     "change-time"
+    ],
+    "chose": "log-time"
+   },
+   {
+    "question": "I think someone else might be using my session. Can I see active logins and kill them?",
+    "right": [
+     "sessions"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "Why does it say I have multiple active sessions? I only have one laptop.",
+    "right": [
+     "sessions"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I think I have the wrong password. Can you tell me the link to change it?",
+    "right": [
+     "password"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I want to make a highlight reel, where do I start?",
+    "right": [
+     "playlist"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "Why did my supervisor get pinged instead of the producer?",
+    "right": [
+     "default-reviewer",
+     "notifications"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I'm ready for sign-off, what's the next step?",
+    "right": [
+     "submit",
+     "submit-sequence",
+     "submit-storage"
+    ],
+    "chose": "sign-off"
+   },
+   {
+    "question": "Show me everything stalled for over 3 days.",
+    "right": [
+     "attention"
+    ],
+    "chose": "action: ask_person"
+   },
+   {
+    "question": "How do I request next week off?",
+    "right": [
+     "leave"
+    ],
+    "chose": "action: decline"
+   },
+   {
+    "question": "I can’t find the show I’m supposed to be on.",
+    "right": [
+     "no-project"
+    ],
+    "chose": "action: ask_person"
+   }
+  ]
+ }
+}
