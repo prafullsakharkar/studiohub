@@ -10,7 +10,8 @@ import asyncio
 import json
 import time
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -81,6 +82,10 @@ class Queue:
             self._slots.release()
 
 
+# Set while a question holds its turn (``ModelClient.turn``): what it asks the model then does not queue again.
+_HOLDS_TURN: ContextVar[bool] = ContextVar("holds_turn", default=False)
+
+
 class ModelClient:
     def __init__(self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._settings = settings
@@ -99,6 +104,21 @@ class ModelClient:
 
     async def close(self) -> None:
         await self._http.aclose()
+
+    @asynccontextmanager
+    async def turn(self) -> AsyncIterator[None]:
+        """
+        One turn for everything inside: a question that asks the model twice waits once.
+
+        Without it the second time goes to the back of the queue, or is refused when the queue has filled up
+        meanwhile. Hold it in a coroutine, not in a generator, which may be closed in another context.
+        """
+        async with self._queue.turn():
+            token = _HOLDS_TURN.set(True)
+            try:
+                yield
+            finally:
+                _HOLDS_TURN.reset(token)
 
     async def ready(self) -> bool:
         """Whether the server answers and has the configured model installed."""
@@ -172,7 +192,7 @@ class ModelClient:
         if tools is not None:
             body["tools"] = tools
 
-        async with self._queue.turn():
+        async with nullcontext() if _HOLDS_TURN.get() else self._queue.turn():
             started = time.monotonic()
             deadline = asyncio.get_running_loop().time() + self._settings.total_timeout
             finished = False

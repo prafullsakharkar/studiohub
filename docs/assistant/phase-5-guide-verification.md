@@ -1,6 +1,6 @@
 # Assistant, phase 5, first part: "how do I" answers (CR-102)
 
-Built 2026-12-18 on `feature/assistant-how-to`. Plan: [PLAN.md](PLAN.md). **Not released.** StudioHub itself is unchanged: no backend change, no migration, no change request.
+Built 2026-12-18 on `feature/assistant-how-to`. Plan: [PLAN.md](PLAN.md). Released in v4.59.0 on 2026-12-18. StudioHub itself is unchanged: no backend change, no migration, no change request.
 
 ## What a person gets
 

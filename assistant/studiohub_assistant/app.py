@@ -40,7 +40,7 @@ from starlette.routing import Route
 from studiohub_assistant.changes import carry_out
 from studiohub_assistant.choose import choose
 from studiohub_assistant.config import Settings
-from studiohub_assistant.guide import look_up
+from studiohub_assistant.guide import Topic, look_up
 from studiohub_assistant.model import ModelClient, ModelError
 from studiohub_assistant.reads import Plan, Reader
 from studiohub_assistant.store import Claimed, Store
@@ -170,8 +170,7 @@ async def _answer(
         if _CODE.fullmatch(question.message):
             action = FindRecord(action="find_record", kind="shot", name=question.message[:80])
         else:
-            choice = await choose(app.state.model, question.message, earlier=earlier)
-            action, page = await look_up(app.state.model, choice, question.message, follows=bool(earlier))
+            action, page = await _choose(app.state.model, question.message, earlier)
         chosen, thought = action.action, time.monotonic() - started  # type: ignore[attr-defined]
         yield _line(step="reading")
         project = None
@@ -210,6 +209,13 @@ async def _answer(
         line = {"event": "question", "person": person.id, "action": chosen, "outcome": outcome}
         times = {"model_seconds": round(thought, 2), "seconds": round(time.monotonic() - started, 2)}
         log.info(json.dumps({**line, **times}))
+
+
+async def _choose(model: ModelClient, message: str, earlier: list) -> tuple[Action, Topic | None]:
+    """What the person wants, and the guide's page for it: one or two questions to the model, in one turn."""
+    async with model.turn():
+        choice = await choose(model, message, earlier=earlier)
+        return await look_up(model, choice, message, follows=bool(earlier))
 
 
 async def confirm(request: Request, api: StudioHub, person: Person) -> Response:
