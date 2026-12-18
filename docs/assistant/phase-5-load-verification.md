@@ -31,7 +31,7 @@ One question is answered at a time, 8 wait behind it, and the rest are told to a
 
 ## What a person sees while waiting
 
-Added after v4.59.1, on `feature/assistant-waiting`, not released. The panel used to say "Working out what you need…" for the whole wait, up to about 30 s. It now says **"Waiting: 2 questions ahead of yours…"**, counts down as others are answered or leave, and goes back to "Working out what you need…" when the turn comes. Nobody ahead: nothing changes.
+Released in v4.60.0 on 2026-12-18. The panel used to say "Working out what you need…" for the whole wait, up to about 30 s. It now says **"Waiting: 2 questions ahead of yours…"**, counts down as others are answered or leave, and goes back to "Working out what you need…" when the turn comes. Nobody ahead: nothing changes.
 
 - The service sends the step it already sent, `choosing`, again with `ahead`, each time the number changes (`Queue.turn`, `moved`). A page opened before the update ignores the number.
 - It is a number only: not who is ahead, nor what they asked. It counts questions, so a person's own question in another tab counts too.
