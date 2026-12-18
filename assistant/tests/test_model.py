@@ -7,7 +7,15 @@ import httpx
 import pytest
 
 from studiohub_assistant.config import Settings
-from studiohub_assistant.model import AnswerCutOff, ModelBusy, ModelClient, ModelTimeout, ModelUnavailable, Reply
+from studiohub_assistant.model import (
+    _HOLDS_TURN,
+    AnswerCutOff,
+    ModelBusy,
+    ModelClient,
+    ModelTimeout,
+    ModelUnavailable,
+    Reply,
+)
 
 ASK = [{"role": "user", "content": "a private question"}]
 
@@ -160,6 +168,37 @@ def test_people_beyond_the_queue_are_told_to_come_back():
         assert model._queue.waiting == 0
 
     asyncio.run(run())
+
+
+def test_a_question_that_asks_twice_waits_once():
+    order = []
+
+    def answer(request):
+        order.append(json.loads(request.content)["messages"][0]["content"])
+        return answering(say("a"), END)(request)
+
+    async def run():
+        model = client(answer, max_running=1, max_waiting=1)
+
+        async def guided():
+            async with model.turn():
+                await model.ask([{"role": "user", "content": "first"}])
+                await asyncio.sleep(0.02)  # meanwhile somebody else queues, and the queue is full
+                await model.ask([{"role": "user", "content": "second"}])
+            # The turn ended with the question: the same task would queue again.
+            assert model._queue._slots.locked() and not _HOLDS_TURN.get()
+
+        twice = asyncio.create_task(guided())
+        await asyncio.sleep(0.01)
+        other = asyncio.create_task(model.ask([{"role": "user", "content": "other"}]))
+        await asyncio.sleep(0)
+        with pytest.raises(ModelBusy):
+            await model.ask([{"role": "user", "content": "one too many"}])
+        await asyncio.gather(twice, other)
+        assert model._queue.waiting == 0 and not model._queue._slots.locked()
+
+    asyncio.run(run())
+    assert order == ["first", "second", "other"]
 
 
 def test_a_free_turn_is_taken_even_when_nobody_may_wait():

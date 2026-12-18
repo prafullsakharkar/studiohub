@@ -169,7 +169,7 @@ Each one is released on its own, switched off by default, and stops for review.
 | **2. Ask** | P2, P4, F1, F2 | Chat panel, conversations, streaming, finding records, links to sources, the counts that exist today, off-topic refusal | Same results as the API for every role; off-topic and hostile-text questions pass; speed measured |
 | **3. Analytics** | P5 | The reporting endpoint (built, CR-104), tables, charts (built, `phase-3-verification.md`) | 50 or more questions match hand-written answers exactly |
 | **4. Do** | P6, F3 | The first list of actions, with cards (built: status, assign, time, note; `phase-4-verification.md`) | Nothing runs without a person's Confirm; never twice; same side effects as the screen |
-| **5. Complete** | P3 (user guide only), P7, P8 | More actions, "how do I" answers (built, `phase-5-guide-verification.md`), load and failure tests, pilot | Go or no-go with the owner |
+| **5. Complete** | P3 (user guide only), P7, P8 | More actions, "how do I" answers (built, `phase-5-guide-verification.md`), load and failure tests (done with a stand-in model, `phase-5-load-verification.md`), pilot | Go or no-go with the owner |
 
 **Speed targets, from the pack, to be measured:** first words within 2 seconds for half of the questions; a record by its code within 1 second for 95%, without the model; analytics within 8 seconds for 95%.
 
@@ -189,7 +189,7 @@ Settled by the owner's rules and the pack: local model, no database access, call
 
 ## 10. Not verified yet
 
-- How long a person waits for a whole answer, StudioHub's part included, and how many ask at the same moment. The speed of `qwen3.8:27b` on a card that holds it whole.
+- How many people really ask at the same moment: the pilot shows it. What the service does with a given number is measured (`phase-5-load-verification.md`). The speed of `qwen3.8:27b` on a card that holds it whole.
 - Languages other than English.
 - The user guide (`assistant/studiohub_assistant/guide/`) has not been read by somebody who uses StudioHub.
 - How the production card copes with many questions in a row: it overheats without pauses ([INSTALL.md](INSTALL.md#carried-out-on-2026-12-17)).
