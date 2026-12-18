@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Answer, AnswerTable, Value, ValueKind } from '@/api/assistant/assistant';
 import { formatDate, formatDateTime, formatNumber } from '@/core/locale/studioLocale';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { AnswerChart } from './AnswerChart';
 
 const EMPTY = '—';
 
@@ -82,6 +83,7 @@ export const AnswerView: React.FC<{ answer: Answer }> = ({ answer }) => (
         ))}
       </dl>
     )}
+    {answer.chart && answer.table && answer.table.rows.length > 1 && answer.table.columns.length > 1 && <AnswerChart table={answer.table} chart={answer.chart} />}
     {answer.table && answer.table.rows.length > 0 && <ResultTable table={answer.table} />}
     {isPage(answer.link) && (
       <Link to={answer.link} className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">

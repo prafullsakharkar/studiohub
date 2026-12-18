@@ -30,6 +30,8 @@ TALKS: list[list[tuple[str, Expected]]] = [
     [("overdue tasks in GOA", tasks(overdue=True, project="GOA")), ("and in MIRAGE?", tasks(overdue=True, project="MIRAGE")), ("only comp", tasks(overdue=True, project="MIRAGE", department="comp"))],
     [("retakes in GOA", tasks(status="Retake", project="GOA")), ("how many shots are approved?", metric("shot_count", status="Approved")), ("Which tasks are overdue?", tasks(overdue=True))],
     [("Priya's tasks in lighting", tasks(assignee="priya", department="lighting")), ("show me all shots in SQ030", shots(sequence="SQ030")), ("How many versions are waiting for review?", metric("version_count", status="Pending Review"))],
+    [("hours logged last week", metric("hours_logged", period="last_week")), ("and this week?", metric("hours_logged", period="this_week")), ("per person", metric("hours_logged", "person", period="this_week"))],
+    [("retakes per department", metric("retake_count", "department")), ("only last month", metric("retake_count", "department", period="last_month")), ("which tasks are in retake now?", tasks(status="Retake"))],
     *[[row] for row in PROJECTS],
 ]  # fmt: skip
 

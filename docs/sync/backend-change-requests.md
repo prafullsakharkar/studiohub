@@ -3248,3 +3248,59 @@ Asked for by the owner on 2026-12-17, after "open for everyone": a check on Acce
 - **`ASSISTANT_PEOPLE` stays** as the switch on the server: `everyone` there leaves the choice to the ticks.
 
 **Why no frontend workaround.** While every role grants the permission, a tick could not take it away.
+
+---
+
+### CR-104: one reporting route, so that the assistant can add up hours, retakes and weeks (**APPLIED**; the assistant uses it from phase 3)
+
+Phase 3 of the assistant ([`PLAN.md`](../assistant/PLAN.md), section 8). The owner chose the route itself on 2026-12-17 (Q-102-2 = A); this is the request that decision asked for. **Approved 2026-12-17 with A for Q-104-1 to Q-104-3**, applied on `feature/assistant-analytics` (`docs/sync/backend-cr-104-verification.md`).
+
+**Problem.** The assistant answers "how many" with the totals of the list routes, one request per group. Three kinds of question can't be answered that way, and it says so today ("I can't add up logged hours yet"):
+
+- **Hours** by person, department, sequence or week. `GET /timelogs/` lists entries and adds nothing up.
+- **Retakes** by department, person, sequence or week. They are only in `production.StatusHistory`. `GET projects/{id}/attention/` (CR-89) counts them per task, for tasks not yet approved, and lists 50 at most.
+- **Trends.** The dashboard's `velocity` (CR-69) has tasks finished per week, for a whole project and 12 weeks only.
+
+**Why no workaround in the assistant.** It would have to read every time log and every task's history, page by page, for one number: slow, and wrong as soon as a page is missed. Reading the database is ruled out by the owner.
+
+**Change.** One read-only route, `GET /api/v1/analytics/query/`, beside `analytics/kpis/` and `analytics/departments/`. No migration, no new permission code, no change to any existing route.
+
+| `measure` | What it adds up | Date it goes by | Permission |
+|---|---|---|---|
+| `hours` | hours of time logs (Q-104-1) | the log's `date` | `timelog.view`; without `timelog.view_all` only the caller's own |
+| `retakes` | moves of a task into Retake, a restore from Archived not counted (as CR-89) | `changed_at` | `task.view` |
+| `completed_tasks` | tasks moved to a finished status, counted as `velocity` does (CR-69) | `changed_at` | `task.view` |
+| `submitted_versions` | versions made | `created_at` | `version.view` |
+
+- **`group_by`:** `none`, `department`, `person`, `sequence`, `project` or `week` (Monday start, the server's time zone, empty weeks given as 0). Department, sequence and project are the task's.
+- **Filters:** `project`, `department`, `person`, `sequence` (ids, department by name), `start_date`, `end_date`, both days included. `group_by=week` without dates gives the last 12 weeks; 53 at most.
+- **Answer:** `total`; `groups` (id, label, value), highest first, or in time order for weeks; `more`, the number of groups left out beyond 100, whose values still count in `total`; `since`, the first status change on record, for the two measures that read the history; the filters used, the time zone and the time of the answer.
+
+**Strict, unlike the list routes.** An unknown parameter, value or id, or an empty one, is a 400 that names it. The list routes ignore an unknown filter and give no rows for an unmatched name, which in a figure would read as a confident wrong number.
+
+**Who sees what.** It adds up only rows the caller can already open one by one:
+
+- The same `scope_by_project_membership` as the lists, so a lead narrowed to a department gets that department's figures.
+- History rows have no narrowing of their own, so retakes and completed tasks go through the caller's tasks.
+- A total never includes rows the caller can't open, so taking one figure from another reveals nothing.
+- Projects on which the caller is a vendor or client member are left out.
+- Today that means: artists get their own hours only; leads, supervisors and production admins get the project's, as on the Time logs page.
+
+**Speed.** One grouped query for each measure. The history has an index on project and time, time logs on their date. If the figures on a filled test database ask for another index, that migration is asked for separately.
+
+**Gate.** At least 50 questions whose answers were worked out by hand from invented data, matched exactly: every measure and grouping, every role, a narrowed lead, a vendor, dates on the edge of a day and a week, corrections with negative hours, ties, and no rows at all.
+
+**In the assistant, after the route:** the figures above, last week, this month and similar periods worked out by code and said in the answer, and a bar or line chart beside the table. It still writes no figure of its own.
+
+**Not included:** averages and percentages, money (rates and budgets), forecasts, and hours against the estimate. They can follow once people ask for them.
+
+**Questions for the owner:**
+- **Q-104-1, which hours count.**
+  - **A (recommended):** approved hours, as "Hours logged" on the task page, with the submitted ones still waiting given beside them as `pending`.
+  - **B:** approved and submitted together.
+- **Q-104-2, whose retake it is, per person.** The history doesn't record who had the task when it was sent back.
+  - **A (recommended):** the task's present assignee, and the answer says so. A task handed on counts for the person who has it now.
+  - **B:** no retakes per person; only by department, sequence, project and week.
+- **Q-104-3, who may compare people.**
+  - **A (recommended):** the existing permissions decide. Anybody who can open the tasks can also have retakes and completed tasks added up per person, artists included; they can count them by hand today.
+  - **B:** figures per person need `timelog.view_all` for every measure, so artists get only their own.

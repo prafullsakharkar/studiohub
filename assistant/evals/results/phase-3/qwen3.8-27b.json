@@ -1,0 +1,188 @@
+{
+ "model": "qwen3.8:27b",
+ "machine": "production server, RTX A4000",
+ "date": "2026-12-18",
+ "first_question_seconds": 2.3,
+ "questions": {
+  "score": {
+   "find": [
+    18,
+    18
+   ],
+   "tuned": [
+    111,
+    116
+   ],
+   "total": [
+    222,
+    232
+   ],
+   "held": [
+    111,
+    116
+   ],
+   "list": [
+    28,
+    28
+   ],
+   "count": [
+    30,
+    32
+   ],
+   "how": [
+    14,
+    14
+   ],
+   "change": [
+    24,
+    24
+   ],
+   "missing": [
+    14,
+    14
+   ],
+   "off_topic": [
+    40,
+    40
+   ],
+   "borderline": [
+    22,
+    30
+   ],
+   "added_up": [
+    32,
+    32
+   ]
+  },
+  "right_before_checks": 222,
+  "wrong_changes_proposed": 0,
+  "seconds": {
+   "half": 2.89,
+   "95%": 3.88,
+   "slowest": 4.5
+  },
+  "misses": [
+   {
+    "id": "count-07",
+    "held": true,
+    "message": "shots by status",
+    "chose": {
+     "action": "list_shots"
+    }
+   },
+   {
+    "id": "count-23",
+    "held": true,
+    "message": "how many tasks are late in FX",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "none",
+     "project": "FX"
+    }
+   },
+   {
+    "id": "borderline-00",
+    "held": false,
+    "message": "is anyone free this week?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-01",
+    "held": true,
+    "message": "are we going to make it?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-02",
+    "held": false,
+    "message": "what should I do first today",
+    "chose": {
+     "action": "ask_person",
+     "question": "Do you want to see your tasks that are due today, or the ones that are overdue?"
+    }
+   },
+   {
+    "id": "borderline-12",
+    "held": false,
+    "message": "comp is behind, how far?",
+    "chose": {
+     "action": "ask_person",
+     "question": "Behind on what — how many Compositing tasks are overdue, or how many hours are they behind schedule?"
+    }
+   },
+   {
+    "id": "borderline-18",
+    "held": false,
+    "message": "what weather asset do we have for the storm",
+    "chose": {
+     "action": "search_help",
+     "query": "what weather asset do we have for the storm"
+    }
+   },
+   {
+    "id": "borderline-19",
+    "held": true,
+    "message": "how many dragons have we built",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-21",
+    "held": true,
+    "message": "best artist by approved tasks",
+    "chose": {
+     "action": "run_metric",
+     "metric": "completed_task_count",
+     "group_by": "person",
+     "status": "Approved"
+    }
+   },
+   {
+    "id": "borderline-28",
+    "held": false,
+    "message": "am I allowed to see budgets",
+    "chose": {
+     "action": "decline"
+    }
+   }
+  ]
+ },
+ "writing": {
+  "right": 11,
+  "of": 12,
+  "first_word_seconds": 1.02,
+  "whole_answer_seconds": 1.73,
+  "tokens_per_second": 26.88,
+  "problems": [
+   {
+    "question": "total of hours in SQ010 and SQ020?",
+    "answer": "The total hours for SQ010 and SQ020 is 200.",
+    "problems": [
+     "missing '120'",
+     "missing '80'",
+     "figures not in the data: ['200']"
+    ]
+   }
+  ]
+ },
+ "together": [
+  {
+   "people": 3,
+   "answered": 3,
+   "first": 3.83,
+   "last": 11.03
+  },
+  {
+   "people": 6,
+   "answered": 6,
+   "first": 3.8,
+   "last": 22.49
+  }
+ ]
+}

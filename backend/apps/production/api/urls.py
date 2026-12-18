@@ -15,7 +15,11 @@ from apps.production.api.views.archive_admin import (
     ArchiveRestoreView,
 )
 from apps.production.api.views.review_media_stream import ReviewMediaStreamView
-from apps.production.api.viewsets.analytics import AnalyticsDepartmentsView, AnalyticsKpisView
+from apps.production.api.viewsets.analytics import (
+    AnalyticsDepartmentsView,
+    AnalyticsKpisView,
+    AnalyticsQueryView,
+)
 from apps.production.api.viewsets.asset import AssetViewSet
 from apps.production.api.viewsets.editorial_track import EditorialTrackViewSet
 from apps.production.api.viewsets.episode import EpisodeViewSet
@@ -73,6 +77,7 @@ urlpatterns = router.urls + [
     # Analytics
     path("analytics/kpis/", AnalyticsKpisView.as_view(), name="analytics-kpis"),
     path("analytics/departments/", AnalyticsDepartmentsView.as_view(), name="analytics-departments"),
+    path("analytics/query/", AnalyticsQueryView.as_view(), name="analytics-query"),
     # Archived items page (CR-68): platform admins restore or permanently delete.
     path("production/archive/", ArchiveListView.as_view(), name="archive-list"),
     path("production/archive/restore/", ArchiveRestoreView.as_view(), name="archive-restore"),

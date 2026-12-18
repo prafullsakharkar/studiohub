@@ -1,9 +1,21 @@
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.production.api.serializers.analytics import (
+    AnalyticsAnswerSerializer,
+    AnalyticsQuerySerializer,
+)
+from apps.production.constants.permissions import (
+    TaskPermissions,
+    TimelogPermissions,
+    VersionPermissions,
+)
+from apps.production.permissions.checks import has_permission_code
+from apps.production.selectors.analytics_query import AnalyticsQuerySelector
 from apps.production.selectors.base import ProductionBaseSelector
 
 
@@ -106,3 +118,33 @@ class AnalyticsDepartmentsView(APIView):
                 for row in rows
             ]
         )
+
+
+class AnalyticsQueryView(APIView):
+    """
+    One measure added up, grouped one way (CR-104, D-74): hours, retakes, completed tasks or submitted versions,
+    over the rows the caller may open one by one.
+    """
+
+    permission_classes = (IsAuthenticated,)
+
+    #: what the measure's rows take to be listed
+    NEEDS = {
+        "hours": TimelogPermissions.VIEW,
+        "retakes": TaskPermissions.VIEW,
+        "completed_tasks": TaskPermissions.VIEW,
+        "submitted_versions": VersionPermissions.VIEW,
+    }
+
+    @extend_schema(parameters=[AnalyticsQuerySerializer], responses=AnalyticsAnswerSerializer)
+    def get(self, request):
+        needed = self.NEEDS.get(request.query_params.get("measure", ""))
+        if needed and not has_permission_code(request, needed):
+            raise PermissionDenied(f"This figure requires {needed}.")
+        asked = AnalyticsQuerySerializer(data=request.query_params, context={"request": request})
+        asked.is_valid(raise_exception=True)
+        query = asked.question()
+        own_only = query.measure == "hours" and not has_permission_code(request, TimelogPermissions.VIEW_ALL)
+        if own_only and query.person_id not in (None, request.user.pk):
+            raise PermissionDenied(f"Hours of other people require {TimelogPermissions.VIEW_ALL}.")
+        return Response(AnalyticsQuerySelector.build(query, request=request, own_only=own_only))
