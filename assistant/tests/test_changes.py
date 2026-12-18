@@ -51,6 +51,31 @@ def test_a_status_change_is_offered_then_made_once_on_confirm(tmp_path):
         assert sum(request.method == "PATCH" for request in site.hub.requests) == 1
 
 
+def test_time_is_logged_for_the_day_the_person_wrote(tmp_path):
+    # The model has no field for the day and copies it into the note (2026-12-18): it was logged for today.
+    site = Site(tmp_path, {**TIME, "note": "yesterday"}, {**TIME, "note": "last week"}, {**TIME, "note": "monday"})
+    today = datetime.now(UTC).date()
+    with TestClient(site.app) as client:
+        offered = ask(client, "log 2 hours on SH010_COMP yesterday")
+        day = today - timedelta(days=1)
+        shown = f"{day:%a} {day.day} {day:%b %Y}"
+        assert offered["answer"]["text"] == f"Shall I log 2 hours on SH010_COMP for {shown}?"
+        assert offered["answer"]["card"]["rows"] == [["Hours", None, "2"], ["Date", None, shown]]
+        done = confirm(client, offered["proposal_id"]).json()["answer"]["card"]
+        assert done["result"] == f"Logged 2 hours on SH010_COMP for {shown}."
+        assert site.hub.writes == [
+            ("POST", "/api/v1/timelogs/", {"task_id": _id(11), "duration_hours": "2.00", "date": day.isoformat()})
+        ]
+        asked = ask(client, "log 2 hours on SH010_COMP last week")
+        assert asked["answer"]["text"].startswith("Which day should I log 2 hours on SH010_COMP for?")
+        assert asked["answer"]["card"] is None and "proposal_id" not in asked
+        # The answer to that question, a weekday that is not today's.
+        name = f"{today - timedelta(days=3):%A}"
+        offered = ask(client, name, conversation_id=asked["conversation_id"])
+        confirm(client, offered["proposal_id"])
+        assert site.hub.writes[-1][2]["date"] == (today - timedelta(days=3)).isoformat()
+
+
 def test_assigning_logging_time_and_a_note(tmp_path):
     site = Site(tmp_path, ASSIGN, TIME, NOTE)
     with TestClient(site.app) as client:

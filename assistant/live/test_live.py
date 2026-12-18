@@ -484,6 +484,12 @@ def test_changes_go_through_studiohubs_own_rules(live_server, django_user_model,
         assert [(str(one.duration_hours), one.date, one.status) for one in logged] == [("2.00", timezone.localdate(), "Submitted")]  # fmt: skip
         flow["time"] = {"offered": offered, "confirmed": first}
 
+        # For another day: the model copies it into the note, and code reads it from the words.
+        yesterday = {"action": "log_time", "task": "SH020_COMP", "hours": 1, "note": "yesterday"}
+        assert outcome("Artist", "log 1 hour on SH020_COMP yesterday", yesterday)[0] == "done"
+        one = logged.get(duration_hours=1)
+        assert (one.date, one.status, one.notes) == (timezone.localdate() - timedelta(days=1), "Submitted", "")
+
         # A note, on the task and its shot.
         note = {"action": "add_note", "record": "SH020_COMP", "text": "the matte edge flickers at frame 1012"}
         assert outcome("Artist", "note on SH020_COMP: the matte edge flickers at frame 1012", note)[0] == "done"

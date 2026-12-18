@@ -59,7 +59,7 @@ open: /my-work My Work
 2. Enter the hours and the date. Any day can be chosen, such as yesterday.
 3. Press **Log time**. The entry is Submitted and waits for a lead's approval.
 
-You can also ask me, for example "log 2 hours on SH010_COMP": I log it for today, after you press Confirm. **Submit for review** can log your time as well.
+You can also ask me, for example "log 2 hours on SH010_COMP yesterday". Without a day I log it for today, and nothing is logged until you press Confirm. **Submit for review** can log your time as well.
 
 ## change-time | Correct or resend logged time
 also: fix a wrong time log, edit hours, approved hours, rejected hours, my hours were rejected, resubmit, send hours again, delete time log, mistake in my timesheet

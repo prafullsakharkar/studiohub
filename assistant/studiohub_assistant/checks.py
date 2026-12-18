@@ -82,7 +82,7 @@ def _plain(text: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", text.casefold().replace("_", " ")).split())
 
 
-def _mentions(value: str, text: str) -> bool:
+def mentions(value: str, text: str) -> bool:
     """Whether ``value`` stands in ``text`` as whole words, whatever the case and punctuation."""
     wanted = _plain(value)
     return bool(wanted) and f" {wanted} " in f" {_plain(text)} "
@@ -121,7 +121,7 @@ def written_hours(text: str) -> set[float]:
 def _person_written(person: str, text: str) -> bool:
     if person.casefold() in {"me", "myself"}:
         return bool(_ME.search(text))
-    return _mentions(person, text)
+    return mentions(person, text)
 
 
 def written(value: str, text: str) -> bool:
@@ -149,7 +149,7 @@ def question_for(action: Action, text: str) -> str | None:
     if not is_write(action):
         return None
     record = action.record if isinstance(action, AddNote) else getattr(action, "task", "")
-    if _plain(record) in _STAND_INS or not _mentions(record, text):
+    if _plain(record) in _STAND_INS or not mentions(record, text):
         return "Which task or record do you mean? Please give its code."
     match action:
         case LogTime() if not any(abs(action.hours - hours) < 0.01 for hours in written_hours(text)):
