@@ -5,12 +5,13 @@ import json
 import logging
 import sqlite3
 import time
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from starlette.testclient import TestClient
 
-from studiohub_assistant.app import create_app, log
+from studiohub_assistant.app import Question, _answer, create_app, log
 from studiohub_assistant.config import Settings
 from studiohub_assistant.model import ModelClient
 from studiohub_assistant.studiohub import connect
@@ -303,3 +304,56 @@ def test_studiohub_is_asked_under_the_host_name_it_accepts():
     asyncio.run(run(api_host="localhost"))
     asyncio.run(run())
     assert heard == [("django", "localhost"), ("django", "django:8000")]
+
+
+def test_a_person_who_waits_hears_how_many_questions_are_ahead(tmp_path):
+    site = Site(tmp_path)
+
+    async def slow(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.05)
+        site.choices.append(MINE)
+        return site._model(request)
+
+    async def run() -> list[list[dict]]:
+        site.app.state.model = ModelClient(site.settings, transport=httpx.MockTransport(slow))
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(site.app), base_url="http://assistant") as client:
+
+            async def one(after: float) -> list[dict]:
+                await asyncio.sleep(after)
+                body = {"message": "my tasks", "project_id": MIRAGE}
+                answer = await client.post(CHAT, json=body, headers=sign("ana"))
+                return [json.loads(line) for line in answer.text.splitlines()]
+
+            return await asyncio.gather(one(0), one(0.01), one(0.02))
+
+    said = asyncio.run(run())
+    assert all("answer" in lines[-1] for lines in said)
+    begins, reads = {"step": "choosing"}, {"step": "reading"}
+    assert [lines[:-1] for lines in said] == [
+        [begins, reads],
+        [begins, *({"step": "choosing", "ahead": n} for n in (1, 0)), reads],
+        [begins, *({"step": "choosing", "ahead": n} for n in (2, 1, 0)), reads],
+    ]
+
+
+def test_leaving_the_page_ends_the_models_work_and_gives_the_turn_back(tmp_path):
+    site, seen = Site(tmp_path), []
+
+    async def endless(request: httpx.Request) -> httpx.Response:
+        try:
+            await asyncio.sleep(60)
+        finally:
+            seen.append("stopped")
+
+    async def run() -> None:
+        model = site.app.state.model = ModelClient(site.settings, transport=httpx.MockTransport(endless))
+        lines = _answer(site.app, None, SimpleNamespace(id="ana"), Question(message="my tasks"), [])
+        await anext(lines)
+        waiting = asyncio.create_task(anext(lines))
+        await asyncio.sleep(0.02)
+        assert model._queue._free == 0
+        waiting.cancel()  # as Starlette does when the browser has gone
+        await asyncio.sleep(0.02)
+        assert seen == ["stopped"] and model._queue._free == 1
+
+    asyncio.run(run())

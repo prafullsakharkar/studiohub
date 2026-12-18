@@ -1,6 +1,6 @@
 # Assistant, phase 5: many people, and things going wrong (CR-102)
 
-Run 2026-12-18 on `feature/assistant-load`. Plan: [PLAN.md](PLAN.md). **Not released.** Repeat it with `uv run python -m load.run` from `assistant/`.
+Run 2026-12-18 on `feature/assistant-load`. Plan: [PLAN.md](PLAN.md). Released in v4.59.1 on 2026-12-18. Repeat it with `uv run python -m load.run` from `assistant/`.
 
 The service runs as a real process and is asked over real connections. The model and StudioHub are stand-ins: the model's answers one question at a time and takes as long as `qwen3.8:27b` took on production's card (2.4 s to choose, 1.6 s more for a page of the guide). Two questions in five are "how do I", which ask the model twice.
 
@@ -29,9 +29,18 @@ One question is answered at a time, 8 wait behind it, and the rest are told to a
 
 **So the card serves about 18 questions a minute.** Up to 20 people asking once a minute are all answered; with 40, many are sent away. The times are up to about a second too long, because the run is played ten times faster and this machine's own work is multiplied with it.
 
+## What a person sees while waiting
+
+Added after v4.59.1, on `feature/assistant-waiting`, not released. The panel used to say "Working out what you need…" for the whole wait, up to about 30 s. It now says **"Waiting: 2 questions ahead of yours…"**, counts down as others are answered or leave, and goes back to "Working out what you need…" when the turn comes. Nobody ahead: nothing changes.
+
+- The service sends the step it already sent, `choosing`, again with `ahead`, each time the number changes (`Queue.turn`, `moved`). A page opened before the update ignores the number.
+- It is a number only: not who is ahead, nor what they asked. It counts questions, so a person's own question in another tab counts too.
+- No time is promised: how long an answer takes depends on the question and on the card's heat.
+- Eight deliberate breaks in the service and the panel were all caught, and the panel was looked at in a real browser in light and dark mode.
+
 ## Things going wrong
 
-All 16 checks pass:
+All 17 checks pass (16 in v4.59.1; the one for the waiting message came after it):
 
 - **Leaving:** closing the page stops the model when it is working on that question, and takes the question out of the queue when it is waiting.
 - **The model killed half way, or down:** the person is told at once, a code such as SH010 still opens its record, and answers come back by themselves once it is up.

@@ -5,7 +5,8 @@ The web service, under ``/assistant/v1``.
     GET    me                     204 when the assistant is offered to the caller
     POST   chat                   {"message", "conversation_id"?, "project_id"?} -> one JSON object a line:
                                   {"step": ...} while it works, then {"answer": ..., "conversation_id": ...}
-                                  or {"error": ...}
+                                  or {"error": ...}. While it waits for its turn, the step comes again with
+                                  "ahead", how many questions have to end first, each time that changes
                                   An answer with a card to confirm comes with "proposal_id", once.
     POST   changes/{proposal_id}/confirm, changes/{proposal_id}/cancel
                                   -> {"answer": ...} with the card where it ended, and with a new card and
@@ -41,7 +42,7 @@ from studiohub_assistant.changes import carry_out
 from studiohub_assistant.choose import choose
 from studiohub_assistant.config import Settings
 from studiohub_assistant.guide import Topic, look_up
-from studiohub_assistant.model import ModelClient, ModelError
+from studiohub_assistant.model import ModelClient, ModelError, Moved
 from studiohub_assistant.reads import Plan, Reader
 from studiohub_assistant.store import Claimed, Store
 from studiohub_assistant.studiohub import (
@@ -170,7 +171,24 @@ async def _answer(
         if _CODE.fullmatch(question.message):
             action = FindRecord(action="find_record", kind="shot", name=question.message[:80])
         else:
-            action, page = await _choose(app.state.model, question.message, earlier)
+            # A task of its own, so that the person hears how the line moves meanwhile.
+            moves: asyncio.Queue[int | None] = asyncio.Queue()
+            choosing = asyncio.create_task(_choose(app.state.model, question.message, earlier, moves.put_nowait))
+
+            def chosen_or_not(task: asyncio.Task) -> None:
+                # Looked at here, or asyncio logs the failure's own words when the person has left meanwhile.
+                if not task.cancelled():
+                    task.exception()
+                moves.put_nowait(None)
+
+            choosing.add_done_callback(chosen_or_not)
+            try:
+                while (ahead := await moves.get()) is not None:
+                    yield _line(step="choosing", ahead=ahead)
+                action, page = await choosing
+            finally:
+                # Leaving the page ends this generator alone: the model's work, or the place in the line, ends here.
+                choosing.cancel()
         chosen, thought = action.action, time.monotonic() - started  # type: ignore[attr-defined]
         yield _line(step="reading")
         project = None
@@ -211,9 +229,11 @@ async def _answer(
         log.info(json.dumps({**line, **times}))
 
 
-async def _choose(model: ModelClient, message: str, earlier: list) -> tuple[Action, Topic | None]:
+async def _choose(
+    model: ModelClient, message: str, earlier: list, moved: Moved | None = None
+) -> tuple[Action, Topic | None]:
     """What the person wants, and the guide's page for it: one or two questions to the model, in one turn."""
-    async with model.turn():
+    async with model.turn(moved):
         choice = await choose(model, message, earlier=earlier)
         return await look_up(model, choice, message, follows=bool(earlier))
 

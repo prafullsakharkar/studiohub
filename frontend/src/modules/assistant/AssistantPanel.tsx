@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { History, MessageSquarePlus, Send, Square, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { type Answer, AskError, ask, assistantKeys, type Conversation, decide, getConversation, type Step } from '@/api/assistant/assistant';
+import { type Answer, AskError, ask, assistantKeys, type Conversation, decide, getConversation, type Progress, type Step } from '@/api/assistant/assistant';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { useToolbarProject } from '@/core/production/useActiveProjectScope';
@@ -50,10 +50,10 @@ interface Exchange {
   failure?: string;
 }
 
-const Working: React.FC<{ step: Step }> = ({ step }) => (
+const Working: React.FC<Progress> = ({ step, ahead }) => (
   <p role="status" className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
     <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" aria-hidden="true" />
-    {STEPS[step]}…
+    {ahead ? `Waiting: ${ahead} ${ahead === 1 ? 'question' : 'questions'} ahead of yours` : STEPS[step]}…
   </p>
 );
 
@@ -102,7 +102,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
   const client = useQueryClient();
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [conversation, setConversation] = useState<string | null>(null);
-  const [step, setStep] = useState<Step | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [draft, setDraft] = useState('');
   const [listing, setListing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -126,13 +126,13 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are what moves the end of the conversation
   useEffect(() => {
     if (open && !listing) end.current?.scrollIntoView?.({ block: 'end' });
-  }, [exchanges, step, open, listing]);
+  }, [exchanges, progress, open, listing]);
 
   /** Ends what is running and shows another conversation; a late answer to the old one is then ignored. */
   const show = (id: string | null, shown: Exchange[]) => {
     running.current?.abort();
     running.current = null;
-    setStep(null);
+    setProgress(null);
     setConversation(id);
     setExchanges(shown);
     setNotice(null);
@@ -149,11 +149,11 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     setExchanges((all) => [...all, { key, question: message }]);
     setDraft('');
     setNotice(null);
-    setStep('choosing');
+    setProgress({ step: 'choosing' });
     try {
       const { answer, conversationId, proposalId } = await ask(
         { message, conversation_id: conversation, project_id: project },
-        { signal: controller.signal, onStep: (next) => running.current === controller && setStep(next) },
+        { signal: controller.signal, onStep: (next) => running.current === controller && setProgress(next) },
       );
       if (running.current !== controller) return;
       settle({ answer, proposalId });
@@ -164,7 +164,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
       settle({ failure: controller.signal.aborted ? 'stopped' : error instanceof AskError ? error.code : 'failed' });
     }
     running.current = null;
-    setStep(null);
+    setProgress(null);
   };
 
   /** Confirm or Cancel on a card: pressed once, then the card shows where it ended. */
@@ -191,7 +191,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     show(one.id, []);
     const controller = new AbortController();
     running.current = controller;
-    setStep('reading');
+    setProgress({ step: 'reading' });
     try {
       const messages = await getConversation(one.id, controller.signal);
       if (running.current !== controller) return;
@@ -202,7 +202,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
       setNotice('That conversation could not be opened. It may have been deleted.');
     }
     running.current = null;
-    setStep(null);
+    setProgress(null);
   };
 
   const last = exchanges.at(-1);
@@ -232,7 +232,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
         <>
           <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-5" aria-live="polite">
             {notice && <p className="text-xs text-amber-700 dark:text-amber-400">{notice}</p>}
-            {exchanges.length === 0 && step === null && (
+            {exchanges.length === 0 && progress === null && (
               <div className="space-y-3">
                 <p className="text-sm text-slate-700 dark:text-slate-300">Ask about the projects, shots, tasks and versions you can see in StudioHub, or how something is done here. Counts and lists use the project chosen in the toolbar.</p>
                 <ul className="space-y-1.5" aria-label="Examples">
@@ -266,7 +266,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
                 )}
               </div>
             ))}
-            {step && <Working step={step} />}
+            {progress && <Working {...progress} />}
             <div ref={end} />
           </div>
 
@@ -293,7 +293,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
                 placeholder="Ask about your work"
                 className="flex-1 resize-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
               />
-              {step ? (
+              {progress ? (
                 <RowActionButton label="Stop" icon={Square} className="h-9 w-9" onClick={() => running.current?.abort()} />
               ) : (
                 <RowActionButton type="submit" label="Send" icon={Send} className="h-9 w-9" disabled={!draft.trim()} />

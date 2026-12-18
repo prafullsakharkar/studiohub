@@ -188,7 +188,7 @@ def test_asking_the_model_twice_takes_one_turn(tmp_path, monkeypatch):
     # Otherwise a person who has waited is sent to the back of the queue, or told "busy", half way through.
     turns = []
     queue = Queue.turn
-    monkeypatch.setattr(Queue, "turn", lambda self: (turns.append(1), queue(self))[1])
+    monkeypatch.setattr(Queue, "turn", lambda self, moved: (turns.append(1), queue(self, moved))[1])
     site = Site(tmp_path, {"action": "search_help", "query": "log time"}, {"page": "statuses"})
     with TestClient(site.app) as client:
         assert ask(client, "what do the statuses mean?")["answer"]["guide"]

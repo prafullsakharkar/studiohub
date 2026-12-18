@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, nullcontext
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -55,6 +55,16 @@ class Reply:
     answer_tokens: int = 0
 
 
+# Told how many questions have to end before this one's turn, each time that changes. 0: its turn has come.
+Moved = Callable[[int], None]
+
+
+@dataclass(slots=True, eq=False)
+class _Place:
+    moved: Moved | None
+    told: int = 0
+
+
 class Queue:
     """At most ``running`` at once and ``waiting`` behind them; the rest are told to come back."""
 
@@ -62,24 +72,44 @@ class Queue:
         self._slots = asyncio.Semaphore(running)
         self._limit = waiting
         self._timeout = wait_timeout
-        self.waiting = 0
+        self._free = running
+        # In the order the turns are given: a semaphore serves first come, first served.
+        self._line: list[_Place] = []
+
+    @property
+    def waiting(self) -> int:
+        return len(self._line)
 
     @asynccontextmanager
-    async def turn(self) -> AsyncIterator[None]:
+    async def turn(self, moved: Moved | None = None) -> AsyncIterator[None]:
         if self._slots.locked() and self.waiting >= self._limit:
             raise ModelBusy("too many people are waiting")
-        self.waiting += 1
+        place = _Place(moved)
+        self._line.append(place)
+        self._tell()
         try:
             async with asyncio.timeout(self._timeout):
                 await self._slots.acquire()
+            self._free -= 1
         except TimeoutError as error:
             raise ModelBusy("waited too long for a turn") from error
         finally:
-            self.waiting -= 1
+            self._line.remove(place)
+            self._tell()
         try:
             yield
         finally:
+            self._free += 1
             self._slots.release()
+            self._tell()
+
+    def _tell(self) -> None:
+        for before, place in enumerate(self._line):
+            ahead = max(0, before + 1 - self._free)
+            if ahead != place.told:
+                place.told = ahead
+                if place.moved:
+                    place.moved(ahead)
 
 
 # Set while a question holds its turn (``ModelClient.turn``): what it asks the model then does not queue again.
@@ -106,14 +136,14 @@ class ModelClient:
         await self._http.aclose()
 
     @asynccontextmanager
-    async def turn(self) -> AsyncIterator[None]:
+    async def turn(self, moved: Moved | None = None) -> AsyncIterator[None]:
         """
         One turn for everything inside: a question that asks the model twice waits once.
 
         Without it the second time goes to the back of the queue, or is refused when the queue has filled up
         meanwhile. Hold it in a coroutine, not in a generator, which may be closed in another context.
         """
-        async with self._queue.turn():
+        async with self._queue.turn(moved):
             token = _HOLDS_TURN.set(True)
             try:
                 yield
