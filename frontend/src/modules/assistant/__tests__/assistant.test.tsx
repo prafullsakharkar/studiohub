@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Answer } from '@/api/assistant/assistant';
@@ -233,6 +233,64 @@ describe('asking', () => {
     fireEvent.change(box, { target: { value: 'one' } });
     fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
     expect(chats()).toEqual([]);
+  });
+});
+
+describe('the width of the panel', () => {
+  const screenOf = (width: number) => {
+    vi.stubGlobal('innerWidth', width);
+    fireEvent(window, new Event('resize'));
+  };
+  const edge = () => screen.getByRole('separator', { name: 'Resize the assistant' });
+  const width = () => document.body.style.getPropertyValue('--assistant-width');
+  const dragTo = (from: number, to: number) => {
+    fireEvent.pointerDown(edge(), { button: 0, clientX: from });
+    fireEvent.pointerMove(edge(), { clientX: to });
+    fireEvent.pointerUp(edge(), { clientX: to });
+  };
+  beforeEach(() => {
+    localStorage.removeItem('studiohub.assistantWidth');
+    screenOf(1600);
+  });
+
+  it('dragging the left edge widens it to half of the screen at most, and narrows it to 340', async () => {
+    await openPanel();
+    expect(width()).toBe('440px');
+    dragTo(1160, 1000);
+    expect(width()).toBe('600px');
+    fireEvent.pointerMove(edge(), { clientX: 900 });
+    expect(width()).toBe('600px');
+    dragTo(1000, 100);
+    expect(width()).toBe('800px');
+    expect(edge().getAttribute('aria-valuemax')).toBe('800');
+    dragTo(800, 1590);
+    expect(width()).toBe('340px');
+  });
+
+  it('the arrow keys move it too', async () => {
+    await openPanel();
+    fireEvent.keyDown(edge(), { key: 'ArrowLeft' });
+    expect(width()).toBe('464px');
+    fireEvent.keyDown(edge(), { key: 'ArrowRight' });
+    fireEvent.keyDown(edge(), { key: 'ArrowRight' });
+    expect(width()).toBe('416px');
+    fireEvent.keyDown(edge(), { key: 'End' });
+    expect(edge().getAttribute('aria-valuenow')).toBe('800');
+  });
+
+  it('is remembered, and never more than half of a smaller window', async () => {
+    await openPanel();
+    dragTo(1160, 900);
+    cleanup();
+    expect(width()).toBe('');
+    await openPanel();
+    expect(width()).toBe('700px');
+    act(() => screenOf(1000));
+    expect(width()).toBe('500px');
+    act(() => screenOf(660));
+    expect(width()).toBe('330px');
+    act(() => screenOf(1600));
+    expect(width()).toBe('700px');
   });
 });
 
