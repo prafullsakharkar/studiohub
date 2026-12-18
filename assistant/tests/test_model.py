@@ -14,6 +14,7 @@ from studiohub_assistant.model import (
     ModelClient,
     ModelTimeout,
     ModelUnavailable,
+    Queue,
     Reply,
 )
 
@@ -168,6 +169,48 @@ def test_people_beyond_the_queue_are_told_to_come_back():
         assert model._queue.waiting == 0
 
     asyncio.run(run())
+
+
+def test_those_who_wait_hear_how_many_are_ahead_each_time_it_changes():
+    async def run(running):
+        queue, heard, leave = Queue(running, 8, 5), {name: [] for name in "abcde"}, {}
+
+        async def person(name):
+            leave[name] = asyncio.Event()
+            async with queue.turn(heard[name].append):
+                await leave[name].wait()
+
+        people = {}
+        for name in "abcde":
+            people[name] = asyncio.create_task(person(name))
+            await asyncio.sleep(0)
+        people["c"].cancel()  # closes the page while waiting
+        await asyncio.sleep(0.01)
+        for name in "abde":
+            leave[name].set()
+            await asyncio.sleep(0.01)
+        await asyncio.gather(*(people[name] for name in "abde"))
+        assert queue.waiting == 0 and queue._free == running
+        return heard
+
+    assert asyncio.run(run(1)) == {"a": [], "b": [1, 0], "c": [2], "d": [3, 2, 1, 0], "e": [4, 3, 2, 1, 0]}
+    # Two at once: the first two wait for nobody.
+    assert asyncio.run(run(2)) == {"a": [], "b": [], "c": [1], "d": [2, 1, 0], "e": [3, 2, 1, 0]}
+
+
+def test_somebody_who_waited_too_long_lets_the_others_move_up():
+    async def run():
+        queue, heard = Queue(1, 8, 0.05), []
+        async with queue.turn():
+            with pytest.raises(ModelBusy, match="too long"):
+                async with queue.turn(heard.append):
+                    pass
+            assert queue.waiting == 0
+        async with queue.turn(heard.append):
+            pass
+        return heard
+
+    assert asyncio.run(run()) == [1]
 
 
 def test_a_question_that_asks_twice_waits_once():

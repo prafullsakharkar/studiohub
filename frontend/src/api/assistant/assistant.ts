@@ -84,6 +84,12 @@ export interface Question {
 
 export type Step = 'choosing' | 'reading';
 
+/** What the service is doing. `ahead`: how many questions have to end first, while this one waits for its turn. */
+export interface Progress {
+  step: Step;
+  ahead?: number;
+}
+
 /** A question that got no answer. `code` is the service's own, or what the failed request amounts to. */
 export class AskError extends Error {
   constructor(readonly code: string) {
@@ -120,6 +126,7 @@ export const deleteConversation = (id: string): Promise<unknown> => apiClient.de
 
 interface Line {
   step?: Step;
+  ahead?: number;
   answer?: Answer;
   conversation_id?: string;
   /** With a card: the one id that confirms it. Given once, to this page; a reloaded conversation has none. */
@@ -128,7 +135,7 @@ interface Line {
 }
 
 /** Reads the answer line by line; the last line is the answer or an error. */
-async function readLines(response: Response, onStep: (step: Step) => void): Promise<Line> {
+async function readLines(response: Response, onStep: (progress: Progress) => void): Promise<Line> {
   const reader = response.body?.getReader();
   if (!reader) throw new AskError('failed');
   const decoder = new TextDecoder();
@@ -142,7 +149,7 @@ async function readLines(response: Response, onStep: (step: Step) => void): Prom
     for (const line of lines) {
       if (!line.trim()) continue;
       last = JSON.parse(line) as Line;
-      if (last.step) onStep(last.step);
+      if (last.step) onStep({ step: last.step, ahead: last.ahead });
     }
     if (done) return last;
   }
@@ -161,7 +168,7 @@ const codeOf = (error: unknown): string => {
  */
 export async function ask(
   question: Question,
-  options: { signal: AbortSignal; onStep: (step: Step) => void },
+  options: { signal: AbortSignal; onStep: (progress: Progress) => void },
 ): Promise<{ answer: Answer; conversationId: string; proposalId?: string }> {
   const { signal, onStep } = options;
   try {
