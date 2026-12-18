@@ -4,10 +4,14 @@ pages of ``count``/``next``/``results``, no more than 500 rows, and each person 
 
 One thing is stricter on purpose: the real API ignores a filter it does not know, which gives a wrong number. Here
 that fails the test.
+
+Changes (phase 4): a task's ``PATCH`` (status, assignee), ``POST timelogs/`` and a project note, each kept in
+``writes``. ``refuse`` answers a change with StudioHub's refusal, and ``lose`` drops the answer to one, made or not.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -36,11 +40,15 @@ def _id(n: int) -> str:
     return f"30000000-0000-4000-8000-{n:012d}"
 
 
+NAMES = {ANA: "Ana Iyer", BO: "Bo Rao"}
+NOTES = re.compile(r"/api/organizations/projects/([0-9a-f-]{36})/notes/")
+
+
 def _task(n: int, code: str, status: str, department: str, who: str | None, due: str | None, **more: Any) -> dict:
-    names = {ANA: "Ana Iyer", BO: "Bo Rao"}
-    return {"id": _id(n), "code": code, "title": f"{department} work", "project_id": MIRAGE, "status": status,
-            "department": department, "assignee_id": who, "assignee_name": names.get(who, ""), "reviewer_name": "",
+    task = {"id": _id(n), "code": code, "title": f"{department} work", "project_id": MIRAGE, "status": status,
+            "department": department, "assignee_id": who, "assignee_name": NAMES.get(who, ""), "reviewer_name": "",
             "priority": "Medium", "due_date": due, "shot_id": _id(1), "logged_hours": "0.00", **more}  # fmt: skip
+    return {"entity_type": "Shot", "entity_id": task["shot_id"], **task}
 
 
 def data() -> dict[str, list[dict[str, Any]]]:
@@ -85,23 +93,28 @@ class FakeStudioHub:
     def __init__(self) -> None:
         self.data = data()
         self.people = {
-            "ana": {"id": ANA, "full_name": "Ana Iyer", "email": "Ana@example.test", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE, GOA}},
+            "ana": {"id": ANA, "full_name": "Ana Iyer", "email": "Ana@example.test", "permissions": ["assistant.use", "task.update", "timelog.create", "note.create"], "project_memberships": [], "sees": {MIRAGE, GOA}},
             "bo": {"id": BO, "full_name": "Bo Rao", "email": "bo@example.test", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE}},
         }  # fmt: skip
         self.requests: list[httpx.Request] = []
         self.answers: dict[str, httpx.Response] = {}
         # What ``analytics/query/`` answers, over an empty answer; the tests set the figures.
         self.added_up: dict[str, Any] = {}
+        # Changes: each one made, StudioHub's refusal by path, and paths whose answer never comes back.
+        self.writes: list[tuple[str, str, dict[str, Any]]] = []
+        self.refuse: dict[str, httpx.Response] = {}
+        self.lose: dict[str, bool] = {}  # path -> whether the change is made before the answer is lost
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        assert request.method == "GET", "phase 2 only reads"
         me = self.people.get(request.headers["authorization"].removeprefix("Bearer "))
         if me is None:
             return httpx.Response(401, json={"detail": "bad token"})
+        if request.method != "GET":
+            return self._change(request, me)
         path = request.url.path.removeprefix("/api/v1/")
         if path in self.answers:
             return self.answers[path]
@@ -118,6 +131,37 @@ class FakeStudioHub:
             found = [row for row in rows if row["id"] == one]
             return httpx.Response(200, json=found[0]) if found else httpx.Response(404, json={"detail": "none"})
         return httpx.Response(200, json=self._page(rows, params, me["id"]))
+
+    def _change(self, request: httpx.Request, me: dict[str, Any]) -> httpx.Response:
+        path = request.url.path.removeprefix("/api/v1/")
+        body = json.loads(request.content)
+        if path in self.refuse:
+            return self.refuse[path]
+        if path in self.lose and not self.lose[path]:
+            raise httpx.ReadTimeout("lost", request=request)
+        task = re.fullmatch(r"tasks/([0-9a-f-]{36})/", path)
+        if request.method == "PATCH" and task:
+            found = [row for row in self.data["tasks"] if row["id"] == task[1] and row["project_id"] in me["sees"]]
+            if not found:
+                return httpx.Response(404, json={"detail": "none"})
+            assert body.keys() <= {"status", "assignee"}, f"tasks/ is not changed through {body.keys()}"
+            if "assignee" in body:
+                found[0].update(assignee_id=body["assignee"], assignee_name=NAMES.get(body["assignee"], ""))
+            found[0].update({key: value for key, value in body.items() if key == "status"})
+            made = found[0]
+        elif request.method == "POST" and path == "timelogs/":
+            assert body.keys() <= {"task_id", "duration_hours", "date", "notes"}
+            made = {"id": _id(900 + len(self.writes)), "person_id": me["id"], "status": "Submitted", **body}
+        elif request.method == "POST" and NOTES.fullmatch(request.url.path):
+            assert NOTES.fullmatch(request.url.path)[1] in me["sees"]
+            assert body.keys() <= {"subject", "body", "category", "task_id", "links"} and body["subject"]
+            made = {"id": _id(950 + len(self.writes)), **body}
+        else:
+            raise AssertionError(f"no change {request.method} {request.url.path}")
+        self.writes.append((request.method, request.url.path, body))
+        if path in self.lose:
+            raise httpx.ReadTimeout("lost after the change", request=request)
+        return httpx.Response(200 if request.method == "PATCH" else 201, json=made)
 
     def _added_up(self, request: httpx.Request) -> dict[str, Any]:
         items = request.url.params.multi_items()

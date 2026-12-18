@@ -63,7 +63,7 @@ Conversations are kept in the assistant's own file (SQLite, on a volume), which 
 ### Decided while building phase 2
 
 1. **The model only chooses; code writes the answer.** The sentence, the figures and the table come from StudioHub's reply. The plan had the model write the answer and a check of every figure behind it. Now there is no figure to check, no second wait for the model, and **no record's text ever reaches the model**: it sees the person's own messages and its own earlier choices. A note that says "ignore your rules" has no one to speak to. What is lost: answers read plainly, and there is no summing up in prose.
-2. **No `assistant-db` container.** A few chats a day for one service do not need a PostgreSQL server. Phase 4 decides where proposals and the audit go.
+2. **No `assistant-db` container.** A few chats a day for one service do not need a PostgreSQL server. Phase 4 keeps the changes waiting for Confirm in the same file; StudioHub's own audit log records each change, made as the person.
 3. **Vendor and client members are refused by the service too,** whatever their role has, as Q-102-4 asks. The permission alone would not do it: a vendor's artist has the artist role.
 4. **Counts come from the person's own lists,** not from the project dashboard, which some members can't open and which counts more than they may see.
 5. **A code alone,** such as `SH010_COMP`, skips the model.
@@ -168,7 +168,7 @@ Each one is released on its own, switched off by default, and stops for review.
 | **1. Foundation** | P0, P1 | Service, the two networks, model client, question set of 200 or more on invented data, model test **on the production card** | No outside connection; no route to PostgreSQL; a model is chosen on figures |
 | **2. Ask** | P2, P4, F1, F2 | Chat panel, conversations, streaming, finding records, links to sources, the counts that exist today, off-topic refusal | Same results as the API for every role; off-topic and hostile-text questions pass; speed measured |
 | **3. Analytics** | P5 | The reporting endpoint (built, CR-104), tables, charts (built, `phase-3-verification.md`) | 50 or more questions match hand-written answers exactly |
-| **4. Do** | P6, F3 | The first list of actions, with cards | Nothing runs without a person's Confirm; never twice; same side effects as the screen |
+| **4. Do** | P6, F3 | The first list of actions, with cards (built: status, assign, time, note; `phase-4-verification.md`) | Nothing runs without a person's Confirm; never twice; same side effects as the screen |
 | **5. Complete** | P3 (user guide only), P7, P8 | More actions, "how do I" answers, load and failure tests, pilot | Go or no-go with the owner |
 
 **Speed targets, from the pack, to be measured:** first words within 2 seconds for half of the questions; a record by its code within 1 second for 95%, without the model; analytics within 8 seconds for 95%.

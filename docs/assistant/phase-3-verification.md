@@ -1,6 +1,6 @@
 # Assistant, phase 3: analytics (CR-102)
 
-Built 2026-12-18 on `feature/assistant-analytics`, with the reporting route it reads ([CR-104](../sync/backend-cr-104-verification.md), D-74, C-130). Plan: [PLAN.md](PLAN.md). **Not released:** production runs phase 2.
+Built 2026-12-18 on `feature/assistant-analytics`, with the reporting route it reads ([CR-104](../sync/backend-cr-104-verification.md), D-74, C-130). Plan: [PLAN.md](PLAN.md). Released in v4.57.0 on 2026-12-18.
 
 ## What a person gets
 

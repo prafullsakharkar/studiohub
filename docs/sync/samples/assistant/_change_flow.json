@@ -1,0 +1,167 @@
+{
+ "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE: phase 4, changes",
+ "status": {
+  "offered": {
+   "answer": {
+    "text": "Shall I move SH010_COMP from In Progress to Pending Review?",
+    "table": null,
+    "link": "/tasks/cef8da86-7483-4f29-87b2-f1b336360179",
+    "fields": [],
+    "chart": null,
+    "card": {
+     "change": "set_task_status",
+     "title": "Change the status of SH010_COMP",
+     "rows": [
+      [
+       "Status",
+       "In Progress",
+       "Pending Review"
+      ]
+     ],
+     "link": "/tasks/cef8da86-7483-4f29-87b2-f1b336360179",
+     "state": "offered",
+     "result": null
+    },
+    "answered": true
+   },
+   "conversation_id": "f6c8fb4e-065f-4df0-8750-c7f133e364a6",
+   "proposal_id": "pDrW47gvZT-gB6Bq40K-5dAAaQXE2XZ6"
+  },
+  "confirmed": {
+   "answer": {
+    "text": "Shall I move SH010_COMP from In Progress to Pending Review?",
+    "table": null,
+    "link": "/tasks/cef8da86-7483-4f29-87b2-f1b336360179",
+    "fields": [],
+    "chart": null,
+    "card": {
+     "change": "set_task_status",
+     "title": "Change the status of SH010_COMP",
+     "rows": [
+      [
+       "Status",
+       "In Progress",
+       "Pending Review"
+      ]
+     ],
+     "link": "/tasks/cef8da86-7483-4f29-87b2-f1b336360179",
+     "state": "done",
+     "result": "SH010_COMP is now Pending Review."
+    },
+    "answered": true
+   }
+  }
+ },
+ "refused": "StudioHub refused: Moving a task from 'Pending Review' to 'Approved' requires task.approve.",
+ "time": {
+  "offered": {
+   "answer": {
+    "text": "Shall I log 2 hours on SH020_COMP for today?",
+    "table": null,
+    "link": "/tasks/c767ee2b-e161-4d62-a003-26cefa7ba2b5",
+    "fields": [],
+    "chart": null,
+    "card": {
+     "change": "log_time",
+     "title": "Log time on SH020_COMP",
+     "rows": [
+      [
+       "Hours",
+       null,
+       "2"
+      ],
+      [
+       "Date",
+       null,
+       "18 Dec 2026"
+      ]
+     ],
+     "link": "/tasks/c767ee2b-e161-4d62-a003-26cefa7ba2b5",
+     "state": "offered",
+     "result": null
+    },
+    "answered": true
+   },
+   "conversation_id": "54371a7c-3f5b-4bc9-a18e-65330c89c71f",
+   "proposal_id": "Su-e3nWtlGr24Fd75MbeaVfGBsS88TmH"
+  },
+  "confirmed": {
+   "answer": {
+    "text": "Shall I log 2 hours on SH020_COMP for today?",
+    "table": null,
+    "link": "/tasks/c767ee2b-e161-4d62-a003-26cefa7ba2b5",
+    "fields": [],
+    "chart": null,
+    "card": {
+     "change": "log_time",
+     "title": "Log time on SH020_COMP",
+     "rows": [
+      [
+       "Hours",
+       null,
+       "2"
+      ],
+      [
+       "Date",
+       null,
+       "18 Dec 2026"
+      ]
+     ],
+     "link": "/tasks/c767ee2b-e161-4d62-a003-26cefa7ba2b5",
+     "state": "done",
+     "result": "Logged 2 hours on SH020_COMP for 18 Dec 2026."
+    },
+    "answered": true
+   }
+  }
+ },
+ "changed": {
+  "answer": {
+   "text": "SH010_FX changed since I asked, so nothing was changed. Shall I move SH010_FX from Retake to In Progress?",
+   "table": null,
+   "link": "/tasks/a46482e6-c5ca-4cb4-8676-a4857d46c9b4",
+   "fields": [],
+   "chart": null,
+   "card": {
+    "change": "set_task_status",
+    "title": "Change the status of SH010_FX",
+    "rows": [
+     [
+      "Status",
+      "Retake",
+      "In Progress"
+     ]
+    ],
+    "link": "/tasks/a46482e6-c5ca-4cb4-8676-a4857d46c9b4",
+    "state": "offered",
+    "result": null
+   },
+   "answered": true
+  },
+  "proposal_id": "NWyuYp2MtzMewTqECDa9fpxW2TUHr2-P"
+ },
+ "cancelled": {
+  "answer": {
+   "text": "SH010_FX changed since I asked, so nothing was changed. Shall I move SH010_FX from Retake to In Progress?",
+   "table": null,
+   "link": "/tasks/a46482e6-c5ca-4cb4-8676-a4857d46c9b4",
+   "fields": [],
+   "chart": null,
+   "card": {
+    "change": "set_task_status",
+    "title": "Change the status of SH010_FX",
+    "rows": [
+     [
+      "Status",
+      "Retake",
+      "In Progress"
+     ]
+    ],
+    "link": "/tasks/a46482e6-c5ca-4cb4-8676-a4857d46c9b4",
+    "state": "cancelled",
+    "result": "Cancelled: nothing was changed."
+   },
+   "answered": true
+  }
+ }
+}

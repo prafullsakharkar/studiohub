@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { History, MessageSquarePlus, Send, Square, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { type Answer, AskError, ask, assistantKeys, type Conversation, getConversation, type Step } from '@/api/assistant/assistant';
+import { type Answer, AskError, ask, assistantKeys, type Conversation, decide, getConversation, type Step } from '@/api/assistant/assistant';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { useToolbarProject } from '@/core/production/useActiveProjectScope';
@@ -29,11 +29,22 @@ const FAILURES: Record<string, string> = {
   too_long: 'That message is too long. Shorten it and ask again.',
 };
 const OTHERWISE = 'Something went wrong, and the question was not answered. Ask again.';
+/** Why Confirm or Cancel did nothing more. */
+const UNDECIDED: Record<string, string> = {
+  gone: 'This card can no longer be confirmed. Ask again to make the change.',
+  used: 'This change is still being made. Open the conversation again in a moment to see where it ended.',
+  expired: 'This card is more than 10 minutes old, so nothing was changed. Ask again for a new one.',
+};
+/** No answer came back: the change may have been made. Pressing again is safe, and shows where it ended. */
+const NO_ANSWER = 'No answer came back, so the change may or may not have been made. Press Confirm again to find out: it is never made twice.';
 
 interface Exchange {
   key: number;
   question: string;
   answer?: Answer;
+  /** The id that confirms the answer's card, kept on this page only. */
+  proposalId?: string;
+  deciding?: boolean;
   /** An `AskError` code, or `stopped` when the person ended it. */
   failure?: string;
 }
@@ -139,12 +150,12 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     setNotice(null);
     setStep('choosing');
     try {
-      const { answer, conversationId } = await ask(
+      const { answer, conversationId, proposalId } = await ask(
         { message, conversation_id: conversation, project_id: project },
         { signal: controller.signal, onStep: (next) => running.current === controller && setStep(next) },
       );
       if (running.current !== controller) return;
-      settle({ answer });
+      settle({ answer, proposalId });
       setConversation(conversationId);
       void client.invalidateQueries({ queryKey: assistantKeys.conversations });
     } catch (error) {
@@ -153,6 +164,26 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     }
     running.current = null;
     setStep(null);
+  };
+
+  /** Confirm or Cancel on a card: pressed once, then the card shows where it ended. */
+  const decideOn = async (one: Exchange, choice: 'confirm' | 'cancel') => {
+    const { key, proposalId, answer } = one;
+    if (!proposalId || !answer?.card || one.deciding) return;
+    const settle = (result: Partial<Exchange>) => setExchanges((all) => all.map((each) => (each.key === key ? { ...each, ...result } : each)));
+    settle({ deciding: true });
+    try {
+      const decided = await decide(proposalId, choice);
+      settle({ answer: decided.answer, proposalId: decided.proposalId, deciding: false });
+      void client.invalidateQueries({ queryKey: assistantKeys.conversations });
+    } catch (error) {
+      const code = error instanceof AskError ? error.code : 'failed';
+      const result = UNDECIDED[code] ?? (choice === 'confirm' ? NO_ANSWER : (FAILURES[code] ?? OTHERWISE));
+      // Only a refusal of the card itself ends it; after a failure on the way, the card may still be confirmed.
+      const ended = code in UNDECIDED;
+      settle({ deciding: false, proposalId: ended ? undefined : proposalId, answer: ended ? { ...answer, card: { ...answer.card, state: 'expired', result } } : answer });
+      if (!ended) setNotice(result);
+    }
   };
 
   const openPast = async (one: Conversation) => {
@@ -219,7 +250,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
                   <span className="sr-only">You: </span>
                   {one.question}
                 </p>
-                {one.answer && <AnswerView answer={one.answer} />}
+                {one.answer && <AnswerView answer={one.answer} proposalId={one.proposalId} deciding={one.deciding} onDecide={(choice) => void decideOn(one, choice)} />}
                 {one.failure === 'stopped' && <p className="text-xs text-slate-500 dark:text-slate-400">Stopped.</p>}
                 {one.failure && one.failure !== 'stopped' && (
                   <div role="alert" className="space-y-2 text-sm text-rose-700 dark:text-rose-300">

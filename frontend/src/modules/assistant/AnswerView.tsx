@@ -1,7 +1,8 @@
 import { ArrowRight } from 'lucide-react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
-import type { Answer, AnswerTable, Value, ValueKind } from '@/api/assistant/assistant';
+import type { Answer, AnswerTable, Card, CardState, Value, ValueKind } from '@/api/assistant/assistant';
+import { Button } from '@/shared/components/Button';
 import { formatDate, formatDateTime, formatNumber } from '@/core/locale/studioLocale';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { AnswerChart } from './AnswerChart';
@@ -69,10 +70,75 @@ const ResultTable: React.FC<{ table: AnswerTable }> = ({ table }) => (
   </div>
 );
 
+/** Where a card ended, in the colour of how it ended. */
+const ENDED: Record<Exclude<CardState, 'offered'>, string> = {
+  done: 'text-emerald-700 dark:text-emerald-300',
+  refused: 'text-rose-700 dark:text-rose-300',
+  changed: 'text-amber-700 dark:text-amber-300',
+  unknown: 'text-amber-700 dark:text-amber-300',
+  cancelled: 'text-slate-600 dark:text-slate-400',
+  expired: 'text-slate-600 dark:text-slate-400',
+};
+
+export interface CardActions {
+  /** The id that confirms the card: only on the page that asked, never on a conversation opened again. */
+  proposalId?: string;
+  /** While Confirm or Cancel is on its way. */
+  deciding?: boolean;
+  onDecide?: (choice: 'confirm' | 'cancel') => void;
+}
+
+/** A change waiting for Confirm: each value as it is and as it would be. Nothing is written until Confirm is pressed. */
+const ChangeCard: React.FC<{ card: Card } & CardActions> = ({ card, proposalId, deciding, onDecide }) => {
+  const anyNow = card.rows.some(([, now]) => now !== null && now !== '');
+  return (
+    <div className="rounded-lg border border-cyan-600/40 dark:border-sky-500/40 p-2.5 space-y-2" role="group" aria-label={card.title}>
+      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">{card.title}</p>
+      <table className="w-full text-xs">
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">What</th>
+            {anyNow && <th scope="col">Now</th>}
+            <th scope="col">After</th>
+          </tr>
+        </thead>
+        <tbody>
+          {card.rows.map(([label, now, after]) => (
+            <tr key={label} className="align-top">
+              <th scope="row" className="py-0.5 pr-3 text-left font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                {label}
+              </th>
+              {anyNow && <td className="py-0.5 pr-2 text-slate-500 dark:text-slate-400 line-through decoration-slate-400/60">{written(now, 'text')}</td>}
+              <td className="py-0.5 text-slate-900 dark:text-slate-100 font-medium break-words whitespace-pre-wrap">{written(after, 'text')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {card.state === 'offered' && proposalId && onDecide ? (
+        <div className="flex items-center gap-2">
+          <Button size="xs" variant="primary" disabled={deciding} onClick={() => onDecide('confirm')}>
+            Confirm
+          </Button>
+          <Button size="xs" variant="outline" disabled={deciding} onClick={() => onDecide('cancel')}>
+            Cancel
+          </Button>
+        </div>
+      ) : card.state === 'offered' ? (
+        <p className="text-xs text-slate-600 dark:text-slate-400">This card can no longer be confirmed. Ask again to make the change.</p>
+      ) : (
+        <p role="status" className={`text-xs ${ENDED[card.state]}`}>
+          {card.result}
+        </p>
+      )}
+    </div>
+  );
+};
+
 /** One answer: its sentence, then a record's fields or the table behind the figure. Text is shown as text, never as markup. */
-export const AnswerView: React.FC<{ answer: Answer }> = ({ answer }) => (
+export const AnswerView: React.FC<{ answer: Answer } & CardActions> = ({ answer, ...actions }) => (
   <div className="space-y-2">
     <p className="text-sm text-slate-900 dark:text-slate-100 whitespace-pre-wrap break-words">{answer.text}</p>
+    {answer.card && <ChangeCard card={answer.card} {...actions} />}
     {answer.fields.length > 0 && (
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 text-xs">
         {answer.fields.map(([label, value, kind]) => (
