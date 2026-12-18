@@ -178,14 +178,18 @@ async def everything(speed: float, people: int = 1, **more: Any) -> AsyncIterato
             hub.server.down()
 
 
-async def ask(http: httpx.AsyncClient, who: str, words: str, **more: Any) -> tuple[dict, float]:
-    """The last line of the answer, and how long it took."""
+async def ask(
+    http: httpx.AsyncClient, who: str, words: str, heard: list | None = None, **more: Any
+) -> tuple[dict, float]:
+    """The last line of the answer, and how long it took. ``heard``: how many were ahead, each time it changed."""
     started = time.monotonic()
     body = {"message": words, "project_id": MIRAGE, **more}
     last: dict = {}
     async with http.stream("POST", "/chat", json=body, headers={"Authorization": f"Bearer {who}"}) as answer:
         async for line in answer.aiter_lines():
             last = json.loads(line)
+            if heard is not None and "ahead" in last:
+                heard.append(last["ahead"])
     return last, time.monotonic() - started
 
 
@@ -273,6 +277,16 @@ async def failures(speed: float) -> int:
         model.slow = 1
         last, _ = await ask(http, "p2", LIST[0])
         check("the next person is answered", "answer" in last, last)
+
+        print("Waiting:")
+        line = [asyncio.create_task(ask(http, "p0", LIST[0]))]
+        await until(lambda: model.working)
+        told: list[list[int]] = [[], []]
+        for n, heard in enumerate(told, 1):
+            line.append(asyncio.create_task(ask(http, f"p{n}", LIST[0], heard)))
+            await until(lambda heard=heard: heard)
+        await asyncio.gather(*line)
+        check("told how many are ahead, down to nobody", told == [[1, 0], [2, 1, 0]], told)
 
         print("The model:")
         model.slow = 4

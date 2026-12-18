@@ -169,6 +169,28 @@ describe('asking', () => {
     expect(await screen.findByText('There are 5 tasks in MIRAGE.')).toBeTruthy();
   });
 
+  it('while others are first, says how many questions are ahead, and then what it does as usual', async () => {
+    let line: (text: string) => void = () => undefined;
+    const stream = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        line = (text) => controller.enqueue(new TextEncoder().encode(`${text}\n`));
+      },
+    });
+    replies = [() => new Response(stream, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })];
+    await openPanel();
+    say('one');
+    for (const [sent, shown] of [
+      ['{"step": "choosing"}', 'Working out what you need…'],
+      ['{"step": "choosing", "ahead": 2}', 'Waiting: 2 questions ahead of yours…'],
+      ['{"step": "choosing", "ahead": 1}', 'Waiting: 1 question ahead of yours…'],
+      ['{"step": "choosing", "ahead": 0}', 'Working out what you need…'],
+      ['{"step": "reading"}', 'Reading StudioHub…'],
+    ]) {
+      line(sent);
+      await waitFor(() => expect(screen.getByRole('status').textContent).toBe(shown));
+    }
+  });
+
   it('an answer to a conversation the person has left is not shown in the new one', async () => {
     let answer: (value: Response) => void = () => undefined;
     replies = [() => new Promise((done) => (answer = done))];
