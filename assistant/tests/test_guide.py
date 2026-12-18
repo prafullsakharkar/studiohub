@@ -14,6 +14,7 @@ from starlette.testclient import TestClient
 
 from evals.how_to import HOW_TO, WRITTEN_BY_MODEL
 from studiohub_assistant import guide
+from studiohub_assistant.model import Queue
 from tests.test_app import MINE, Site, ask
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -181,3 +182,14 @@ def test_a_missing_value_is_asked_for_without_the_guide(tmp_path):
     with TestClient(site.app) as client:
         answer = ask(client, "log my time on SH010_COMP")["answer"]
     assert len(site.asked) == 1 and answer["text"].endswith("?") and answer["guide"] == []
+
+
+def test_asking_the_model_twice_takes_one_turn(tmp_path, monkeypatch):
+    # Otherwise a person who has waited is sent to the back of the queue, or told "busy", half way through.
+    turns = []
+    queue = Queue.turn
+    monkeypatch.setattr(Queue, "turn", lambda self: (turns.append(1), queue(self))[1])
+    site = Site(tmp_path, {"action": "search_help", "query": "log time"}, {"page": "statuses"})
+    with TestClient(site.app) as client:
+        assert ask(client, "what do the statuses mean?")["answer"]["guide"]
+    assert len(site.asked) == 2 and len(turns) == 1

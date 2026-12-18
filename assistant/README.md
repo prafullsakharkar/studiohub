@@ -11,6 +11,7 @@ uv run ruff check . && uv run ruff format --check .
 proof/run.sh                     # builds the image and shows what its container can and cannot reach (Docker)
 uv run python -m evals.run --model qwen3.8:27b --machine "name, GPU" --out evals/results   # needs a model server
 uv run python -m evals.followups --model qwen3.8:27b --cpu    # follow-up questions; --cpu leaves the graphics card alone
+uv run python -m load.run        # many people at once, and things going wrong; no model needed, about four minutes
 uv run uvicorn studiohub_assistant.app:create_app --factory --port 8010
 ```
 
@@ -43,6 +44,7 @@ empty, it is open to nobody.
 | `evals/questions.py` | 200 invented questions; every second one is held back when tuning the instructions |
 | `evals/answers.py` | writing an answer: every figure must stand in the data |
 | `live/` | eight people against the real StudioHub: each gets what StudioHub shows them |
+| `load/` | the service as a real process with many people asking, and with the model, StudioHub or itself killed. Run it after a change to `model.py` or `app.py`, and after an upgrade of uvicorn or Starlette |
 | `proof/` | the two closed networks, tested from inside the container |
 
 Settings are in `.env.example`.
