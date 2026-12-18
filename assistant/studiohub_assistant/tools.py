@@ -21,6 +21,18 @@ Project = Annotated[
 TaskStatus = Literal["Not Started", "In Progress", "Pending Review", "Retake", "Approved"]
 ShotStatus = Literal["Not Started", "In Progress", "Pending Review", "Retake", "Approved", "On Hold"]
 Priority = Literal["Critical", "High", "Medium", "Low"]
+# A time the person names. Code works out its dates, in the studio's time zone; weeks start on Monday.
+Period = Literal[
+    "today",
+    "yesterday",
+    "this_week",
+    "last_week",
+    "this_month",
+    "last_month",
+    "last_7_days",
+    "last_30_days",
+    "this_year",
+]
 
 
 class Action(BaseModel):
@@ -75,12 +87,25 @@ class RunMetric(Action):
     """One figure, a total, a trend or a ranking: how many, how much, which has the most, per something."""
 
     action: Literal["run_metric"]
-    metric: Literal["task_count", "shot_count", "version_count", "overdue_task_count", "retake_count", "hours_logged"]
+    metric: Literal[
+        "task_count",
+        "shot_count",
+        "version_count",
+        "overdue_task_count",
+        "retake_count",
+        "hours_logged",
+        "completed_task_count",
+        "submitted_version_count",
+    ] = Field(
+        description="the *_count of tasks, shots and versions counts them as they are now; retake_count, hours_logged, "
+        "completed_task_count and submitted_version_count add up what happened, over a period or by week"
+    )
     group_by: Literal["none", "status", "department", "person", "sequence", "project", "week"]
     status: ShotStatus | None = None
     department: Text | None = None
     person: Text | None = Field(default=None, description='a person\'s name, or "me"')
     sequence: Code | None = None
+    period: Period | None = Field(default=None, description="only when the person names a time, such as last week")
     project: Project
 
 

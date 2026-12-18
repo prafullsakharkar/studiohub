@@ -45,6 +45,39 @@ _STATUS_WORDS = {
 }
 
 
+# What people write for each period: a period the model chose has to be among them. "past week" may be either.
+_PERIOD_WORDS = {
+    "today": r"\btoday\b",
+    "yesterday": r"\byesterday\b",
+    "this_week": r"\b(?:this|current) week\b|\bso far this week\b",
+    "last_week": r"\b(?:last|previous|past) week\b",
+    "this_month": r"\b(?:this|current) month\b",
+    "last_month": r"\b(?:last|previous|past) month\b",
+    "last_7_days": r"\b(?:last|past) (?:7|seven) days\b|\bpast week\b",
+    "last_30_days": r"\b(?:last|past) (?:30|thirty) days\b|\bpast month\b",
+    "this_year": r"\b(?:this|current) year\b|\bso far this year\b",
+}
+_MONTHS = r"jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
+# A span of time, which no period on the list may stand for. "Per week" and "weekly" are a grouping, not a span.
+_A_TIME = re.compile(
+    rf"\b(?:today|yesterday|tonight|ago|since|between|until|till|fortnight|quarter|sprint|q[1-4])\b"
+    rf"|\b(?:this|last|past|previous|current|next|recent)\s+(?:\w+\s+){{0,2}}(?:days?|weeks?|months?|years?)\b"
+    rf"|\b(?:in|during|for|of)\s+(?:{_MONTHS})[a-z]*\b"
+    rf"|\b\d{{4}}-\d{{2}}(?:-\d{{2}})?\b|\b(?:19|20)\d{{2}}\b",
+    re.IGNORECASE,
+)
+
+
+def period_written(period: str, text: str) -> bool:
+    """Whether the person wrote this period."""
+    return bool(re.search(_PERIOD_WORDS[period], text, re.IGNORECASE))
+
+
+def names_a_time(text: str) -> bool:
+    """Whether ``text`` names a span of time at all: then a period it does not match is not dropped in silence."""
+    return bool(_A_TIME.search(text))
+
+
 def _plain(text: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", text.casefold().replace("_", " ")).split())
 

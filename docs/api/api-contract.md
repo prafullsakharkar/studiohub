@@ -103,6 +103,7 @@ entities still MISSING. Full field-level contracts: [domains/production.md](doma
 | Automations | CRUD `automations/rules/`, `GET automations/audit-logs/` | bare array | **MATCHED** (Phase D.6) |
 | Scheduling | `scheduling/{events,resources,capacity,overbooking,holidays,leaves}/` | bare arrays | **MATCHED** (Phase D.7) |
 | Analytics | `GET analytics/kpis/`, `GET analytics/departments/` | objects/array | **MATCHED** (Phase D.7) |
+| Analytics | `GET analytics/query/` | object | For the assistant, no screen uses it (CR-104, C-130) |
 
 ## 6. Settings
 

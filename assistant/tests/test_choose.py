@@ -78,7 +78,9 @@ def test_no_change_in_the_question_set_is_blocked_by_the_checks():
     for row in rows():
         expected = row["expected"] if isinstance(row["expected"], list) else [row["expected"]]
         for values in expected:
-            action = tools.parse({key: row["message"] if value is ... else value for key, value in values.items()})
+            # "Any value" is the question itself, or for a period one on the list.
+            anything = {key: "last_month" if key == "period" else row["message"] for key in values}
+            action = tools.parse({key: anything[key] if value is ... else value for key, value in values.items()})
             assert question_for(action, row["message"]) is None, row["message"]
 
 

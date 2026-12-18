@@ -17,6 +17,8 @@ MIRAGE, GOA = "10000000-0000-4000-8000-000000000001", "10000000-0000-4000-8000-0
 ANA, BO = "20000000-0000-4000-8000-000000000001", "20000000-0000-4000-8000-000000000002"
 
 PAGING = {"page", "page_size", "ordering", "search"}
+# ``GET analytics/query/`` (CR-104): like the real one, it refuses anything else, or a parameter empty or twice.
+ADDED_UP = {"measure", "group_by", "project", "department", "person", "sequence", "start_date", "end_date"}
 FILTERS = {
     "projects": {"status"},
     "sequences": {"project_id"},
@@ -88,6 +90,8 @@ class FakeStudioHub:
         }  # fmt: skip
         self.requests: list[httpx.Request] = []
         self.answers: dict[str, httpx.Response] = {}
+        # What ``analytics/query/`` answers, over an empty answer; the tests set the figures.
+        self.added_up: dict[str, Any] = {}
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self)
@@ -103,6 +107,8 @@ class FakeStudioHub:
             return self.answers[path]
         if path == "auth/me/":
             return httpx.Response(200, json={key: value for key, value in me.items() if key != "sees"})
+        if path == "analytics/query/":
+            return httpx.Response(200, json=self._added_up(request))
         kind, _, one = path.strip("/").partition("/")
         params = dict(request.url.params)
         unknown = params.keys() - FILTERS[kind] - PAGING
@@ -112,6 +118,20 @@ class FakeStudioHub:
             found = [row for row in rows if row["id"] == one]
             return httpx.Response(200, json=found[0]) if found else httpx.Response(404, json={"detail": "none"})
         return httpx.Response(200, json=self._page(rows, params, me["id"]))
+
+    def _added_up(self, request: httpx.Request) -> dict[str, Any]:
+        items = request.url.params.multi_items()
+        params = dict(items)
+        assert len(items) == len(params), "a parameter given twice"
+        assert params.keys() <= ADDED_UP and "measure" in params, f"analytics/query/ has no {params.keys() - ADDED_UP}"
+        assert all(value.strip() for value in params.values()), "an empty parameter is a 400"
+        hours = params["measure"] == "hours"
+        empty = {
+            "measure": params["measure"], "group_by": params.get("group_by", "none"), "unit": "hours" if hours else "count",
+            "own_only": False, "filters": {}, "time_zone": "UTC", "as_of": "2026-12-17T10:00:00Z", "since": None,
+            "total": "0.00" if hours else 0, "groups": [], "more": 0, **({"pending": "0.00"} if hours else {}),
+        }  # fmt: skip
+        return {**empty, **self.added_up}
 
     @staticmethod
     def _page(rows: list[dict], params: dict[str, str], me: str) -> dict[str, Any]:

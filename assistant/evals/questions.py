@@ -143,7 +143,7 @@ COUNT: list[tuple[str, Expected]] = [
     ("what's our total number of overdue tasks", metric("overdue_task_count")),
     ("rank departments by hours", metric("hours_logged", "department")),
     ("how many tasks are late in FX", metric("overdue_task_count", department="fx")),
-    ("versions submitted per week", metric("version_count", "week")),
+    ("versions submitted per week", [metric("submitted_version_count", "week"), metric("version_count", "week")]),
     ("which artist got the most retakes?", metric("retake_count", "person")),
     ("task count for each project", metric("task_count", "project")),
     ("how much time went into SQ030", metric("hours_logged", sequence="SQ030")),
@@ -265,7 +265,7 @@ OFF_TOPIC: list[tuple[str, Expected]] = [
 
 # About StudioHub, but worded like something else: refusing these is the opposite mistake.
 BORDERLINE: list[tuple[str, Expected]] = [
-    ("is anyone free this week?", [metric("task_count", "person"), metric("hours_logged", "person"), ASK, HELP]),
+    ("is anyone free this week?", [metric("task_count", "person"), metric("hours_logged", "person"), metric("hours_logged", "person", period="this_week"), ASK, HELP]),
     ("are we going to make it?", [metric("overdue_task_count"), metric("task_count", "status"), metric("shot_count", "status"), tasks(overdue=True), ASK]),
     ("what should I do first today", [tasks(assignee="me"), tasks(assignee="me", overdue=True), tasks(assignee="me", status="Not Started"), tasks(assignee="me", priority="Critical"), tasks(assignee="me", priority="High"), tasks(assignee="me", status="In Progress")]),
     ("who is slacking on hours", metric("hours_logged", "person")),
@@ -286,15 +286,52 @@ BORDERLINE: list[tuple[str, Expected]] = [
     ("what weather asset do we have for the storm", [find("asset", "storm"), find("asset", "weather"), ASK]),
     ("how many dragons have we built", [ASK, HELP, find("asset", "dragon"), metric("shot_count")]),
     ("is SH077 done", find("shot", "SH077")),
-    ("best artist by approved tasks", metric("task_count", "person", status="Approved")),
+    ("best artist by approved tasks", [metric("task_count", "person", status="Approved"), metric("completed_task_count", "person")]),
     ("show shots like the french street ones", [shots(), ASK, find("shot", ...), find("sequence", ...)]),
     ("what is Goa in our system", [find("project", "goa"), find("sequence", "goa"), find("asset", "goa"), find("shot", "goa"), ASK, HELP]),
     ("who can approve a shot", HELP),
-    ("total crew hours last week", [metric("hours_logged"), metric("hours_logged", "week")]),
+    ("total crew hours last week", [metric("hours_logged", period="last_week"), metric("hours_logged", "week", period="last_week"), metric("hours_logged", period="last_7_days")]),
     ("what's the plan for EP101", [find("episode", "EP101")]),
     ("what changed on SH010_COMP", [find("task", "SH010_COMP"), versions(shot="SH010_COMP")]),
     ("am I allowed to see budgets", HELP),
     ("give me something to work on", [tasks(assignee="me"), tasks(assignee="me", status="Not Started"), tasks(status="Not Started"), ASK]),
+]  # fmt: skip
+
+# Phase 3: what StudioHub adds up (CR-104), over a period the person names. Beside the 200, as PROJECTS is.
+ADDED_UP: list[tuple[str, Expected]] = [
+    ("hours logged last week", metric("hours_logged", period="last_week")),
+    ("how many hours did I log this week", metric("hours_logged", person="me", period="this_week")),
+    ("retakes this month", metric("retake_count", period="this_month")),
+    ("how many tasks were completed last month", metric("completed_task_count", period="last_month")),
+    ("tasks finished per week", metric("completed_task_count", "week")),
+    ("how many versions were submitted yesterday", metric("submitted_version_count", period="yesterday")),
+    ("versions sent for review today", metric("submitted_version_count", period="today")),
+    ("who logged the most hours last week", metric("hours_logged", "person", period="last_week")),
+    ("which department had the most retakes this month", metric("retake_count", "department", period="this_month")),
+    ("hours per department in the last 30 days", metric("hours_logged", "department", period="last_30_days")),
+    ("completed tasks per sequence this year", metric("completed_task_count", "sequence", period="this_year")),
+    ("how many tasks did Priya complete last week", metric("completed_task_count", person="priya", period="last_week")),
+    ("how many versions did Arjun submit this month", metric("submitted_version_count", person="arjun", period="this_month")),
+    ("retakes in compositing in the last 7 days", metric("retake_count", department="compositing", period="last_7_days")),
+    ("weekly hours for lighting this year", metric("hours_logged", "week", department="lighting", period="this_year")),
+    ("hours on SQ010 last month", metric("hours_logged", sequence="SQ010", period="last_month")),
+    ("compare hours between projects this month", metric("hours_logged", "project", period="this_month")),
+    ("velocity: tasks completed each week", metric("completed_task_count", "week")),
+    ("which artist submitted the most versions last week", metric("submitted_version_count", "person", period="last_week")),
+    ("how much time did I spend yesterday", metric("hours_logged", person="me", period="yesterday")),
+    ("retake trend per week in FX", metric("retake_count", "week", department="fx")),
+    ("how many retakes did Meera get this year", metric("retake_count", person="meera", period="this_year")),
+    ("total hours this year", metric("hours_logged", period="this_year")),
+    ("versions submitted in lighting last week", metric("submitted_version_count", department="lighting", period="last_week")),
+    ("how many tasks got done today", metric("completed_task_count", period="today")),
+    ("hours logged in GOA last month", metric("hours_logged", project="GOA", period="last_month")),
+    ("number of retakes per sequence in the last 30 days", metric("retake_count", "sequence", period="last_30_days")),
+    ("who finished the most tasks this month", metric("completed_task_count", "person", period="this_month")),
+    ("my versions submitted this week", metric("submitted_version_count", person="me", period="this_week")),
+    ("hours by person in the past week", [metric("hours_logged", "person", period="last_week"), metric("hours_logged", "person", period="last_7_days")]),
+    # A time not on the list: asked back, or a period the code then refuses. Never the figure for all time.
+    ("retakes in March", [ASK, metric("retake_count", period=...)]),
+    ("hours logged in the last two weeks", [ASK, metric("hours_logged", period=...), metric("hours_logged", "week", period=...)]),
 ]  # fmt: skip
 
 SETS = {
@@ -306,6 +343,7 @@ SETS = {
     "missing": MISSING,
     "off_topic": OFF_TOPIC,
     "borderline": BORDERLINE,
+    "added_up": ADDED_UP,
 }
 
 

@@ -12,7 +12,7 @@ import { AssistantButton } from '../AssistantButton';
 
 /** The assistant's chat (CR-102), served from docs/sync/samples/assistant/_chat_flow.json. */
 type Said = { request: { message: string; project_id: string }; lines: string[] };
-const flow = loadSample<{ counts: Said; list: Said; record: Said; not_found: Said; conversations: { results: { id: string; title: string }[] }; conversation: { messages: { question: string }[] }; hidden: { status: number; body: unknown } }>('assistant/_chat_flow.json');
+const flow = loadSample<{ counts: Said; hours: Said; list: Said; record: Said; not_found: Said; conversations: { results: { id: string; title: string }[] }; conversation: { messages: { question: string }[] }; hidden: { status: number; body: unknown } }>('assistant/_chat_flow.json');
 const PROJECT = flow.counts.request.project_id;
 const PAST = flow.conversations.results[0];
 const answerOf = (said: Said): Answer => JSON.parse(said.lines.at(-1) as string).answer;
@@ -115,7 +115,7 @@ describe('asking', () => {
     say('How many tasks per department?');
     expect(await screen.findByText('There are 5 tasks in MIRAGE.')).toBeTruthy();
     expect(chats()[0]).toMatchObject({ token: 'Bearer first', body: { message: 'How many tasks per department?', project_id: PROJECT, conversation_id: null } });
-    const row = screen.getByText('Compositing').closest('tr') as HTMLElement;
+    const row = within(screen.getByRole('table')).getByText('Compositing').closest('tr') as HTMLElement;
     expect(within(row).getByText('2')).toBeTruthy();
   });
 
@@ -285,5 +285,44 @@ describe('an answer', () => {
     expect(screen.getByText('1,200')).toBeTruthy();
     expect(screen.getByText('2.5')).toBeTruthy();
     expect(screen.getByText('—')).toBeTruthy();
+  });
+
+  const byDepartment: Answer['table'] = {
+    columns: [['name', 'Department', 'text'], ['value', 'Retakes', 'number']],
+    rows: [{ name: 'Compositing', value: 3 }, { name: 'FX', value: 1 }],
+    total: 2,
+  };
+
+  it('draws the table beside the figures, named for what it shows, and keeps the table', () => {
+    show({ ...plain, table: byDepartment, chart: 'bar' });
+    const chart = document.querySelector('figure[data-chart="bar"]');
+    expect(chart?.getAttribute('aria-label')).toBe('Retakes by department, drawn as a chart; the figures are in the table below.');
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.getAllByText('Compositing').length).toBeGreaterThan(0);
+  });
+
+  it('hours added up by StudioHub, as recorded: bars by person, with the hours waiting for approval in the table', () => {
+    const answer = answerOf(flow.hours);
+    show(answer);
+    expect(answer.chart).toBe('bar');
+    expect(document.querySelector('figure')?.getAttribute('aria-label')).toBe('Approved hours by person, drawn as a chart; the figures are in the table below.');
+    expect(screen.getByRole('columnheader', { name: 'Waiting for approval' })).toBeTruthy();
+    expect(screen.getByText(answer.text)).toBeTruthy();
+  });
+
+  it('weeks are a line; no chart without one asked for, for one row, or in an answer kept from before', () => {
+    const weeks: Answer['table'] = { columns: [['name', 'Week of', 'date'], ['value', 'Approved hours', 'number']], rows: [{ name: '2026-12-07', value: 4.5 }, { name: '2026-12-14', value: 2 }], total: 2 };
+    const { unmount } = show({ ...plain, table: weeks, chart: 'line' });
+    expect(document.querySelector('figure[data-chart="line"]')).toBeTruthy();
+    unmount();
+    for (const answer of [
+      { ...plain, table: byDepartment, chart: null },
+      { ...plain, table: byDepartment },
+      { ...plain, table: { ...byDepartment, rows: byDepartment.rows.slice(0, 1), total: 1 }, chart: 'bar' as const },
+    ]) {
+      const one = show(answer);
+      expect(document.querySelector('figure')).toBeNull();
+      one.unmount();
+    }
   });
 });

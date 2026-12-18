@@ -1,7 +1,7 @@
 # StudioHub assistant
 
 Chat over StudioHub's own API with a model that runs in the studio (CR-102; the plan and its decisions are in
-`docs/assistant/PLAN.md`). It finds records, lists and counts them, as the signed-in person; it changes nothing yet.
+`docs/assistant/PLAN.md`). It finds records, lists and counts them, and adds up hours, retakes, completed tasks and submitted versions over a period (phase 3), as the signed-in person; it changes nothing yet.
 The model only chooses what to look up. Code reads StudioHub and writes the answer.
 
 ```bash
@@ -34,7 +34,7 @@ empty, it is open to nobody.
 | `studiohub_assistant/checks.py` | a value the person did not write becomes a question, never a guess |
 | `studiohub_assistant/choose.py` | from a message to one checked action |
 | `studiohub_assistant/studiohub.py` | StudioHub's API with the person's token; who may use the assistant |
-| `studiohub_assistant/reads.py` | from an action to the answer: lookups, lists, counts |
+| `studiohub_assistant/reads.py` | from an action to the answer: lookups, lists, counts, figures StudioHub adds up (`analytics/query/`), periods |
 | `studiohub_assistant/store.py` | the conversations, each person's own, deleted after 30 days |
 | `studiohub_assistant/app.py` | the routes under `/assistant/v1` |
 | `studiohub_assistant/model.py` | the model server's client: queue, time limits, stopping |

@@ -12,11 +12,12 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
-from typing import Any, get_args
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo
 
-from studiohub_assistant.checks import written
+from studiohub_assistant.checks import names_a_time, period_written, written
 from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub
 from studiohub_assistant.tools import (
     Action,
@@ -35,6 +36,27 @@ from studiohub_assistant.tools import (
 SHOWN = 25  # rows in a table; the sentence says how many there are
 MOST_GROUPS = 60
 MOST_PAGES = 20
+# Bars beyond these would be too thin to read in the panel; the table still has them all.
+MOST_BARS = 15
+
+# What ``GET analytics/query/`` adds up (CR-104), for each figure that needs it.
+ADDED_UP = {
+    "hours_logged": "hours",
+    "retake_count": "retakes",
+    "completed_task_count": "completed_tasks",
+    "submitted_version_count": "submitted_versions",
+}
+PERIODS = {
+    "today": "today",
+    "yesterday": "yesterday",
+    "this_week": "this week",
+    "last_week": "last week",
+    "this_month": "this month",
+    "last_month": "last month",
+    "last_7_days": "in the last 7 days",
+    "last_30_days": "in the last 30 days",
+    "this_year": "this year",
+}
 
 Row = dict[str, Any]
 
@@ -48,6 +70,9 @@ class Table:
     total: int
 
 
+Chart = Literal["bar", "line"]
+
+
 @dataclass(slots=True)
 class Answer:
     text: str
@@ -55,6 +80,8 @@ class Answer:
     # A record's own page, and its fields as (label, value, kind).
     link: str | None = None
     fields: list[tuple[str, Any, str]] = field(default_factory=list)
+    # The table drawn: its first column along one axis, its second as the figures. Only with a table.
+    chart: Chart | None = None
     # False when the request could not be answered: not found, not understood, not possible yet.
     answered: bool = True
 
@@ -103,6 +130,51 @@ def _row(kind: str, record: Row, columns: list[tuple[str, str, str]]) -> Row:
     return {"link": KINDS[kind].page + str(record["id"]), **{key: record.get(key) for key, _, _ in columns}}
 
 
+def dates_of(period: str, today: date) -> tuple[date, date]:
+    """The first and last day of a period, both included. Weeks start on Monday, as on the dashboard."""
+    monday = today - timedelta(days=today.weekday())
+    first_of_month = today.replace(day=1)
+    last_month_ends = first_of_month - timedelta(days=1)
+    return {
+        "today": (today, today),
+        "yesterday": (today - timedelta(days=1), today - timedelta(days=1)),
+        "this_week": (monday, today),
+        "last_week": (monday - timedelta(weeks=1), monday - timedelta(days=1)),
+        "this_month": (first_of_month, today),
+        "last_month": (last_month_ends.replace(day=1), last_month_ends),
+        "last_7_days": (today - timedelta(days=6), today),
+        "last_30_days": (today - timedelta(days=29), today),
+        "this_year": (today.replace(month=1, day=1), today),
+    }[period]
+
+
+def day(value: date) -> str:
+    return f"{value.day} {value:%b %Y}"
+
+
+def span(start: date, end: date) -> str:
+    """The days in words, such as "8 to 14 Dec 2026": the sentence says which days were added up."""
+    if start == end:
+        return day(start)
+    if start.year != end.year:
+        return f"{day(start)} to {day(end)}"
+    first = f"{start.day}" if start.month == end.month else f"{start.day} {start:%b}"
+    return f"{first} to {day(end)}"
+
+
+def hours(value: Decimal) -> str:
+    text = f"{value:,.2f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def chart_for(rows: list[Row], group_by: str) -> Chart | None:
+    if len(rows) < 2:
+        return None
+    if group_by == "week":
+        return "line"
+    return "bar" if len(rows) <= MOST_BARS else None
+
+
 class Reader:
     """Answers one question. ``words`` is everything the person wrote in this conversation."""
 
@@ -111,7 +183,8 @@ class Reader:
         self._person = person
         self._project = project
         self._words = words
-        self._today = datetime.now(ZoneInfo(time_zone)).date().isoformat()
+        self._zone = ZoneInfo(time_zone)
+        self._today = datetime.now(self._zone).date().isoformat()
 
     async def answer(self, action: Action) -> Answer:
         try:
@@ -265,11 +338,18 @@ class Reader:
     # -- counts -----------------------------------------------------------------------------------------------
 
     async def _metric(self, action: RunMetric) -> Answer:
-        if action.metric in {"hours_logged", "retake_count"}:
-            what = "logged hours" if action.metric == "hours_logged" else "retakes"
-            raise Unanswered(f"I can't add up {what} yet. I can count tasks, shots, versions and overdue tasks.")
+        period = self._period(action)
+        measure = ADDED_UP.get(action.metric)
+        if measure is None and action.metric == "version_count" and not action.status:
+            # "Versions last week" or "versions per week": the versions made then, not their status now.
+            measure = "submitted_versions" if period or action.group_by == "week" else None
+        if measure:
+            return await self._added_up(action, measure, period)
+        if period:
+            raise Unanswered("I count tasks, shots and versions as they are now. Over a period I can add up hours, "
+                             "retakes, completed tasks and submitted versions.")  # fmt: skip
         if action.group_by == "week":
-            raise Unanswered("I can't show figures week by week yet.")
+            raise Unanswered("Week by week I can show hours, retakes, completed tasks and submitted versions.")
         if action.metric == "overdue_task_count":
             return await self._overdue_figures(action)
 
@@ -343,7 +423,114 @@ class Reader:
             text += f" {top[0]} has the most: {ranked[0][1]:,}."
         heading = {"person": "Person"}.get(group_by, group_by.capitalize())
         columns = [("name", heading, "text"), ("count", f"{kind.capitalize()}s", "number")]
-        return Answer(text, Table(columns, [{"name": name, "count": count} for name, count in ranked], len(ranked)))
+        rows = [{"name": name, "count": count} for name, count in ranked]
+        return Answer(text, Table(columns, rows, len(ranked)), chart=chart_for(rows, group_by))
+
+    # -- figures StudioHub adds up (CR-104) ---------------------------------------------------------------------
+
+    def _period(self, action: RunMetric) -> tuple[date, date, str] | None:
+        """
+        The period's days and its words. One the person did not write is left out, as a filter is, unless they
+        named another span of time: then the figure would be for a time they did not ask about, so it is said.
+        """
+        if action.period is None:
+            return None
+        if period_written(action.period, self._words):
+            start, end = dates_of(action.period, date.fromisoformat(self._today))
+            return start, end, f"{PERIODS[action.period]} ({span(start, end)})"
+        if names_a_time(self._words):
+            raise Unanswered("I can add up figures for today, yesterday, this or last week, this or last month, "
+                             "the last 7 or 30 days, or this year.")  # fmt: skip
+        return None
+
+    async def _added_up(self, action: RunMetric, measure: str, period: tuple[date, date, str] | None) -> Answer:
+        noun = {"hours": "hours", "retakes": "retakes", "completed_tasks": "completed tasks",
+                "submitted_versions": "submitted versions"}[measure]  # fmt: skip
+        if action.status or action.group_by == "status":
+            raise Unanswered(f"I can't add up {noun} by status.")
+        params: Row = {"measure": measure, "group_by": action.group_by}
+        if action.group_by != "project":
+            params["project"] = self._need_project()["id"]
+        department = person = sequence = None
+        if action.department and self._written(action.department):
+            department = params["department"] = await self._department(action.department)
+        if action.person and self._written(action.person):
+            params["person"], person = await self._who(action.person)
+        if action.sequence and self._written(action.sequence):
+            found = await self._one("sequence", action.sequence)
+            params["sequence"], sequence = found["id"], found["code"]
+        if period:
+            params["start_date"], params["end_date"] = period[0].isoformat(), period[1].isoformat()
+        try:
+            found = await self._api.get("analytics/query/", **params)
+        except Hidden:
+            if measure == "hours" and person and person != "you":
+                raise Unanswered("You can see only your own logged hours, not another person's.") from None
+            raise Unanswered(f"The {noun} aren't open to you.") from None
+
+        is_hours = measure == "hours"
+        mine = person == "you" or (is_hours and bool(found.get("own_only")) and person is None)
+        words = {
+            "hours": ["Your approved hours" if mine else f"{person}'s approved hours" if person else "Approved hours"],
+            "retakes": ["Retakes", *([f"on tasks assigned to {person}"] if person else [])],
+            "completed_tasks": ["Completed tasks", *([f"assigned to {person}"] if person else [])],
+            "submitted_versions": ["Versions submitted", *([f"by {person}"] if person else [])],
+        }[measure]
+        if department:
+            words.insert(1, f"in {department}")
+        if sequence:
+            words.append(f"in sequence {sequence}")
+        words.append(
+            "in the projects open to you" if action.group_by == "project" else f"in {self._need_project()['code']}"
+        )
+        when = period[2] if period else "all time"
+
+        def figure(value: Any) -> str:
+            return hours(Decimal(value)) if is_hours else f"{int(value):,}"
+
+        text = f"{' '.join(words)}, {when}: {figure(found['total'])}."
+        if is_hours and Decimal(found.get("pending") or 0):
+            text += f" Another {figure(found['pending'])} are waiting for approval."
+        if is_hours and found.get("own_only") and person is None:
+            text += " You can see only your own hours."
+
+        if measure in {"retakes", "completed_tasks"}:
+            since = found.get("since")
+            first = datetime.fromisoformat(since).astimezone(self._zone).date() if since else None
+            if first and (period is None or period[0] < first):
+                text += f" The status history starts on {day(first)}."
+        groups = found.get("groups") or []
+        if action.group_by == "none":
+            return Answer(text)
+
+        empty = {"department": "No department", "person": "Nobody", "sequence": "No sequence", "project": "No project"}
+        rows = []
+        for group in groups:
+            name = group["id"] if action.group_by == "week" else group.get("label") or empty[action.group_by]
+            value = float(Decimal(group["value"])) if is_hours else int(group["value"])
+            row = {"name": name, "value": value}
+            if is_hours:
+                row["pending"] = float(Decimal(group.get("pending") or 0))
+            rows.append(row)
+        if action.group_by == "week":
+            if measure == "completed_tasks" and sum(row["value"] for row in rows) > int(found["total"]):
+                text += " A task finished again in another week counts in both weeks."
+        elif len(rows) > 1 and rows[0]["value"] > 0 and rows[0]["value"] != rows[1]["value"]:
+            text += f" {rows[0]['name']} has the most: {figure(groups[0]['value'])}."
+        if found.get("more"):
+            text += f" The table shows the first {len(rows)} of {len(rows) + found['more']}."
+
+        heading = {
+            "week": "Week of",
+            "person": "Assigned to" if measure in {"retakes", "completed_tasks"} else "Person",
+        }.get(action.group_by, action.group_by.capitalize())
+        columns = [("name", heading, "date" if action.group_by == "week" else "text"),
+                   ("value", "Approved hours" if is_hours else noun.capitalize(), "number")]  # fmt: skip
+        if is_hours:
+            columns.append(("pending", "Waiting for approval", "number"))
+        return Answer(
+            text, Table(columns, rows, len(rows) + int(found.get("more") or 0)), chart=chart_for(rows, action.group_by)
+        )
 
     # -- filters, each looked up before it is used ------------------------------------------------------------
 
