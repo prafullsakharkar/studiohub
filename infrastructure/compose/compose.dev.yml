@@ -20,6 +20,11 @@
 # application on http://localhost (NGINX_DEV_PORT, default 80) and passes /api/ to Django over plain
 # HTTP with infrastructure/docker/nginx/dev.conf (the image's own site needs the internal TLS that
 # only compose.prod.yml sets up). Flower starts with `--profile monitoring`.
+#
+# The assistant (CR-102) starts with `--profile assistant` (or COMPOSE_PROFILES=assistant). It answers on
+# http://localhost/assistant/ through nginx, reads StudioHub as the signed-in person through Django, and asks the
+# model of the host's own Ollama (port 11434, which must listen beyond 127.0.0.1; ASSISTANT_DEV_MODEL_URL to name
+# another). Without it the web application shows no assistant and all else works.
 
 x-dev-backend: &dev-backend
   build:
@@ -90,9 +95,38 @@ services:
     <<: *dev-backend
     command: /start-beat.sh
 
+  assistant:
+    profiles: ["assistant"]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/assistant/Dockerfile
+    environment:
+      # A name without a dot: the assistant accepts only this machine, a private address or a container name.
+      ASSISTANT_MODEL_URL: ${ASSISTANT_DEV_MODEL_URL:-http://ollama-host:11434}
+      ASSISTANT_MODEL: ${ASSISTANT_DEV_MODEL:-qwen3.8:27b}
+      ASSISTANT_API_URL: http://django:8000
+      ASSISTANT_API_HOST: localhost   # in DJANGO_ALLOWED_HOSTS of backend/.env.local
+      ASSISTANT_TIME_ZONE: ${TIME_ZONE:-UTC}
+      # StudioHub's permission assistant.use still decides who opens it (superusers, the AI Assistant check).
+      ASSISTANT_PEOPLE: ${ASSISTANT_DEV_PEOPLE:-everyone}
+    extra_hosts:
+      - "ollama-host:host-gateway"
+    volumes:
+      - assistant_dev_data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      - django
+    networks:
+      - backend
+
   flower:
     <<: *dev-backend
     command: /start-flower.sh
     profiles: ["monitoring"]
     ports:
       - "127.0.0.1:5555:5555"
+
+volumes:
+  assistant_dev_data:
