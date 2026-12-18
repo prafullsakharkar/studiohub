@@ -10,9 +10,10 @@ import { Button } from '@/shared/components/Button';
 import { RowActionButton } from '@/shared/components/RowActionButton';
 import { AnswerView } from './AnswerView';
 import { useConversations, useDeleteConversation } from './hooks';
+import { ResizeHandle } from './ResizeHandle';
 
 const LONGEST = 2000;
-const EXAMPLES = ['My tasks in progress', 'How many tasks are overdue per department?', 'Versions waiting for my review'];
+const EXAMPLES = ['My tasks in progress', 'How many tasks are overdue per department?', 'Versions waiting for my review', 'How do I submit my work for review?'];
 const STEPS: Record<Step, string> = { choosing: 'Working out what you need', reading: 'Reading StudioHub' };
 
 /** What went wrong, and what the person can do about it. */
@@ -213,8 +214,9 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
         // A dialog opened from here closes alone.
         if (event.key === 'Escape' && !event.defaultPrevented && !(event.target as Element).closest('[role="dialog"]')) onClose();
       }}
-      className={`${open ? 'flex' : 'hidden'} fixed right-0 top-14 bottom-0 z-[34] w-full sm:w-[440px] flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl`}
+      className={`${open ? 'flex' : 'hidden'} fixed right-0 top-14 bottom-0 z-[34] w-full sm:w-(--assistant-width) flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl`}
     >
+      <ResizeHandle />
       <header className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{listing ? 'Conversations' : 'Assistant'}</h2>
         <div className="flex items-center gap-1.5">
@@ -232,7 +234,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
             {notice && <p className="text-xs text-amber-700 dark:text-amber-400">{notice}</p>}
             {exchanges.length === 0 && step === null && (
               <div className="space-y-3">
-                <p className="text-sm text-slate-700 dark:text-slate-300">Ask about the projects, shots, tasks and versions you can see in StudioHub. Counts and lists use the project chosen in the toolbar.</p>
+                <p className="text-sm text-slate-700 dark:text-slate-300">Ask about the projects, shots, tasks and versions you can see in StudioHub, or how something is done here. Counts and lists use the project chosen in the toolbar.</p>
                 <ul className="space-y-1.5" aria-label="Examples">
                   {EXAMPLES.map((example) => (
                     <li key={example}>

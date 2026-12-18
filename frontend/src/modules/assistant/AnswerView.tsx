@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
-import type { Answer, AnswerTable, Card, CardState, Value, ValueKind } from '@/api/assistant/assistant';
+import type { Answer, AnswerTable, Card, CardState, GuideBlock, Value, ValueKind } from '@/api/assistant/assistant';
 import { Button } from '@/shared/components/Button';
 import { formatDate, formatDateTime, formatNumber } from '@/core/locale/studioLocale';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -134,10 +134,59 @@ const ChangeCard: React.FC<{ card: Card } & CardActions> = ({ card, proposalId, 
   );
 };
 
+/** A line of the guide: what stands between `**` is a name on screen. Nothing else in it is markup. */
+const GuideLine: React.FC<{ line: string }> = ({ line }) => (
+  <>
+    {line.split('**').map((part, index) =>
+      index % 2 === 1 ? (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a line's parts never change order
+        <strong key={index} className="font-semibold text-slate-900 dark:text-white">
+          {part}
+        </strong>
+      ) : (
+        part
+      ),
+    )}
+  </>
+);
+
+const Guide: React.FC<{ blocks: GuideBlock[] }> = ({ blocks }) => (
+  <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300 break-words">
+    {blocks.map(([kind, lines]) => {
+      if (kind === 'text') {
+        return (
+          <p key={lines[0]}>
+            <GuideLine line={lines[0]} />
+          </p>
+        );
+      }
+      const List = kind === 'steps' ? 'ol' : 'ul';
+      return (
+        <List key={lines[0]} className={`${kind === 'steps' ? 'list-decimal' : 'list-disc'} pl-5 space-y-1`}>
+          {lines.map((line) => (
+            <li key={line}>
+              <GuideLine line={line} />
+            </li>
+          ))}
+        </List>
+      );
+    })}
+  </div>
+);
+
 /** One answer: its sentence, then a record's fields or the table behind the figure. Text is shown as text, never as markup. */
 export const AnswerView: React.FC<{ answer: Answer } & CardActions> = ({ answer, ...actions }) => (
   <div className="space-y-2">
-    <p className="text-sm text-slate-900 dark:text-slate-100 whitespace-pre-wrap break-words">{answer.text}</p>
+    <p className={`text-sm text-slate-900 dark:text-slate-100 whitespace-pre-wrap break-words${answer.guide?.length && !answer.guide_title ? ' font-semibold' : ''}`}>{answer.text}</p>
+    {answer.guide && answer.guide.length > 0 && !answer.guide_title && <Guide blocks={answer.guide} />}
+    {answer.guide && answer.guide.length > 0 && answer.guide_title && (
+      <details className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5">
+        <summary className="cursor-pointer text-xs font-semibold text-cyan-700 dark:text-cyan-300">From the guide: {answer.guide_title}</summary>
+        <div className="mt-2">
+          <Guide blocks={answer.guide} />
+        </div>
+      </details>
+    )}
     {answer.card && <ChangeCard card={answer.card} {...actions} />}
     {answer.fields.length > 0 && (
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-slate-200 dark:border-slate-800 p-2.5 text-xs">
@@ -153,7 +202,7 @@ export const AnswerView: React.FC<{ answer: Answer } & CardActions> = ({ answer,
     {answer.table && answer.table.rows.length > 0 && <ResultTable table={answer.table} />}
     {isPage(answer.link) && (
       <Link to={answer.link} className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">
-        Open the page <ArrowRight className="w-3 h-3" aria-hidden="true" />
+        {answer.link_name ? `Open ${answer.link_name}` : 'Open the page'} <ArrowRight className="w-3 h-3" aria-hidden="true" />
       </Link>
     )}
   </div>

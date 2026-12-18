@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import type { Answer } from '@/api/assistant/assistant';
 import { AuthContext } from '@/core/auth/AuthContext';
 import { tokenStorage } from '@/core/auth/tokenStorage';
@@ -236,6 +236,70 @@ describe('asking', () => {
   });
 });
 
+describe('the width of the panel', () => {
+  const screenOf = (width: number) => {
+    vi.stubGlobal('innerWidth', width);
+    fireEvent(window, new Event('resize'));
+  };
+  const edge = () => screen.getByRole('separator', { name: 'Resize the assistant' });
+  const width = () => document.body.style.getPropertyValue('--assistant-width');
+  const dragTo = (from: number, to: number) => {
+    fireEvent.pointerDown(edge(), { button: 0, clientX: from });
+    fireEvent.pointerMove(edge(), { clientX: to });
+    fireEvent.pointerUp(edge(), { clientX: to });
+  };
+  /** A pointer made by a test is not one the browser knows, so capturing it would be refused. */
+  let capture: MockInstance<Element['setPointerCapture']>;
+  beforeEach(() => {
+    localStorage.removeItem('studiohub.assistantWidth');
+    screenOf(1600);
+    capture = vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => undefined);
+  });
+  afterEach(() => capture.mockRestore());
+
+  it('dragging the left edge widens it to half of the screen at most, and narrows it to 340', async () => {
+    await openPanel();
+    expect(width()).toBe('440px');
+    dragTo(1160, 1000);
+    expect(width()).toBe('600px');
+    // Or the drag would end as soon as the pointer left the narrow edge.
+    expect(capture.mock.contexts).toEqual([edge()]);
+    fireEvent.pointerMove(edge(), { clientX: 900 });
+    expect(width()).toBe('600px');
+    dragTo(1000, 100);
+    expect(width()).toBe('800px');
+    expect(edge().getAttribute('aria-valuemax')).toBe('800');
+    dragTo(800, 1590);
+    expect(width()).toBe('340px');
+  });
+
+  it('the arrow keys move it too', async () => {
+    await openPanel();
+    fireEvent.keyDown(edge(), { key: 'ArrowLeft' });
+    expect(width()).toBe('464px');
+    fireEvent.keyDown(edge(), { key: 'ArrowRight' });
+    fireEvent.keyDown(edge(), { key: 'ArrowRight' });
+    expect(width()).toBe('416px');
+    fireEvent.keyDown(edge(), { key: 'End' });
+    expect(edge().getAttribute('aria-valuenow')).toBe('800');
+  });
+
+  it('is remembered, and never more than half of a smaller window', async () => {
+    await openPanel();
+    dragTo(1160, 900);
+    cleanup();
+    expect(width()).toBe('');
+    await openPanel();
+    expect(width()).toBe('700px');
+    act(() => screenOf(1000));
+    expect(width()).toBe('500px');
+    act(() => screenOf(660));
+    expect(width()).toBe('330px');
+    act(() => screenOf(1600));
+    expect(width()).toBe('700px');
+  });
+});
+
 describe('earlier conversations', () => {
   it('opens one, and goes on in it', async () => {
     replies = [lines(...flow.not_found.lines)];
@@ -424,5 +488,55 @@ describe('a change', () => {
     fireEvent.click(within(card()).getByRole('button', { name: 'Confirm' }));
     expect(await within(card()).findByText('SH010_COMP is now Pending Review.')).toBeTruthy();
     expect(new Set(decisionsAsked().map(({ path }) => path)).size).toBe(1);
+  });
+});
+
+/** Phase 5: a page of the user guide (docs/sync/samples/assistant/_guide_flow.json, the real backend). */
+describe('how something is done', () => {
+  const guided = loadSample<{ open: Answer; locked: Answer; nothing: Answer }>('assistant/_guide_flow.json');
+  const show = (answer: Answer) =>
+    render(
+      <MemoryRouter>
+        <AnswerView answer={answer} />
+      </MemoryRouter>,
+    );
+
+  it('shows the steps numbered, the names on screen in bold, and a link to where it starts', () => {
+    const { container } = show(guided.open);
+    expect(screen.getByText('Submit an image sequence')).toBeTruthy();
+    const steps = within(container.querySelector('ol') as HTMLElement).getAllByRole('listitem');
+    expect(steps).toHaveLength(4);
+    expect(steps[0].textContent).toBe('Press Submit for review on your task in My Work.');
+    expect([...steps[0].querySelectorAll('strong')].map((one) => one.textContent)).toEqual(['Submit for review', 'My Work']);
+    expect(container.textContent).not.toContain('**');
+    expect(screen.getByRole('link', { name: 'Open My Work' }).getAttribute('href')).toBe('/my-work');
+  });
+
+  it('a page beyond the person’s roles says so first and opens nothing', () => {
+    const { container } = show(guided.locked);
+    expect(container.querySelectorAll('p')[1].textContent).toBe("Your roles don't include this, so you may not see these buttons. An administrator can change that.");
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('nothing on it in the guide: one sentence', () => {
+    const { container } = show(guided.nothing);
+    expect(container.textContent).toBe('The user guide has nothing on that yet. Your lead or coordinator may know.');
+  });
+
+  it('a question back keeps its words, with the page folded under it', () => {
+    const { container } = show({ ...guided.open, text: 'Which task?', guide_title: 'Submit an image sequence', answered: false });
+    expect(screen.getByText('Which task?').className).not.toContain('font-semibold');
+    const folded = container.querySelector('details') as HTMLDetailsElement;
+    expect(folded.open).toBe(false);
+    expect(folded.querySelector('summary')?.textContent).toBe('From the guide: Submit an image sequence');
+    expect(folded.querySelectorAll('ol li')).toHaveLength(4);
+    expect(container.querySelectorAll('ol')).toHaveLength(1);
+  });
+
+  it('points are a list without numbers, and text in a page is never markup', () => {
+    const { container } = show({ ...guided.open, guide: [['points', ['**Retake**: <b>fix</b> it', 'plain']]] });
+    expect(container.querySelector('ol')).toBeNull();
+    expect(container.querySelectorAll('ul li')[0].textContent).toBe('Retake: <b>fix</b> it');
+    expect(container.querySelector('b')).toBeNull();
   });
 });

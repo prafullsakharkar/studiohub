@@ -195,6 +195,19 @@ def period_cases(today: date) -> list:
     ]  # fmt: skip
 
 
+# Pages whose steps each role can carry out, and pages it is told are beyond it.
+GUIDE = [
+    (
+        "Artist",
+        ("submit-sequence", "log-time", "change-status", "add-note"),
+        ("assign", "approve-time", "decide", "sign-off", "give-role"),
+    ),
+    ("Lead", ("assign", "split-task", "approve-time", "pass-on", "my-team"), ("sign-off", "reopen", "give-role")),
+    ("Super", ("sign-off", "reopen", "decide", "assign", "publish"), ("give-role",)),
+    ("Admin", ("give-role", "add-member"), ()),
+]
+
+
 def record(client, headers: dict[str, str], ids: dict, chosen: dict) -> dict:
     """The answers the web application's tests are pinned to: docs/sync/samples/assistant/_chat_flow.json."""
     said = {
@@ -259,8 +272,12 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
     )
     chosen: dict = {}
 
-    def model(_: httpx.Request) -> httpx.Response:
-        body = {"message": {"content": json.dumps(chosen)}, "done": True, "done_reason": "stop"}
+    page = {"page": "none"}
+
+    def model(request: httpx.Request) -> httpx.Response:
+        # The guide's page is a question of its own, told apart by what it may be answered with.
+        picks = "page" in json.loads(request.content)["format"].get("properties", {})
+        body = {"message": {"content": json.dumps(page if picks else chosen)}, "done": True, "done_reason": "stop"}
         return httpx.Response(200, text=json.dumps(body))
 
     def sign_in(name: str) -> dict[str, str]:
@@ -332,6 +349,21 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
                     )
                 if got != wanted:
                     wrong.append(f"{who} / {words} / {project}: {got!r}, expected {wanted!r} ({answer['text']})")
+
+        # The guide (phase 5): what each role is told it can do is what StudioHub lets it do.
+        chosen.clear()
+        chosen.update({"action": "search_help", "query": "help"})
+        guided: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_GUIDE: phase 5, the user guide"}
+        for who, opens, locked in GUIDE:
+            for page["page"] in (*opens, *locked):
+                answer = ask(who, f"how do I {page['page']}?")
+                guided.setdefault("locked" if page["page"] in locked else "open", answer)
+                if (answer["link"] is None) != (page["page"] in locked):
+                    wrong.append(f"{who} / guide {page['page']}: {'open' if answer['link'] else 'locked'}")
+        page["page"] = "none"
+        guided["nothing"] = ask("Artist", "how do I print a call sheet?")
+        if capture := os.environ.get("ASSISTANT_CAPTURE_GUIDE"):
+            Path(capture).write_text(json.dumps(guided, indent=1, ensure_ascii=False) + "\n")
 
         for who, code, project, text in (
             ("Super", "SH010_COMP", "MIRAGE", "Task SH010_COMP (SH010_COMP work) is In Progress, assigned to"),

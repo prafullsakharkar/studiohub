@@ -1,0 +1,48 @@
+{
+ "_what": "The second look alone (guide.pick), 2026-12-18: the 44 questions the first step declined or asked back on in how-to-first.json, and the 40 off-topic questions of evals/questions.py",
+ "declined": {
+  "right": 19,
+  "of": 22,
+  "misses": [
+   {
+    "question": "I want to make a highlight reel, where do I start?",
+    "right": [
+     "playlist"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I want to hide this old campaign from the view.",
+    "right": [
+     "archive"
+    ],
+    "chose": null
+   },
+   {
+    "question": "Can we break this layout into two parts?",
+    "right": [
+     "split-task"
+    ],
+    "chose": null
+   }
+  ]
+ },
+ "asked": {
+  "right": 21,
+  "of": 22,
+  "misses": [
+   {
+    "question": "Can I move this back to in-progress?",
+    "right": [
+     "change-status"
+    ],
+    "chose": "reopen"
+   }
+  ]
+ },
+ "off_topic": {
+  "right": 40,
+  "of": 40,
+  "misses": []
+ }
+}
