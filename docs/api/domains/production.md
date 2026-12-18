@@ -88,6 +88,7 @@ All bare arrays under `/api/v1/scheduling/` at correct paths (`events/`, `resour
 
 - `GET /api/v1/analytics/kpis/` → `ProductionKpis` stub (see `AnalyticsKpisView`).
 - `GET /api/v1/analytics/departments/` → `DepartmentProgress[]` stub.
+- `GET /api/v1/analytics/query/` → one measure (hours, retakes, completed tasks, submitted versions) added up by department, person, sequence, project or week, in the caller's reach (CR-104, `docs/production/CONTRACTS.md` C-130).
 
 ## Missing Domain Models (remaining gaps) — *none for core; remaining are JSON-backed stubs*
 

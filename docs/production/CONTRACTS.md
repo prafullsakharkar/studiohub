@@ -723,3 +723,11 @@ Migration `production.0028`, data only: the creators of existing projects who ha
 | C-129 | `GET`/`PATCH /auth/me/`, and `user` in the answers of `POST /auth/login/` and `POST /auth/mfa/challenge/` | Nothing told an administrator by role from anyone else. | `all_projects` (boolean): the person reaches every project without being a member. |
 
 No migration, no permission code.
+
+## CR-104: figures added up for a question (D-74)
+
+| ID | Route | Before | After |
+|---|---|---|---|
+| C-130 | `GET analytics/query/` (new) | Hours and retakes could only be had by reading every row. | `measure` (required): `hours` (`timelog.view`), `retakes`, `completed_tasks` (`task.view`), `submitted_versions` (`version.view`). `group_by`: `none` (default), `department`, `person`, `sequence`, `project`, `week`. Filters, all optional: `project`, `person`, `sequence` (UUIDs), `department` (a name, case ignored), `start_date`, `end_date` (both included). By week without dates: the last 12 weeks; 53 at most. 200: `{"measure", "group_by", "unit": "hours"\|"count", "own_only", "filters", "time_zone", "as_of", "since", "total", "groups": [{"id", "label", "value"}], "more"}`; for hours also `pending`, on the answer and each group, and every figure is text with two decimals. Groups: highest first, 100 at most, `more` says how many were left out (still in `total`); weeks in order, empty ones as 0, `id` the Monday. `id` null: rows without a value for the grouping. A sequence's label starts with its project's code unless `project` is given. 400 naming the parameter: unknown, empty, repeated, or an id or department that doesn't exist or isn't in reach. 403: the permission is missing, or `person` is somebody else without `timelog.view_all`. |
+
+No migration, no permission code.

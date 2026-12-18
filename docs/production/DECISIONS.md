@@ -691,3 +691,15 @@ Approved by the owner on 2026-12-17: Q-101-1 = A.
 * **`GET /auth/me/`** (and the user a sign-in returns) carries `all_projects`: true for a superuser and for a holder of a role of ADMIN priority, from `ProductionBaseSelector.is_platform_admin`, the rule every project route already applies. Read only, and it grants nothing: the server checks each request as before.
 * **The browser** treats such a person as it treated a superuser when the question is which projects they reach: the toolbar, a project's page and the checks inside a project. A narrowed or client membership doesn't narrow them, as on the server.
 * **Permission codes still apply.** An administrator by role without `shot.delete` isn't offered it. What needs `is_superuser` still does.
+
+## D-74 One reporting route that adds up hours, retakes, completed tasks and versions (CR-104)
+
+Approved by the owner on 2026-12-17: Q-104-1 = A (approved hours count, submitted ones stand beside them), Q-104-2 = A (a retake is its task's present assignee's), Q-104-3 = A (the existing permissions decide who may compare people).
+
+* **`GET analytics/query/`** adds up one measure, grouped one way, over rows the caller could open one by one: the lists' narrowing, and only their own hours without `timelog.view_all`. A total therefore holds nothing hidden from them, and taking one figure from another reveals nothing.
+* **The measures are the ones the screens already count:** hours as a task's "Hours logged" (approved entries, corrections included), retakes as Needs attention (D-65), completed tasks as the dashboard's velocity. None is a new definition.
+* **A completed task counts once in each week and once in the total.** Finished, reopened and finished again in another week, it is in both weeks, so weeks can add up to more than the total.
+* **Status history has no narrowing of its own.** It is read only through the tasks in the caller's reach; a deleted task's history is left out.
+* **Vendor and client members:** the projects they reach as such are left out, whatever else they are a member of.
+* **It refuses what a list route ignores:** an unknown, empty or repeated parameter, and an unknown id or department, are a 400. In a figure each would read as a confident wrong number. A project out of reach gets the same words as one that doesn't exist.
+* **Not recorded:** who had a task when it was sent back. Retakes and completed tasks per person go by who has it now.

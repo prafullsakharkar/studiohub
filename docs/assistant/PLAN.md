@@ -167,7 +167,7 @@ Each one is released on its own, switched off by default, and stops for review.
 |---|---|---|---|
 | **1. Foundation** | P0, P1 | Service, the two networks, model client, question set of 200 or more on invented data, model test **on the production card** | No outside connection; no route to PostgreSQL; a model is chosen on figures |
 | **2. Ask** | P2, P4, F1, F2 | Chat panel, conversations, streaming, finding records, links to sources, the counts that exist today, off-topic refusal | Same results as the API for every role; off-topic and hostile-text questions pass; speed measured |
-| **3. Analytics** | P5 | The reporting endpoint, tables, charts | 50 or more questions match hand-written answers exactly |
+| **3. Analytics** | P5 | The reporting endpoint (built, CR-104), tables, charts | 50 or more questions match hand-written answers exactly |
 | **4. Do** | P6, F3 | The first list of actions, with cards | Nothing runs without a person's Confirm; never twice; same side effects as the screen |
 | **5. Complete** | P3 (user guide only), P7, P8 | More actions, "how do I" answers, load and failure tests, pilot | Go or no-go with the owner |
 
