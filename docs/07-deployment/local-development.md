@@ -30,6 +30,15 @@ further down describe an older layout and older file names):
   has no entry in the container: harmless.
 - The image has no dev dependencies, so `config.settings.local` loads the debug toolbar only where it
   is installed (on the host, not in the container).
+- The assistant (CR-102): `--profile assistant` (or `COMPOSE_PROFILES=assistant`) adds the service
+  `assistant`, which nginx serves at `/assistant/`. It reads StudioHub through `django` as the
+  signed-in person and asks the model of **this host's own Ollama** (`http://ollama-host:11434`,
+  Docker's host gateway, so Ollama must listen beyond `127.0.0.1`; `ASSISTANT_DEV_MODEL_URL` and
+  `ASSISTANT_DEV_MODEL` to change them). StudioHub's permission `assistant.use` decides who sees it
+  (superusers, and the AI Assistant check on Access → People, which needs `init_platform` on the
+  database); `ASSISTANT_DEV_PEOPLE` narrows it further (default `everyone`). Its conversations are
+  kept in the volume `assistant_dev_data`. Without the profile the web application shows no
+  assistant.
 
 Never run tests or checks against this stack: it is the live development database. Use the pytest
 test database, or the production compose stack under its own project name.
