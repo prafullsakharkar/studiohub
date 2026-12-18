@@ -344,3 +344,140 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
             if not answer["text"].startswith(text):
                 wrong.append(f"{who} / {code}: {answer['text']}")
     assert not wrong, "\n" + "\n".join(wrong)
+
+
+STATUS = {"action": "set_task_status"}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_changes_go_through_studiohubs_own_rules(live_server, django_user_model, tmp_path):
+    """
+    Phase 4: each change is made only on Confirm, once, as the person, and StudioHub's own rules decide.
+
+    The artist may move only their own task, and not to Approved (CR-81, D-47); a lead narrowed to Compositing
+    does not see FX tasks; a supervisor may assign and approve. Each outcome is read back from the database.
+    """
+    from apps.production.models import ProjectNote, Task, Timelog
+    from django.conf import settings as django
+    from django.db import connection
+    from django.utils import timezone
+    from starlette.testclient import TestClient
+
+    from studiohub_assistant.app import create_app
+    from studiohub_assistant.config import Settings
+    from studiohub_assistant.model import ModelClient
+
+    assert connection.settings_dict["NAME"].startswith("test_"), "refusing: not a test database"
+    ids = seed(django_user_model.objects)
+    settings = Settings(
+        api_url=live_server.url.replace("localhost", "127.0.0.1"),
+        data_file=str(tmp_path / "chats"),
+        people="everyone",
+        time_zone=django.TIME_ZONE,
+    )
+    chosen: dict = {}
+
+    def model(_: httpx.Request) -> httpx.Response:
+        body = {"message": {"content": json.dumps(chosen)}, "done": True, "done_reason": "stop"}
+        return httpx.Response(200, text=json.dumps(body))
+
+    def sign_in(name: str) -> dict[str, str]:
+        answer = httpx.post(
+            f"{live_server.url}/api/v1/auth/login/",
+            json={"email": f"{name.lower()}@example.test", "password": PASSWORD},
+        )
+        assert answer.status_code == 200, answer.text
+        return {"Authorization": f"Bearer {answer.json()['tokens']['access']}"}
+
+    people = {name: sign_in(name) for name in ("Super", "Lead", "Artist", "Other")}
+    flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE: phase 4, changes"}
+
+    def status(code: str) -> str:
+        return Task.objects.get(code=code).status
+
+    with TestClient(create_app(settings, model=ModelClient(settings, transport=httpx.MockTransport(model)))) as client:
+
+        def offer(who: str, words: str, action: dict, project: str = "MIRAGE") -> dict:
+            chosen.clear()
+            chosen.update(action)
+            body = {"message": words, "project_id": ids[project]}
+            answer = client.post("/assistant/v1/chat", json=body, headers=people[who])
+            assert answer.status_code == 200, (who, answer.text)
+            return json.loads(answer.text.strip().splitlines()[-1])
+
+        def press(who: str, offered: dict, choice: str = "confirm") -> httpx.Response:
+            return client.post(f"/assistant/v1/changes/{offered['proposal_id']}/{choice}", headers=people[who])
+
+        def outcome(who: str, words: str, action: dict, project: str = "MIRAGE") -> tuple[str, str]:
+            offered = offer(who, words, action, project)
+            if "proposal_id" not in offered:
+                return "no card", offered["answer"]["text"]
+            card = press(who, offered).json()["answer"]["card"]
+            return card["state"], card["result"]
+
+        # The artist's own task, to Pending Review: made. The card first, and nothing before Confirm.
+        offered = offer("Artist", "move SH010_COMP to pending review", {**STATUS, "task": "SH010_COMP", "status": "Pending Review"})  # fmt: skip
+        assert offered["answer"]["card"]["rows"] == [["Status", "In Progress", "Pending Review"]]
+        assert status("SH010_COMP") == "In Progress"
+        assert press("Super", offered).status_code == 404, "another person cannot confirm it"
+        confirmed = press("Artist", offered)
+        assert confirmed.json()["answer"]["card"]["result"] == "SH010_COMP is now Pending Review."
+        assert status("SH010_COMP") == "Pending Review"
+        flow["status"] = {"offered": offered, "confirmed": confirmed.json()}
+
+        # On to Approved: the artist lacks task.approve, so StudioHub refuses, in its own words.
+        state, said = outcome("Artist", "approve SH010_COMP", {**STATUS, "task": "SH010_COMP", "status": "Approved"})
+        assert (state, status("SH010_COMP")) == ("refused", "Pending Review")
+        assert said.startswith("StudioHub refused: ") and "task.approve" in said, said
+        flow["refused"] = said
+
+        # Assigning a task that is not theirs: refused for the artist, made for the supervisor.
+        assign = {"action": "assign_task", "task": "SH020_FX", "person": "Artist"}
+        state, said = outcome("Artist", "assign SH020_FX to me", {**assign, "person": "me"})
+        assert state == "refused" and Task.objects.get(code="SH020_FX").assignee is None, said
+        assert outcome("Super", "assign SH020_FX to Artist", assign) == ("done", "SH020_FX is now assigned to Artist Test.")  # fmt: skip
+        assert Task.objects.get(code="SH020_FX").assignee.email == "artist@example.test"
+
+        # The supervisor approves what the artist sent for review.
+        assert (
+            outcome("Super", "approve SH010_COMP", {**STATUS, "task": "SH010_COMP", "status": "Approved"})[0] == "done"
+        )
+        assert status("SH010_COMP") == "Approved"
+
+        # Time, pressed twice: logged once, as the artist, for today, waiting for approval as on the screen.
+        offered = offer("Artist", "log 2 hours on SH020_COMP", {"action": "log_time", "task": "SH020_COMP", "hours": 2})
+        first, again = press("Artist", offered).json(), press("Artist", offered).json()
+        assert first == again and first["answer"]["card"]["state"] == "done"
+        logged = Timelog.objects.filter(task__code="SH020_COMP", person__email="artist@example.test")
+        assert [(str(one.duration_hours), one.date, one.status) for one in logged] == [("2.00", timezone.localdate(), "Submitted")]  # fmt: skip
+        flow["time"] = {"offered": offered, "confirmed": first}
+
+        # A note, on the task and its shot.
+        note = {"action": "add_note", "record": "SH020_COMP", "text": "the matte edge flickers at frame 1012"}
+        assert outcome("Artist", "note on SH020_COMP: the matte edge flickers at frame 1012", note)[0] == "done"
+        made = ProjectNote.objects.get(subject="the matte edge flickers at frame 1012")
+        assert made.task.code == "SH020_COMP" and [link.entity_type for link in made.links.all()] == ["Shot"]
+
+        # The lead, narrowed to Compositing, does not see FX tasks: no card. Their own department's task moves.
+        state, said = outcome("Lead", "start SH010_FX", {**STATUS, "task": "SH010_FX", "status": "In Progress"})
+        assert (state, said) == ("no card", "I can't find task SH010_FX in MIRAGE.")
+        assert outcome("Lead", "SH020_COMP back to in progress", {**STATUS, "task": "SH020_COMP", "status": "In Progress"})[0] == "done"  # fmt: skip
+
+        # Another project's person: the project is not open to them, so nothing is offered.
+        assert (
+            outcome("Other", "start SH010_FX", {**STATUS, "task": "SH010_FX", "status": "In Progress"})[0] == "no card"
+        )
+
+        # The record moved on under the card: nothing written, a new card from what it says now.
+        offered = offer("Super", "start SH010_FX", {**STATUS, "task": "SH010_FX", "status": "In Progress"})
+        Task.objects.filter(code="SH010_FX").update(status="Retake")
+        changed = press("Super", offered).json()
+        assert status("SH010_FX") == "Retake"
+        assert changed["answer"]["card"]["rows"] == [["Status", "Retake", "In Progress"]] and changed["proposal_id"]
+        cancelled = client.post(f"/assistant/v1/changes/{changed['proposal_id']}/cancel", headers=people["Super"])
+        assert cancelled.json()["answer"]["card"]["state"] == "cancelled" and status("SH010_FX") == "Retake"
+        flow["changed"] = changed
+        flow["cancelled"] = cancelled.json()
+
+    if capture := os.environ.get("ASSISTANT_CAPTURE_CHANGES"):
+        Path(capture).write_text(json.dumps(flow, indent=1) + "\n")

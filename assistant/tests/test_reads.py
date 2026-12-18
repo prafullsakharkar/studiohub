@@ -22,7 +22,8 @@ def read(words: str, action: dict, *, who="ana", project=MIRAGE, hub: FakeStudio
         async with connect(Settings(), transport=hub.transport()) as http:
             api = StudioHub(http, who)
             row = await api.get(f"projects/{project}/") if project else None
-            person = Person({"ana": ANA, "bo": BO}[who], who)
+            codes = frozenset(hub.people[who]["permissions"])
+            person = Person({"ana": ANA, "bo": BO}[who], who, permissions=codes)
             return await Reader(api, person, row, words, "UTC").answer(tools.parse(action))
 
     return asyncio.run(run())
@@ -463,10 +464,12 @@ def test_without_a_project_it_asks_for_one():
     assert read("my tasks", {"action": "list_tasks"}, project=None).text == "Choose a project in the toolbar first."
 
 
-def test_a_change_is_not_made_and_points_to_the_page():
-    answer = read("x", {"action": "set_task_status", "task": "SH010_COMP", "status": "Approved"})
-    assert answer.text == "I can't change anything yet. You can do it on the page of SH010_COMP."
-    assert answer.link == f"/tasks/{_id(11)}"
+def test_a_change_is_offered_as_a_card_and_not_made():
+    hub = FakeStudioHub()
+    answer = read("x", {"action": "set_task_status", "task": "SH010_COMP", "status": "Approved"}, hub=hub)
+    assert answer.text == "Shall I move SH010_COMP from In Progress to Approved?"
+    assert answer.link == f"/tasks/{_id(11)}" and answer.card and answer.card.link == answer.link
+    assert {request.method for request in hub.requests} == {"GET"}
 
 
 def test_a_failing_studiohub_is_an_error_never_an_empty_answer():

@@ -28,6 +28,8 @@ let asked: Asked[];
 /** What `POST chat` answers, one per question; a function may hold its answer back. */
 let replies: (() => Promise<Response> | Response)[];
 let offered: () => Response;
+/** What `POST changes/{id}/confirm|cancel` answers, one per press. */
+let decisions: (() => Promise<Response> | Response)[];
 
 const lines = (...all: string[]) => () => new Response(`${all.join('\n')}\n`, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } });
 const error = (code: string) => lines('{"step": "choosing"}', JSON.stringify({ error: code }));
@@ -36,6 +38,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 beforeEach(() => {
   asked = [];
   replies = [];
+  decisions = [];
   offered = () => new Response(null, { status: 204 });
   tokenStorage.setAccessToken('first');
   tokenStorage.setRefreshToken('refresh');
@@ -50,6 +53,7 @@ beforeEach(() => {
     if (path === `/assistant/v1/conversations/${PAST.id}`) return request.method === 'DELETE' ? new Response(null, { status: 204 }) : json(flow.conversation);
     if (path === '/api/v1/auth/refresh/') return json({ access: 'second', refresh: 'refresh2' });
     if (path === '/assistant/v1/chat') return (replies.shift() as () => Response)();
+    if (path.startsWith('/assistant/v1/changes/')) return (decisions.shift() as () => Response)();
     throw new Error(`unexpected ${request.method} ${path}`);
   });
 });
@@ -324,5 +328,101 @@ describe('an answer', () => {
       expect(document.querySelector('figure')).toBeNull();
       one.unmount();
     }
+  });
+});
+
+/** Phase 4: a change is a card, made only by Confirm (docs/sync/samples/assistant/_change_flow.json, the real backend). */
+describe('a change', () => {
+  type Offered = { answer: Answer; conversation_id: string; proposal_id: string };
+  const changes = loadSample<{ status: { offered: Offered; confirmed: { answer: Answer } }; time: { offered: Offered; confirmed: { answer: Answer } }; changed: { answer: Answer; proposal_id: string }; cancelled: { answer: Answer }; refused: string }>('assistant/_change_flow.json');
+  const offer = (offered: Offered) => lines('{"step": "choosing"}', '{"step": "reading"}', JSON.stringify(offered));
+  const card = () => screen.getByRole('group', { name: 'Change the status of SH010_COMP' });
+  const decisionsAsked = () => asked.filter((one) => one.path.startsWith('/assistant/v1/changes/'));
+
+  it('shows the values as they are and would be, writes nothing until Confirm, then shows where it ended', async () => {
+    await openPanel();
+    replies.push(offer(changes.status.offered));
+    say('move SH010_COMP to pending review');
+    await screen.findByText('Shall I move SH010_COMP from In Progress to Pending Review?');
+    expect(within(card()).getByText('In Progress')).toBeTruthy();
+    expect(within(card()).getByText('Pending Review')).toBeTruthy();
+    expect(decisionsAsked()).toEqual([]);
+    decisions.push(() => json(changes.status.confirmed));
+    fireEvent.click(within(card()).getByRole('button', { name: 'Confirm' }));
+    expect(await within(card()).findByText('SH010_COMP is now Pending Review.')).toBeTruthy();
+    expect(within(card()).queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(decisionsAsked().map(({ path, method, token }) => [path, method, token])).toEqual([[`/assistant/v1/changes/${changes.status.offered.proposal_id}/confirm`, 'POST', 'Bearer first']]);
+  });
+
+  it('logged time is new: no "now" column, only what it will be', async () => {
+    await openPanel();
+    replies.push(offer(changes.time.offered));
+    say('log 2 hours on SH020_COMP');
+    const group = await screen.findByRole('group', { name: 'Log time on SH020_COMP' });
+    expect(within(group).getAllByRole('columnheader').map((one) => one.textContent)).toEqual(['What', 'After']);
+    // One value a row: what it will be. Nothing is crossed out, because nothing is there yet.
+    expect(within(group).getAllByRole('cell').map((one) => one.textContent)).toEqual(['2', expect.stringMatching(/\d{4}/)]);
+    expect(within(group).getByText('2')).toBeTruthy();
+  });
+
+  it('a record that moved on first gets a new card from what it says now; Cancel changes nothing', async () => {
+    await openPanel();
+    replies.push(offer({ ...changes.status.offered, answer: { ...changes.status.offered.answer, card: { ...(changes.changed.answer.card as NonNullable<Answer['card']>), state: 'offered', rows: [['Status', 'Not Started', 'In Progress']], title: 'Change the status of SH010_FX', result: null } } }));
+    say('start SH010_FX');
+    const first = await screen.findByRole('group', { name: 'Change the status of SH010_FX' });
+    decisions.push(() => json(changes.changed));
+    fireEvent.click(within(first).getByRole('button', { name: 'Confirm' }));
+    await screen.findByText(changes.changed.answer.text);
+    const again = screen.getByRole('group', { name: 'Change the status of SH010_FX' });
+    expect(within(again).getByText('Retake')).toBeTruthy();
+    decisions.push(() => json(changes.cancelled));
+    fireEvent.click(within(again).getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Cancelled: nothing was changed.')).toBeTruthy();
+    expect(decisionsAsked().map(({ path }) => path)).toEqual([`/assistant/v1/changes/${changes.status.offered.proposal_id}/confirm`, `/assistant/v1/changes/${changes.changed.proposal_id}/cancel`]);
+  });
+
+  it('a card opened again from the conversations cannot be confirmed', () => {
+    render(
+      <MemoryRouter>
+        <AnswerView answer={changes.status.offered.answer} onDecide={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(screen.getByText('This card can no longer be confirmed. Ask again to make the change.')).toBeTruthy();
+  });
+
+  it('StudioHub refusing is said in its words', () => {
+    const answer = { ...changes.status.confirmed.answer, card: { ...(changes.status.confirmed.answer.card as NonNullable<Answer['card']>), state: 'refused' as const, result: changes.refused } };
+    render(
+      <MemoryRouter>
+        <AnswerView answer={answer} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('status').textContent).toBe(changes.refused);
+  });
+
+  it('a card older than ten minutes: said, and no Confirm left', async () => {
+    await openPanel();
+    replies.push(offer(changes.status.offered));
+    say('move SH010_COMP to pending review');
+    await screen.findByText('Shall I move SH010_COMP from In Progress to Pending Review?');
+    decisions.push(() => json({ error: 'expired' }, 410));
+    fireEvent.click(within(card()).getByRole('button', { name: 'Confirm' }));
+    expect(await within(card()).findByText('This card is more than 10 minutes old, so nothing was changed. Ask again for a new one.')).toBeTruthy();
+    expect(within(card()).queryByRole('button', { name: 'Confirm' })).toBeNull();
+  });
+
+  it('no answer to Confirm: the card stays, and pressing again shows where it ended without a second change', async () => {
+    await openPanel();
+    replies.push(offer(changes.status.offered));
+    say('move SH010_COMP to pending review');
+    await screen.findByText('Shall I move SH010_COMP from In Progress to Pending Review?');
+    decisions.push(() => Promise.reject(new TypeError('Failed to fetch')));
+    fireEvent.click(within(card()).getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText(/No answer came back, so the change may or may not have been made/)).toBeTruthy();
+    decisions.push(() => json(changes.status.confirmed));
+    fireEvent.click(within(card()).getByRole('button', { name: 'Confirm' }));
+    expect(await within(card()).findByText('SH010_COMP is now Pending Review.')).toBeTruthy();
+    expect(new Set(decisionsAsked().map(({ path }) => path)).size).toBe(1);
   });
 });

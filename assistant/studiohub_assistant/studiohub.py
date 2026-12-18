@@ -52,6 +52,26 @@ class Person:
     id: str
     name: str
     email: str = ""
+    # StudioHub's permission codes, to leave out a change the person clearly can't make. The API still decides.
+    permissions: frozenset[str] = frozenset()
+    is_superuser: bool = False
+
+    def may(self, code: str) -> bool:
+        return self.is_superuser or code in self.permissions
+
+
+@dataclass(frozen=True, slots=True)
+class Refused:
+    """StudioHub said no to a change: its own sentence, written by StudioHub, and its code."""
+
+    code: str
+    message: str
+
+
+class Lost(StudioHubError):
+    """A change was sent and no answer came back: it may or may not have been made."""
+
+    code = "no_answer"
 
 
 def connect(settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
@@ -98,6 +118,33 @@ class StudioHub:
             raise StudioHubError(f"StudioHub answered {response.status_code}")
         return body
 
+    async def send(self, method: str, path: str, body: dict[str, Any]) -> dict[str, Any] | Refused:
+        """
+        One change, sent once and never repeated: the answer, or StudioHub's refusal.
+
+        Raises ``Lost`` when it may have been made but no answer came, and ``SignInNeeded`` when the sign-in ended.
+        """
+        try:
+            async with self._slots:
+                # Project notes are served under /api/organizations/ only, so a full path is taken as it is.
+                url = path if path.startswith("/api/") else API + path
+                response = await self._http.request(method, url, json=body, headers=self._headers)
+        except httpx.TransportError as error:
+            raise Lost("no answer to a change") from error
+        try:
+            answer = response.json() if response.content else {}
+        except ValueError:
+            answer = {}
+        if response.status_code == httpx.codes.UNAUTHORIZED:
+            raise SignInNeeded("the person has to sign in again")
+        if _code(answer) in _UNSETTLED:
+            raise Unsettled("the person has to finish signing in first")
+        if response.status_code >= httpx.codes.INTERNAL_SERVER_ERROR:
+            raise Lost(f"StudioHub answered {response.status_code}")
+        if response.status_code >= httpx.codes.BAD_REQUEST:
+            return Refused(_code(answer) or str(response.status_code), _message(answer))
+        return answer if isinstance(answer, dict) else {}
+
     async def count(self, path: str, **params: Any) -> int:
         return int((await self.get(path, page_size=1, **params))["count"])
 
@@ -116,7 +163,13 @@ class StudioHub:
         outside = any(one.get("vendor_id") or one.get("client_id") for one in me.get("project_memberships") or [])
         if not allowed or outside:
             raise NotOffered("not offered to this person")
-        return Person(id=str(me["id"]), name=str(me.get("full_name") or ""), email=str(me.get("email") or ""))
+        return Person(
+            id=str(me["id"]),
+            name=str(me.get("full_name") or ""),
+            email=str(me.get("email") or ""),
+            permissions=frozenset(str(code) for code in me.get("permissions") or []),
+            is_superuser=me.get("is_superuser") is True,
+        )
 
     async def _settled(self) -> None:
         try:
@@ -130,3 +183,18 @@ def _code(body: Any) -> str | None:
         return None
     nested = body.get("error")
     return body.get("code") or (nested.get("code") if isinstance(nested, dict) else None)
+
+
+def _message(body: Any) -> str:
+    """StudioHub's own sentence for a refusal: ``detail``, or the first message of a field."""
+    if not isinstance(body, dict):
+        return ""
+    detail = body.get("detail")
+    if isinstance(detail, str):
+        return detail
+    for value in body.values():
+        if isinstance(value, list) and value and isinstance(value[0], str):
+            return value[0]
+        if isinstance(value, str) and value:
+            return value
+    return ""

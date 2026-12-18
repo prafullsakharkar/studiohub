@@ -24,6 +24,23 @@ export interface AnswerTable {
 /** How the table is drawn beside the sentence: bars by name, or a line along the weeks. */
 export type Chart = 'bar' | 'line';
 
+/**
+ * A change waiting for the person's Confirm (phase 4). `offered` waits; the others are where it ended: `changed` means the
+ * record moved on first and nothing was written.
+ */
+export type CardState = 'offered' | 'done' | 'refused' | 'changed' | 'cancelled' | 'expired' | 'unknown';
+
+export interface Card {
+  change: string;
+  title: string;
+  /** What changes: its value now (`null` for something new, such as logged time) and after. */
+  rows: [label: string, now: Value, after: Value][];
+  link: string;
+  state: CardState;
+  /** The sentence that says where it ended. */
+  result: string | null;
+}
+
 export interface Answer {
   text: string;
   table: AnswerTable | null;
@@ -33,6 +50,8 @@ export interface Answer {
   answered: boolean;
   /** Only beside a table of two rows or more; absent from answers kept from before phase 3. */
   chart?: Chart | null;
+  /** A change to confirm; absent from answers kept from before phase 4. */
+  card?: Card | null;
 }
 
 export interface Conversation {
@@ -94,6 +113,8 @@ interface Line {
   step?: Step;
   answer?: Answer;
   conversation_id?: string;
+  /** With a card: the one id that confirms it. Given once, to this page; a reloaded conversation has none. */
+  proposal_id?: string;
   error?: string;
 }
 
@@ -129,18 +150,41 @@ const codeOf = (error: unknown): string => {
  * Asks one question. The person's token can run out while the model works, so a question the service could not finish
  * for that reason is asked once more with a new one. Rejects with an `AskError`, or with the abort when `signal` ends it.
  */
-export async function ask(question: Question, options: { signal: AbortSignal; onStep: (step: Step) => void }): Promise<{ answer: Answer; conversationId: string }> {
+export async function ask(
+  question: Question,
+  options: { signal: AbortSignal; onStep: (step: Step) => void },
+): Promise<{ answer: Answer; conversationId: string; proposalId?: string }> {
   const { signal, onStep } = options;
   try {
     for (let again = true; ; again = false) {
       const response = await apiClient.raw('POST', `${BASE}/chat`, question, { signal, silent: true });
       const last = await readLines(response, onStep);
-      if (last.answer && last.conversation_id) return { answer: last.answer, conversationId: last.conversation_id };
+      if (last.answer && last.conversation_id) return { answer: last.answer, conversationId: last.conversation_id, proposalId: last.proposal_id };
       if (last.error !== 'sign_in_needed' || !again) throw new AskError(last.error ?? 'failed');
       await refreshAccessToken();
     }
   } catch (error) {
     if (signal.aborted) throw error;
     throw new AskError(codeOf(error));
+  }
+}
+
+/** Why a card could not be decided: never offered to this person, decided already, or more than 10 minutes old. */
+export type Undecided = 'gone' | 'used' | 'expired';
+
+/**
+ * Confirms or cancels a card. The answer carries the card where it ended; when the record changed first, a new card
+ * and its `proposalId` come instead. Rejects with an `AskError` whose code is an `Undecided` or a failure's.
+ */
+export async function decide(proposalId: string, choice: 'confirm' | 'cancel'): Promise<{ answer: Answer; proposalId?: string }> {
+  try {
+    const result = await apiClient.post<{ answer: Answer; proposal_id?: string }>(`${BASE}/changes/${encodeURIComponent(proposalId)}/${choice}`, undefined, {
+      silent: true,
+      retry: 0,
+    });
+    return { answer: result.answer, proposalId: result.proposal_id };
+  } catch (error) {
+    const { status } = mapHttpError(error);
+    throw new AskError(({ 404: 'gone', 409: 'used', 410: 'expired' } as Record<number, Undecided>)[status] ?? codeOf(error));
   }
 }
