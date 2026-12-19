@@ -11,7 +11,7 @@ These are examples. Use your own shots, tasks and names, in plain English.
 | To | Ask |
 |---|---|
 | Find something | "SH010_COMP" |
-| See a list | "My tasks in progress", "Which of my tasks are late?", "Versions waiting for my review" |
+| See a list | "My tasks due this week", "Which of my tasks are late?", "Unassigned tasks", "Versions waiting for my review" |
 | Count or add up | "How many tasks are overdue per department?", "How many hours did I log last week?", "Retakes per department this month" |
 | Learn how something is done | "How do I submit an image sequence?", "What do the statuses mean?", "Why can't I approve this task?" |
 | Change something | "Set SH010_COMP to Pending Review", "Log 2 hours on SH010_COMP yesterday", "Add a note to SH010: the edge is too soft", "Assign SH010_COMP to Priya" |
@@ -25,6 +25,8 @@ You can also follow on: "my tasks", then "only the retakes".
 - **Anything you can't do yourself.** It sees and changes only what your own account may.
 - Submit work for review, approve time, create or delete things. It can tell you how to do them.
 - Periods such as "in March" or "last quarter". It knows today, yesterday, this or last week, this or last month, the last 7 or 30 days, and this year.
+- Averages and percentages, or the hours of a single shot.
+- Log time for somebody else, or make two changes at once: ask for one, then the other.
 - Anything that isn't about StudioHub.
 
 ## Good to know

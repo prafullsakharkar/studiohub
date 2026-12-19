@@ -75,8 +75,8 @@ def data() -> dict[str, list[dict[str, Any]]]:
             _task(16, "GO010_COMP", "In Progress", "Compositing", BO, "2020-01-01", project_id=GOA, shot_id=_id(4)),
         ],
         "versions": [
-            {"id": _id(21), "code": "SH010_COMP_v001", "project_id": MIRAGE, "status": "Retake", "task_id": _id(11), "task_department": "Compositing", "entity_type": "", "entity_id": "", "created_at": "2026-12-01T00:00:00Z"},
-            {"id": _id(22), "code": "SH010_COMP_v002", "project_id": MIRAGE, "status": "Pending Review", "task_id": _id(11), "task_department": "Compositing", "entity_type": "", "entity_id": "", "created_at": "2026-12-02T00:00:00Z", "reviewer": ANA},
+            {"id": _id(21), "code": "SH010_COMP_v001", "project_id": MIRAGE, "status": "Retake", "task_id": _id(11), "task_department": "Compositing", "entity_type": "", "entity_id": "", "created_at": "2026-12-01T00:00:00Z", "artist_id": BO, "artist_name": "Bo Rao"},
+            {"id": _id(22), "code": "SH010_COMP_v002", "project_id": MIRAGE, "status": "Pending Review", "task_id": _id(11), "task_department": "Compositing", "entity_type": "", "entity_id": "", "created_at": "2026-12-02T00:00:00Z", "reviewer": ANA, "artist_id": ANA, "artist_name": "Ana Iyer"},
         ],
         "departments": [{"id": _id(70 + n), "name": name} for n, name in enumerate(("Compositing", "Lighting", "FX"))],
         "people": [
