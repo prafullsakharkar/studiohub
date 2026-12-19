@@ -20,6 +20,7 @@ export const ShotBulkAdd: React.FC<{ projectId: string | undefined; onDone?: () 
   const [open, setOpen] = useState(false);
   // Shown with the create permission in that project, as the other three Bulk add buttons are (the server refuses the rest).
   const allowed = useCan('shot.create', { projectId });
+  const canUpdate = useCan('shot.update', { projectId });
   const project = useQuery({ queryKey: projectsApi.keys.detail(projectId ?? ''), queryFn: ({ signal }) => projectsApi.get(projectId as string, signal), enabled: Boolean(projectId) && allowed });
   const isEpisodic = isEpisodicProject(project.data);
   const episodes = useQuery({ queryKey: [...episodesApi.keys.lists(), 'all', projectId], queryFn: ({ signal }) => fetchAllRows(episodesApi.list, { project: projectId as string }, { signal }), enabled: Boolean(projectId) && allowed && isEpisodic });
@@ -48,6 +49,7 @@ export const ShotBulkAdd: React.FC<{ projectId: string | undefined; onDone?: () 
           projectCode={project.data.code}
           defaultSequenceCode={`${project.data.code}_010`}
           isOpen
+          canUpdate={canUpdate}
           sequenceCodes={sequences.data?.map((seq) => seq.code)}
           {...(isEpisodic
             ? {

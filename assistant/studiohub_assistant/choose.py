@@ -75,7 +75,7 @@ async def choose(client: ModelClient, message: str, *, earlier: Sequence[Turn] =
     reply = await client.ask(
         [{"role": "system", "content": instructions()}, *history, {"role": "user", "content": message}],
         schema=answer_schema(),
-        max_tokens=400,
+        max_tokens=700,  # the codes of fifty new records fit
     )
     try:
         action = parse(json.loads(reply.text))

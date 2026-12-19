@@ -1,6 +1,7 @@
 import { BULK_MAX_ITEMS } from '@/api/production/bulkRoutes';
 import type { BulkBatchResponse, BulkCreateRow, BulkUpdateRow } from '@/api/production/bulkRoutes';
-import { headerKey, parseDelimited } from '@/shared/utils/csv';
+import { headerKey, parseLines } from '@/shared/utils/csv';
+import type { SheetLine } from '@/shared/utils/sheet';
 import type { BulkColumn } from './specs';
 
 /**
@@ -15,12 +16,29 @@ export interface ReadResult {
   problems: string[];
 }
 
-/** Largest file the dialog reads (the backend refuses a body above 2.5 MB). */
-export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+/**
+ * A row read from an uploaded file carries its number there, so that a problem can be found again in the file. The key is a
+ * symbol: it travels with the row as the grid edits it, and is never a column or sent.
+ */
+export const FILE_ROW: unique symbol = Symbol('row in the file');
+export const fileRow = (row: object | undefined): number | undefined => (row as { [FILE_ROW]?: number } | undefined)?.[FILE_ROW];
 
-/** Delimited text with a header row, checked against `columns` (a header may be the column's `header` or its API key). */
-export function readRows(text: string, columns: readonly BulkColumn[]): ReadResult {
-  const [head, ...body] = parseDelimited(text);
+/** Pasted text with a header row. */
+export const readRows = (text: string, columns: readonly BulkColumn[]): ReadResult => readLines(parseLines(text), columns);
+
+/** The lines of an uploaded file: rows that know their number in it. */
+export const readFileRows = (lines: readonly SheetLine[], columns: readonly BulkColumn[]): ReadResult => {
+  const read = readLines(lines, columns);
+  return { ...read, rows: read.rows.map((row, index) => ({ ...row, [FILE_ROW]: lines[index + 1].row })) };
+};
+
+/**
+ * Lines with a header row, checked against `columns` (a header may be the column's `header` or its API key). Only the code
+ * must be there: a file that updates records has just the columns it changes, and a new row that lacks a name is refused
+ * by the backend's dry run.
+ */
+function readLines(lines: readonly SheetLine[], columns: readonly BulkColumn[]): ReadResult {
+  const [head, ...body] = lines;
   if (!head) return { rows: [], problems: ['The text has no rows.'] };
   const byName = new Map<string, BulkColumn>();
   for (const column of columns) {
@@ -28,7 +46,7 @@ export function readRows(text: string, columns: readonly BulkColumn[]): ReadResu
     byName.set(headerKey(column.key), column);
   }
   const problems: string[] = [];
-  const mapped = head.map((cell) => {
+  const mapped = head.cells.map((cell) => {
     const column = byName.get(headerKey(cell));
     if (!column && cell.trim()) problems.push(`Unknown column "${cell.trim()}". The columns are: ${columns.map((c) => c.header).join(', ')}.`);
     return column;
@@ -36,10 +54,10 @@ export function readRows(text: string, columns: readonly BulkColumn[]): ReadResu
   for (const column of columns) {
     const given = mapped.filter((c) => c === column).length;
     if (given > 1) problems.push(`The "${column.header}" column is given ${given} times.`);
-    if (column.required && given === 0) problems.push(`The "${column.header}" column is missing.`);
+    if (column.key === 'code' && given === 0) problems.push(`The "${column.header}" column is missing.`);
   }
   if (body.length > BULK_MAX_ITEMS) problems.push(`At most ${BULK_MAX_ITEMS} rows at a time; this has ${body.length}. Split it into several files.`);
-  const rows = body.map((cells) => {
+  const rows = body.map(({ cells }) => {
     const row: SheetRow = {};
     mapped.forEach((column, index) => {
       if (column) row[column.header] = (cells[index] ?? '').trim();

@@ -114,21 +114,37 @@ class StudioHub:
             raise Unsettled("the person has to finish signing in first")
         if response.status_code in {httpx.codes.FORBIDDEN, httpx.codes.NOT_FOUND}:
             raise Hidden("not found or not allowed")
+        if response.status_code == httpx.codes.OK and isinstance(body, list):
+            # The catalogs (task types, asset types) come as a bare list.
+            return {"count": len(body), "next": None, "previous": None, "results": body}
         if response.status_code != httpx.codes.OK or not isinstance(body, dict):
             raise StudioHubError(f"StudioHub answered {response.status_code}")
         return body
 
-    async def send(self, method: str, path: str, body: dict[str, Any]) -> dict[str, Any] | Refused:
+    async def check(self, path: str, body: dict[str, Any]) -> dict[str, Any] | Refused:
+        """A question StudioHub takes as a POST and that writes nothing: a dry run, or which codes exist."""
+        try:
+            return await self.send("POST", path, body, several=True)
+        except Lost as error:
+            raise StudioHubError("StudioHub did not answer") from error
+
+    async def send(
+        self, method: str, path: str, body: dict[str, Any], *, several: bool = False
+    ) -> dict[str, Any] | Refused:
         """
         One change, sent once and never repeated: the answer, or StudioHub's refusal.
 
+        ``several`` records take StudioHub longer (3.5 s for fifty tasks, 2026-12-19), so they are waited for longer.
         Raises ``Lost`` when it may have been made but no answer came, and ``SignInNeeded`` when the sign-in ended.
         """
         try:
             async with self._slots:
                 # Project notes are served under /api/organizations/ only, so a full path is taken as it is.
                 url = path if path.startswith("/api/") else API + path
-                response = await self._http.request(method, url, json=body, headers=self._headers)
+                wait = self._http.timeout
+                if several:
+                    wait = httpx.Timeout(4 * (wait.read or 15.0), connect=wait.connect)
+                response = await self._http.request(method, url, json=body, headers=self._headers, timeout=wait)
         except httpx.TransportError as error:
             raise Lost("no answer to a change") from error
         try:

@@ -7,6 +7,7 @@ import { apiClient } from '@/api/client/ApiClient';
 import { mapHttpError } from '@/api/errors/errorMapper';
 import { refreshAccessToken } from '@/core/auth/sessionRefresh';
 import { createQueryKeys } from '@/shared/data/queryKeys';
+import type { SheetLine } from '@/shared/utils/sheet';
 
 const BASE = '/assistant/v1';
 
@@ -26,15 +27,17 @@ export type Chart = 'bar' | 'line';
 
 /**
  * A change waiting for the person's Confirm (phase 4). `offered` waits; the others are where it ended: `changed` means the
- * record moved on first and nothing was written.
+ * record moved on first and nothing was written; `partly` that a file's new records were made and its changes to others not.
  */
-export type CardState = 'offered' | 'done' | 'refused' | 'changed' | 'cancelled' | 'expired' | 'unknown';
+export type CardState = 'offered' | 'done' | 'partly' | 'refused' | 'changed' | 'cancelled' | 'expired' | 'unknown';
 
 export interface Card {
   change: string;
   title: string;
-  /** What changes: its value now (`null` for something new, such as logged time) and after. */
+  /** What changes: its value now (`null` for something new, such as logged time) and after. With several records, a row is a record. */
   rows: [label: string, now: Value, after: Value][];
+  /** With several records: the ones Confirm leaves as they are, and why; absent from cards kept from before. */
+  left_out?: [code: string, reason: string][];
   link: string;
   state: CardState;
   /** The sentence that says where it ended. */
@@ -61,6 +64,8 @@ export interface Answer {
   link_name?: string | null;
   /** A change to confirm; absent from answers kept from before phase 4. */
   card?: Card | null;
+  /** The name of the file that came with the question. */
+  file?: string | null;
 }
 
 export interface Conversation {
@@ -80,7 +85,17 @@ export interface Question {
   message: string;
   conversation_id: string | null;
   project_id: string | null;
+  /** A spreadsheet's lines, read in the browser (`readSheet`); the service checks them and never shows them to the model. */
+  file?: SheetFile;
 }
+
+export interface SheetFile {
+  name: string;
+  rows: SheetLine[];
+}
+
+/** The most records a file may hold: one request to StudioHub, made whole or not at all. */
+export const MOST_FILE_ROWS = 500;
 
 export type Step = 'choosing' | 'reading';
 
@@ -197,6 +212,8 @@ export async function decide(proposalId: string, choice: 'confirm' | 'cancel'): 
     const result = await apiClient.post<{ answer: Answer; proposal_id?: string }>(`${BASE}/changes/${encodeURIComponent(proposalId)}/${choice}`, undefined, {
       silent: true,
       retry: 0,
+      // Hundreds of records take StudioHub many seconds; the assistant itself waits up to a minute for it.
+      timeout: 90_000,
     });
     return { answer: result.answer, proposalId: result.proposal_id };
   } catch (error) {

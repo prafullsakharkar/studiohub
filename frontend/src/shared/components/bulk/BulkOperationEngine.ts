@@ -129,17 +129,17 @@ export class BulkOperationEngine {
   }
 
   /**
-   * Validate frame range logic: frame_out > frame_in
+   * Validate frame range logic: frame_out >= frame_in, as the backend does (a shot may be one frame long)
    */
   static validateFrameRanges(
     frameIn?: number,
     frameOut?: number
   ): { valid: boolean; error?: string } {
     if (frameIn === undefined || frameOut === undefined) return { valid: true };
-    if (frameOut <= frameIn) {
+    if (frameOut < frameIn) {
       return {
         valid: false,
-        error: `Frame Out (${frameOut}) must be greater than Frame In (${frameIn}).`,
+        error: `Frame Out (${frameOut}) must not be before Frame In (${frameIn}).`,
       };
     }
     return { valid: true };

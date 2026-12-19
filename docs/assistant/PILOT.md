@@ -15,18 +15,22 @@ These are examples. Use your own shots, tasks and names, in plain English.
 | Count or add up | "How many tasks are overdue per department?", "How many hours did I log last week?", "Retakes per department this month" |
 | Learn how something is done | "How do I submit an image sequence?", "What do the statuses mean?", "Why can't I approve this task?" |
 | Change something | "Set SH010_COMP to Pending Review", "Log 2 hours on SH010_COMP yesterday", "Add a note to SH010: the edge is too soft", "Assign SH010_COMP to Priya" |
+| Change several at once | "Set SH010_COMP and SH020_COMP to In Progress", "Assign all unassigned lighting tasks in SQ010 to Priya", "Set the due date of all my comp tasks to 24 Dec" |
+| Create | "Create shots SH010 to SH050 in SQ010, step 10", "Create comp and lighting tasks for SH010 and SH020" |
+| Create or update from a file | Attach a CSV or Excel file with the paper clip and write "Create these shots" or "Update these tasks" |
 
 You can also follow on: "my tasks", then "only the retakes".
 
-**Changes are real, but only after you press Confirm.** A card shows you what will change first. Read it, then press **Confirm** or **Cancel**.
+**Changes are real, but only after you press Confirm.** A card shows you what will change first, with every record by its code, up to 50. It also lists what StudioHub would refuse, and why. Read it, then press **Confirm** or **Cancel**.
 
 ## What it can't do
 
 - **Anything you can't do yourself.** It sees and changes only what your own account may.
-- Submit work for review, approve time, create or delete things. It can tell you how to do them.
+- Submit work for review, approve time, delete or archive things. It can tell you how to do them.
 - Periods such as "in March" or "last quarter". It knows today, yesterday, this or last week, this or last month, the last 7 or 30 days, and this year.
 - Averages and percentages, or the hours of a single shot.
-- Log time for somebody else, or make two changes at once: ask for one, then the other.
+- Log time for somebody else, or make two different changes in one go: ask for one, then the other.
+- Leave something out: "all comp tasks except SH010". Name the ones you mean.
 - Anything that isn't about StudioHub.
 
 ## Good to know

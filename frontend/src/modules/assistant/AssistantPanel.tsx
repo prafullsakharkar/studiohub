@@ -1,19 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { History, MessageSquarePlus, Send, Square, X } from 'lucide-react';
+import { History, MessageSquarePlus, Paperclip, Send, Square, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { type Answer, AskError, ask, assistantKeys, type Conversation, decide, getConversation, type Progress, type Step } from '@/api/assistant/assistant';
+import { type Answer, AskError, ask, assistantKeys, type Conversation, decide, getConversation, MOST_FILE_ROWS, type Progress, type SheetFile, type Step } from '@/api/assistant/assistant';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import { Button } from '@/shared/components/Button';
 import { RowActionButton } from '@/shared/components/RowActionButton';
+import { readSheet, SHEET_TYPES, SheetProblem } from '@/shared/utils/sheet';
 import { AnswerView } from './AnswerView';
 import { useConversations, useDeleteConversation } from './hooks';
 import { ResizeHandle } from './ResizeHandle';
 
 const LONGEST = 2000;
 const EXAMPLES = ['My tasks in progress', 'How many tasks are overdue per department?', 'Versions waiting for my review', 'How do I submit my work for review?'];
+/** What is sent with a file when nothing is written. */
+const ABOUT_FILE = 'Create or update the records in this file';
 const STEPS: Record<Step, string> = { choosing: 'Working out what you need', reading: 'Reading StudioHub' };
 
 /** What went wrong, and what the person can do about it. */
@@ -28,6 +31,7 @@ const FAILURES: Record<string, string> = {
   not_offered: 'The assistant is not available for your account.',
   hidden: 'This conversation was deleted. Start a new one.',
   too_long: 'That message is too long. Shorten it and ask again.',
+  file_too_long: 'That file holds too much for one question. Split it into several files.',
 };
 const OTHERWISE = 'Something went wrong, and the question was not answered. Ask again.';
 /** Why Confirm or Cancel did nothing more. */
@@ -43,6 +47,8 @@ interface Exchange {
   key: number;
   question: string;
   answer?: Answer;
+  /** The file sent with it, kept on this page to ask again. */
+  file?: SheetFile;
   /** The id that confirms the answer's card, kept on this page only. */
   proposalId?: string;
   deciding?: boolean;
@@ -50,10 +56,10 @@ interface Exchange {
   failure?: string;
 }
 
-const Working: React.FC<Progress> = ({ step, ahead }) => (
+const Working: React.FC<Progress & { file: boolean }> = ({ step, ahead, file }) => (
   <p role="status" className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
     <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" aria-hidden="true" />
-    {ahead ? `Waiting: ${ahead} ${ahead === 1 ? 'question' : 'questions'} ahead of yours` : STEPS[step]}…
+    {ahead ? `Waiting: ${ahead} ${ahead === 1 ? 'question' : 'questions'} ahead of yours` : file ? 'Checking the file with StudioHub' : STEPS[step]}…
   </p>
 );
 
@@ -96,6 +102,13 @@ const Past: React.FC<{ current: string | null; onOpen: (one: Conversation) => vo
   );
 };
 
+const FileName: React.FC<{ name: string }> = ({ name }) => (
+  <span className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+    <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    <span className="truncate">{name}</span>
+  </span>
+);
+
 /** The chat itself, on the right of whatever page is open; the page stays usable beside it. */
 export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const project = useToolbarProject();
@@ -106,6 +119,10 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
   const [draft, setDraft] = useState('');
   const [listing, setListing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [attached, setAttached] = useState<SheetFile | null>(null);
+  /** What is wrong with a chosen file, or what of it was not read. */
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const running = useRef<AbortController | null>(null);
   const nextKey = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -128,6 +145,25 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     if (open && !listing) end.current?.scrollIntoView?.({ block: 'end' });
   }, [exchanges, progress, open, listing]);
 
+  const detach = () => {
+    setAttached(null);
+    setFileNote(null);
+  };
+
+  const attach = async (file: File) => {
+    detach();
+    try {
+      const { lines, sheet, unread } = await readSheet(file);
+      // The header is a line too.
+      if (lines.length > MOST_FILE_ROWS + 1) throw new SheetProblem(`${file.name} has ${lines.length - 1} rows, and I can take ${MOST_FILE_ROWS} at a time. Split it into several files.`);
+      setAttached({ name: file.name, rows: lines });
+      if (unread.length > 0) setFileNote(`Only the first sheet, “${sheet}”, was read; not ${unread.map((name) => `“${name}”`).join(', ')}.`);
+      input.current?.focus();
+    } catch (error) {
+      setFileNote(error instanceof SheetProblem ? error.message : 'That file could not be read. Try again.');
+    }
+  };
+
   /** Ends what is running and shows another conversation; a late answer to the old one is then ignored. */
   const show = (id: string | null, shown: Exchange[]) => {
     running.current?.abort();
@@ -137,31 +173,35 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     setExchanges(shown);
     setNotice(null);
     setListing(false);
+    detach();
   };
 
-  const send = async (text: string) => {
-    const message = text.trim();
+  const send = async (text: string, file: SheetFile | null = null) => {
+    const message = text.trim() || (file ? ABOUT_FILE : '');
     if (!message || running.current) return;
     const controller = new AbortController();
     running.current = controller;
     const key = nextKey.current++;
     const settle = (result: Partial<Exchange>) => setExchanges((all) => all.map((one) => (one.key === key ? { ...one, ...result } : one)));
-    setExchanges((all) => [...all, { key, question: message }]);
+    setExchanges((all) => [...all, { key, question: message, file: file ?? undefined }]);
     setDraft('');
+    detach();
     setNotice(null);
-    setProgress({ step: 'choosing' });
+    setProgress({ step: file ? 'reading' : 'choosing' });
     try {
       const { answer, conversationId, proposalId } = await ask(
-        { message, conversation_id: conversation, project_id: project },
+        { message, conversation_id: conversation, project_id: project, ...(file ? { file } : {}) },
         { signal: controller.signal, onStep: (next) => running.current === controller && setProgress(next) },
       );
       if (running.current !== controller) return;
       settle({ answer, proposalId });
+      // Only something to add in words (which project, what the file holds): the same file goes with the next message.
+      if (file && !answer.answered && !answer.table) setAttached(file);
       setConversation(conversationId);
       void client.invalidateQueries({ queryKey: assistantKeys.conversations });
     } catch (error) {
       if (running.current !== controller) return;
-      settle({ failure: controller.signal.aborted ? 'stopped' : error instanceof AskError ? error.code : 'failed' });
+      settle({ failure: controller.signal.aborted ? 'stopped' : error instanceof AskError ? (file && error.code === 'too_long' ? 'file_too_long' : error.code) : 'failed' });
     }
     running.current = null;
     setProgress(null);
@@ -176,7 +216,9 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
     try {
       const decided = await decide(proposalId, choice);
       settle({ answer: decided.answer, proposalId: decided.proposalId, deciding: false });
-      void client.invalidateQueries({ queryKey: assistantKeys.conversations });
+      const state = decided.answer.card?.state;
+      // The page beside the chat shows the change too.
+      void client.invalidateQueries(state === 'done' || state === 'partly' ? undefined : { queryKey: assistantKeys.conversations });
     } catch (error) {
       const code = error instanceof AskError ? error.code : 'failed';
       const result = UNDECIDED[code] ?? (choice === 'confirm' ? NO_ANSWER : (FAILURES[code] ?? OTHERWISE));
@@ -234,7 +276,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
             {notice && <p className="text-xs text-amber-700 dark:text-amber-400">{notice}</p>}
             {exchanges.length === 0 && progress === null && (
               <div className="space-y-3">
-                <p className="text-sm text-slate-700 dark:text-slate-300">Ask about the projects, shots, tasks and versions you can see in StudioHub, or how something is done here. Counts and lists use the project chosen in the toolbar.</p>
+                <p className="text-sm text-slate-700 dark:text-slate-300">Ask about the projects, shots, tasks and versions you can see in StudioHub, or how something is done here. To create or update many records at once, upload a CSV or Excel file. Counts and lists use the project chosen in the toolbar.</p>
                 <ul className="space-y-1.5" aria-label="Examples">
                   {EXAMPLES.map((example) => (
                     <li key={example}>
@@ -248,6 +290,11 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
             )}
             {exchanges.map((one) => (
               <div key={one.key} className="space-y-2.5">
+                {(one.file ?? one.answer?.file) && (
+                  <p className="ml-auto flex w-fit max-w-[85%]">
+                    <FileName name={one.file?.name ?? one.answer?.file ?? ''} />
+                  </p>
+                )}
                 <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 whitespace-pre-wrap break-words">
                   <span className="sr-only">You: </span>
                   {one.question}
@@ -258,7 +305,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
                   <div role="alert" className="space-y-2 text-sm text-rose-700 dark:text-rose-300">
                     <p>{FAILURES[one.failure] ?? OTHERWISE}</p>
                     {one === last && one.failure !== 'not_offered' && one.failure !== 'hidden' && (
-                      <Button variant="outline" size="xs" onClick={() => void send(one.question)}>
+                      <Button variant="outline" size="xs" onClick={() => void send(one.question, one.file)}>
                         Ask again
                       </Button>
                     )}
@@ -266,7 +313,7 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
                 )}
               </div>
             ))}
-            {progress && <Working {...progress} />}
+            {progress && <Working {...progress} file={last?.file !== undefined} />}
             <div ref={end} />
           </div>
 
@@ -274,10 +321,35 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
             className="border-t border-slate-200 dark:border-slate-800 p-3"
             onSubmit={(event) => {
               event.preventDefault();
-              void send(draft);
+              void send(draft, attached);
             }}
           >
+            {fileNote && (
+              <p role="alert" className="mb-2 text-xs text-amber-700 dark:text-amber-400">
+                {fileNote}
+              </p>
+            )}
+            {attached && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1">
+                <FileName name={attached.name} />
+                <RowActionButton label="Remove file" aria-label={`Remove ${attached.name}`} icon={X} onClick={detach} />
+              </div>
+            )}
             <div className="flex items-end gap-2">
+              <RowActionButton label="Upload a CSV or Excel file" icon={Paperclip} className="h-9 w-9" disabled={progress !== null} onClick={() => picker.current?.click()} />
+              <input
+                ref={picker}
+                type="file"
+                accept={SHEET_TYPES}
+                aria-label="CSV or Excel file"
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = ''; // the same file, corrected, can be chosen again
+                  if (file) void attach(file);
+                }}
+              />
               <textarea
                 ref={input}
                 value={draft}
@@ -285,18 +357,18 @@ export const AssistantPanel: React.FC<{ open: boolean; onClose: () => void }> = 
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
                   event.preventDefault();
-                  void send(draft);
+                  void send(draft, attached);
                 }}
                 rows={2}
                 maxLength={LONGEST}
                 aria-label="Your question"
-                placeholder="Ask about your work"
+                placeholder={attached ? 'What to do with the file, such as “create these shots”' : 'Ask about your work'}
                 className="flex-1 resize-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/60"
               />
               {progress ? (
                 <RowActionButton label="Stop" icon={Square} className="h-9 w-9" onClick={() => running.current?.abort()} />
               ) : (
-                <RowActionButton type="submit" label="Send" icon={Send} className="h-9 w-9" disabled={!draft.trim()} />
+                <RowActionButton type="submit" label="Send" icon={Send} className="h-9 w-9" disabled={!draft.trim() && !attached} />
               )}
             </div>
           </form>

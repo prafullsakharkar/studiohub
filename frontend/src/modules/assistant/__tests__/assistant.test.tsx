@@ -440,6 +440,32 @@ describe('a change', () => {
     expect(decisionsAsked().map(({ path, method, token }) => [path, method, token])).toEqual([[`/assistant/v1/changes/${changes.status.offered.proposal_id}/confirm`, 'POST', 'Bearer first']]);
   });
 
+  it('several records: one card lists each of them and what is left out with the reason, and one Confirm is sent', async () => {
+    const bulk = loadSample<{ left_out: Offered; assigned: { offered: Offered; confirmed: { answer: Answer } }; created: { offered: Offered } }>('assistant/_bulk_flow.json');
+    await openPanel();
+    replies.push(offer(bulk.assigned.offered));
+    say('assign all unassigned fx tasks in SQ010 to Artist');
+    const group = await screen.findByRole('group', { name: 'Change 2 tasks' });
+    expect(within(group).getAllByRole('rowheader').map((one) => one.textContent)).toEqual(['SH010_FX', 'SH020_FX']);
+    expect(within(group).getAllByText('Nobody')).toHaveLength(2);
+    expect(within(group).queryByText('Left out')).toBeNull();
+    decisions.push(() => json(bulk.assigned.confirmed));
+    fireEvent.click(within(group).getByRole('button', { name: 'Confirm' }));
+    expect(await within(group).findByText('2 tasks are now assigned to Artist Test.')).toBeTruthy();
+    expect(decisionsAsked()).toHaveLength(1);
+
+    replies.push(offer(bulk.left_out));
+    say('set SH010_COMP, SH010_FX and SH020_FX to pending review');
+    const some = await screen.findByRole('group', { name: 'Change SH010_COMP' });
+    expect(within(some).getAllByRole('rowheader').map((one) => one.textContent)).toEqual(['SH010_COMP']);
+    expect(within(some).getAllByRole('listitem').map((one) => one.textContent)).toEqual(['SH010_FX: You may change only tasks assigned to you.', 'SH020_FX: You may change only tasks assigned to you.']);
+
+    replies.push(offer(bulk.created.offered));
+    say('create shots SH040 to SH060 in SQ010, step 10');
+    const made = await screen.findByRole('group', { name: 'Create 3 shots in SQ010' });
+    expect(within(made).getAllByRole('columnheader').map((one) => one.textContent)).toEqual(['What', 'After']);
+  });
+
   it('logged time is new: no "now" column, only what it will be', async () => {
     await openPanel();
     replies.push(offer(changes.time.offered));
@@ -560,5 +586,89 @@ describe('how something is done', () => {
     expect(container.querySelector('ol')).toBeNull();
     expect(container.querySelectorAll('ul li')[0].textContent).toBe('Retake: <b>fix</b> it');
     expect(container.querySelector('b')).toBeNull();
+  });
+});
+
+/** A file of records (CSV or Excel), served from docs/sync/samples/assistant/_file_flow.json. */
+describe('a file in the chat', () => {
+  type Offer = { answer: Answer; conversation_id: string; proposal_id?: string };
+  const file = loadSample<{ to_correct: Offer; offered: Offer; confirmed: { answer: Answer } }>('assistant/_file_flow.json');
+  const reply = (offer: object) => lines('{"step": "reading"}', JSON.stringify(offer));
+  const CSV = 'code,name,sequence\nSH300,Rooftop,SQ010\n\nSH310,"Roof, edge",SQ010\n';
+  const choose = (text = CSV, name = 'shots.csv') => fireEvent.change(screen.getByLabelText('CSV or Excel file'), { target: { files: [new File([text], name, { type: 'text/csv' })] } });
+  const sent = [
+    { row: 1, cells: ['code', 'name', 'sequence'] },
+    { row: 2, cells: ['SH300', 'Rooftop', 'SQ010'] },
+    { row: 4, cells: ['SH310', 'Roof, edge', 'SQ010'] },
+  ];
+
+  it('sends its rows with what was written, lists what to correct, and takes the corrected file', async () => {
+    replies = [reply(file.to_correct), reply(file.offered)];
+    decisions = [() => json(file.confirmed)];
+    await openPanel();
+    choose();
+    expect(await screen.findByRole('button', { name: 'Remove shots.csv' })).toBeTruthy();
+    say('create these shots');
+    expect(await screen.findByText(/^4 of the 5 rows in shots.xlsx need correcting, so I prepared nothing\./)).toBeTruthy();
+    expect(chats()[0].body).toEqual({ message: 'create these shots', project_id: PROJECT, conversation_id: null, file: { name: 'shots.csv', rows: sent } });
+    const wrong = screen.getAllByRole('row').map((row) => Array.from(row.children, (cell) => cell.textContent).join('|'));
+    expect(wrong).toContain('3|SH300|sequence|MIRAGE has no sequence “SQ999”.');
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove shots.csv' })).toBeNull(); // the corrected one has to be chosen
+
+    choose(CSV, 'shots.csv');
+    await screen.findByRole('button', { name: 'Remove shots.csv' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' })); // nothing needs to be written
+    const card = within(await screen.findByRole('group', { name: 'Create 2 shots and change 1 from shots.xlsx' }));
+    expect(chats()[1].body).toMatchObject({ message: 'Create or update the records in this file', conversation_id: file.to_correct.conversation_id, file: { name: 'shots.csv' } });
+    expect(card.getByText(/^Name: Alley · Last frame: 1080/)).toBeTruthy();
+    fireEvent.click(card.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Created 2 shots. Changed 1 shot.')).toBeTruthy();
+  });
+
+  it('keeps the file when only words are missing, and sends it again after a failure', async () => {
+    const which: Offer = { ...file.to_correct, answer: { ...file.to_correct.answer, table: null, text: 'What does the file hold?' } };
+    replies = [reply(which), error('studiohub_unavailable'), reply(file.offered)];
+    await openPanel();
+    choose();
+    await screen.findByRole('button', { name: 'Remove shots.csv' });
+    say('import this');
+    await screen.findByText('What does the file hold?');
+    say('shots');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask again' }));
+    await screen.findByRole('button', { name: 'Confirm' });
+    expect(chats().map((one) => [one.body.message, one.body.file?.rows])).toEqual([
+      ['import this', sent],
+      ['shots', sent],
+      ['shots', sent],
+    ]);
+  });
+
+  it('says at once why a file can’t be used, and sends nothing', async () => {
+    await openPanel();
+    choose('');
+    expect((await screen.findByRole('alert')).textContent).toBe('The file is empty.');
+    choose(`code\n${'A\n'.repeat(501)}`, 'big.csv');
+    expect(await screen.findByText('big.csv has 501 rows, and I can take 500 at a time. Split it into several files.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true);
+    choose();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove shots.csv' }));
+    replies = [lines(...flow.counts.lines)];
+    say('How many tasks?');
+    await screen.findByText('There are 5 tasks in MIRAGE.');
+    expect(chats()[0].body).not.toHaveProperty('file');
+  });
+
+  it('a file too large for the service is said as that, and a change made in part stands out', async () => {
+    replies = [() => json({ error: 'too_long' }, 413)];
+    await openPanel();
+    choose();
+    await screen.findByRole('button', { name: 'Remove shots.csv' });
+    say('create these');
+    expect(await screen.findByText('That file holds too much for one question. Split it into several files.')).toBeTruthy();
+    cleanup();
+    const card = { ...(file.confirmed.answer.card as NonNullable<Answer['card']>), state: 'partly' as const, result: 'Created 2 shots. The changes to the others: none was made.' };
+    render(<MemoryRouter><AnswerView answer={{ ...file.confirmed.answer, card }} /></MemoryRouter>);
+    expect(screen.getByRole('status').className).toContain('amber');
   });
 });

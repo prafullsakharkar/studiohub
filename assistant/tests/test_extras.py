@@ -56,6 +56,8 @@ def test_nothing_is_refused_or_added_for_the_questions_that_were_answered_right(
         if values.get("period") == "x":
             continue
         action = tools.parse(values)
+        if isinstance(action, tools.ChangeMany | tools.CreateMany):
+            continue  # read by ``many``, and checked in test_many.py
         extra = extras_of(said, TODAY)
         if isinstance(action, tools.ListTasks | tools.ListShots | tools.ListVersions | tools.RunMetric):
             added = (extra.due, extra.unassigned, extra.unfinished, extra.statuses, left_over(extra.codes, action))

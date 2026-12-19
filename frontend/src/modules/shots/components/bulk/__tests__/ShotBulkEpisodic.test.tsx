@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import {
   resolveBulkShotEpisode,
   normalizeEpisodeRef,
@@ -14,12 +14,23 @@ import {
 const mockBulk = vi.hoisted(() => ({
   checkExistence: vi.fn(),
   bulkCreate: vi.fn(),
+  bulkUpdate: vi.fn(),
+  dryCreate: vi.fn(),
+  dryUpdate: vi.fn(),
 }));
+
+/** What the backend's dry run answers: every row accepted, but for the codes in `refuse`. */
+const dryRun = (refuse: Record<string, string> = {}) => async (_project: string, items: Array<{ code?: string }>) => ({
+  results: items.map((it, index) => ({ index, id: null, code: it.code, status: refuse[it.code ?? ''] ? 'invalid' : 'created', success: !refuse[it.code ?? ''] })),
+  errors: items.flatMap((it, row) => (refuse[it.code ?? ''] ? [{ row, field: 'status', message: refuse[it.code ?? ''] }] : [])),
+});
+vi.mock('@/api/production/bulkRoutes', async (original) => ({ ...(await original<object>()), shotBatch: { create: mockBulk.dryCreate, update: mockBulk.dryUpdate } }));
 
 vi.mock('../../../hooks/useBulkShots', () => ({
   useBulkShots: () => ({
     checkExistence: mockBulk.checkExistence,
     bulkCreate: mockBulk.bulkCreate,
+    bulkUpdate: mockBulk.bulkUpdate,
     isCheckingExistence: false,
     isBulkCreating: false,
   }),
@@ -27,6 +38,9 @@ vi.mock('../../../hooks/useBulkShots', () => ({
 
 beforeEach(() => {
   mockBulk.checkExistence.mockReset();
+  mockBulk.bulkUpdate.mockReset();
+  mockBulk.dryCreate.mockReset().mockImplementation(dryRun());
+  mockBulk.dryUpdate.mockReset().mockImplementation(dryRun());
   mockBulk.bulkCreate.mockReset();
   mockBulk.checkExistence.mockResolvedValue({ items: [] });
   mockBulk.bulkCreate.mockResolvedValue({
@@ -300,7 +314,7 @@ describe('bulk shot creation on episodic projects', () => {
     );
     await waitFor(() => expect(mockBulk.checkExistence).toHaveBeenCalled());
     fireEvent.click(
-      screen.getByRole('button', { name: /review execution preview/i })
+      await screen.findByRole('button', { name: /review execution preview/i })
     );
     fireEvent.click(
       screen.getByRole('button', { name: /execute bulk operation/i })
@@ -567,5 +581,66 @@ describe('bulk shots: Update Existing Entity', () => {
   it('the create call does not carry a row set to update', () => {
     const items = buildBulkShotItems([row('EXISTS', 'update_existing', { code: 'D', name: 'w' }), row('NEW', 'create', { code: 'E', name: 'v' })], { projectId: 'p', projectCode: 'NEB01', defaultSequenceCode: 'S', isEpisodic: false });
     expect(items.map((i) => i.code)).toEqual(['E']);
+  });
+});
+
+describe('bulk shots: an uploaded file', () => {
+  const upload = (text: string) => fireEvent.change(screen.getByLabelText('CSV or Excel file'), { target: { files: [new File([text], 'shots.csv', { type: 'text/csv' })] } });
+  const existing = (...codes: string[]) => ({ items: codes.map((code) => ({ code, state: 'EXISTS' })) });
+  const manager = (props: object = {}) => render(<ShotBulkManager projectId="proj-101" projectCode="NEB01" sequenceCodes={['NEB01_SQ010']} canUpdate isOpen onClose={() => undefined} {...props} />);
+
+  it('takes the place of the sample rows, adds new shots and updates the ones that exist without asking for their sequence', async () => {
+    mockBulk.checkExistence.mockResolvedValue(existing('NEB01_SH010'));
+    mockBulk.bulkUpdate.mockResolvedValue({ summary: { updatedCount: 1, failedCount: 0 }, results: [] });
+    manager();
+    upload('code,name,description,sequence,frame_in,frame_out\nSH010,,Re-cut,,,\nSH020,Leap,,SQ010,1001,1001\n');
+    expect(await screen.findByDisplayValue('Leap')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('NK_010_030')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /review execution preview/i }));
+    expect(mockBulk.dryUpdate).toHaveBeenCalledWith('proj-101', [{ code: 'NEB01_SH010', description: 'Re-cut' }], { dry_run: true, atomic: false });
+    fireEvent.click(await screen.findByRole('button', { name: /execute bulk operation \(2\)/i }));
+    await waitFor(() => expect(mockBulk.bulkUpdate).toHaveBeenCalled());
+    expect(mockBulk.bulkUpdate.mock.calls[0][0].items).toEqual([{ code: 'NEB01_SH010', description: 'Re-cut' }]);
+    // A shot of one frame is a shot.
+    expect(mockBulk.bulkCreate.mock.calls[0][0].items).toMatchObject([{ code: 'NEB01_SH020', action: 'create', data: { name: 'Leap', sequence_id: 'NEB01_SQ010', frame_in: 1001, frame_out: 1001 } }]);
+  });
+
+  it('says what is wrong with each row before anything is stored: here, or by the backend’s dry run', async () => {
+    mockBulk.checkExistence.mockResolvedValue(existing('NEB01_SH010'));
+    mockBulk.dryUpdate.mockImplementation(dryRun({ NEB01_SH010: 'No such status.' }));
+    mockBulk.dryCreate.mockImplementation(dryRun({ NEB01_SH040: 'Not a status.' }));
+    manager();
+    upload('code,name,sequence,status\nSH010,,,Nope\nSH020,Leap,SQ999,\nSH030,,,\nSH040,,SQ010,Nope\n,No code,SQ010,\n');
+    await screen.findByDisplayValue('Leap');
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^5 of 5 rows can’t be used as they are.*upload it again\.$/);
+    for (const [row, reason] of [
+      ['row 2', 'status: No such status.'],
+      ['row 3', 'Sequence SQ999 does not exist in this project. Create it first.'],
+      ['row 4', 'A shot needs a sequence.'],
+      ['row 5', 'status: Not a status.'],
+      ['row 6', 'Entity code cannot be empty.'],
+    ]) {
+      expect(within(screen.getByText(row).closest('.grid') as HTMLElement).getByText(reason)).toBeInTheDocument();
+    }
+    expect(mockBulk.bulkCreate).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Upload again' })).toBeInTheDocument();
+  });
+
+  it('leaves existing shots as they are without the right to change them, and says why a check failed', async () => {
+    mockBulk.checkExistence.mockResolvedValue(existing('NEB01_SH010'));
+    manager({ canUpdate: false });
+    upload('code,name\nSH010,New name\n');
+    await screen.findByDisplayValue('New name');
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }));
+    await screen.findByText('Batch Validation Breakdown');
+    expect(mockBulk.dryUpdate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Grid/ }));
+    mockBulk.checkExistence.mockRejectedValue(new Error('down'));
+    fireEvent.click(screen.getByRole('button', { name: /Validate/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 });

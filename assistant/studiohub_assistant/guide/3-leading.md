@@ -88,15 +88,36 @@ open: /tasks Tasks
 For many at once, use **Bulk add tasks**. Without a reviewer, the project's default one is set.
 
 ## create-shot | Create shots
-also: new shot, add a shot, many shots at once, bulk add, import shots, paste from a spreadsheet
+also: new shot, add a shot
 needs: shot.create
 open: /shots Shots
 
 1. Choose the project in the toolbar, then open **Shots** in the sidebar.
 2. For one, press **New shot**, then give its code, sequence and frame range.
-3. For many, press **Bulk add shots** and fill or paste the rows.
+3. For many, press **Bulk add shots** and fill or paste the rows, or upload a CSV or Excel file.
 
-Sequences, assets and tasks have the same buttons on their own pages.
+## bulk | Create or update many records at once
+also: bulk create, bulk add, bulk update, bulk edit, bulk upload, mass create, import shots or tasks, upload an Excel or CSV file, paste from a spreadsheet, many episodes, sequences, shots, assets or tasks in one go
+open: /shots Shots
+
+You can do this for episodes, sequences, shots, assets and tasks, on their own pages:
+
+1. Choose the project in the toolbar, then open the page in the sidebar, such as **Shots** or **Tasks**.
+2. Press the **Bulk add** button, such as **Bulk add shots**.
+3. Fill or paste the rows, or press **Upload file** for a CSV or Excel file. **Download template** gives you the columns.
+4. Press **Validate & Resolve**. Rows that can't be used are listed with the reason: correct them in the file, then press **Upload again**.
+5. Press **Review Execution Preview**, check the list, then press **Execute Bulk Operation**.
+
+From a file, new codes are created and codes that exist are updated with the cells you filled in. An empty cell changes nothing.
+
+To give many records the same value, tick them in the list and use **Edit fields**.
+
+Or do it here in the chat, and I show you a card to confirm:
+
+- attach a CSV or Excel file with the paper clip and write "create these shots";
+- write it: "create shots SH010 to SH050 in SQ010, step 10", or "set SH010_COMP and SH020_COMP to in progress".
+
+You need the right to create or change those records.
 
 ## archive | Archive and restore
 also: delete a shot, remove a task, archived shots, bring back, undo archive, trash, deleted by mistake

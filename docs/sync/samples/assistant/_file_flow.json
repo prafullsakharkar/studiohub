@@ -1,0 +1,155 @@
+{
+ "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_FILE: a file of records in the chat",
+ "to_correct": {
+  "answer": {
+   "text": "4 of the 5 rows in shots.xlsx need correcting, so I prepared nothing. Correct the file as listed here, then upload it again.",
+   "table": {
+    "columns": [
+     [
+      "row",
+      "Row",
+      "frame"
+     ],
+     [
+      "code",
+      "Code",
+      "text"
+     ],
+     [
+      "column",
+      "Column",
+      "text"
+     ],
+     [
+      "why",
+      "What is wrong",
+      "text"
+     ]
+    ],
+    "rows": [
+     {
+      "row": 3,
+      "code": "SH300",
+      "column": "sequence",
+      "why": "MIRAGE has no sequence \u201cSQ999\u201d."
+     },
+     {
+      "row": 5,
+      "code": "MIRAGE_SH310",
+      "column": "frame_out",
+      "why": "Must not be before frame_in."
+     },
+     {
+      "row": 6,
+      "code": "MIRAGE_SH 320",
+      "column": "code",
+      "why": "A code cannot contain spaces or slashes."
+     },
+     {
+      "row": 7,
+      "code": "SH330",
+      "column": "frame_in",
+      "why": "\u201c12a\u201d is not a number."
+     },
+     {
+      "row": 7,
+      "code": "SH330",
+      "column": "status",
+      "why": "\u201cNearly done\u201d is not one of: Not Started, In Progress, Pending Review, Retake, Approved, On Hold."
+     }
+    ],
+    "total": 5
+   },
+   "link": null,
+   "fields": [],
+   "chart": null,
+   "guide": [],
+   "guide_title": null,
+   "link_name": null,
+   "card": null,
+   "answered": false,
+   "file": "shots.xlsx"
+  },
+  "conversation_id": "4bc2e8a2-9933-43be-bbf7-df4b49435f80"
+ },
+ "offered": {
+  "answer": {
+   "text": "Shall I create 2 shots and change 1 from shots.xlsx?",
+   "table": null,
+   "link": null,
+   "fields": [],
+   "chart": null,
+   "guide": [],
+   "guide_title": null,
+   "link_name": null,
+   "card": {
+    "change": "create_records",
+    "title": "Create 2 shots and change 1 from shots.xlsx",
+    "rows": [
+     [
+      "SH020",
+      "Name: Shot SH020 \u00b7 Last frame: 1100 \u00b7 Status: On Hold",
+      "Name: Alley \u00b7 Last frame: 1080 \u00b7 Status: In Progress"
+     ],
+     [
+      "MIRAGE_SH300",
+      null,
+      "Name: Rooftop \u00b7 Sequence: SQ010 \u00b7 First frame: 1001 \u00b7 Last frame: 1050"
+     ],
+     [
+      "MIRAGE_SH310",
+      null,
+      "Name: Roof edge \u00b7 Sequence: SQ010 \u00b7 First frame: 1001 \u00b7 Last frame: 1001 \u00b7 Status: Not Started"
+     ]
+    ],
+    "link": "/shots",
+    "state": "offered",
+    "result": null,
+    "left_out": []
+   },
+   "answered": true,
+   "file": "shots.xlsx"
+  },
+  "conversation_id": "4bc2e8a2-9933-43be-bbf7-df4b49435f80",
+  "proposal_id": "3B0LULfL64Jce4L-OFjtbL_Nvk9yqMdq"
+ },
+ "confirmed": {
+  "answer": {
+   "text": "Shall I create 2 shots and change 1 from shots.xlsx?",
+   "table": null,
+   "link": null,
+   "fields": [],
+   "chart": null,
+   "guide": [],
+   "guide_title": null,
+   "link_name": null,
+   "card": {
+    "change": "create_records",
+    "title": "Create 2 shots and change 1 from shots.xlsx",
+    "rows": [
+     [
+      "SH020",
+      "Name: Shot SH020 \u00b7 Last frame: 1100 \u00b7 Status: On Hold",
+      "Name: Alley \u00b7 Last frame: 1080 \u00b7 Status: In Progress"
+     ],
+     [
+      "MIRAGE_SH300",
+      null,
+      "Name: Rooftop \u00b7 Sequence: SQ010 \u00b7 First frame: 1001 \u00b7 Last frame: 1050"
+     ],
+     [
+      "MIRAGE_SH310",
+      null,
+      "Name: Roof edge \u00b7 Sequence: SQ010 \u00b7 First frame: 1001 \u00b7 Last frame: 1001 \u00b7 Status: Not Started"
+     ]
+    ],
+    "link": "/shots",
+    "state": "done",
+    "result": "Created 2 shots. Changed 1 shot.",
+    "left_out": []
+   },
+   "answered": true,
+   "file": "shots.xlsx"
+  }
+ }
+}

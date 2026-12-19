@@ -103,7 +103,7 @@ The model never does arithmetic. Every figure comes from an API answer, shown wi
 
 The API takes no idempotency keys. The proposal is therefore marked as used before the call, and a call whose answer is lost is checked, never repeated.
 
-**First list:** change a task's status, assign a task, log time, add a note, start a task, add versions to a playlist. Reviews, schedules, deliveries and master data follow. Bulk changes use the API's dry run where it has one.
+**First list:** change a task's status, assign a task, log time, add a note, start a task, add versions to a playlist. Reviews, schedules, deliveries and master data follow. Bulk changes use the API's dry run where it has one: built in phase 5 for several tasks or shots in one change, and for new sequences, shots, assets and tasks ([phase-5-bulk-verification.md](phase-5-bulk-verification.md)), and for a file of them ([phase-5-file-verification.md](phase-5-file-verification.md)).
 
 **Never from chat:** passwords, MFA, tokens, roles and permissions, directory and system settings, permanent deletion. The assistant links to the screen.
 
