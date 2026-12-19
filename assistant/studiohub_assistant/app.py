@@ -3,10 +3,11 @@ The web service, under ``/assistant/v1``.
 
     GET    health/live, health/ready
     GET    me                     204 when the assistant is offered to the caller
-    POST   chat                   {"message", "conversation_id"?, "project_id"?} -> one JSON object a line:
+    POST   chat                   {"message", "conversation_id"?, "project_id"?, "file"?} -> one JSON object a line:
                                   {"step": ...} while it works, then {"answer": ..., "conversation_id": ...}
                                   or {"error": ...}. While it waits for its turn, the step comes again with
                                   "ahead", how many questions have to end first, each time that changes
+                                  "file" is {"name", "rows": [{"row", "cells"}]}, a spreadsheet's lines (sheet.py)
                                   An answer with a card to confirm comes with "proposal_id", once.
     POST   changes/{proposal_id}/confirm, changes/{proposal_id}/cancel
                                   -> {"answer": ...} with the card where it ended, and with a new card and
@@ -38,12 +39,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
+from studiohub_assistant.bulk import Proposer
 from studiohub_assistant.changes import carry_out
-from studiohub_assistant.choose import choose
+from studiohub_assistant.choose import REMEMBERED, choose
 from studiohub_assistant.config import Settings
 from studiohub_assistant.guide import Topic, look_up
 from studiohub_assistant.model import ModelClient, ModelError, Moved
-from studiohub_assistant.reads import Plan, Reader
+from studiohub_assistant.reads import Plan
+from studiohub_assistant.sheet import File, FromFile
 from studiohub_assistant.store import Claimed, Store
 from studiohub_assistant.studiohub import (
     Hidden,
@@ -59,6 +62,8 @@ from studiohub_assistant.tools import Action, FindRecord, parse
 
 BASE = "/assistant/v1"
 MOST_BYTES = 16_384
+# With a file: what the web server lets through under this address (infrastructure/docker/nginx).
+MOST_BYTES_OF_FILE = 2 * 1024 * 1024
 log = logging.getLogger("assistant")
 
 # A code and nothing else, such as SH010 or SH010_COMP_v003, is opened without asking the model.
@@ -72,6 +77,7 @@ class Question(BaseModel):
     conversation_id: uuid.UUID | None = None
     # The project in the toolbar: its id, or its code when the page's address has the code.
     project_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    file: File | None = None
 
 
 _STATUS = {SignInNeeded.code: 401, NotOffered.code: 403, Unsettled.code: 403, Hidden.code: 404}
@@ -142,11 +148,15 @@ async def chat(request: Request, api: StudioHub, person: Person) -> Response:
     body = b""
     async for part in request.stream():
         body += part
-        if len(body) > MOST_BYTES:
+        if len(body) > MOST_BYTES_OF_FILE:
             return _error("too_long", 413)
     try:
         question = Question.model_validate_json(body)
     except ValidationError:
+        question = None
+    if len(body) > MOST_BYTES and (question is None or question.file is None):
+        return _error("too_long", 413)
+    if question is None:
         return _error("invalid", 400)
     earlier = []
     if question.conversation_id:
@@ -165,10 +175,13 @@ async def _answer(
     chosen = outcome = "stopped"
     thought = 0.0
     try:
-        yield _line(step="choosing")
-        action: Action
+        yield _line(step="choosing" if question.file is None else "reading")
+        action: Action | None = None
         page = None
-        if _CODE.fullmatch(question.message):
+        if question.file:
+            # A file needs no choice: code reads it, and the model never hears of it.
+            chosen = "file"
+        elif _CODE.fullmatch(question.message):
             action = FindRecord(action="find_record", kind="shot", name=question.message[:80])
         else:
             # A task of its own, so that the person hears how the line moves meanwhile.
@@ -189,8 +202,9 @@ async def _answer(
             finally:
                 # Leaving the page ends this generator alone: the model's work, or the place in the line, ends here.
                 choosing.cancel()
-        chosen, thought = action.action, time.monotonic() - started  # type: ignore[attr-defined]
-        yield _line(step="reading")
+        if action:
+            chosen, thought = action.action, time.monotonic() - started  # type: ignore[attr-defined]
+            yield _line(step="reading")
         project = None
         if question.project_id:
             try:
@@ -198,21 +212,28 @@ async def _answer(
             except Hidden:
                 project = None
         words = [*(said for said, _ in earlier), question.message]
-        reader = Reader(api, person, project, words, app.state.settings.time_zone, page)
-        answer = await reader.answer(action)
-        outcome = "proposed" if reader.plan else "answered" if answer.answered else "not answered"
         store: Store = app.state.store
+        before = store.messages(person.id, str(question.conversation_id)) if question.conversation_id else None
+        given = [message["answer"] for message in (before or [])[-REMEMBERED:]]
+        reader = FromFile(api, person, project, words, app.state.settings.time_zone, page, given)
+        if question.file:
+            answer = await reader.file(question.file)
+            asked = reader.action
+        else:
+            answer = await reader.answer(action)
+            asked = action.model_dump()
+        outcome = "proposed" if reader.plan else "answered" if answer.answered else "not answered"
         kept, message = store.add(
             person.id,
             str(question.conversation_id) if question.conversation_id else None,
             question.message,
-            action.model_dump(),
+            asked,
             answer.as_dict(),
         )
         more = {}
         if reader.plan:
             # The id goes to this browser once: it is not in the conversation, so a reloaded card can't be confirmed.
-            proposal = store.propose(person.id, message, asdict(reader.plan), action.model_dump(), _id_of(project))
+            proposal = store.propose(person.id, message, asdict(reader.plan), asked, _id_of(project))
             more["proposal_id"] = proposal
         yield _line(answer=answer.as_dict(), conversation_id=kept, **more)
     except (ModelError, StudioHubError) as error:
@@ -285,12 +306,18 @@ async def _decide(request: Request, api: StudioHub, person: Person, *, go: bool)
 async def _offer_again(
     request: Request, api: StudioHub, person: Person, claimed: Claimed
 ) -> tuple[dict[str, Any], Plan] | None:
-    """A new card from the record as it is now, after it changed under the old one."""
+    """
+    A new card from the record as it is now, after it changed under the old one.
+
+    Not for several records: which ones are meant can be different by now, so the person asks again.
+    """
+    if claimed.plan.get("rows") or claimed.plan.get("made"):
+        return None
     try:
         project = await api.get(f"projects/{claimed.project}/") if claimed.project else None
     except Hidden:
         project = None
-    reader = Reader(api, person, project, [], request.app.state.settings.time_zone)
+    reader = Proposer(api, person, project, [], request.app.state.settings.time_zone)
     answer = await reader.answer(parse(claimed.action))
     return (answer.as_dict(), reader.plan) if reader.plan else None
 

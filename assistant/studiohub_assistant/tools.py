@@ -149,6 +149,30 @@ class AddNote(Action):
     text: Annotated[str, Field(min_length=1, max_length=2000)]
 
 
+class ChangeMany(Action):
+    """Propose one and the same change for several tasks or shots, named or described ("all my comp tasks in SQ010"). \
+Also for a new priority or due date, and for two changes together, when it is one task."""
+
+    action: Literal["change_many"]
+    kind: Literal["task", "shot"]
+    status: ShotStatus | None = Field(default=None, description="the new status")
+    person: Text | None = Field(default=None, description='who they go to, as the person wrote it, or "me"')
+    priority: Priority | None = Field(default=None, description="the new priority")
+    due: Text | None = Field(default=None, description="the new due date, as the person wrote it")
+
+
+class CreateMany(Action):
+    """Propose making new sequences, shots, assets or tasks in StudioHub, one or several."""
+
+    action: Literal["create_records"]
+    kind: Literal["sequence", "shot", "asset", "task"]
+    names: Annotated[str, Field(min_length=1, max_length=1500)] | None = Field(
+        default=None,
+        description='what to make, as the person wrote it: "SH010 to SH050 step 10", "Dragon, Sword", or for tasks the '
+        'work, "comp and lighting"',
+    )
+
+
 class AskPerson(Action):
     """Ask one short question, when the request is about StudioHub but a needed value is missing or unclear."""
 
@@ -163,7 +187,7 @@ class Decline(Action):
 
 
 READS = (FindRecord, ListTasks, ListShots, ListVersions, RunMetric, SearchHelp)
-WRITES = (SetTaskStatus, AssignTask, LogTime, AddNote)
+WRITES = (SetTaskStatus, AssignTask, LogTime, AddNote, ChangeMany, CreateMany)
 OTHER = (AskPerson, Decline)
 ACTIONS: tuple[type[Action], ...] = (*READS, *WRITES, *OTHER)
 

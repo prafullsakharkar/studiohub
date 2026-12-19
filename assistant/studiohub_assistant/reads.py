@@ -41,6 +41,8 @@ from studiohub_assistant.tools import (
     AddNote,
     AskPerson,
     AssignTask,
+    ChangeMany,
+    CreateMany,
     Decline,
     FindRecord,
     ListShots,
@@ -92,9 +94,10 @@ class Table:
 
 
 Chart = Literal["bar", "line"]
-# offered: waiting for Confirm. done, refused, changed (the record moved on first), cancelled, expired, and unknown
-# (sent, and no answer came back) are where it ended.
-CardState = Literal["offered", "done", "refused", "changed", "cancelled", "expired", "unknown"]
+# offered: waiting for Confirm. done, partly (from a file: the new records made, the changes to the others not),
+# refused, changed (the record moved on first), cancelled, expired, and unknown (sent, and no answer came back) are
+# where it ended.
+CardState = Literal["offered", "done", "partly", "refused", "changed", "cancelled", "expired", "unknown"]
 
 
 @dataclass(slots=True)
@@ -107,6 +110,8 @@ class Card:
     link: str
     state: CardState = "offered"
     result: str | None = None
+    # With several records, a row is a record. The ones Confirm leaves as they are, and why.
+    left_out: list[tuple[str, str]] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -127,6 +132,12 @@ class Plan:
     # What the record says once it is done: read back when the answer to the call is lost.
     after: dict[str, Any]
     done: str
+    # With several records: each one's ``path``, ``code`` and ``check``, in place of the three above.
+    rows: list[dict[str, Any]] = field(default_factory=list)
+    # With new ones: their codes, and where StudioHub says which codes exist.
+    made: list[str] = field(default_factory=list)
+    # A second plan, as a dict, carried out after this one: a file can both add records and change others.
+    then: dict[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -148,6 +159,8 @@ class Answer:
     card: Card | None = None
     # False when the request could not be answered: not found, not understood, not possible yet.
     answered: bool = True
+    # The name of the file that came with the question, to be shown beside it.
+    file: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -246,6 +259,7 @@ class Reader:
         said: Sequence[str],
         time_zone: str,
         page: Topic | None = None,
+        before: Sequence[Row] = (),
     ) -> None:
         self._api = api
         self._person = person
@@ -256,6 +270,8 @@ class Reader:
         self._today = datetime.now(self._zone).date().isoformat()
         # The guide's page for a "how do I" question (``guide.pick``).
         self._page = page
+        # The answers given in this conversation, the newest last: what "these tasks" can be.
+        self._given = before
         # What the person wrote beside the action (``extras``), the shot or sequence among it, and whose versions.
         self._extra = Extras()
         self._at: tuple[str, Row] | None = None
@@ -284,7 +300,7 @@ class Reader:
                     return Answer("I can only help with StudioHub and the work tracked in it.", answered=False)
                 case SearchHelp():
                     return self._help()
-                case SetTaskStatus() | AssignTask() | LogTime() | AddNote():
+                case SetTaskStatus() | AssignTask() | LogTime() | AddNote() | ChangeMany() | CreateMany():
                     return await self._propose(action)
                 case _:
                     raise Unanswered("I can't do that yet.")
@@ -365,6 +381,10 @@ class Reader:
             return [], []
         rows = found["results"]
         exact = [row for row in rows if plain(name) in {plain(row.get(key)) for key in spec.names}]
+        if not exact and self._project and kind not in {"project", "person"}:
+            # StudioHub's codes start with the project's (CR-49), and people leave it out: SH010 for MIRAGE_SH010.
+            whole = plain(f"{self._project['code']} {name}")
+            exact = [row for row in rows if plain(row.get("code")) == whole]
         near = [row for row in rows if any(plain(name) in plain(row.get(key)) for key in spec.names)]
         return exact, near if found["count"] <= 10 else []
 

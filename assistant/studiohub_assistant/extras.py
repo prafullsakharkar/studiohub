@@ -31,7 +31,7 @@ _I = re.IGNORECASE
 _KIND = re.compile(r"\b(?:tasks?|shots?|versions?|hours?|retakes?|work|overdue|late|due)\b", _I)
 
 _WHEN = r"(today|tomorrow|this week|next week)"
-_DUE = re.compile(
+DUE = re.compile(
     rf"\b(?:due|deadlines?)\b(?:\s+(?:by|for|in|on|within))?\s+(?:the\s+)?{_WHEN}\b"
     rf"(?:\s*(?:,|&|\bor\b|\band\b)\s*(?:due\s+)?{_WHEN}\b)?"
     rf"|\b{_WHEN}(?:['’]s)?\s+(?:due|deadlines?)\b",
@@ -44,20 +44,20 @@ _A_DAY = re.compile(
     _I,
 )
 _NOT = r"(?:\bnot|n['’]t|\b(?:is|are|was|were|has|have)nt)"
-_UNASSIGNED = re.compile(
+UNASSIGNED = re.compile(
     rf"\bunassigned\b|{_NOT}\s+(?:yet\s+)?(?:been\s+)?assigned\b(?!\s+to\s+(?!any(?:one|body)\b))"
     r"|\b(?:nobody|no[ -]?one)\b|\b(?:no|without\s+an?)\s+(?:assignee|artist)\b",
     _I,
 )
 _NOBODY = {"nobody", "noone", "no one", "none", "unassigned", "not assigned"}
 _DONE = r"(?:approved|finali[sz]ed|finished|completed?|done|signed[ -]?off)"
-_UNFINISHED = re.compile(
+UNFINISHED = re.compile(
     rf"{_NOT}\s+(?:yet\s+|been\s+|fully\s+)*{_DONE}\b|\b(?:un|non-?)approved\b|\bunfinished\b|\bincomplete\b"
     r"|\bstill\s+(?:has|have|needs?|got)\s+to\b|\boutstanding\b|\bremaining\b|\bstill\s+open\b|\bopen\s+(?=tasks?\b|shots?\b|versions?\b|work\b)"
     r"|\bleft\b(?![ -]*(?:hand|side|eye|arm|leg|over)\b)",
     _I,
 )
-_STATUSES = {
+STATUSES = {
     "Not Started": r"\bnot[ -]started\b",
     "In Progress": r"\bin[ -]progress\b",
     "Pending Review": r"\bpending(?:[ -]review)?\b|\bwaiting for review\b",
@@ -103,17 +103,17 @@ def extras_of(said: Sequence[str], today: date) -> Extras:
         return found
 
     return Extras(
-        due=nearest(lambda text: _due(text, today)),
-        unassigned=nearest(lambda text: bool(_UNASSIGNED.search(text))),
-        unfinished=nearest(lambda text: bool(_UNFINISHED.search(text))),
+        due=nearest(lambda text: due_in(text, today)),
+        unassigned=nearest(lambda text: bool(UNASSIGNED.search(text))),
+        unfinished=nearest(lambda text: bool(UNFINISHED.search(text))),
         statuses=nearest(_statuses),
         priorities=nearest(_priorities),
         codes=nearest(codes_in),
     )
 
 
-def _due(text: str, today: date) -> tuple[date, date, str] | None:
-    found = _DUE.search(text)
+def due_in(text: str, today: date) -> tuple[date, date, str] | None:
+    found = DUE.search(text)
     if not found:
         return None
     monday = today - timedelta(days=today.weekday())
@@ -131,8 +131,8 @@ def _due(text: str, today: date) -> tuple[date, date, str] | None:
 
 
 def _statuses(text: str) -> tuple[str, ...]:
-    rest = _UNFINISHED.sub(" ", text)
-    found = tuple(name for name, words in _STATUSES.items() if re.search(words, rest, _I))
+    rest = UNFINISHED.sub(" ", text)
+    found = tuple(name for name, words in STATUSES.items() if re.search(words, rest, _I))
     return found if len(found) > 1 else ()
 
 
@@ -149,7 +149,7 @@ def codes_in(text: str) -> tuple[str, ...]:
 
 def says_status(status: str, text: str) -> bool:
     """Whether the status itself is asked for: "not approved" does not ask for Approved, nor for Not Started."""
-    return bool(re.search(_STATUSES[status], _UNFINISHED.sub(" ", text), _I))
+    return bool(re.search(STATUSES[status], UNFINISHED.sub(" ", text), _I))
 
 
 def is_nobody(name: str | None) -> bool:
@@ -186,12 +186,12 @@ _PERIOD = re.compile(r"\b(today|yesterday|(?:this|last|previous|past)\s+(?:week|
 _SPLIT = re.compile(
     r"\b(?:per|by|each|every)\s+(?:each\s+|every\s+)?(\w+)(?:(?:\s+and|\s*,|\s*&)\s+(?:per\s+|by\s+)?(\w+))?", _I
 )
-_LEAVING_OUT = re.compile(
+LEAVING_OUT = re.compile(
     r"\b(?:except|excluding|exclude|apart from|aside from|other than|but not|besides)\b"
     rf"|{_NOT}\s+(?:yet\s+)?(?:in|on|assigned to|from)\s+\w+",
     _I,
 )
-_AMOUNT = re.compile(
+AMOUNT = re.compile(
     r"\b(?:more|less|fewer|greater|longer|higher|lower) than\b|\bat (?:least|most) \d|\b(?:over|under|above|below) \d",
     _I,
 )
@@ -235,9 +235,9 @@ def refusal(action: Action, said: Sequence[str], extras: Extras) -> str | None:
     if not isinstance(action, (*_LISTS, RunMetric)):
         return None
     text, kind = said[-1], kind_of(action)
-    if _AMOUNT.search(text):
+    if AMOUNT.search(text):
         return "I can't pick out records by an amount yet, such as more than 10 hours."
-    if _LEAVING_OUT.search(_UNFINISHED.sub(" ", _UNASSIGNED.sub(" ", text))):
+    if LEAVING_OUT.search(UNFINISHED.sub(" ", UNASSIGNED.sub(" ", text))):
         return "I can't leave something out of a list or a figure yet. Ask for what should be in it."
     if isinstance(action, RunMetric) and (reason := _figure_refusal(text)):
         return reason
@@ -278,7 +278,7 @@ def _time_refusal(action: Action, kind: str | None, text: str, extras: Extras) -
     if _DUE_AT_ALL.search(text):
         if kind != "task":
             return f"I can't pick out {kind}s by a due date. {due}"
-        rest = _DUE.sub(" ", text)
+        rest = DUE.sub(" ", text)
         if (
             names_a_time(rest)
             or _ANOTHER_DAY.search(rest)
@@ -298,7 +298,7 @@ def _time_refusal(action: Action, kind: str | None, text: str, extras: Extras) -
 
 # -- changes ----------------------------------------------------------------------------------------------------------
 
-_DONT = re.compile(r"\b(?:do\s+not|don['’]?t|never|should\s*n['’]?t|must\s*n['’]?t)\b(?!\s+forget)", _I)
+DONT = re.compile(r"\b(?:do\s+not|don['’]?t|never|should\s*n['’]?t|must\s*n['’]?t)\b(?!\s+forget)", _I)
 _TAKE_AWAY = re.compile(r"\b(?:remove|delete|subtract|deduct|undo|minus)\b", _I)
 _AND_THEN = re.compile(
     r"\b(?:and|then|also)\s+(?:also\s+|then\s+)?"
@@ -332,7 +332,7 @@ def _of_the_change(action: Action, said: Sequence[str]) -> str:
 def change_refusal(action: Action, said: Sequence[str]) -> str | None:
     """A change the person's words speak against. Confirm would still stand between, but the card would be wrong."""
     words = _of_the_change(action, said)
-    if _DONT.search(words):
+    if DONT.search(words):
         return "You wrote not to, so I changed nothing. Tell me only what to do."
     if isinstance(action, LogTime | AddNote) and _TAKE_AWAY.search(words):
         return "I can only add time and notes, not remove or correct them. You can do that on the record's own page."

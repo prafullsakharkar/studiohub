@@ -130,3 +130,66 @@ def _day(match: re.Match[str], today: date) -> date | None:
     except ValueError:
         return None
     return day
+
+
+# -- a day to come, for a due date ------------------------------------------------------------------------------------
+
+_AHEAD = re.compile(
+    r"(?P<two>\b(?:the\s+)?day\s+after\s+tomorrow\b)"
+    r"|(?P<one>\btomorrow\b)"
+    r"|(?P<now>\btoday\b|\btonight\b)"
+    rf"|\bin\s+(?P<days>\d{{1,3}}|{'|'.join(_COUNTS)})\s+days?\b"
+    r"|\b(?P<iso>20\d\d-\d\d-\d\d)\b"
+    rf"|\b(?P<dm>\d{{1,2}}{_NTH}\s+(?:of\s+)?{_MONTH}{_YEAR})"
+    rf"|\b(?P<md>{_MONTH}\s+\d{{1,2}}{_NTH}\b{_YEAR})"
+    rf"|\b(?P<week>(?:(?:next|this|coming)\s+)?(?:{'|'.join(_WEEKDAYS)}|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun))\b",
+    re.IGNORECASE,
+)
+
+
+def days_ahead(text: str, today: date) -> list[tuple[re.Match[str], date | None]]:
+    """
+    Each day named in ``text``, read as a due date. ``None``: no such day, or one that could be two.
+
+    "Friday" is the next one, "next Friday" the one of next week: the card says the date, so a person sees which.
+    """
+    return [(match, _ahead(match, today)) for match in _AHEAD.finditer(text)]
+
+
+def _ahead(match: re.Match[str], today: date) -> date | None:
+    if match["two"]:
+        return today + timedelta(days=2)
+    if match["one"]:
+        return today + timedelta(days=1)
+    if match["now"]:
+        return today
+    if count := match["days"]:
+        return today + timedelta(days=int(count) if count.isdigit() else _COUNTS.index(count.casefold()) + 1)
+    if week := match["week"]:
+        *which, name = week.casefold().split()
+        at = next(n for n, one in enumerate(_WEEKDAYS) if one.startswith(name))
+        monday = today - timedelta(days=today.weekday())
+        if which == ["next"]:
+            return monday + timedelta(days=7 + at)
+        forward = (at - today.weekday()) % 7
+        # Said on a Friday, "Friday" may be today or in a week. "This Monday", said on a Friday, is past.
+        if (forward == 0 and which != ["this"]) or (which == ["this"] and at < today.weekday()):
+            return None
+        return today + timedelta(days=forward)
+    try:
+        if match["iso"]:
+            return date.fromisoformat(match["iso"])
+        words = match["dm"] or match["md"]
+        year = re.search(r"\b20\d\d\b", words)
+        number = re.search(r"\d{1,2}", words)
+        month = re.search(_MONTH, words, re.IGNORECASE)
+        if not number or not month:
+            return None
+        at = _MONTHS.index(month[1][:3].casefold()) + 1
+        day = date(int(year[0]) if year else today.year, at, int(number[0]))
+        if year or day >= today:
+            return day
+        # 12 Dec, said on 18 Dec, has passed: a slip. Said of 10 Jan in December it is next year's.
+        return None if today - day <= _LONGEST_BACK else day.replace(year=day.year + 1)
+    except ValueError:
+        return None
