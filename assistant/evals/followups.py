@@ -12,7 +12,7 @@ import time
 from collections.abc import AsyncIterator
 from typing import Any
 
-from evals.questions import ASK, NO, PROJECTS, Expected, a, find, matches, metric, shots, tasks, versions
+from evals.questions import ASK, NO, PROJECTS, Expected, a, find, make, matches, metric, shots, tasks, versions
 from studiohub_assistant.choose import Turn, choose
 from studiohub_assistant.config import Settings
 from studiohub_assistant.model import ModelClient, ModelError
@@ -32,6 +32,10 @@ TALKS: list[list[tuple[str, Expected]]] = [
     [("Priya's tasks in lighting", tasks(assignee="priya", department="lighting")), ("show me all shots in SQ030", shots(sequence="SQ030")), ("How many versions are waiting for review?", metric("version_count", status="Pending Review"))],
     [("hours logged last week", metric("hours_logged", period="last_week")), ("and this week?", metric("hours_logged", period="this_week")), ("per person", metric("hours_logged", "person", period="this_week"))],
     [("retakes per department", metric("retake_count", "department")), ("only last month", metric("retake_count", "department", period="last_month")), ("which tasks are in retake now?", tasks(status="Retake"))],
+    # The owner's own conversation of 2026-12-19.
+    [("create shot 0010 to 0050", make("shot")), ("new sequence 001", make("sequence")), ("ok create episode E001", make("episode")), ("create it", make("episode"))],
+    [("new sequence 001", make("sequence")), ("in EP101", make("sequence")), ("now create shots 0010 to 0050 in it", make("shot"))],
+    [("set the due date of SH010_COMP", [ASK, a("change_many", kind="task")]), ("20/12/2026", a("change_many", kind="task", due="20/12/2026"))],
     *[[row] for row in PROJECTS],
 ]  # fmt: skip
 

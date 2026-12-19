@@ -140,6 +140,7 @@ _AHEAD = re.compile(
     r"|(?P<now>\btoday\b|\btonight\b)"
     rf"|\bin\s+(?P<days>\d{{1,3}}|{'|'.join(_COUNTS)})\s+days?\b"
     r"|\b(?P<iso>20\d\d-\d\d-\d\d)\b"
+    r"|(?<![\w/.-])(?P<numbers>\d{1,2}(?P<mark>[/.-])\d{1,2}(?P=mark)(?:20)?\d\d)(?![\w/-])"
     rf"|\b(?P<dm>\d{{1,2}}{_NTH}\s+(?:of\s+)?{_MONTH}{_YEAR})"
     rf"|\b(?P<md>{_MONTH}\s+\d{{1,2}}{_NTH}\b{_YEAR})"
     rf"|\b(?P<week>(?:(?:next|this|coming)\s+)?(?:{'|'.join(_WEEKDAYS)}|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun))\b",
@@ -179,6 +180,11 @@ def _ahead(match: re.Match[str], today: date) -> date | None:
     try:
         if match["iso"]:
             return date.fromisoformat(match["iso"])
+        if match["numbers"]:
+            one, two, year = (int(part) for part in re.findall(r"\d+", match["numbers"]))
+            # 20/12 can only be December, and 12/20 too. 5/1 is May to some and January to others.
+            at, number = (two, one) if one > 12 or one == two else (one, two)
+            return date(2000 + year % 100, at, number) if max(one, two) > 12 or one == two else None
         words = match["dm"] or match["md"]
         year = re.search(r"\b20\d\d\b", words)
         number = re.search(r"\d{1,2}", words)

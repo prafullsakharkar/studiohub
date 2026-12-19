@@ -25,6 +25,8 @@ HELP = {"action": "search_help", "query": "submit an image sequence"}
 COMPOSED = {
     "New leave request": ("noun: 'leave request'", "modules/scheduling/records.tsx"),
     "New playlist": ("noun: 'playlist'", "modules/production/review/playlists.tsx"),
+    "New episode": ("noun: 'episode'", "modules/production/structure/lists.tsx"),
+    "New sequence": ("noun: 'sequence'", "modules/production/structure/lists.tsx"),
     "New task": ("noun: 'task'", "modules/production/work/tasks.tsx"),
     "New shot": ("noun: 'shot'", "modules/production/work/shots.tsx"),
     "New token": ("noun: 'token'", "modules/identity/account/TokensPage.tsx"),
@@ -56,7 +58,7 @@ def named(topic: guide.Topic) -> set[str]:
 
 def test_every_page_is_whole():
     pages = guide.topics()
-    assert len({page.id for page in pages}) == len(pages) == 47
+    assert len({page.id for page in pages}) == len(pages) == 48
     for page in pages:
         assert page.title and page.also and page.blocks and page.link_name, page.id
         assert all(kind != "text" or len(lines) == 1 for kind, lines in page.blocks), page.id

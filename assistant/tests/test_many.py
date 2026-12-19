@@ -8,7 +8,18 @@ import pytest
 
 from evals.questions import SEVERAL
 from studiohub_assistant.days import days_ahead
-from studiohub_assistant.many import MOST, Span, Unclear, full_code, making, names_in, selection_of, several_meant
+from studiohub_assistant.many import (
+    MOST,
+    Span,
+    Unclear,
+    cut_name,
+    full_code,
+    kind_made,
+    making,
+    names_in,
+    selection_of,
+    several_meant,
+)
 from studiohub_assistant.tools import ChangeMany, CreateMany, parse
 
 TODAY = date(2026, 12, 18)  # a Friday
@@ -90,6 +101,7 @@ def test_several_are_told_from_one():
         ("tomorrow", date(2026, 12, 19)), ("monday", date(2026, 12, 21)), ("next friday", date(2026, 12, 25)),
         ("friday", None), ("this monday", None), ("in 3 days", date(2026, 12, 21)), ("2027-01-04", date(2027, 1, 4)),
         ("10 jan", date(2027, 1, 10)), ("12 dec", None), ("31 feb", None), ("dec 24", date(2026, 12, 24)),
+        ("20/12/2026", date(2026, 12, 20)), ("06/21/2027", date(2027, 6, 21)), ("5.5.27", date(2027, 5, 5)), ("5/1/2027", None),
     ],
 )  # fmt: skip
 def test_a_day_to_come(words, day):
@@ -134,6 +146,23 @@ def test_names_and_whole_codes():
     assert full_code("0010", "MUS", "MUS_100_001", by_sequence=True) == "MUS_100_001_0010"
     assert full_code("100_001_0010", "MUS", "MUS_100_001", by_sequence=True) == "MUS_100_001_0010"
     assert full_code("MUS_100_001_0010", "MUS", "MUS_100_001", by_sequence=True) == "MUS_100_001_0010"
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        ("create new episode E001", "episode"), ("please add 5 new shots", "shot"), ("new seq 001", "sequence"),
+        ("create shot tasks for SH010", None), ("add SH070 to episode E001", None), ("create it", None),
+    ],
+)  # fmt: skip
+def test_what_stands_after_create_is_what_is_made(text, kind):
+    assert kind_made(text) == kind
+
+
+def test_a_name_is_cut_out_and_a_code_is_not_a_name():
+    assert cut_name("create episode E001 called Pilot in season 2")[1] == "Pilot"
+    assert cut_name("create episode E001 named “The End, part 2”")[1] == "The End, part 2"
+    assert cut_name("create a sequence called SQ030") == ("create a sequence called SQ030", None)
 
 
 def test_every_question_of_the_set_can_be_read():

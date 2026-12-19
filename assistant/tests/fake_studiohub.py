@@ -26,7 +26,7 @@ PAGING = {"page", "page_size", "ordering", "search"}
 ADDED_UP = {"measure", "group_by", "project", "department", "person", "sequence", "start_date", "end_date"}
 FILTERS = {
     "projects": {"status"},
-    "sequences": {"project_id"},
+    "sequences": {"project_id", "episode_id"},
     "episodes": {"project_id"},
     "assets": {"project_id"},
     "shots": {"project_id", "status", "sequence_id"},

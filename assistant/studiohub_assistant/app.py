@@ -43,9 +43,10 @@ from studiohub_assistant.bulk import Proposer
 from studiohub_assistant.changes import carry_out
 from studiohub_assistant.choose import REMEMBERED, choose
 from studiohub_assistant.config import Settings
+from studiohub_assistant.follow import follow
 from studiohub_assistant.guide import Topic, look_up
 from studiohub_assistant.model import ModelClient, ModelError, Moved
-from studiohub_assistant.reads import Plan
+from studiohub_assistant.reads import Answer, Plan
 from studiohub_assistant.sheet import File, FromFile
 from studiohub_assistant.store import Claimed, Store
 from studiohub_assistant.studiohub import (
@@ -178,9 +179,17 @@ async def _answer(
         yield _line(step="choosing" if question.file is None else "reading")
         action: Action | None = None
         page = None
+        store: Store = app.state.store
+        before = store.messages(person.id, str(question.conversation_id)) if question.conversation_id else None
+        given = [message["answer"] for message in (before or [])[-REMEMBERED:]]
+        short = None if question.file else follow(question.message, earlier, given)
         if question.file:
             # A file needs no choice: code reads it, and the model never hears of it.
             chosen = "file"
+        elif isinstance(short, Answer):
+            chosen = "follow"
+        elif short:
+            action = short
         elif _CODE.fullmatch(question.message):
             action = FindRecord(action="find_record", kind="shot", name=question.message[:80])
         else:
@@ -212,13 +221,12 @@ async def _answer(
             except Hidden:
                 project = None
         words = [*(said for said, _ in earlier), question.message]
-        store: Store = app.state.store
-        before = store.messages(person.id, str(question.conversation_id)) if question.conversation_id else None
-        given = [message["answer"] for message in (before or [])[-REMEMBERED:]]
         reader = FromFile(api, person, project, words, app.state.settings.time_zone, page, given)
         if question.file:
             answer = await reader.file(question.file)
             asked = reader.action
+        elif isinstance(short, Answer):
+            answer, asked = short, earlier[-1][1]
         else:
             answer = await reader.answer(action)
             asked = action.model_dump()

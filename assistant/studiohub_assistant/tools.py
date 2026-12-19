@@ -162,10 +162,10 @@ Also for a new priority or due date, and for two changes together, when it is on
 
 
 class CreateMany(Action):
-    """Propose making new sequences, shots, assets or tasks in StudioHub, one or several."""
+    """Propose making new episodes, sequences, shots, assets or tasks in StudioHub, one or several."""
 
     action: Literal["create_records"]
-    kind: Literal["sequence", "shot", "asset", "task"]
+    kind: Literal["episode", "sequence", "shot", "asset", "task"]
     names: Annotated[str, Field(min_length=1, max_length=1500)] | None = Field(
         default=None,
         description='what to make, as the person wrote it: "SH010 to SH050 step 10", "Dragon, Sword", or for tasks the '

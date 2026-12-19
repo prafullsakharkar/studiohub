@@ -96,7 +96,7 @@ I answer from StudioHub, with what you are allowed to see. You can ask me to:
 - count and add up: "hours logged last week per department";
 - change a task's status, priority or due date, assign it, log time or add a note;
 - change several at once, up to 50: "set SH010_COMP and SH020_COMP to in progress", "assign all unassigned lighting tasks in SQ010 to Priya";
-- make new sequences, shots, assets and tasks: "create shots SH010 to SH050 in SQ010, step 10", "create comp and lighting tasks for SH010 and SH020";
+- make new episodes, sequences, shots, assets and tasks: "create episode E001", "create shots SH010 to SH050 in SQ010, step 10", "create comp and lighting tasks for SH010 and SH020";
 - create or update records from a CSV or Excel file, up to 500 rows: attach it with the paper clip and write "create these shots";
 - explain how something is done here: "how do I submit an image sequence?"
 
