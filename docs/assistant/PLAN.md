@@ -67,7 +67,7 @@ Conversations are kept in the assistant's own file (SQLite, on a volume), which 
 3. **Vendor and client members are refused by the service too,** whatever their role has, as Q-102-4 asks. The permission alone would not do it: a vendor's artist has the artist role.
 4. **Counts come from the person's own lists,** not from the project dashboard, which some members can't open and which counts more than they may see.
 5. **A code alone,** such as `SH010_COMP`, skips the model.
-6. **A filter the person did not write is dropped,** and a name nobody has is said. Neither may turn into a wrong figure.
+6. **A filter the person did not write is dropped,** and a name nobody has is said. Neither may turn into a wrong figure. The other way round too: what the person wrote and the action has no field for is added by code or said ([report](phase-5-dropped-words-verification.md)).
 7. **Given per person.** The AI Assistant check on Access → People gives the role that carries `assistant.use` (CR-103). `ASSISTANT_PEOPLE` on the server narrows it: empty is nobody, `everyone` leaves it to the checks (Q-102-4).
 8. **The toolbar's project counts** unless the question names another. One the person can't open is "I can't find a project called …", never answered for the toolbar's.
 
