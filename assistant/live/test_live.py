@@ -119,7 +119,7 @@ def seed(users) -> dict:
             from_status=was, to_status=now, changed_at=timezone.now() - timedelta(days=before),
         )  # fmt: skip
     task(gone, "GN010_COMP", "In Progress", COMP, shot=hidden, due_date=late)
-    VersionFactory.create(project=mirage, code="SH010_COMP_v001", status="Retake", task=comp, shot=sh10)
+    VersionFactory.create(project=mirage, code="SH010_COMP_v001", status="Retake", task=comp, shot=sh10, artist=artist)
     VersionFactory.create(
         project=mirage,
         code="SH010_COMP_v002",
@@ -170,6 +170,17 @@ CASES = [
     ("retakes per department", {**ADDED, "metric": "retake_count", "group_by": "department"}, "MIRAGE", {"Super": {COMP: 2}, "Lead": {COMP: 2}, "Artist": {COMP: 2}}),
     ("retakes per project", {**ADDED, "metric": "retake_count", "group_by": "project"}, "MIRAGE", {"Admin": {"MIRAGE": 2, "GOA": 1}, "Super": {"MIRAGE": 2}}),
     ("submitted versions by status", {**ADDED, "metric": "submitted_version_count", "group_by": "status"}, "MIRAGE", {"Super": "I can't add up submitted versions by status."}),
+    # What the action has no field for: StudioHub's rows are picked by code, or it is said.
+    ("unassigned tasks", TASKS, "MIRAGE", {"Admin": 2, "Super": 2, "Lead": 0, "Artist": 2}),
+    ("tasks that are not approved", TASKS, "MIRAGE", {"Super": 4, "Lead": 2}),
+    ("how many shots are not approved", {**ADDED, "metric": "shot_count", "status": "Not Started"}, "MIRAGE", {"Super": "There is 1 unapproved shot in MIRAGE."}),
+    ("my tasks in SQ010", {**TASKS, "assignee": "me"}, "MIRAGE", {"Artist": 3, "Super": 0}),
+    ("tasks in progress or in retake", {**TASKS, "status": "In Progress"}, "MIRAGE", {"Super": 2}),
+    ("my versions", {"action": "list_versions", "reviewer": "me"}, "MIRAGE", {"Artist": 1, "Super": 0}),
+    ("versions by Artist", {"action": "list_versions", "reviewer": "Artist"}, "MIRAGE", {"Super": 1}),
+    ("hours on SQ010", HOURS, "MIRAGE", {"Super": "Approved hours in sequence SQ010 in MIRAGE, all time: 7.5. Another 1.5 are waiting for approval."}),
+    ("hours on SH010", HOURS, "MIRAGE", {"Super": "I can't add that up for one shot, only for a sequence, a department, a person or the whole project."}),
+    ("log 2 hours for Lead on SH010_COMP", {"action": "log_time", "task": "SH010_COMP", "hours": 2, "note": "for Lead"}, "MIRAGE", {"Super": "I can log only your own time, not Lead Test's.", "Artist": "I can log only your own time, not Lead Test's."}),
 ]  # fmt: skip
 
 
@@ -180,6 +191,9 @@ def period_cases(today: date) -> list:
     def when(period: str, words: str) -> str:
         return f"{words} ({span(*dates_of(period, today))})"
 
+    late, later = today - timedelta(days=3), today + timedelta(days=3)  # as in ``seed``: three tasks and one
+    monday = today - timedelta(days=today.weekday())
+    due = {at: sum(n for day, n in ((late, 3), (later, 1)) if 0 <= (day - monday).days - at < 7) for at in (0, 7)}
     month, week, days = (
         when("last_30_days", "in the last 30 days"),
         when("this_week", "this week"),
@@ -192,6 +206,8 @@ def period_cases(today: date) -> list:
         }),
         ("tasks completed this week", {**ADDED, "metric": "completed_task_count", "period": "this_week"}, "MIRAGE", {"Super": f"Completed tasks in MIRAGE, {week}: 1."}),
         ("versions submitted in the last 7 days", {**ADDED, "metric": "submitted_version_count", "period": "last_7_days"}, "MIRAGE", {"Super": f"Versions submitted in MIRAGE, {days}: 3."}),
+        ("tasks due this week", TASKS, "MIRAGE", {"Super": due[0]}),
+        ("tasks due next week", TASKS, "MIRAGE", {"Super": due[7]}),
     ]  # fmt: skip
 
 

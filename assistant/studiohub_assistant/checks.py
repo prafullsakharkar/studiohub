@@ -9,6 +9,7 @@ wrote; one that is not becomes a question. This runs before a confirmation card 
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from studiohub_assistant.tools import Action, AddNote, AssignTask, LogTime, SetTaskStatus, is_write
 
@@ -57,12 +58,15 @@ _PERIOD_WORDS = {
     "last_30_days": r"\b(?:last|past) (?:30|thirty) days\b|\bpast month\b",
     "this_year": r"\b(?:this|current) year\b|\bso far this year\b",
 }
-_MONTHS = r"jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec"
+_MONTHS = (
+    r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?"
+    r"|nov(?:ember)?|dec(?:ember)?"
+)
 # A span of time, which no period on the list may stand for. "Per week" and "weekly" are a grouping, not a span.
 _A_TIME = re.compile(
     rf"\b(?:today|yesterday|tonight|ago|since|between|until|till|fortnight|quarter|sprint|q[1-4])\b"
     rf"|\b(?:this|last|past|previous|current|next|recent)\s+(?:\w+\s+){{0,2}}(?:days?|weeks?|months?|years?)\b"
-    rf"|\b(?:in|during|for|of)\s+(?:{_MONTHS})[a-z]*\b"
+    rf"|\b(?:in|during|for|of)\s+(?:{_MONTHS})\b"
     rf"|\b\d{{4}}-\d{{2}}(?:-\d{{2}})?\b|\b(?:19|20)\d{{2}}\b",
     re.IGNORECASE,
 )
@@ -78,14 +82,15 @@ def names_a_time(text: str) -> bool:
     return bool(_A_TIME.search(text))
 
 
-def _plain(text: str) -> str:
-    return " ".join(re.sub(r"[^\w]+", " ", text.casefold().replace("_", " ")).split())
+def plain(text: Any) -> str:
+    """Lower case, words only: how names and codes are compared."""
+    return " ".join(re.sub(r"[\W_]+", " ", str(text or "").casefold()).split())
 
 
 def mentions(value: str, text: str) -> bool:
     """Whether ``value`` stands in ``text`` as whole words, whatever the case and punctuation."""
-    wanted = _plain(value)
-    return bool(wanted) and f" {wanted} " in f" {_plain(text)} "
+    wanted = plain(value)
+    return bool(wanted) and f" {wanted} " in f" {plain(text)} "
 
 
 _NUMBER = r"\d+(?:[.,]\d+)?"
@@ -132,10 +137,10 @@ def written(value: str, text: str) -> bool:
     """
     if _person_written(value, text):
         return True
-    theirs = _plain(text).split()
+    theirs = plain(text).split()
     return any(
         word == one or (len(one) > 2 and word.startswith(one)) or (len(word) > 2 and one.startswith(word))
-        for word in _plain(value).split()
+        for word in plain(value).split()
         for one in theirs
     )
 
@@ -149,7 +154,7 @@ def question_for(action: Action, text: str) -> str | None:
     if not is_write(action):
         return None
     record = action.record if isinstance(action, AddNote) else getattr(action, "task", "")
-    if _plain(record) in _STAND_INS or not mentions(record, text):
+    if plain(record) in _STAND_INS or not mentions(record, text):
         return "Which task or record do you mean? Please give its code."
     match action:
         case LogTime() if not any(abs(action.hours - hours) < 0.01 for hours in written_hours(text)):
@@ -165,6 +170,6 @@ def question_for(action: Action, text: str) -> str | None:
 
 def _note_written(note: str, text: str) -> bool:
     """The model may tidy a note, not write one: most of its words have to be the person's."""
-    words = _plain(note).split()
-    theirs = set(_plain(text).split())
+    words = plain(note).split()
+    theirs = set(plain(text).split())
     return bool(words) and sum(word in theirs for word in words) / len(words) >= 0.6

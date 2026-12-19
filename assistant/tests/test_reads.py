@@ -15,7 +15,9 @@ from studiohub_assistant.tools import RunMetric
 from tests.fake_studiohub import ANA, BO, GOA, MIRAGE, FakeStudioHub, _id
 
 
-def read(words: str, action: dict, *, who="ana", project=MIRAGE, hub: FakeStudioHub | None = None) -> Answer:
+def read(
+    words: str | list[str], action: dict, *, who="ana", project=MIRAGE, hub: FakeStudioHub | None = None
+) -> Answer:
     hub = hub or FakeStudioHub()
 
     async def run():
@@ -24,7 +26,9 @@ def read(words: str, action: dict, *, who="ana", project=MIRAGE, hub: FakeStudio
             row = await api.get(f"projects/{project}/") if project else None
             codes = frozenset(hub.people[who]["permissions"])
             person = Person({"ana": ANA, "bo": BO}[who], who, permissions=codes)
-            return await Reader(api, person, row, [words], "UTC").answer(tools.parse(action))
+            return await Reader(api, person, row, [words] if isinstance(words, str) else words, "UTC").answer(
+                tools.parse(action)
+            )
 
     return asyncio.run(run())
 
@@ -197,7 +201,7 @@ def test_overdue_per_person():
     ],
 )
 def test_what_cannot_be_counted_yet_is_said(action):
-    answer = read("comp SQ010", {"action": "run_metric", **action})
+    answer = read("comp", {"action": "run_metric", **action})
     assert not answer.answered
     assert not any(letter.isdigit() for letter in answer.text)
 

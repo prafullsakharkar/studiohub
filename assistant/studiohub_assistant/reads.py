@@ -17,8 +17,23 @@ from decimal import Decimal
 from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo
 
-from studiohub_assistant.checks import names_a_time, period_written, written
+from studiohub_assistant.checks import names_a_time, period_written, plain, written
 from studiohub_assistant.days import day_written, without_day
+from studiohub_assistant.extras import (
+    Extras,
+    beside,
+    by_artist,
+    change_refusal,
+    extras_of,
+    is_nobody,
+    kind_of,
+    left_over,
+    on_its_page,
+    only_a_part,
+    other_person,
+    refusal,
+    says_status,
+)
 from studiohub_assistant.guide import Topic
 from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub
 from studiohub_assistant.tools import (
@@ -167,10 +182,6 @@ SHOT_COLUMNS = [("code", "Shot", "link"), ("status", "Status", "text"), ("sequen
 VERSION_COLUMNS = [("code", "Version", "link"), ("status", "Status", "text"), ("artist_name", "Artist", "text"), ("task_code", "Task", "text"), ("created_at", "Made", "datetime")]  # fmt: skip
 
 
-def plain(text: Any) -> str:
-    return " ".join(re.sub(r"[\W_]+", " ", str(text or "").casefold()).split())
-
-
 def many(number: int, one: str, more: str | None = None) -> str:
     return f"{number:,} {one if number == 1 else more or one + 's'}"
 
@@ -245,12 +256,17 @@ class Reader:
         self._today = datetime.now(self._zone).date().isoformat()
         # The guide's page for a "how do I" question (``guide.pick``).
         self._page = page
+        # What the person wrote beside the action (``extras``), the shot or sequence among it, and whose versions.
+        self._extra = Extras()
+        self._at: tuple[str, Row] | None = None
+        self._artist: str | None = None
         # Set with an offered card: what Confirm will do.
         self.plan: Plan | None = None
 
     async def answer(self, action: Action) -> Answer:
         try:
             await self._named_project(action)
+            await self._complete(action)
             match action:
                 case FindRecord():
                     return await self._find(action)
@@ -306,7 +322,16 @@ class Reader:
         for kind in kinds:
             exact, near = await self._look(kind, action.name)
             if len(exact) == 1:
-                return self._record(kind, exact[0])
+                if (
+                    action.kind == "version"
+                    and kind in {"shot", "task"}
+                    and re.search(r"\bversion", self._said[-1], re.I)
+                ):
+                    # "The latest version of SH010": its versions, not the shot.
+                    return await self._newest_versions(kind, exact[0])
+                answer = self._record(kind, exact[0])
+                answer.text += on_its_page(self._said[-1].replace(action.name, " ") if self._said else "")
+                return answer
             if exact:
                 return self._choose_one(action.name, [(kind, row) for row in exact])
             close += [(kind, row) for row in near]
@@ -315,6 +340,14 @@ class Reader:
         if len(close) == 1 and action.kind == "person":
             return self._record(*close[0])
         return self._choose_one(action.name, close)
+
+    async def _newest_versions(self, kind: str, record: Row) -> Answer:
+        self._at = (kind, record)
+        answer = await self._versions(ListVersions(action="list_versions"))
+        if answer.table:
+            newest = answer.table.rows[0]
+            answer.text += f" The newest is {newest['code']}, {newest['status']}."
+        return answer
 
     async def _look(self, kind: str, name: str) -> tuple[list[Row], list[Row]]:
         """The records called exactly ``name``, and (when there are few) the ones that contain it."""
@@ -365,43 +398,186 @@ class Reader:
         ]
         return Answer(f"I found {len(found)} that match {name}.", Table(columns, rows, len(found)))
 
+    # -- the parts of the question the action has no field for (``extras``) ---------------------------------------
+
+    async def _complete(self, action: Action) -> None:
+        """Adds to the action what the person wrote and the model left out, or says what can't be done."""
+        kind = kind_of(action)
+        if not self._said or not isinstance(action, (ListTasks, ListShots, ListVersions, RunMetric)):
+            return
+        newest = self._said[-1]
+        extra = extras_of(self._said, date.fromisoformat(self._today))
+        if reason := refusal(action, self._said, extra):
+            raise Unanswered(reason)
+        if action.status and says_status(action.status, newest):
+            # "And the approved ones?" after "tasks that are not approved" is a new status, not both.
+            now = extras_of([newest], date.fromisoformat(self._today))
+            extra = replace(extra, unfinished=now.unfinished, statuses=now.statuses)
+        if extra.statuses or (extra.unfinished and not (action.status and says_status(action.status, newest))):
+            action.status = None
+        field = "assignee" if isinstance(action, ListTasks) else "person" if isinstance(action, RunMetric) else ""
+        if extra.unassigned and field:
+            if is_nobody(getattr(action, field)):
+                setattr(action, field, None)
+            elif getattr(action, field) and self._written(getattr(action, field)):
+                extra = replace(extra, unassigned=False)
+        if extra.due and not re.search(r"\b(?:overdue|late|behind)\b", newest, re.IGNORECASE):
+            if isinstance(action, ListTasks):
+                action.overdue = None
+            elif isinstance(action, RunMetric) and kind == "task":
+                action.metric, action.period = "task_count", None
+        await self._one_at_a_time(action, newest)
+        self._extra = extra
+        await self._place_codes(action, kind)
+
+    async def _one_at_a_time(self, action: Action, text: str) -> None:
+        department = getattr(action, "department", None)
+        if department and (others := beside(department, text)):
+            names = await self._departments()
+            for word in others:
+                if len(word) > 1 and any(plain(name).startswith(plain(word)) for name in names):
+                    raise Unanswered(f"I can look at one department at a time: {department}, or {word}.")
+        for key in ("assignee", "person", "reviewer"):
+            name = getattr(action, key, None)
+            for word in beside(name, text) if name else []:
+                if await self._people(word):
+                    raise Unanswered(f"I can look at one person at a time: {name}, or {word}.")
+
+    async def _place_codes(self, action: Action, kind: str | None) -> None:
+        """A shot or a sequence the person named and the action has not: put in its place, or said."""
+        project = self._project or {}
+        left = left_over(self._extra.codes, action, project.get("code"), project.get("name"))
+        if not left:
+            return
+        if len(left) > 1 or getattr(action, "shot", None) or getattr(action, "sequence", None):
+            raise Unanswered("I can look at one shot or sequence at a time. Ask for one, then for the next.")
+        code = left[0]
+        for place in ("sequence", "shot"):
+            exact, _ = await self._look(place, code)
+            if len(exact) == 1:
+                break
+        else:
+            raise Unanswered(
+                f"I can't use {code} here. I can look at one shot or one sequence{self._in_project('shot')}."
+            )
+        self._extra = replace(self._extra, codes=())
+        row = exact[0]
+        match kind, place:
+            case ("task", _):
+                self._at = (place, row)
+            case ("shot", "sequence") | (None, "sequence"):
+                action.sequence = row["code"]  # type: ignore[attr-defined]
+            case ("version", "shot"):
+                self._at = (place, row)
+            case (None, _):
+                raise Unanswered("I can't add that up for one shot, only for a sequence, a department, a person or "
+                                 "the whole project.")  # fmt: skip
+            case _:
+                raise Unanswered(f"I can't look at {kind}s by {place} yet.")
+
+    async def _more(self, kind: str, params: Row, said: list[str]) -> list[Callable[[Row], bool]]:
+        """Adds what StudioHub can filter by to ``params``; what it can't is a test for each row."""
+        extra = self._extra
+        keep: list[Callable[[Row], bool]] = []
+        if kind == "task" and len(extra.priorities) == 1:
+            params["priority"] = extra.priorities[0]
+        if kind == "task" and extra.priorities:
+            said.insert(0, f"{' or '.join(extra.priorities)} priority")
+        if len(extra.priorities) > 1:
+            keep.append(lambda row: row["priority"] in extra.priorities)
+        if extra.statuses:
+            said.insert(0, " or ".join(extra.statuses))
+            keep.append(lambda row: row["status"] in extra.statuses)
+        if extra.unfinished:
+            said.insert(0, "unapproved")
+            keep.append(lambda row: row["status"] != "Approved")
+        if extra.unassigned:
+            said.insert(0, "unassigned")
+            keep.append(lambda row: not row["assignee_id"])
+        if self._at and self._at[0] == "shot":
+            params["shot_id"] = self._at[1]["id"]
+            said.append(f"on {self._at[1]['code']}")
+        elif self._at:
+            sequence = self._at[1]
+            shots = {row["id"] for row in await self._every("shots/", project_id=params["project_id"], sequence_id=sequence["id"])}  # fmt: skip
+            said.append(f"in sequence {sequence['code']}")
+            keep.append(lambda row: row.get("shot_id") in shots or row.get("sequence_id") == sequence["id"])
+        if self._artist:
+            keep.append(lambda row: str(row.get("artist_id")) == self._artist)
+        if extra.due:
+            first, last, when = extra.due[0].isoformat(), extra.due[1].isoformat(), extra.due[2]
+            said.append(f"due {when} ({span(*extra.due[:2])})")
+            keep.append(lambda row: first <= (row["due_date"] or "") <= last)
+        return keep
+
+    async def _picked(self, kind: str, params: Row, said: list[str], *, overdue: bool = False) -> list[Row] | None:
+        """The rows, when StudioHub has no filter for what was asked; ``None`` when its filters say it all."""
+        keep = await self._more(kind, params, said)
+        if overdue:
+            said.insert(0, "overdue")
+            rows = await self._overdue(params)
+        elif keep:
+            last = self._extra.due[1].isoformat() if self._extra.due else None
+            rows = await self._every(
+                KINDS[kind].path,
+                until=(lambda row: (row["due_date"] or "9999") > last) if last else None,
+                ordering={"task": "due_date,code", "shot": "code"}.get(kind, "-created_at"),
+                **params,
+            )
+        else:
+            return None
+        return [row for row in rows if all(wanted(row) for wanted in keep)]
+
     # -- lists ------------------------------------------------------------------------------------------------
 
     async def _tasks(self, action: ListTasks) -> Answer:
         params, said = await self._task_filters(action.status, action.department, action.assignee)
-        if action.priority:
+        if action.priority and not self._extra.priorities:
             params["priority"] = action.priority
             said.insert(0, f"{action.priority} priority")
         if action.shot:
             shot = await self._one("shot", action.shot)
             params["shot_id"] = shot["id"]
             said.append(f"on {shot['code']}")
-        if action.overdue:
-            rows = await self._overdue(params)
-            return self._list("task", rows, len(rows), TASK_COLUMNS, ["overdue", *said])
+        rows = await self._picked("task", params, said, overdue=bool(action.overdue))
+        if rows is not None:
+            return self._list("task", rows, len(rows), TASK_COLUMNS, said)
         found = await self._api.get("tasks/", **params, ordering="priority", page_size=SHOWN)
         return self._list("task", found["results"], found["count"], TASK_COLUMNS, said)
 
     async def _shots(self, action: ListShots) -> Answer:
         params, said = await self._shot_filters(action.status, action.sequence)
+        rows = await self._picked("shot", params, said)
+        if rows is not None:
+            return self._list("shot", rows, len(rows), SHOT_COLUMNS, said)
         found = await self._api.get("shots/", **params, ordering="code", page_size=SHOWN)
         return self._list("shot", found["results"], found["count"], SHOT_COLUMNS, said)
 
     async def _versions(self, action: ListVersions) -> Answer:
+        at, self._at = self._at, None
+        if at and at[0] == "shot" and not action.shot:
+            action.shot = at[1]["code"]
         params, said = await self._version_filters(action.status, action.department, action.reviewer)
+        if at and at[0] == "task":
+            params["task_id"] = at[1]["id"]
+            said.append(f"of {at[1]['code']}")
         if not action.shot:
+            rows = await self._picked("version", params, said)
+            if rows is not None:
+                return self._list("version", rows, len(rows), VERSION_COLUMNS, said)
             found = await self._api.get("versions/", **params, ordering="-created_at", page_size=SHOWN)
             return self._list("version", found["results"], found["count"], VERSION_COLUMNS, said)
         # The list has no filter by shot. Every version of it is found through its tasks and its own link.
         shot = await self._one("shot", action.shot)
         tasks = await self._api.get("tasks/", project_id=params["project_id"], shot_id=shot["id"], page_size=PAGE)
+        keep = await self._more("version", params, said)
         asked = [{"task_id": task["id"]} for task in tasks["results"]] + [
             {"entity_type": "Shot", "entity_id": shot["id"]}
         ]
         if len(asked) > MOST_GROUPS:
             raise Unanswered(f"{shot['code']} has too many tasks for me to list its versions.")
         pages = await asyncio.gather(*(self._every("versions/", **params, **one) for one in asked))
-        rows = {row["id"]: row for page in pages for row in page}
+        rows = {row["id"]: row for page in pages for row in page if all(wanted(row) for wanted in keep)}
         newest = sorted(rows.values(), key=lambda row: row["created_at"], reverse=True)
         return self._list("version", newest, len(newest), VERSION_COLUMNS, [*said, f"on {shot['code']}"])
 
@@ -432,16 +608,25 @@ class Reader:
                              "retakes, completed tasks and submitted versions.")  # fmt: skip
         if action.group_by == "week":
             raise Unanswered("Week by week I can show hours, retakes, completed tasks and submitted versions.")
-        if action.metric == "overdue_task_count":
-            return await self._overdue_figures(action)
+        overdue = action.metric == "overdue_task_count"
+        if overdue and (action.sequence or action.group_by in {"sequence", "project"}):
+            raise Unanswered("I can count overdue tasks per status, department or person, but not that way yet.")
 
-        kind = action.metric.removesuffix("_count")
+        kind = "task" if overdue else action.metric.removesuffix("_count")
+        if kind == "version" and self._at:
+            return await self._versions(
+                ListVersions(action="list_versions", status=action.status, reviewer=action.person,  # type: ignore[arg-type]
+                             department=action.department, project=None)
+            )  # fmt: skip
         if action.group_by == "project":
-            if action.person or action.department or action.sequence:
+            if action.person or action.department or action.sequence or self._extra != Extras():
                 raise Unanswered("I can compare projects by status only, not by person, department or sequence.")
             params, said = {"status": action.status} if action.status else {}, [action.status] if action.status else []
         else:
             params, said = await self._filters_of(kind, action)
+            rows = await self._picked(kind, params, said, overdue=overdue)
+            if rows is not None:
+                return self._figures_of_rows(rows, kind, action.group_by, said)
         path = KINDS[kind].path
         if action.group_by == "none":
             total = await self._api.count(path, **params)
@@ -477,16 +662,20 @@ class Reader:
                 return [(row["code"], {"project_id": row["id"]}) for row in await self._every("projects/")]
         raise Unanswered(f"I can't count {kind}s per {group_by} yet.")
 
-    async def _overdue_figures(self, action: RunMetric) -> Answer:
-        if action.sequence or action.group_by in {"sequence", "project"}:
-            raise Unanswered("I can count overdue tasks per status, department or person, but not that way yet.")
-        params, said = await self._task_filters(action.status, action.department, action.person)
-        rows = await self._overdue(params)
-        said = ["overdue", *said]
-        if action.group_by == "none":
-            return Answer(self._count_text(len(rows), "task", said))
-        key, none = {"status": ("status", "No status"), "department": ("department", "No department"), "person": ("assignee_name", "Nobody")}[action.group_by]  # fmt: skip
-        return self._figures(Counter(row.get(key) or none for row in rows), len(rows), "task", action.group_by, said)
+    def _figures_of_rows(self, rows: list[Row], kind: str, group_by: str, said: list[str]) -> Answer:
+        if group_by == "none":
+            return Answer(self._count_text(len(rows), kind, said))
+        columns = {
+            ("task", "status"): "status", ("shot", "status"): "status", ("version", "status"): "status",
+            ("task", "department"): "department", ("version", "department"): "task_department",
+            ("task", "person"): "assignee_name", ("version", "person"): "artist_name",
+            ("shot", "sequence"): "sequence_code",
+        }  # fmt: skip
+        key = columns.get((kind, group_by))
+        if key is None:
+            raise Unanswered(f"I can't count {kind}s per {group_by} yet.")
+        none = "Nobody" if group_by == "person" else f"No {group_by}"
+        return self._figures(Counter(row.get(key) or none for row in rows), len(rows), kind, group_by, said)
 
     def _count_text(self, total: int, kind: str, said: list[str], place: str | None = None) -> str:
         noun = kind if total == 1 else f"{kind}s"
@@ -516,13 +705,15 @@ class Reader:
         named another span of time: then the figure would be for a time they did not ask about, so it is said.
         """
         if action.period is None:
+            # A time the model left out: the figure would be for all time.
+            if names_a_time(self._said[-1] if self._said else "") and action.metric in ADDED_UP:
+                raise Unanswered(_WHICH_PERIODS)
             return None
         if period_written(action.period, self._words):
             start, end = dates_of(action.period, date.fromisoformat(self._today))
             return start, end, f"{PERIODS[action.period]} ({span(start, end)})"
         if names_a_time(self._words):
-            raise Unanswered("I can add up figures for today, yesterday, this or last week, this or last month, "
-                             "the last 7 or 30 days, or this year.")  # fmt: skip
+            raise Unanswered(_WHICH_PERIODS)
         return None
 
     async def _added_up(self, action: RunMetric, measure: str, period: tuple[date, date, str] | None) -> Answer:
@@ -651,7 +842,10 @@ class Reader:
 
     async def _version_filters(self, status: str | None, department: str | None, who: str | None) -> tuple[Row, list[str]]:  # fmt: skip
         params: Row = {"project_id": self._need_project()["id"]}
-        if who and self._written(who):
+        if who and self._written(who) and by_artist(self._said):
+            self._artist, name = await self._who(who)
+            said = [*self._status(params, status, get_args(TaskStatus), "version"), f"by {name}"]
+        elif who and self._written(who):
             if plain(who) not in {"me", "myself"}:
                 raise Unanswered("I can only list the versions waiting for your own review, not another person's.")
             if status not in {None, "Pending Review"}:
@@ -700,18 +894,22 @@ class Reader:
     async def _who(self, name: str) -> tuple[str, str]:
         if plain(name) in {"me", "myself"}:
             return self._person.id, "you"
-        wanted = plain(name).split()
-        rows = await self._every("people/", search=name.strip(), has_user="true")
-        found = {
-            str(row["user"]): row.get("full_name") or row["name"]
-            for row in rows
-            if set(wanted) <= set(plain(row.get("full_name") or row["name"]).split()) and row.get("user")
-        }
+        found = await self._people(name)
         if len(found) == 1:
             return next(iter(found.items()))
         if found:
             raise Unanswered(f"Which {name} do you mean: {', '.join(sorted(found.values())[:5])}?")
         raise Unanswered(f"I don't know anyone called {name}.")
+
+    async def _people(self, name: str) -> dict[str, str]:
+        """The accounts whose name has every word of ``name``: each one's id and full name."""
+        wanted = set(plain(name).split())
+        rows = await self._every("people/", search=name.strip(), has_user="true")
+        return {
+            str(row["user"]): row.get("full_name") or row["name"]
+            for row in rows
+            if wanted <= set(plain(row.get("full_name") or row["name"]).split()) and row.get("user")
+        }
 
     async def _one(self, kind: str, name: str) -> Row:
         exact, _ = await self._look(kind, name)
@@ -782,16 +980,30 @@ class Reader:
 
     async def _propose(self, action: Action) -> Answer:
         """A card for the change, and the plan Confirm carries out. Nothing is written here."""
+        if reason := change_refusal(action, self._said):
+            raise Unanswered(reason)
+        for word in other_person(action, self._said):
+            people = await self._people(word)
+            if people and self._person.id not in people:
+                name = next(iter(people.values())) if len(people) == 1 else word
+                raise Unanswered(
+                    f"I can log only your own time, not {name}'s." if isinstance(action, LogTime)
+                    else f"I can't address a note to {name}. Ask me to add it without the name, and everyone on the record can read it."
+                )  # fmt: skip
         match action:
             case SetTaskStatus():
-                return await self._status_card(action)
+                answer = await self._status_card(action)
             case AssignTask():
-                return await self._assign_card(action)
+                answer = await self._assign_card(action)
             case LogTime():
-                return await self._time_card(action)
+                answer = await self._time_card(action)
             case AddNote():
-                return await self._note_card(action)
-        raise Unanswered("I can't do that yet.")
+                answer = await self._note_card(action)
+            case _:
+                raise Unanswered("I can't do that yet.")
+        if answer.card and only_a_part(action, self._said, (self._project or {}).get("code")):
+            answer.text += " I make one change at a time: this card is for that alone, so ask for the rest after it."
+        return answer
 
     def _may(self, code: str, doing: str) -> None:
         # Only to leave out what the person clearly can't do: StudioHub decides again when the change is sent.
@@ -890,4 +1102,5 @@ class Reader:
 
 
 _NO_PROJECT = {"project", "the project", "this project", "my project", "all", "all projects", "every project"}
-_AFTER = ("assigned to", "on ", "in sequence", "waiting for")
+_AFTER = ("assigned to", "on ", "in sequence", "waiting for", "due ", "by ", "of ")
+_WHICH_PERIODS = "I can add up figures for today, yesterday, this or last week, this or last month, the last 7 or 30 days, or this year."
