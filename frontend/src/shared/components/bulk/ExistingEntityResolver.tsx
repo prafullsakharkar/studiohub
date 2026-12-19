@@ -10,7 +10,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { EntityResolutionItem, EntityResolutionState, ResolutionUserAction } from '@/shared/components/bulk/types';
-import { Badge } from '@/shared/components/Badge';
+import { Button } from '@/shared/components/Button';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 interface ExistingEntityResolverProps<T = any> {
@@ -32,6 +32,11 @@ export const ExistingEntityResolver: React.FC<ExistingEntityResolverProps> = ({
     if (activeFilter === 'ALL') return true;
     return it.state === activeFilter;
   });
+
+  const existing = items.filter((it) => it.state === 'EXISTS');
+  const chooseAll = (action: ResolutionUserAction) => {
+    for (const it of existing) onActionChange(it.code, action);
+  };
 
   const getStateBadge = (state: EntityResolutionState) => {
     switch (state) {
@@ -70,6 +75,17 @@ export const ExistingEntityResolver: React.FC<ExistingEntityResolverProps> = ({
 
   return (
     <div className={`space-y-2 ${className}`}>
+      {existing.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-amber-300">
+          <span>{existing.length} of these exist already:</span>
+          <Button size="xs" variant="outline" onClick={() => chooseAll('update_existing')}>
+            Update all {existing.length}
+          </Button>
+          <Button size="xs" variant="ghost" onClick={() => chooseAll('skip')}>
+            Skip all {existing.length}
+          </Button>
+        </div>
+      )}
       <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-950/80">
         <div className="grid grid-cols-12 gap-2 px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 text-xs font-mono text-slate-400 font-semibold">
           <div className="col-span-3">Code / Identifier</div>
@@ -102,6 +118,7 @@ export const ExistingEntityResolver: React.FC<ExistingEntityResolverProps> = ({
                   {/* Code */}
                   <div className="col-span-3 flex items-center gap-2">
                     <span className="font-bold text-white text-xs">{item.code}</span>
+                    {item.fileRow !== undefined && <span className="text-[11px] text-slate-400 whitespace-nowrap">row {item.fileRow}</span>}
                     {(item.proposedData as any)?.name && (
                       <span className="text-[11px] text-slate-400 truncate max-w-[120px]">
                         ({(item.proposedData as any).name})
@@ -144,7 +161,7 @@ export const ExistingEntityResolver: React.FC<ExistingEntityResolverProps> = ({
                       </span>
                     ) : (
                       <span className="text-rose-400 text-[11px]">
-                        {errors[0] || warnings[0] || 'Requires manual correction'}
+                        {errors.join(' ') || warnings[0] || 'Requires manual correction'}
                       </span>
                     )}
                   </div>

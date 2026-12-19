@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BulkBatchResponse } from '@/api/production/bulkRoutes';
 import { loadSample } from '@/test/samples';
-import { readRows, rowReports, toCreateItems, toUpdateItems } from '../rows';
+import { fileRow, readFileRows, readRows, rowReports, toCreateItems, toUpdateItems } from '../rows';
 import { assetBulkSpec, columnsFor, sequenceBulkSpec, shotBulkSpec, taskBulkSpec } from '../specs';
 
 type Captured = { status: number; body: any; request: { body: any } };
@@ -51,8 +51,18 @@ describe('readRows', () => {
     expect(readRows(text, sequences(false)).problems).toEqual(['At most 500 rows at a time; this has 501. Split it into several files.']);
   });
 
-  it('the asset name is required (the backend refuses an asset without one)', () => {
-    expect(readRows('code\nHERO', columnsFor(assetBulkSpec, { episodic: false, mode: 'create' })).problems).toEqual(['The "name" column is missing.']);
+  it('only the code has to be a column: a file that changes assets holds just what it changes', () => {
+    const columns = columnsFor(assetBulkSpec, { episodic: false, mode: 'create' });
+    expect(readRows('code,status\nHERO,In Progress', columns)).toEqual({ rows: [{ code: 'HERO', status: 'In Progress' }], problems: [] });
+  });
+
+  it('a row of a file knows its number there, also after the grid edited it', () => {
+    const lines = [{ row: 1, cells: ['code', 'name'] }, { row: 4, cells: ['SQ010', 'Opening'] }];
+    const [row] = readFileRows(lines, sequences(false)).rows;
+    expect(fileRow({ ...row, name: 'Chase' })).toBe(4);
+    expect(Object.keys(row)).toEqual(['code', 'name']);
+    expect(JSON.stringify(row)).toBe('{"code":"SQ010","name":"Opening"}');
+    expect(fileRow({ code: 'SQ010' })).toBeUndefined();
   });
 });
 

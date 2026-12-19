@@ -11,7 +11,7 @@ import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
-import { useSequencesListConfig } from '../../structure/lists';
+import { useEpisodesListConfig, useSequencesListConfig } from '../../structure/lists';
 import { useAssetsListConfig } from '../../work/assets';
 import { useTasksListConfig } from '../../work/tasks';
 import { chooseValue } from '@/test/select';
@@ -58,10 +58,10 @@ function server({ dryRun, commit, update }: { dryRun: Captured; commit?: Capture
   };
 }
 
-function renderList(projectId: string | undefined, user: User = superuser) {
+function renderList(projectId: string | undefined, user: User = superuser, useConfig: typeof useSequencesListConfig | typeof useEpisodesListConfig = useSequencesListConfig) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   function List() {
-    return <DirectoryListPage config={useSequencesListConfig(projectId ? { projectId } : undefined)} />;
+    return <DirectoryListPage config={(useConfig as typeof useSequencesListConfig)(projectId ? { projectId } : undefined)} />;
   }
   render(
     <QueryClientProvider client={client}>
@@ -91,7 +91,13 @@ async function openManager() {
   return screen.findByRole('dialog');
 }
 function upload(dialog: HTMLElement, text: string) {
-  fireEvent.change(within(dialog).getByLabelText('CSV file'), { target: { files: [new File([text], 'rows.csv', { type: 'text/csv' })] } });
+  fireEvent.change(within(dialog).getByLabelText('CSV or Excel file'), { target: { files: [new File([text], 'rows.csv', { type: 'text/csv' })] } });
+}
+/** Rows pasted as text: no file, so a row that exists starts on Skip. */
+async function paste(dialog: HTMLElement, text: string) {
+  fireEvent.click(within(dialog).getByRole('button', { name: /Paste TSV/ }));
+  fireEvent.change(await screen.findByLabelText('Rows to paste'), { target: { value: text } });
+  fireEvent.click(screen.getByRole('button', { name: 'Import Rows' }));
 }
 const pill = (dialog: HTMLElement, label: RegExp) => within(dialog).getByRole('button', { name: label });
 
@@ -125,8 +131,8 @@ describe('Bulk add sequences', () => {
     const { calls } = mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok, commit: bulk.sequences_create_commit }));
     renderList(standard.id);
     const dialog = await openManager();
-    // SQ010 is in the project already (check-existence); SQ020 twice in the file.
-    upload(dialog, 'code,name\nSQ010,Opening\nSQ020,Chase\nSQ020,Again\n');
+    // SQ010 is in the project already (check-existence); SQ020 twice in the paste.
+    await paste(dialog, 'code,name\nSQ010,Opening\nSQ020,Chase\nSQ020,Again\n');
     await within(dialog).findByDisplayValue('Chase');
     fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
 
@@ -154,10 +160,10 @@ describe('Bulk add sequences', () => {
   });
 
   describe('Update Existing Entity', () => {
-    const upload2 = async (calls: MockCall[]) => {
+    const pasteAndUpdate = async (calls: MockCall[]) => {
       const dialog = await openManager();
       // SQ010 is in the project already; SQ020 is new.
-      upload(dialog, 'code,name,description\nSQ010,,Re-cut\nSQ020,Chase,\n');
+      await paste(dialog, 'code,name,description\nSQ010,,Re-cut\nSQ020,Chase,\n');
       await within(dialog).findByDisplayValue('Chase');
       fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
       expect(await within(dialog).findByText('Batch Validation Breakdown')).toBeTruthy();
@@ -169,7 +175,7 @@ describe('Bulk add sequences', () => {
     it('sends the filled-in cells of an existing row to bulk-update, after a dry run, and creates the new row', async () => {
       const { calls } = mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok, commit: bulk.sequences_create_commit, update: { dryRun: bulk.sequences_update_dry_run, commit: bulk.sequences_update_commit } }));
       renderList(standard.id);
-      const dialog = await upload2(calls);
+      const dialog = await pasteAndUpdate(calls);
 
       fireEvent.click(within(dialog).getByRole('button', { name: /Review Execution Preview/ }));
       expect(await within(dialog).findByText('Existing to Update')).toBeTruthy();
@@ -188,7 +194,7 @@ describe('Bulk add sequences', () => {
     it('a row the backend would refuse to update is a validation error before anything is stored', async () => {
       const { calls } = mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok, update: { dryRun: bulk.sequences_update_not_bulk_updatable, commit: bulk.sequences_update_commit } }));
       renderList(standard.id);
-      const dialog = await upload2(calls);
+      const dialog = await pasteAndUpdate(calls);
 
       fireEvent.click(within(dialog).getByRole('button', { name: /Review Execution Preview/ }));
       expect((await within(dialog).findByRole('alert')).textContent).toMatch(/1 row cannot be updated/);
@@ -202,13 +208,87 @@ describe('Bulk add sequences', () => {
       const { calls } = mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok, commit: bulk.sequences_create_commit }));
       renderList(standard.id);
       const dialog = await openManager();
-      upload(dialog, 'code,name\nSQ010,Opening\nSQ020,Chase\n');
+      await paste(dialog, 'code,name\nSQ010,Opening\nSQ020,Chase\n');
       await within(dialog).findByDisplayValue('Chase');
       fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
       await within(dialog).findByText('Batch Validation Breakdown');
       fireEvent.click(within(dialog).getByRole('button', { name: /Review Execution Preview/ }));
       fireEvent.click(await within(dialog).findByRole('button', { name: /Execute Bulk Operation \(1\)/ }));
       await waitFor(() => expect(posts(calls, 'bulk-create')).toHaveLength(2));
+      expect(posts(calls, 'bulk-update')).toHaveLength(0);
+    });
+  });
+
+  describe('an uploaded file', () => {
+    const both = { dryRun: bulk.sequences_create_dry_run_ok, commit: bulk.sequences_create_commit, update: { dryRun: bulk.sequences_update_dry_run, commit: bulk.sequences_update_commit } };
+
+    it('adds the new codes and updates the ones that exist, each checked before anything is stored', async () => {
+      const { calls } = mockFetch(server(both));
+      renderList(standard.id);
+      const dialog = await openManager();
+      upload(dialog, 'code,name,description\nSQ010,,Re-cut\nSQ020,Chase,\n');
+      await within(dialog).findByDisplayValue('Chase');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
+      await within(dialog).findByText('Batch Validation Breakdown');
+      expect(posts(calls, 'bulk-update').map((c) => c.body)).toEqual([{ project_id: standard.id, dry_run: true, atomic: false, items: [{ code: 'STD_SQ010', description: 'Re-cut' }] }]);
+      expect(within(dialog).queryByRole('button', { name: 'Upload again' })).toBeNull();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: /Review Execution Preview/ }));
+      fireEvent.click(await within(dialog).findByRole('button', { name: /Execute Bulk Operation \(2\)/ }));
+      await waitFor(() => expect(posts(calls, 'bulk-update')).toHaveLength(2)); // the check is not repeated for the preview
+      expect(posts(calls, 'bulk-update')[1].body).toMatchObject({ dry_run: false, items: [{ code: 'STD_SQ010', description: 'Re-cut' }] });
+      expect((posts(calls, 'bulk-create')[1].body as { items: unknown }).items).toEqual([{ code: 'STD_SQ020', action: 'create', data: { name: 'Chase' } }]);
+    });
+
+    it('names each row that can’t be used by its number in the file, and takes the corrected file', async () => {
+      const { calls } = mockFetch(server({ ...both, update: { dryRun: bulk.sequences_update_not_bulk_updatable, commit: bulk.sequences_update_commit } }));
+      renderList(standard.id);
+      const dialog = await openManager();
+      // Row 3 is blank, row 5 has no code, row 6 repeats a code.
+      upload(dialog, 'code,name,description\nSQ010,,Re-cut\n\nSQ020,Chase,\n,Nameless,\nSQ020,Again,\n');
+      await within(dialog).findByDisplayValue('Chase');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
+      expect((await within(dialog).findByRole('alert')).textContent).toMatch(/^3 of 4 rows can’t be used as they are/);
+      for (const [row, reason] of [
+        ['row 2', 'metadata: This field cannot be changed in bulk.'],
+        ['row 5', 'Entity code cannot be empty.'],
+        ['row 6', "Duplicate code 'STD_SQ020' in this batch."],
+      ]) {
+        const line = within(dialog).getByText(row).closest('.grid') as HTMLElement;
+        expect(within(line).getByText(reason)).toBeTruthy();
+      }
+      expect(within(dialog).getByText('row 4')).toBeTruthy();
+
+      upload(dialog, 'code,name\nSQ020,Corrected\n');
+      expect(await within(dialog).findByDisplayValue('Corrected')).toBeTruthy();
+      expect(within(dialog).queryByDisplayValue('Chase')).toBeNull();
+      expect(posts(calls, 'bulk-create').every((c) => (c.body as { dry_run?: boolean }).dry_run)).toBe(true);
+    });
+
+    it('a code twice in the file is sent once, also when every existing row is set to update', async () => {
+      const { calls } = mockFetch(server({ ...both, dryRun: bulk.sequences_create_dry_run_ok }));
+      renderList(standard.id);
+      const dialog = await openManager();
+      upload(dialog, 'code,description\nSQ010,One\nSQ010,Two\n');
+      await within(dialog).findByDisplayValue('Two');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
+      await within(dialog).findByText('Batch Validation Breakdown');
+      chooseValue(within(dialog).getByRole('combobox', { name: /^What to do with/ }), 'skip');
+      chooseValue(within(dialog).getByRole('combobox', { name: /^What to do with/ }), 'update_existing');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Review Execution Preview/ }));
+      expect(await within(dialog).findByRole('button', { name: /Execute Bulk Operation \(1\)/ })).toBeTruthy();
+      expect((posts(calls, 'bulk-update')[0].body as { items: unknown }).items).toEqual([{ code: 'STD_SQ010', description: 'One' }]);
+    });
+
+    it('without the right to change them, rows that exist are left as they are', async () => {
+      const { calls } = mockFetch(server(both));
+      renderList(standard.id, { ...superuser, is_superuser: false, all_projects: true, permissions: ['sequence.view', 'sequence.create'] } as User);
+      const dialog = await openManager();
+      expect(within(dialog).getByText(/codes that exist are left as they are/)).toBeTruthy();
+      upload(dialog, 'code,name\nSQ010,Opening\nSQ020,Chase\n');
+      await within(dialog).findByDisplayValue('Chase');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Validate/ }));
+      await within(dialog).findByText('Batch Validation Breakdown');
       expect(posts(calls, 'bulk-update')).toHaveLength(0);
     });
   });
@@ -245,6 +325,25 @@ describe('Bulk add sequences', () => {
     upload(dialog, 'code,colour\nSQ010,red\n');
     expect(await within(dialog).findByText(/^Unknown column "colour"/)).toBeTruthy();
     expect(posts(calls, 'check-existence')).toHaveLength(0);
+  });
+});
+
+describe('Bulk add episodes', () => {
+  it('is offered on an episodic project only: a standard one has no episodes', async () => {
+    mockFetch(server({ dryRun: bulk.sequences_create_dry_run_ok }));
+    renderList(episodic.id, superuser, useEpisodesListConfig);
+    const button = await screen.findByRole('button', { name: 'Bulk add episodes' });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Columns: code \(required\), name, description, season_number, episode_number, status, air_date, delivery_date\./)).toBeTruthy();
+    fireEvent.click(await within(dialog).findByRole('button', { name: /Load Template/ }));
+    expect(await within(dialog).findByDisplayValue('EP101')).toBeTruthy();
+    cleanup();
+
+    renderList(standard.id, superuser, useEpisodesListConfig);
+    await screen.findByRole('table', { name: 'Episodes' });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Bulk add episodes' })).toBeNull());
   });
 });
 

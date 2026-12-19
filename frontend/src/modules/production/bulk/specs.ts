@@ -1,6 +1,6 @@
-import { assetBatch, assetBulk, sequenceBatch, sequenceBulk, shotBatch, shotBulk, taskBatch, taskBulk } from '@/api/production/bulkRoutes';
+import { assetBatch, assetBulk, episodeBatch, episodeBulk, sequenceBatch, sequenceBulk, shotBatch, shotBulk, taskBatch, taskBulk } from '@/api/production/bulkRoutes';
 import type { BulkBatchRoutes } from '@/api/production/bulkRoutes';
-import { sequencesApi } from '@/api/production/structure';
+import { episodesApi, sequencesApi } from '@/api/production/structure';
 import type { BulkEntityService } from '@/shared/hooks/useBulkEntity';
 import { ASSET_CATEGORIES, ASSET_STATUSES, SHOT_STATUSES, TASK_ENTITY_TYPES, TASK_PRIORITIES, TASK_STATUSES, assetsApi, shotsApi, tasksApi } from '@/api/production/work';
 
@@ -53,6 +53,10 @@ export interface BulkSpec {
   /** The routes the staged "Bulk add" manager uses: check-existence, and bulk-create with a create / skip / recover per item. */
   staged: BulkEntityService<object>;
   createPermission: string;
+  /** Without it, rows that exist are left as they are. */
+  updatePermission: string;
+  /** Only on episodic projects: a standard one has none of these (CR-47). */
+  episodicOnly?: boolean;
   /** Invalidated after a batch is stored. */
   queryKey: readonly unknown[];
   columns: readonly BulkColumn[];
@@ -73,12 +77,38 @@ const frameOut: BulkColumn = { key: 'frame_out', header: 'frame_out', label: 'La
 const step = (n: number) => String(n * 10).padStart(3, '0');
 const frames = (n: number) => ({ frame_in: '1001', frame_out: String(1000 + n * 48) });
 
+export const episodeBulkSpec: BulkSpec = {
+  noun: 'episode',
+  plural: 'episodes',
+  routes: episodeBatch,
+  staged: episodeBulk,
+  createPermission: 'episode.create',
+  updatePermission: 'episode.update',
+  episodicOnly: true,
+  queryKey: episodesApi.keys.all,
+  columns: [
+    code,
+    name,
+    description,
+    { key: 'season_number', header: 'season_number', label: 'Season', type: 'number' },
+    { key: 'episode_number', header: 'episode_number', label: 'Episode number', type: 'number' },
+    { key: 'status', header: 'status', label: 'Status', type: 'text', options: STRUCTURE_STATUSES },
+    { key: 'air_date', header: 'air_date', label: 'Air date (YYYY-MM-DD)', type: 'date' },
+    { key: 'delivery_date', header: 'delivery_date', label: 'Delivery date (YYYY-MM-DD)', type: 'date' },
+  ],
+  template: {
+    needs: [],
+    example: (n) => ({ code: `EP${100 + n}`, name: `Episode ${100 + n}`, season_number: '1', episode_number: String(n), status: STRUCTURE_STATUSES[0] }),
+  },
+};
+
 export const sequenceBulkSpec: BulkSpec = {
   noun: 'sequence',
   plural: 'sequences',
   routes: sequenceBatch,
   staged: sequenceBulk,
   createPermission: 'sequence.create',
+  updatePermission: 'sequence.update',
   queryKey: sequencesApi.keys.all,
   columns: [code, name, description, episode, frameIn, frameOut, { key: 'status', header: 'status', label: 'Status', type: 'text', options: STRUCTURE_STATUSES }],
   template: {
@@ -93,6 +123,7 @@ export const shotBulkSpec: BulkSpec = {
   routes: shotBatch,
   staged: shotBulk,
   createPermission: 'shot.create',
+  updatePermission: 'shot.update',
   queryKey: shotsApi.keys.all,
   columns: [
     code,
@@ -126,6 +157,7 @@ export const assetBulkSpec: BulkSpec = {
   routes: assetBatch,
   staged: assetBulk,
   createPermission: 'asset.create',
+  updatePermission: 'asset.update',
   queryKey: assetsApi.keys.all,
   columns: [
     code,
@@ -153,6 +185,7 @@ export const taskBulkSpec: BulkSpec = {
   routes: taskBatch,
   staged: taskBulk,
   createPermission: 'task.create',
+  updatePermission: 'task.update',
   queryKey: tasksApi.keys.all,
   columns: [
     code,

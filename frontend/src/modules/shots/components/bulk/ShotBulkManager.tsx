@@ -10,8 +10,14 @@ import {
 } from 'lucide-react';
 import type { Shot } from '@/api/production/work';
 import { EntityResolutionItem, BulkOperationSummary, BulkOperationResponse, ResolutionUserAction, EntityResolutionState } from '@/shared/components/bulk/types';
+import { serverMessage } from '@/api/errors/serverMessage';
 import { shotBatch } from '@/api/production/bulkRoutes';
+import type { BulkBatchResponse, BulkCreateRow } from '@/api/production/bulkRoutes';
 import { withProjectPrefix } from '@/modules/production/codePrefix';
+import { FILE_ROW, fileRow, rowReports } from '@/modules/production/bulk/rows';
+import type { SheetRow } from '@/modules/production/bulk/rows';
+import { SheetUpload, TemplateDownload, UploadAgain } from '@/modules/production/bulk/SheetUpload';
+import { columnsFor, shotBulkSpec } from '@/modules/production/bulk/specs';
 import { mergeBulkResponses } from '@/shared/components/bulk/mergeResponses';
 import { useBulkShots } from '../../hooks/useBulkShots';
 import { BulkImportGrid, GridColumn } from '@/shared/components/bulk/BulkImportGrid';
@@ -72,6 +78,8 @@ interface ShotBulkManagerProps {
   /** Every sequence code of the project, when known: a shot whose sequence is not among them is refused at Validate (a shot needs an existing sequence). */
   sequenceCodes?: string[];
   isEpisodic?: boolean;
+  /** Whether the person may change shots: a row of an uploaded file whose shot exists is then set to update it. */
+  canUpdate?: boolean;
   onCreateEpisode?: (input: BulkEpisodeCreateInput) => Promise<BulkCreatedEpisode | undefined>;
   onCreateSequence?: (input: BulkSequenceCreateInput) => Promise<BulkCreatedSequence | undefined>;
 }
@@ -107,6 +115,7 @@ const SHOT_COLUMNS: GridColumn[] = [
   { key: 'frame_in', label: 'Frame In', type: 'number', placeholder: '1001', width: '100px' },
   { key: 'frame_out', label: 'Frame Out', type: 'number', placeholder: '1120', width: '100px' },
   { key: 'handle_frames', label: 'Handles', type: 'number', placeholder: '8', width: '90px' },
+  { key: 'description', label: 'Description', type: 'text', placeholder: 'Description', width: '180px' },
   { key: 'notes', label: 'Turnover Notes', type: 'text', placeholder: 'Turnover notes', width: '180px' },
 ];
 
@@ -225,6 +234,20 @@ export function applyBulkSequenceCreate(
   );
 }
 
+/** The rows of an uploaded file as this grid keeps them: its own names for the two parents, numbers as numbers, no empty cells. */
+export function shotRowsFromFile(rows: readonly SheetRow[]): Record<string, any>[] {
+  const keys: Record<string, string> = { sequence: 'sequence_code', episode: 'episode_id' };
+  return rows.map((row) => {
+    const taken: Record<string, any> = { [FILE_ROW]: fileRow(row) };
+    for (const [header, value] of Object.entries(row)) {
+      const text = String(value ?? '').trim();
+      if (!text) continue;
+      taken[keys[header] ?? header] = /^(frame_in|frame_out|handle_frames)$/.test(header) && /^-?\d+$/.test(text) ? Number(text) : text;
+    }
+    return { code: '', ...taken };
+  });
+}
+
 export interface BulkShotPayloadContext {
   projectId: string;
   projectCode: string;
@@ -237,7 +260,7 @@ export interface BulkShotPayloadContext {
 }
 
 /** The fields a bulk update may set on a shot (the backend refuses any other writable one, per row). */
-const SHOT_UPDATE_FIELDS = ['name', 'status', 'frame_in', 'frame_out', 'handle_frames'] as const;
+const SHOT_UPDATE_FIELDS = ['name', 'description', 'status', 'frame_in', 'frame_out', 'handle_frames'] as const;
 
 /**
  * Update items for the rows set to "Update Existing Entity": the code and the cells the row filled in. A cell left empty
@@ -306,6 +329,14 @@ export function buildBulkShotItems(
     });
 }
 
+/** The rows a dry run refused, by code, and why. `sent` are the rows it was asked about, in order. */
+function refusals(dry: BulkBatchResponse, sent: ReadonlyArray<{ code?: unknown }>): Map<string, string[]> {
+  const reports = rowReports(dry, shotBulkSpec.columns);
+  return new Map(
+    sent.flatMap(({ code }, index) => (reports[index]?.outcome === 'error' ? [[String(code), reports[index].messages.length ? reports[index].messages : ['The backend refused this row.']] as const] : []))
+  );
+}
+
 const SAMPLE_SHOTS = [
   { code: 'NK_010_030', sequence_code: 'NK_010', name: 'Alleyway Escape', status: 'Not Started', priority: 'High', department: 'Compositing', frame_in: 1001, frame_out: 1140, handle_frames: 8 },
   { code: 'NK_010_040', sequence_code: 'NK_010', name: 'Rooftop Leap Close-up', status: 'In Progress', priority: 'Critical', department: 'Animation', frame_in: 1001, frame_out: 1095, handle_frames: 8 },
@@ -326,12 +357,15 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
   sequences,
   sequenceCodes,
   isEpisodic,
+  canUpdate = false,
   onCreateEpisode,
   onCreateSequence,
 }) => {
   const { checkExistence, bulkCreate, bulkUpdate, isCheckingExistence, isBulkCreating } = useBulkShots();
   const [reviewError, setReviewError] = useState('');
   const [isReviewing, setIsReviewing] = useState(false);
+  const [validateError, setValidateError] = useState('');
+  const [isValidating, setIsValidating] = useState(false);
 
   const isEpisodicMode = isEpisodic ?? Boolean(episodeId || episodeCode);
   const gridColumns = getShotBulkGridColumns(isEpisodicMode);
@@ -390,6 +424,17 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
     sequences: sequences === undefined ? undefined : localSequences,
     bulkDefaultEpisodeId: effectiveBulkEpisodeId,
   });
+  const payloadContext: BulkShotPayloadContext = {
+    projectId,
+    projectCode,
+    defaultSequenceCode,
+    isEpisodic: isEpisodicMode,
+    bulkDefaultEpisodeId: effectiveBulkEpisodeId,
+    sequenceEpisodeMap,
+    episodesById,
+    episodeLookup,
+  };
+  const fileColumns = columnsFor(shotBulkSpec, { episodic: isEpisodicMode, mode: 'create' });
   const targetEpisode = localEpisodes.find((ep) => ep.id === effectiveBulkEpisodeId)
     ?? localEpisodes[0];
 
@@ -471,7 +516,8 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
     // A shot's code starts with the project's (`TST_SH010`); its sequence is the project's own, found as typed or with the prefix.
     const known = sequenceCodes ? new Map([...sequenceCodes, ...localSequences.map((s) => s.code)].map((c) => [c.toUpperCase(), c])) : undefined;
     const cleanedRows = rows
-      .filter((r) => r.code && r.code.trim().length > 0)
+      // A row of a file without a code is kept, and refused below: it must not go missing in silence.
+      .filter((r) => (r.code && r.code.trim().length > 0) || fileRow(r) !== undefined)
       .map((r) => {
         const typed = String(r.sequence_code ?? '').trim();
         const sequence = known ? (known.get(typed.toUpperCase()) ?? known.get(withProjectPrefix(projectCode, typed))) : undefined;
@@ -485,79 +531,74 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
       (r) => r.code
     );
 
-    const initialItems = rawItems as unknown as EntityResolutionItem<Shot>[];
+    // With each, its row in an uploaded file.
+    const initialItems = (rawItems as unknown as EntityResolutionItem<Shot>[]).map((item, index) => ({ ...item, fileRow: fileRow(cleanedRows[index]) }));
 
-    const validatedItems = initialItems.map((item) => {
+    /** What is wrong with a row as it stands; a shot that exists needs no sequence in the file. */
+    const problemOf = (item: EntityResolutionItem<Shot>, exists: boolean): string | undefined => {
       const data = item.proposedData as any;
-      if (known) {
-        const sequence = String(data?.sequence_code ?? '').trim();
-        const problem = !sequence
-          ? 'A shot needs a sequence.'
-          : !known.has(sequence.toUpperCase())
-            ? `Sequence ${sequence} does not exist in this project. Create it first.`
-            : undefined;
-        if (problem) return { ...item, state: 'INVALID' as const, errors: [problem], userAction: 'skip' as const };
-      }
-      if (data?.frame_in !== undefined && data?.frame_out !== undefined) {
-        const frameCheck = BulkOperationEngine.validateFrameRanges(data.frame_in, data.frame_out);
-        if (!frameCheck.valid) {
-          return {
-            ...item,
-            state: 'INVALID' as const,
-            errors: [frameCheck.error!],
-            userAction: 'skip' as const,
-          };
-        }
-      }
-      return item;
-    });
+      const sequence = String(data?.sequence_code ?? '').trim();
+      if (known && !sequence && !exists) return 'A shot needs a sequence.';
+      if (known && sequence && !known.has(sequence.toUpperCase())) return `Sequence ${sequence} does not exist in this project. Create it first.`;
+      if (data?.frame_in !== undefined && data?.frame_out !== undefined) return BulkOperationEngine.validateFrameRanges(data.frame_in, data.frame_out).error;
+      return undefined;
+    };
+    const invalid = (item: EntityResolutionItem<Shot>, errors: string[]) => ({ ...item, state: 'INVALID' as const, errors, userAction: 'skip' as const });
+    const open = (item: EntityResolutionItem<Shot>) => item.state !== 'INVALID' && item.state !== 'DUPLICATE_IN_REQUEST';
 
-    const codesToCheck = validatedItems
-      .filter((it) => it.state !== 'INVALID' && it.state !== 'DUPLICATE_IN_REQUEST')
-      .map((it) => it.code);
-
+    setValidateError('');
+    setIsValidating(true);
     try {
-      const resp = await checkExistence({
-        project_id: projectId,
-        codes: codesToCheck,
-        entity_type: 'shot',
-      });
+      const codes = initialItems.filter((it) => open(it) && (it.fileRow !== undefined || !problemOf(it, false))).map((it) => it.code);
+      const resp = await checkExistence({ project_id: projectId, codes, entity_type: 'shot' });
+      const states = new Map(resp.items.map((s) => [s.code.toUpperCase(), s]));
 
-      const mergedItems: EntityResolutionItem<Shot>[] = validatedItems.map((item) => {
-        if (item.state === 'INVALID' || item.state === 'DUPLICATE_IN_REQUEST') {
-          return item;
-        }
-
-        const serverMatch = resp.items.find((s) => s.code.toUpperCase() === item.code.toUpperCase());
-        if (!serverMatch) return item;
-
+      let mergedItems: EntityResolutionItem<Shot>[] = initialItems.map((item) => {
+        if (!open(item)) return item;
+        const match = states.get(item.code.toUpperCase());
+        const problem = problemOf(item, match?.state === 'EXISTS');
+        if (problem) return invalid(item, [problem]);
+        if (!match) return item;
         return {
           ...item,
-          state: serverMatch.state,
-          existingEntity: serverMatch.existing_entity,
-          message: serverMatch.message,
-          userAction:
-            serverMatch.state === 'SOFT_DELETED'
-              ? 'recover'
-              : serverMatch.state === 'EXISTS'
-              ? 'skip'
-              : 'create',
+          state: match.state,
+          existingEntity: match.existing_entity,
+          message: match.message,
+          // A file is how many shots are changed at once; a typed or pasted row starts on Skip.
+          userAction: match.state === 'SOFT_DELETED' ? 'recover' : match.state !== 'EXISTS' ? 'create' : canUpdate && item.fileRow !== undefined ? 'update_existing' : 'skip',
         };
       });
 
-      setResolutionItems(mergedItems);
-
-      const hasSoftDeleted = mergedItems.some((it) => it.state === 'SOFT_DELETED');
-      if (hasSoftDeleted) {
-        setStep('RECOVERY_PROMPT');
-      } else {
-        setStep('RESOLVE');
+      // The new shots and the changed ones as the backend would store them: its refusals are errors now, not after Execute.
+      const fresh = mergedItems.filter((it) => it.state === 'NEW' && it.userAction === 'create');
+      if (fresh.length > 0) {
+        const dry = await shotBatch.create(projectId, buildBulkShotItems(fresh, payloadContext) as unknown as BulkCreateRow[], { dry_run: true, atomic: false });
+        const refused = refusals(dry, fresh);
+        mergedItems = mergedItems.map((it) => (refused.has(it.code) && fresh.includes(it) ? invalid(it, refused.get(it.code) as string[]) : it));
       }
+      const updates = buildBulkShotUpdates(mergedItems, { episodeLookup });
+      if (updates.length > 0) {
+        const refused = refusals(await shotBatch.update(projectId, updates, { dry_run: true, atomic: false }), updates);
+        mergedItems = mergedItems.map((it) => (it.userAction === 'update_existing' && refused.has(it.code) ? invalid(it, refused.get(it.code) as string[]) : it));
+      }
+
+      setResolutionItems(mergedItems);
+      setActiveFilter('ALL');
+      setStep(mergedItems.some((it) => it.state === 'SOFT_DELETED') ? 'RECOVERY_PROMPT' : 'RESOLVE');
     } catch (err) {
-      console.error('Validation error:', err);
+      setValidateError(serverMessage(err));
+    } finally {
+      setIsValidating(false);
     }
   };
 
+  const uploaded = (next: SheetRow[]) => {
+    setValidateError('');
+    setRows(shotRowsFromFile(next));
+    setStep('GRID');
+  };
+
+  const refusedFromFile = resolutionItems.filter((it) => it.fileRow !== undefined && (it.state === 'INVALID' || it.state === 'DUPLICATE_IN_REQUEST')).length;
   const summary: BulkOperationSummary = {
     total: resolutionItems.length,
     newCount: resolutionItems.filter((it) => it.state === 'NEW').length,
@@ -574,7 +615,8 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
 
   const handleActionChange = (code: string, action: ResolutionUserAction) => {
     setResolutionItems((prev) =>
-      prev.map((it) => (it.code === code ? { ...it, userAction: action } : it))
+      // A code twice in the file has one row that counts; the other stays out whatever is chosen for the code.
+      prev.map((it) => (it.code === code && it.state !== 'DUPLICATE_IN_REQUEST' && it.state !== 'INVALID' ? { ...it, userAction: action } : it))
     );
   };
 
@@ -614,16 +656,7 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
   const handleExecute = async () => {
     setStep('EXECUTING');
     try {
-      const itemsToProcess = buildBulkShotItems(resolutionItems, {
-        projectId,
-        projectCode,
-        defaultSequenceCode,
-        isEpisodic: isEpisodicMode,
-        bulkDefaultEpisodeId: effectiveBulkEpisodeId,
-        sequenceEpisodeMap,
-        episodesById,
-        episodeLookup,
-      });
+      const itemsToProcess = buildBulkShotItems(resolutionItems, payloadContext);
 
       const updates = buildBulkShotUpdates(resolutionItems, { episodeLookup });
       const created = itemsToProcess.length > 0 ? await bulkCreate({ project_id: projectId, items: itemsToProcess }) : undefined;
@@ -660,17 +693,13 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
     setIsReviewing(true);
     try {
       const dry = await shotBatch.update(projectId, updates, { dry_run: true, atomic: false });
-      const refused = new Map<string, string[]>();
-      updates.forEach((u, index) => {
-        if (dry.results[index]?.success !== false) return;
-        refused.set(String(u.code), dry.errors.filter((e) => e.row === index).map((e) => (e.field && e.field !== 'id' ? `${e.field}: ${e.message}` : e.message)));
-      });
+      const refused = refusals(dry, updates);
       if (refused.size === 0) {
         setStep('PREVIEW');
         return;
       }
       setResolutionItems((prev) =>
-        prev.map((it) => (refused.has(it.code) ? { ...it, state: 'INVALID' as const, userAction: 'skip' as const, errors: refused.get(it.code)?.length ? refused.get(it.code) : ['The backend refused this update.'] } : it))
+        prev.map((it) => (refused.has(it.code) ? { ...it, state: 'INVALID' as const, userAction: 'skip' as const, errors: refused.get(it.code) } : it))
       );
       setReviewError(`${refused.size} row${refused.size === 1 ? '' : 's'} cannot be updated; ${refused.size === 1 ? 'it is' : 'they are'} under Validation Errors and will be skipped. Review again to continue.`);
     } catch (err: any) {
@@ -785,6 +814,17 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
                 </div>
               )}
 
+              <div className="flex flex-wrap items-start gap-2">
+                <SheetUpload columns={fileColumns} onRows={uploaded} />
+                <TemplateDownload noun="shots" columns={fileColumns} rows={[shotBulkSpec.template.example(1, { sequence: sequenceCodes?.[0], sequenceEpisode: targetEpisode?.code })]} />
+                <p className="self-center text-xs text-slate-400">CSV or Excel (.xlsx). New codes are added; codes that exist {canUpdate ? 'are updated with the cells you fill in' : 'are left as they are'}.</p>
+              </div>
+              {validateError && (
+                <p role="alert" className="text-sm text-rose-300">
+                  {validateError}
+                </p>
+              )}
+
               <BulkImportGrid
                 columns={gridColumns}
                 rows={rows}
@@ -800,10 +840,10 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
                   size="sm"
                   variant="primary"
                   onClick={handleValidateGrid}
-                  disabled={rows.length === 0 || isCheckingExistence}
+                  disabled={rows.length === 0 || isCheckingExistence || isValidating}
                   className="flex items-center gap-1.5"
                 >
-                  {isCheckingExistence ? (
+                  {isCheckingExistence || isValidating ? (
                     <>
                       <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       <span>Validating Database & Cut Sheets...</span>
@@ -832,6 +872,7 @@ export const ShotBulkManager: React.FC<ShotBulkManagerProps> = ({
 
           {step === 'RESOLVE' && (
             <div className="space-y-4">
+              {refusedFromFile > 0 && <UploadAgain refused={refusedFromFile} total={resolutionItems.length} columns={fileColumns} onRows={uploaded} />}
               <BulkValidationSummary
                 summary={summary}
                 activeFilter={activeFilter}

@@ -5,27 +5,39 @@
  */
 export type Delimiter = ',' | '\t' | ';';
 
-/** Tab when the first line has one outside quotes (a paste from a spreadsheet), else comma. */
+/**
+ * Tab when the first line has one outside quotes (a paste from a spreadsheet); a semicolon when it has those and no comma,
+ * as Excel saves CSV where the comma is the decimal sign; else comma.
+ */
 export function detectDelimiter(text: string): Delimiter {
   let quoted = false;
+  let comma = false;
+  let semicolon = false;
   for (const char of text) {
     if (char === '"') quoted = !quoted;
     else if (!quoted && (char === '\n' || char === '\r')) break;
     else if (!quoted && char === '\t') return '\t';
+    else if (!quoted && char === ',') comma = true;
+    else if (!quoted && char === ';') semicolon = true;
   }
-  return ',';
+  return semicolon && !comma ? ';' : ',';
 }
 
-export function parseDelimited(input: string, delimiter: Delimiter = detectDelimiter(input)): string[][] {
+export const parseDelimited = (input: string, delimiter?: Delimiter): string[][] => parseLines(input, delimiter).map((line) => line.cells);
+
+/** The same with each row's number as a spreadsheet shows it: a blank row is dropped, and counted. */
+export function parseLines(input: string, delimiter: Delimiter = detectDelimiter(input)): { row: number; cells: string[] }[] {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const rows: string[][] = [];
+  const rows: { row: number; cells: string[] }[] = [];
+  let number = 0;
   let row: string[] = [];
   let field = '';
   let quoted = false;
   let i = 0;
   const endRow = () => {
     row.push(field);
-    if (row.some((value) => value.trim() !== '')) rows.push(row);
+    number += 1;
+    if (row.some((value) => value.trim() !== '')) rows.push({ row: number, cells: row });
     row = [];
     field = '';
   };
