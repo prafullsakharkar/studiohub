@@ -186,7 +186,9 @@ class Proposer(Reader):
         }
         for error in answer["errors"]:
             refused[error["row"]][str(error["field"] or ""), str(error["message"])] = None
-        return [(n, *one) for n, why in sorted(refused.items()) for one in why or {("", "StudioHub would refuse it."): 0}]
+        return [
+            (n, *one) for n, why in sorted(refused.items()) for one in why or {("", "StudioHub would refuse it."): 0}
+        ]
 
     # -- which records --------------------------------------------------------------------------------------------
 

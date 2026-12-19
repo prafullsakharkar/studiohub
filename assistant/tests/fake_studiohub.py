@@ -191,8 +191,25 @@ class FakeStudioHub:
         for index, item in enumerate(body["items"]):
             if what == "bulk-update":
                 assert item.keys() <= (
-                    {"id", "status", "name", "title", "description", "assignee", "priority", "due_date", "estimated_hours",
-                     "sequence_id", "episode_id", "task_type_id", "frame_in", "frame_out", "handle_frames", "air_date", "season_number"}
+                    {
+                        "id",
+                        "status",
+                        "name",
+                        "title",
+                        "description",
+                        "assignee",
+                        "priority",
+                        "due_date",
+                        "estimated_hours",
+                        "sequence_id",
+                        "episode_id",
+                        "task_type_id",
+                        "frame_in",
+                        "frame_out",
+                        "handle_frames",
+                        "air_date",
+                        "season_number",
+                    }
                 )
                 row = next((row for row in rows if row["id"] == item["id"]), None)
                 code, error = (row["code"], None) if row else (None, "Not found.")
@@ -212,7 +229,11 @@ class FakeStudioHub:
                 changes.append((None, {"id": _id(700 + index), "code": code, "project_id": body["project_id"], "status": "Not Started", **item["data"]}))  # fmt: skip
             error = self.refuse_rows.get(code, error)
             results.append({"index": index, "id": None, "code": code, "success": error is None, "error": error})
-        errors = [{"row": row["index"], "field": self.refuse_field, "message": row["error"]} for row in results if row["error"]]
+        errors = [
+            {"row": row["index"], "field": self.refuse_field, "message": row["error"]}
+            for row in results
+            if row["error"]
+        ]
         committed = not body["dry_run"] and not (body["atomic"] and errors)
         for row, values in changes if committed else []:
             row.update(values) if row else self.data[kind].append(values)
