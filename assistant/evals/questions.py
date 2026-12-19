@@ -237,6 +237,11 @@ SEVERAL: list[tuple[str, Expected]] = [
     ("add a roto task to every shot in SQ010", make("task")),
     ("create an environment asset called Throne Room", make("asset", "Throne Room")),
     ("new sequence SQ050", make("sequence")),
+    ("create episode E001", make("episode")),
+    ("ok create episode E001", make("episode")),
+    ("add episodes E001 to E010", make("episode")),
+    ("new sequence 001 in episode E001", make("sequence")),
+    ("create shots 0010 to 0050 in sequence 001 of episode E001", make("shot")),
 ]
 
 MISSING: list[tuple[str, Expected]] = [

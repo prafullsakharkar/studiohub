@@ -16,7 +16,7 @@ These are examples. Use your own shots, tasks and names, in plain English.
 | Learn how something is done | "How do I submit an image sequence?", "What do the statuses mean?", "Why can't I approve this task?" |
 | Change something | "Set SH010_COMP to Pending Review", "Log 2 hours on SH010_COMP yesterday", "Add a note to SH010: the edge is too soft", "Assign SH010_COMP to Priya" |
 | Change several at once | "Set SH010_COMP and SH020_COMP to In Progress", "Assign all unassigned lighting tasks in SQ010 to Priya", "Set the due date of all my comp tasks to 24 Dec" |
-| Create | "Create shots SH010 to SH050 in SQ010, step 10", "Create comp and lighting tasks for SH010 and SH020" |
+| Create | "Create episode E001", "Create sequence 001 in episode E001", "Create shots SH010 to SH050 in SQ010, step 10", "Create comp and lighting tasks for SH010 and SH020" |
 | Create or update from a file | Attach a CSV or Excel file with the paper clip and write "Create these shots" or "Update these tasks" |
 
 You can also follow on: "my tasks", then "only the retakes".

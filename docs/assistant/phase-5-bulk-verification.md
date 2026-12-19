@@ -17,9 +17,24 @@ The assistant changed one record at a time and could create nothing. The owner r
 | "Create comp and lighting tasks for SH010 and SH020" | Four tasks, without those that are there already |
 
 - **Change several:** the status, person, priority or due date of tasks, two of them together if asked, and the status of shots. A priority or a due date can now be set on one task too.
-- **Create:** sequences, shots, assets and tasks, one kind at a time. A new record gets its code and its place, an asset also its name and category. Anything else ("frames", "due Friday", "assigned to Bo") is said, and filled in on the record's page.
+- **Create:** episodes, sequences, shots, assets and tasks, one kind at a time. A new record gets its code and its place, an asset also its name and category, and one episode, sequence or shot a name if given ("called Pilot"). Anything else ("frames", "due Friday", "assigned to Bo") is said, and filled in on the record's page.
 - **At most 50 records** in one card.
 - **Still one at a time:** logging time and adding notes. **Not from chat:** deleting and archiving.
+
+## Episodes and short replies (added later on 2026-12-19)
+
+The owner tried it on an episodic project: "create episode E001" was answered with "I can't find episode E001". Episodes could be made from a file only, so the model took it for a sequence. The same conversation showed four more gaps. All are closed on `feature/assistant-create-episodes`:
+
+| Written | Answer now |
+|---|---|
+| "create episode E001" | A card for the episode. The word after "create" decides the kind, whatever the model chose |
+| "new sequence 001" on an episodic project | "Which episode should the sequence go into?", with the ones there are. "EP101" is then enough |
+| "create shots 0010 to 0050 in sequence 001 in episode E002", when neither is there | The episode is offered first. After each Confirm, "go on" brings the sequence, then the shots |
+| "create it" | What was asked for just before |
+| "yes", with a card waiting | That only Confirm changes anything |
+| "20/12/2026" as a due date | Taken. "5/1/2027" could be two days, so it is asked about |
+
+New codes follow the project's own numbering (`MUS_100_001_0010`). In a project with nothing yet, a bare number takes the code of its episode or sequence in front, because "0010" comes back in every sequence. The card shows the whole code.
 
 ## How it stays safe
 
@@ -42,11 +57,14 @@ No change to StudioHub's backend was needed.
 | 50 tasks in one Confirm, on the test server | 7 seconds: half to read them again, half to write |
 | Seventy-six natural wordings through the code | None misread. The needless refusals among them were fixed, but for the ones under "Known limits" |
 | The panel's tests | 2,734 passed, with answers recorded from the real run (`docs/sync/samples/assistant/_bulk_flow.json`) |
-| The model, on the development card | Not measured yet: 62 questions on changes are being asked, then the whole set once. Another program keeps the card near its heat limit, so the run pauses |
+| Episodes and short replies | The assistant's tests: 635 passed. 24 deliberate breaks, all caught (6 after tests were added). Against a real StudioHub: an episode, its sequence and its shots, one after the other, read back from the database |
+| The model, on production's card, 2026-12-19 | The 232 earlier questions: 224 right (222 last time). The 29 new ones, about several records and creating: 26. Follow-ups: 57 of 59, with the same two harmless misses as before (the 50 earlier ones had 48). "How do I": 55 of 56. Choosing an action took 2.3 s at the half, 3.6 s at most (the seconds in the result files include pauses for cooling). Results: `assistant/evals/results/phase-5/` |
+| The three misses among the new questions, put through the code | No wrong card. "Give SH010_FX and SH020_FX to me": the model named one task, the card holds both. "Create the props Dragon Egg and Magic Sword": the right card. "Start all my not started tasks": asks which tasks are meant |
 
 ## Known limits
 
 - **Refused, though clear to a person:** "except", "not assigned to", "without a due date", "older than", "the first three". The answer names the word it stopped at.
+- **"Start all my not started tasks"** is asked back on when the model adds the person to the change. Naming the tasks by their codes always works. To be fixed after 4.61.0.
 - **A day that could be two is asked about:** "Friday", said on a Friday.
 - **Tasks are coded as StudioHub's templates code them**, such as `MIRAGE_SH010_COMP`. Shots follow the way the project already numbers them: with the sequence's code in front, or without.
 - **When a record has changed before Confirm**, no new card is offered: ask again.

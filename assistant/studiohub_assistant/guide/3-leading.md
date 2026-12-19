@@ -96,6 +96,18 @@ open: /shots Shots
 2. For one, press **New shot**, then give its code, sequence and frame range.
 3. For many, press **Bulk add shots** and fill or paste the rows, or upload a CSV or Excel file.
 
+## create-episode | Create an episode or a sequence
+also: new episode, add an episode, new sequence, add a sequence, set up a season, episodes of a series
+open: /episodes Episodes
+
+Only an episodic project has episodes. There, each sequence belongs to an episode, and each shot to a sequence, so make them in that order.
+
+1. Choose the project in the toolbar, then open **Episodes** in the sidebar, or **Sequences**.
+2. Press **New episode** or **New sequence**.
+3. Give it a code and a name; a sequence on an episodic project also needs its episode. Then save.
+
+Or write it here in the chat, such as "create episode E001" or "create sequence 001 in episode E001", and press Confirm on the card. You need the right to create them.
+
 ## bulk | Create or update many records at once
 also: bulk create, bulk add, bulk update, bulk edit, bulk upload, mass create, import shots or tasks, upload an Excel or CSV file, paste from a spreadsheet, many episodes, sequences, shots, assets or tasks in one go
 open: /shots Shots

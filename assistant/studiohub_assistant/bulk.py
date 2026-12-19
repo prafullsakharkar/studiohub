@@ -18,15 +18,20 @@ from typing import Any, get_args
 from studiohub_assistant.checks import plain
 from studiohub_assistant.extras import DONT, is_nobody
 from studiohub_assistant.many import (
+    CREATE,
     MOST,
     Making,
     Selection,
     Span,
     Unclear,
+    cut_episode,
+    cut_name,
     cut_target,
     full_code,
+    kind_made,
     making,
     names_in,
+    says_what,
     selection_of,
     several_meant,
     split_code,
@@ -36,7 +41,8 @@ from studiohub_assistant.studiohub import PAGE, Refused
 from studiohub_assistant.tools import Action, AssignTask, ChangeMany, CreateMany, SetTaskStatus, TaskStatus
 
 _CATEGORIES = ("Character", "Environment", "Vehicle", "Prop", "FX Rig", "Shader & LookDev", "Matte Painting", "Crowd Agent", "Costume / Groom")  # fmt: skip
-_CREATE = re.compile(r"\b(?:creat\w*|make|add|new|build|set\s+up)\b", re.IGNORECASE)
+_ASKED_PLACE = re.compile(r"Which (episode|sequence) should the ")
+_ONE_WORD = re.compile(r"\s*[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*\s*\.?\s*")
 # As StudioHub codes the tasks of a template.
 _UNSAFE = re.compile(r"[^A-Z0-9_-]+")
 _TASK_CODE = 44
@@ -49,6 +55,18 @@ class _Chosen:
     # Named by code, or picked from a list: then "these 3 tasks". Else the words, as a list says them.
     named: bool = True
     said: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class _New:
+    """What ``_create`` puts on its card."""
+
+    items: list[tuple[str, Row, str, str]]  # code, data, what it is, and why it is left out
+    where: str = ""
+    link: tuple[str, str] | None = None
+    # A place that is not there yet: it is offered first, and this is what was asked for.
+    first_for: tuple[str, str] | None = None
+    kind: str = ""
 
 
 class Proposer(Reader):
@@ -402,17 +420,19 @@ class Proposer(Reader):
     # -- new records ----------------------------------------------------------------------------------------------
 
     async def _create(self, action: CreateMany) -> Answer:
-        kind, project = action.kind, self._need_project()
+        project = self._need_project()
+        text = self._request()
+        kind = kind_made(text) or action.kind
         self._may(f"{kind}.create", f"add {kind}s")
-        text = self._said[-1]
-        for earlier in reversed(self._said[-4:-1]):
-            if _CREATE.search(text):
-                break
-            text = f"{earlier} . {text}"  # "SH010 to SH050" answers "which codes?"
-        text = self._without_project(text)
-        items, where, link = await {
-            "sequence": self._new_sequences, "shot": self._new_shots, "task": self._new_tasks, "asset": self._new_assets,
-        }[kind](text, action)  # fmt: skip
+        make = {
+            "episode": self._new_episodes, "sequence": self._new_sequences, "shot": self._new_shots,
+            "task": self._new_tasks, "asset": self._new_assets,
+        }[kind]  # fmt: skip
+        new = await make(self._without_project(text), action)
+        if new.first_for:
+            kind = new.kind
+            self._may(f"{kind}.create", f"add {kind}s")
+        items, where, link = new.items, new.where, new.link
         left_out = [(code, why) for code, _, _, why in items if why]
         items = [one for one in items if not one[3]]
         if len(items) > MOST:
@@ -433,10 +453,55 @@ class Proposer(Reader):
         rows = [(code, None, about) for code, _, about, _ in items]
         card = Card(action.action, f"Create {number}{where}", rows, f"/{kind}s", left_out=left_out)
         what = f"the {kind} {items[0][0]}" if len(items) == 1 else f"these {number}"
-        answer = Answer(f"Shall I create {what}{where}?{_left_out(left_out)}", card=card)
+        text = f"Shall I create {what}{where}?{_left_out(left_out)}"
+        if new.first_for:
+            typed, then = new.first_for
+            text = f"I can't find {kind} {typed} in {project['code']}. Shall I create {items[0][0]}{where} first? After Confirm, write “go on” for the {then}."
+        answer = Answer(text, card=card)
         if link:
             answer.link, answer.link_name = link
         return answer
+
+    def _request(self) -> str:
+        """The newest message, with the ones before it while it does not say what to make: "SH010 to SH050", "create it"."""
+        text = self._said[-1]
+        before = [str(answer.get("text") or "") for answer in self._given[-1:]]
+        if (
+            before
+            and (asked := _ASKED_PLACE.match(before[0]))
+            and not CREATE.search(text)
+            and _ONE_WORD.fullmatch(text)
+        ):
+            text = f"in {asked[1]} {text.strip(' .')}"  # "EP101", said to "Which episode ...?"
+        for earlier in reversed(self._said[-5:-1]):
+            if CREATE.search(text) and (says_what(text) or not CREATE.search(earlier)):
+                break
+            text = f"{earlier} . {text}"
+        return text
+
+    async def _some(self, kind: str, **params: Any) -> str:
+        """ "MUS has MUS_051, MUS_052 and 3 more.", or nothing: what there is to choose from."""
+        project = self._need_project()
+        found = await self._api.get(KINDS[kind].path, project_id=project["id"], ordering="code", page_size=5, **params)
+        codes = [row["code"] for row in found["results"]]
+        if not codes:
+            return ""
+        more = found["count"] - len(codes)
+        return f" {project['code']} has {', '.join(codes)}{f' and {more:,} more' if more > 0 else ''}."
+
+    @property
+    def _episodic(self) -> bool:
+        return self._need_project().get("workflow_type") == "episodic"
+
+    async def _put_in(self, kind: str, code: str, *, episode: Row | None = None) -> Row | None:
+        """The sequence or episode the person names as a place: by its code, or the end of it when only one ends so."""
+        exact, near = await self._look(kind, code)
+        if episode:
+            exact, near = ([row for row in rows if row.get("episode_id") == episode["id"]] for rows in (exact, near))
+        found = exact or [row for row in near if plain(row["code"]).endswith(f" {plain(code)}")]
+        if len(found) > 1:
+            raise Unanswered(f"Which {code} do you mean: {', '.join(row['code'] for row in found[:5])}?")
+        return found[0] if found else None
 
     def _without_project(self, text: str) -> str:
         """Without "in MIRAGE", but not inside a code."""
@@ -446,91 +511,196 @@ class Proposer(Reader):
             )
         return text
 
-    async def _place(self, kind: str, read: Making) -> tuple[Row | None, list[str]]:
-        """The one sequence (or episode) the new records go into, and the codes to make."""
-        looked = await asyncio.gather(*(self._look(kind, code) for code in read.codes[:MOST]))
-        found = {code: exact[0] for code, (exact, _) in zip(read.codes, looked, strict=False) if len(exact) == 1}
-        if missing := [code for code in read.places if code not in found]:
-            raise Unanswered(f"I can't find {kind} {missing[0]}{self._in_project(kind)}.")
-        places = {row["id"]: row for code, row in found.items() if code in read.places}
-        if len(places) > 1:
+    @staticmethod
+    def _one_place(kind: str, read: Making) -> tuple[str | None, list[str]]:
+        """The code of the one sequence or episode the new records go into, and the codes to make."""
+        if len({plain(code) for code in read.places}) > 1:
             raise Unanswered(f"I can make them in one {kind} at a time.")
-        return next(iter(places.values()), None), [code for code in read.codes if code not in read.places]
+        return (read.places[0] if read.places else None), [code for code in read.codes if code not in read.places]
 
     def _codes_to_make(self, kind: str, read: Making, codes: list[str]) -> list[str]:
         if read.rest:
             raise Unanswered(
                 f"I can't tell what “{read.rest[0][0]}” means here, so I prepared nothing. I can make {kind}s with a code and their place, one kind at a time."
             )
-        codes += [code for one in read.spans for code in one.codes(read.step)]
+        # Episodes are counted one by one, sequences and shots mostly in tens.
+        by_one = 1 if kind == "episode" else None
+        codes += [code for one in read.spans for code in one.codes(read.step or by_one)]
         if not codes:
-            example = {"shot": "SH010 to SH050, step 10", "sequence": "SQ010 and SQ020"}[kind]
+            example = {"shot": "SH010 to SH050, step 10", "sequence": "SQ010 and SQ020", "episode": "E001 to E010"}[
+                kind
+            ]
             raise Unanswered(f"Which codes should the {kind}s get? Such as {example}.")
         if read.count and read.count > 1 and len(codes) == 1:
             head, digits, tail = split_code(codes[0])
             if not digits:
                 raise Unanswered(f"I can't count on from {codes[0]}. Which codes should the {kind}s get?")
-            last = int(digits) + (read.count - 1) * (read.step or 10)
-            codes = Span(codes[0], f"{head}{last:0{len(digits)}d}{tail}").codes(read.step or 10)
+            step = read.step or by_one or (10 if int(digits) % 10 == 0 else 1)
+            last = int(digits) + (read.count - 1) * step
+            codes = Span(codes[0], f"{head}{last:0{len(digits)}d}{tail}").codes(step)
         elif read.count and read.count != len(codes):
             raise Unanswered(f"You asked for {read.count} {kind}s and named {len(codes)} codes. Which do you mean?")
         return list(dict.fromkeys(code.upper() for code in codes))
 
-    async def _new_sequences(self, text: str, _: CreateMany):  # noqa: ANN202
-        read = making("sequence", text)
-        place, codes = await self._place("episode", read)
+    async def _new_episodes(self, text: str, _: CreateMany) -> _New:
         code = self._need_project()["code"]
+        if not self._episodic:
+            raise Unanswered(f"{code} has no episodes: only an episodic project has them.")
+        text, name = cut_name(text)
+        data: Row = {}
+        if season := re.search(r"\b(?:(?:in|of|for)\s+)?(?:the\s+)?season\s+(\d{1,3})\b", text, re.IGNORECASE):
+            data["season_number"] = int(season[1])
+            text = f"{text[: season.start()]} | {text[season.end() :]}"
+        read = making("episode", text)
+        if read.places:
+            raise Unanswered(f"An episode stands in the project itself, so I can't put it in {read.places[0]}.")
+        codes = self._codes_to_make("episode", read, list(read.codes))
+        about = "Episode" + (f", season {season[1]}" if season else "")
+        return _New(
+            self._with_name([(full_code(one, code, None, by_sequence=False), data, about, "") for one in codes], name)
+        )
+
+    async def _new_sequences(self, text: str, _: CreateMany) -> _New:
+        text, name = cut_name(text)
+        read = making("sequence", text)
+        typed, codes = self._one_place("episode", read)
+        code = self._need_project()["code"]
+        if typed and not self._episodic:
+            raise Unanswered(
+                f"{code} has no episodes, so its sequences stand in the project itself. Ask without {typed}."
+            )
+        codes = self._codes_to_make("sequence", read, codes)
+        place = await self._put_in("episode", typed) if typed else None
+        if typed and place is None:
+            return self._episode_first(typed, "sequence" if len(codes) == 1 else "sequences")
+        if self._episodic and place is None:
+            # "E001_010" says its episode itself.
+            heads = {one.rpartition("_")[0] for one in codes}
+            exact = (await self._look("episode", heads.pop()))[0] if len(heads) == 1 and all(heads) else []
+            if len(exact) != 1:
+                raise Unanswered(await self._which_episode("sequence" if len(codes) == 1 else "sequences"))
+            place = exact[0]
+        inside = bool(place) and await self._numbered_in_episodes(codes)
         data = {"episode_id": place["id"]} if place else {}
         where = f" in {place['code']}" if place else ""
         link = (KINDS["episode"].page + str(place["id"]), place["code"]) if place else None
-        return (
-            [
-                (full_code(one, code, None, by_sequence=False), data, f"Sequence{where}", "")
-                for one in self._codes_to_make("sequence", read, codes)
-            ],
-            where,
-            link,
-        )
+        items = [
+            (full_code(one, code, place["code"] if place else None, by_sequence=inside), data, f"Sequence{where}", "")
+            for one in codes
+        ]
+        return _New(self._with_name(items, name), where, link)
 
-    async def _new_shots(self, text: str, _: CreateMany):  # noqa: ANN202
+    async def _new_shots(self, text: str, _: CreateMany) -> _New:
+        text, name = cut_name(text)
+        text, episode_typed = cut_episode(text)
         read = making("shot", text)
-        place, codes = await self._place("sequence", read)
+        typed, codes = self._one_place("sequence", read)
         codes = self._codes_to_make("shot", read, codes)
+        project, them = self._need_project(), "shot" if len(codes) == 1 else "shots"
+        episode = None
+        if episode_typed:
+            if not self._episodic:
+                raise Unanswered(f"{project['code']} has no episodes. Ask without {episode_typed}.")
+            episode = await self._put_in("episode", episode_typed)
+            if episode is None:
+                return self._episode_first(episode_typed, them)
+        place = await self._put_in("sequence", typed, episode=episode) if typed else None
+        if typed and place is None:
+            return await self._sequence_first(typed, episode, them)
         if place is None:
             # "SQ010_0010" says its sequence itself.
             heads = {code.rpartition("_")[0] for code in codes}
             exact = (await self._look("sequence", heads.pop()))[0] if len(heads) == 1 and all(heads) else []
             if len(exact) != 1:
-                raise Unanswered("Which sequence should the shots go into? Such as “in SQ010”.")
+                inside = {"episode_id": episode["id"]} if episode else {}
+                there = await self._some("sequence", **inside)
+                if not there:
+                    example = "create sequence SQ010" + (
+                        f" in {episode['code'] if episode else 'episode E001'}" if self._episodic else ""
+                    )
+                    raise Unanswered(
+                        f"There are no sequences in {episode['code'] if episode else project['code']} yet, and a shot needs one. Make it first, such as “{example}”."
+                    )
+                raise Unanswered(f"Which sequence should the {them} go into?{there}")
             place = exact[0]
-        code = self._need_project()["code"]
-        by_sequence = await self._numbered_in_sequences(place)
+        by_sequence = await self._numbered_in_sequences(place, codes)
         where = f" in {place['code']}"
-        return (
-            [
-                (
-                    full_code(one, code, place["code"], by_sequence=by_sequence),
-                    {"sequence_id": place["id"]},
-                    f"Shot{where}",
-                    "",
-                )
-                for one in codes
-            ],
-            where,
-            (KINDS["sequence"].page + str(place["id"]), place["code"]),
-        )
+        items = [
+            (
+                full_code(one, project["code"], place["code"], by_sequence=by_sequence),
+                {"sequence_id": place["id"]},
+                f"Shot{where}",
+                "",
+            )
+            for one in codes
+        ]
+        return _New(self._with_name(items, name), where, (KINDS["sequence"].page + str(place["id"]), place["code"]))
 
-    async def _numbered_in_sequences(self, sequence: Row) -> bool:
+    @staticmethod
+    def _with_name(items: list[tuple[str, Row, str, str]], name: str | None) -> list[tuple[str, Row, str, str]]:
+        if not name:
+            return items
+        if len(items) != 1:
+            raise Unanswered(
+                f"I can name one at a time, and “{name}” would be the name of {len(items)}. Leave it out, or ask for one."
+            )
+        code, data, about, why = items[0]
+        return [(code, {**data, "name": name}, f"{name}, {about[0].lower()}{about[1:]}", why)]
+
+    def _episode_first(self, typed: str, then: str) -> _New:
+        code = full_code(typed, self._need_project()["code"], None, by_sequence=False)
+        return _New([(code, {}, "Episode", "")], first_for=(typed, then), kind="episode")
+
+    async def _sequence_first(self, typed: str, episode: Row | None, then: str) -> _New:
+        project = self._need_project()["code"]
+        if self._episodic and episode is None:
+            raise Unanswered(
+                f"I can't find sequence {typed} in {project}. If it is a new one, write which episode it goes into, such as “create sequence {typed} in episode E001”."
+                + await self._some("episode")
+            )
+        inside = bool(episode) and await self._numbered_in_episodes([typed])
+        code = full_code(typed, project, episode["code"] if episode else None, by_sequence=inside)
+        where = f" in {episode['code']}" if episode else ""
+        data = {"episode_id": episode["id"]} if episode else {}
+        return _New([(code, data, f"Sequence{where}", "")], where, first_for=(typed, then), kind="sequence")
+
+    async def _which_episode(self, them: str) -> str:
+        project = self._need_project()["code"]
+        there = await self._some("episode")
+        if not there:
+            return f"{project} has no episodes yet, and a sequence needs one. Make it first, such as “create episode E001”."
+        return f"Which episode should the {them} go into?{there}"
+
+    async def _numbered_in_episodes(self, codes: list[str]) -> bool:
+        """Whether this project's sequences carry their episode's code (MUS_100_001)."""
+        project = self._need_project()
+        rows = (await self._api.get("sequences/", project_id=project["id"], page_size=PAGE))["results"]
+        episodes = {row["id"]: row["code"] for row in await self._every("episodes/", project_id=project["id"])}
+        return self._carried([(row["code"], episodes.get(row.get("episode_id"))) for row in rows], codes)
+
+    async def _numbered_in_sequences(self, sequence: Row, codes: list[str]) -> bool:
         """Whether this project's shots carry their sequence's code (MUS_100_001_0010): as in this one, else as elsewhere."""
         project = self._need_project()["id"]
+        pairs: list[tuple[str, str | None]] = []
         for params in ({"sequence_id": sequence["id"]}, {}):
             rows = (await self._api.get("shots/", project_id=project, **params, page_size=PAGE))["results"]
-            rows = [row for row in rows if row.get("sequence_code")]
-            if rows:
-                return sum(row["code"].startswith(f"{row['sequence_code']}_") for row in rows) * 2 > len(rows)
-        return False
+            if pairs := [(row["code"], row["sequence_code"]) for row in rows if row.get("sequence_code")]:
+                break
+        return self._carried(pairs, codes)
 
-    async def _new_tasks(self, text: str, _: CreateMany):  # noqa: ANN202
+    def _carried(self, pairs: list[tuple[str, str | None]], codes: list[str]) -> bool:
+        """
+        Whether most codes start with their parent's, in (code, parent's code). The project's own start does not count.
+
+        Where there are none yet, a bare number does: "0010" is in every sequence, so alone it would be taken after one.
+        """
+        start = f"{self._need_project()['code'].upper()}_"
+        within = [(one.upper().removeprefix(start), up.upper().removeprefix(start)) for one, up in pairs if up]
+        if not within:
+            return all(code.isdigit() for code in codes)
+        return sum(one.startswith(f"{up}_") for one, up in within) * 2 > len(within)
+
+    async def _new_tasks(self, text: str, _: CreateMany) -> _New:
         read = making("task", text)
         catalog = await self._kinds_of_task()
         read, named = await self._named_assets(read, catalog)
@@ -561,7 +731,8 @@ class Proposer(Reader):
                 why = f"{row['code']} already has a {one['name']} task, {there}." if there else ""
                 items.append((code, data, f"{one['name']} on {row['code']}", why))
         where = f" on {about[0][1]['code']}" if len(about) == 1 else ""
-        return items, where, (KINDS[about[0][0]].page + str(about[0][1]["id"]), about[0][1]["code"]) if where else None
+        link = (KINDS[about[0][0]].page + str(about[0][1]["id"]), about[0][1]["code"]) if where else None
+        return _New(items, where, link)
 
     async def _named_assets(self, read: Making, catalog: list[Row]) -> tuple[Making, list[tuple[str, Row]]]:
         """ "A roto task for Castle Gate": assets are called by their name, which is no code."""
@@ -622,7 +793,7 @@ class Proposer(Reader):
             raise Unanswered(f"There are no shots in {sequences[0]['code']}.")
         return list({row["id"]: (kind, row) for kind, row in about}.values())
 
-    async def _new_assets(self, text: str, action: CreateMany):  # noqa: ANN202
+    async def _new_assets(self, text: str, action: CreateMany) -> _New:
         names = names_in(action.names or "")
         for name in names:
             found = re.search(r"\W+".join(re.escape(word) for word in re.findall(r"\w+", name)), text, re.IGNORECASE)
@@ -655,7 +826,7 @@ class Proposer(Reader):
             code = re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_")
             data = {"name": name, "category": category, **({"asset_type_id": same[0]} if same else {})}
             items.append((code if code.startswith(start) else start + code, data, f"{name}, {category}", ""))
-        return items, "", None
+        return _New(items)
 
 
 # -- words ------------------------------------------------------------------------------------------------------------
