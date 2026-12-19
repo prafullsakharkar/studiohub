@@ -29,6 +29,9 @@ COMPOSED = {
     "New shot": ("noun: 'shot'", "modules/production/work/shots.tsx"),
     "New token": ("noun: 'token'", "modules/identity/account/TokensPage.tsx"),
     "Bulk add tasks": ("Bulk add {spec.plural}", "modules/production/bulk/StagedBulkAdd.tsx"),
+    "Bulk add": ("Bulk add {spec.plural}", "modules/production/bulk/StagedBulkAdd.tsx"),
+    "Validate & Resolve": ("Validate &amp; Resolve", "modules/production/bulk/StagedBulkManager.tsx"),
+    "Execute Bulk Operation": ("Execute Bulk Operation (", "shared/components/bulk/BulkOperationPreview.tsx"),
     "Pass to": ("`Pass to ${receiver.name}", "modules/production/review/VersionDecision.tsx"),
     "Send notes to artists": ("`Send notes to artists (${waiting})`", "modules/production/review/DailiesPage.tsx"),
     "Sign in": ('QPushButton("Sign in")', "../../dcc/studiohub_panel/panel.py"),
@@ -53,7 +56,7 @@ def named(topic: guide.Topic) -> set[str]:
 
 def test_every_page_is_whole():
     pages = guide.topics()
-    assert len({page.id for page in pages}) == len(pages) == 46
+    assert len({page.id for page in pages}) == len(pages) == 47
     for page in pages:
         assert page.title and page.also and page.blocks and page.link_name, page.id
         assert all(kind != "text" or len(lines) == 1 for kind, lines in page.blocks), page.id
