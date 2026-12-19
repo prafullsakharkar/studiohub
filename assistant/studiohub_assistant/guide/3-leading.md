@@ -88,15 +88,18 @@ open: /tasks Tasks
 For many at once, use **Bulk add tasks**. Without a reviewer, the project's default one is set.
 
 ## create-shot | Create shots
-also: new shot, add a shot, many shots at once, bulk add, import shots, paste from a spreadsheet
+also: new shot, add a shot, many shots at once, bulk add, import shots, paste from a spreadsheet, upload an Excel or CSV file, update many shots from a file
 needs: shot.create
 open: /shots Shots
 
 1. Choose the project in the toolbar, then open **Shots** in the sidebar.
 2. For one, press **New shot**, then give its code, sequence and frame range.
-3. For many, press **Bulk add shots** and fill or paste the rows.
+3. For many, press **Bulk add shots** and fill or paste the rows, or press **Upload file** to take them from a CSV or Excel file. **Download template** gives you the columns.
+4. Press **Validate**. Rows that can't be used are listed with their row number and the reason: correct them in the file, then press **Upload again**.
 
-Sequences, assets and tasks have the same buttons on their own pages.
+From a file, new codes are added and codes that exist are updated with the cells you filled in. An empty cell changes nothing.
+
+Episodes, sequences, assets and tasks have the same buttons on their own pages. You can also upload the file here in the chat.
 
 ## archive | Archive and restore
 also: delete a shot, remove a task, archived shots, bring back, undo archive, trash, deleted by mistake

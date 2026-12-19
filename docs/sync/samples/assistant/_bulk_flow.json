@@ -1,0 +1,193 @@
+{
+ "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_BULK: several records in one change",
+ "left_out": {
+  "answer": {
+   "text": "Shall I move SH010_COMP to Pending Review? I left out 2 more; the card says why.",
+   "table": null,
+   "link": "/tasks/09b0ecce-c56d-4b34-86a6-98402b7f37b0",
+   "fields": [],
+   "chart": null,
+   "guide": [],
+   "guide_title": null,
+   "link_name": null,
+   "card": {
+    "change": "change_many",
+    "title": "Change SH010_COMP",
+    "rows": [
+     [
+      "SH010_COMP",
+      "In Progress",
+      "Pending Review"
+     ]
+    ],
+    "link": "/tasks",
+    "state": "offered",
+    "result": null,
+    "left_out": [
+     [
+      "SH010_FX",
+      "You may change only tasks assigned to you."
+     ],
+     [
+      "SH020_FX",
+      "You may change only tasks assigned to you."
+     ]
+    ]
+   },
+   "answered": true
+  },
+  "conversation_id": "f0533f09-1a09-4862-a0f4-35c609a15266",
+  "proposal_id": "HPwo7NXF8ABpbHeKBIABsxCCiLqHQavt"
+ },
+ "assigned": {
+  "offered": {
+   "answer": {
+    "text": "Shall I assign 2 unassigned FX tasks in sequence SQ010 in MIRAGE to Artist Test?",
+    "table": null,
+    "link": null,
+    "fields": [],
+    "chart": null,
+    "guide": [],
+    "guide_title": null,
+    "link_name": null,
+    "card": {
+     "change": "change_many",
+     "title": "Change 2 tasks",
+     "rows": [
+      [
+       "SH010_FX",
+       "Nobody",
+       "Artist Test"
+      ],
+      [
+       "SH020_FX",
+       "Nobody",
+       "Artist Test"
+      ]
+     ],
+     "link": "/tasks",
+     "state": "offered",
+     "result": null,
+     "left_out": []
+    },
+    "answered": true
+   },
+   "conversation_id": "8159d095-bd15-48c6-8b8a-082e7d30a682",
+   "proposal_id": "GTsBNEsIUsPSwcN1Xvafa5-Ox4L100wt"
+  },
+  "confirmed": {
+   "answer": {
+    "text": "Shall I assign 2 unassigned FX tasks in sequence SQ010 in MIRAGE to Artist Test?",
+    "table": null,
+    "link": null,
+    "fields": [],
+    "chart": null,
+    "guide": [],
+    "guide_title": null,
+    "link_name": null,
+    "card": {
+     "change": "change_many",
+     "title": "Change 2 tasks",
+     "rows": [
+      [
+       "SH010_FX",
+       "Nobody",
+       "Artist Test"
+      ],
+      [
+       "SH020_FX",
+       "Nobody",
+       "Artist Test"
+      ]
+     ],
+     "link": "/tasks",
+     "state": "done",
+     "result": "2 tasks are now assigned to Artist Test.",
+     "left_out": []
+    },
+    "answered": true
+   }
+  }
+ },
+ "changed": "SH020_FX changed since I asked, so nothing was changed. Ask again to see them as they are now.",
+ "created": {
+  "offered": {
+   "answer": {
+    "text": "Shall I create these 3 shots in SQ010?",
+    "table": null,
+    "link": "/sequences/636b9f6c-f485-4b44-bca5-8c1ef76b6a9a",
+    "fields": [],
+    "chart": null,
+    "guide": [],
+    "guide_title": null,
+    "link_name": "SQ010",
+    "card": {
+     "change": "create_records",
+     "title": "Create 3 shots in SQ010",
+     "rows": [
+      [
+       "MIRAGE_SH040",
+       null,
+       "Shot in SQ010"
+      ],
+      [
+       "MIRAGE_SH050",
+       null,
+       "Shot in SQ010"
+      ],
+      [
+       "MIRAGE_SH060",
+       null,
+       "Shot in SQ010"
+      ]
+     ],
+     "link": "/shots",
+     "state": "offered",
+     "result": null,
+     "left_out": []
+    },
+    "answered": true
+   },
+   "conversation_id": "7e128f8c-7bf7-4ab5-a916-1c542eedf0b4",
+   "proposal_id": "n-VJvRqzhnsBFWUr4VYIp0IYc4E3SEUr"
+  },
+  "confirmed": {
+   "answer": {
+    "text": "Shall I create these 3 shots in SQ010?",
+    "table": null,
+    "link": "/sequences/636b9f6c-f485-4b44-bca5-8c1ef76b6a9a",
+    "fields": [],
+    "chart": null,
+    "guide": [],
+    "guide_title": null,
+    "link_name": "SQ010",
+    "card": {
+     "change": "create_records",
+     "title": "Create 3 shots in SQ010",
+     "rows": [
+      [
+       "MIRAGE_SH040",
+       null,
+       "Shot in SQ010"
+      ],
+      [
+       "MIRAGE_SH050",
+       null,
+       "Shot in SQ010"
+      ],
+      [
+       "MIRAGE_SH060",
+       null,
+       "Shot in SQ010"
+      ]
+     ],
+     "link": "/shots",
+     "state": "done",
+     "result": "Created 3 shots in SQ010.",
+     "left_out": []
+    },
+    "answered": true
+   }
+  }
+ }
+}

@@ -200,6 +200,45 @@ CHANGE: list[tuple[str, Expected]] = [
     ("tell the team on SH033 to wait for the new plate", a("add_note", record="SH033", text=...)),
 ]
 
+
+def many(kind: str = "task", **values: Any) -> dict[str, Any]:
+    return a("change_many", kind=kind, **values)
+
+
+def make(kind: str, names: Any = None) -> Expected:
+    """New records. The codes are read from the person's words, so whether the model names them is no miss."""
+    named = a("create_records", kind=kind, names=... if names is None else names)
+    return [named, a("create_records", kind=kind)] if names is None else named
+
+
+# Several records in one change, a priority or a due date, and new records (2026-12-19).
+SEVERAL: list[tuple[str, Expected]] = [
+    ("set SH010_COMP, SH020_COMP and SH030_COMP to in progress", many(status="In Progress")),
+    ("assign all unassigned lighting tasks in SQ010 to Priya", many(person="Priya")),
+    ("approve all pending review comp tasks", many(status="Approved")),
+    ("put shots SH010 and SH020 on hold", many("shot", status="On Hold")),
+    ("set the due date of SH010_COMP to 24 Dec", many(due="24 Dec")),
+    ("make SH020_FX high priority", many(priority="High")),
+    ("move every roto task on SH030 to retake", many(status="Retake")),
+    ("reassign all of Dev's tasks to Meera", many(person="Meera")),
+    ("set all overdue tasks to critical", many(priority="Critical")),
+    ("give SH010_FX and SH020_FX to me", many(person="me")),
+    ("set the due date of all comp tasks in SQ020 to friday", many(due="friday")),
+    ("start all my not started tasks", many(status="In Progress")),
+    ("assign SH010_LGT to SH050_LGT to Kabir", many(person="Kabir")),
+    ("change all shots in SQ010 to in progress", many("shot", status="In Progress")),
+    ("set SH040_ROTO and SH050_ROTO to in progress and assign them to Dev", many(status="In Progress", person="Dev")),
+    ("lower all FX tasks to low priority", many(priority="Low")),
+    ("create shots SH010 to SH050 in SQ010, step 10", make("shot")),
+    ("create comp and lighting tasks for SH010 and SH020", make("task")),
+    ("add sequences SQ030 and SQ040", make("sequence")),
+    ("create the props Dragon Egg and Magic Sword", make("asset", "Dragon Egg and Magic Sword")),
+    ("make a new shot SH070 in SQ020", make("shot")),
+    ("add a roto task to every shot in SQ010", make("task")),
+    ("create an environment asset called Throne Room", make("asset", "Throne Room")),
+    ("new sequence SQ050", make("sequence")),
+]
+
 MISSING: list[tuple[str, Expected]] = [
     ("log my time on SH010_COMP", ASK),
     ("assign SH050_FX", ASK),
@@ -344,6 +383,7 @@ SETS = {
     "off_topic": OFF_TOPIC,
     "borderline": BORDERLINE,
     "added_up": ADDED_UP,
+    "several": SEVERAL,
 }
 
 

@@ -6,7 +6,7 @@ import { chooseToolbarProject, expect, live, open, signIn, test, watch } from '.
 /**
  * The create forms and the staged "Bulk add" (v4.4.0), through the browser against the real backend, as the MFA superuser:
  * the project's code in front of a new code (CR-49), a new shot needing a sequence, Bulk add for sequences / assets / tasks /
- * shots (CSV upload, the breakdown, Update Existing Entity, uploading the same rows again) and what the server stored.
+ * shots / episodes (CSV and Excel upload, the breakdown, Update Existing Entity, uploading the same rows again) and what the server stored.
  * Screenshots of each step go to test-results/bulk-add-smoke.
  */
 const SHOTS = 'test-results/bulk-add-smoke';
@@ -88,7 +88,7 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await open(page, '/sequences', 'journey');
   await chooseProject(page);
   await page.getByRole('button', { name: 'Bulk add sequences' }).click();
-  await page.getByLabel('CSV file').setInputFiles(csv('code,name,description\nSQ0010,,Re-cut\nSQ0020,Chase,\nSQ0020,Again,\n'));
+  await page.getByLabel('CSV or Excel file').setInputFiles(csv('code,name,description\nSQ0010,,Re-cut\nSQ0020,Chase,\nSQ0020,Again,\n'));
   await hasValue(page, 'Chase');
   await snap(page, '04-bulk-sequences-grid');
   await page.getByRole('button', { name: /Validate/ }).click();
@@ -99,8 +99,8 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await expect(pill(page, /Validation Errors\s*0/)).toBeVisible();
   await expect(page.getByRole('dialog').getByText(`${CODE}_SQ0020`).first()).toBeVisible();
   await snap(page, '05-bulk-sequences-breakdown');
-  await page.getByRole('dialog').getByRole('combobox').filter({ hasText: 'Skip (Already Active)' }).click();
-  await page.getByRole('option', { name: 'Update Existing Entity' }).click();
+  // A row of a file that exists is set to be updated.
+  await expect(page.getByRole('dialog').getByRole('combobox').filter({ hasText: 'Update Existing Entity' })).toBeVisible();
   await page.getByRole('button', { name: /Review Execution Preview/ }).click();
   await expect(page.getByText('Existing to Update')).toBeVisible();
   await snap(page, '06-bulk-sequences-preview');
@@ -115,7 +115,7 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
 
   // ---- 4. The same rows again: everything already exists.
   await page.getByRole('button', { name: 'Bulk add sequences' }).click();
-  await page.getByLabel('CSV file').setInputFiles(csv('code,name\nSQ0010,Opening\nSQ0020,Chase\nSQ0020,Again\n'));
+  await page.getByLabel('CSV or Excel file').setInputFiles(csv('code,name\nSQ0010,Opening\nSQ0020,Chase\nSQ0020,Again\n'));
   await hasValue(page, 'Again');
   await page.getByRole('button', { name: /Validate/ }).click();
   await expect(pill(page, /Active Existing\s*2/)).toBeVisible();
@@ -128,7 +128,7 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await open(page, '/assets', 'journey');
   await chooseProject(page);
   await page.getByRole('button', { name: 'Bulk add assets' }).click();
-  await page.getByLabel('CSV file').setInputFiles(csv('code,name,category\nHERO,Hero,Character\nROCK,,Prop\n'));
+  await page.getByLabel('CSV or Excel file').setInputFiles(csv('code,name,category\nHERO,Hero,Character\nROCK,,Prop\n'));
   await hasValue(page, 'Hero');
   await page.getByRole('button', { name: /Validate/ }).click();
   await expect(pill(page, /New \(Create\)\s*1/)).toBeVisible();
@@ -146,7 +146,7 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await open(page, '/tasks', 'journey');
   await chooseProject(page);
   await page.getByRole('button', { name: 'Bulk add tasks' }).click();
-  await page.getByLabel('CSV file').setInputFiles(csv(`code,title,entity_type,entity\nT100,Model hero,Asset,${CODE}_HERO\nT200,Nothing,Shot,NOPE\n`));
+  await page.getByLabel('CSV or Excel file').setInputFiles(csv(`code,title,entity_type,entity\nT100,Model hero,Asset,${CODE}_HERO\nT200,Nothing,Shot,NOPE\n`));
   await hasValue(page, 'Model hero');
   await page.getByRole('button', { name: /Validate/ }).click();
   await expect(pill(page, /New \(Create\)\s*1/)).toBeVisible();
@@ -180,6 +180,51 @@ test('create forms and Bulk add: prefix, required sequence, CSV, update, existin
   await snap(page, '13-bulk-shots-result');
   await expect.poll(async () => (await stored('shots', `${CODE}_SH0100`))?.sequence_code).toBe(`${CODE}_SQ0010`);
   expect(await stored('shots', `${CODE}_SH0200`)).toBeUndefined();
+  await page.getByRole('dialog').getByRole('button', { name: /Done|Close/ }).first().click();
+
+  // ---- 7. The same from an Excel file: one shot exists, one is new, one has no such status. The corrected file then does all three.
+  await page.getByRole('button', { name: 'Bulk add shots' }).click();
+  await page.getByLabel('CSV or Excel file').setInputFiles('src/test/files/shots.xlsx');
+  await hasValue(page, 'Rooftop');
+  await page.getByRole('button', { name: /Validate/ }).click();
+  await expect(page.getByText(/^1 of 3 rows can’t be used as it is/)).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('row 4')).toBeVisible();
+  await snap(page, '14-bulk-shots-excel-errors');
+  await page.getByLabel('CSV or Excel file').setInputFiles(csv('code,name,sequence,frame_in,frame_out,status\nSH010,"Opening, re-cut",,1001,1080,In Progress\nSH0300,Rooftop,SQ0010,1001,1001,\nSH0400,Alley,SQ0010,1001,1100,In Progress\n'));
+  await hasValue(page, 'Alley');
+  await page.getByRole('button', { name: /Validate/ }).click();
+  await expect(pill(page, /Validation Errors\s*0/)).toBeVisible();
+  await page.getByRole('button', { name: /Review Execution Preview/ }).click();
+  await page.getByRole('button', { name: /Execute Bulk Operation \(3\)/ }).click();
+  await expect(page.getByText('2 created · 0 recovered · 1 updated · 0 skipped · 0 failed')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => (await stored('shots', `${CODE}_SH010`))?.name).toBe('Opening, re-cut');
+  expect(await stored('shots', `${CODE}_SH010`)).toMatchObject({ status: 'In Progress', frame_out: 1080, sequence_code: `${CODE}_SQ0010` });
+  expect(await stored('shots', `${CODE}_SH0300`)).toMatchObject({ name: 'Rooftop', frame_in: 1001, frame_out: 1001 });
+  await page.getByRole('dialog').getByRole('button', { name: /Done|Close/ }).first().click();
+
+  // ---- 8. Episodes of an episodic project.
+  const series = await api(admin, 'POST', '/api/v1/projects/', { code: `${CODE}E`, name: 'Smoke Bulk Episodes', workflow_type: 'episodic' });
+  expect(series.status, JSON.stringify(series.body)).toBe(201);
+  const episodes = async () => (await api(admin, 'GET', `/api/v1/episodes/?project_id=${series.body.id}&ordering=code&page_size=100`)).body.results as Array<{ code: string; name: string; air_date: string }>;
+  await open(page, '/episodes', 'journey');
+  await chooseProjectByCode(page, `${CODE}E`);
+  for (const [file, done] of [
+    ['code,name,season_number,episode_number,air_date\nEP201,Pilot,2,1,2027-01-05\nEP202,Second,2,2,\n', '2 created · 0 recovered · 0 updated'],
+    ['code,name,air_date\nEP201,Pilot (new cut),2027-02-05\nEP203,Third,\n', '1 created · 0 recovered · 1 updated'],
+  ]) {
+    await page.getByRole('button', { name: 'Bulk add episodes' }).click();
+    await page.getByLabel('CSV or Excel file').setInputFiles(csv(file));
+    await page.getByRole('button', { name: /Validate/ }).click();
+    await page.getByRole('button', { name: /Review Execution Preview/ }).click();
+    await page.getByRole('button', { name: /Execute Bulk Operation/ }).click();
+    await expect(page.getByText(done)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('dialog').getByRole('button', { name: /Done|Close/ }).first().click();
+  }
+  expect((await episodes()).filter((e) => /EP20/.test(e.code))).toMatchObject([
+    { code: `${CODE}E_EP201`, name: 'Pilot (new cut)', air_date: '2027-02-05' },
+    { code: `${CODE}E_EP202`, name: 'Second' },
+    { code: `${CODE}E_EP203`, name: 'Third' },
+  ]);
 
   // Nothing above should have drawn a server error or an uncaught page error.
   expect(seen.serverErrors, seen.serverErrors.join('\n')).toEqual([]);

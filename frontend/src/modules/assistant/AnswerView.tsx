@@ -53,7 +53,7 @@ const ResultTable: React.FC<{ table: AnswerTable }> = ({ table }) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: an answer's rows never change order
             <tr key={index}>
               {table.columns.map(([key, , kind]) => (
-                <td key={key} className={`px-2.5 py-1.5 text-slate-800 dark:text-slate-200 whitespace-nowrap ${isFigure(kind) ? 'text-right tabular-nums' : ''}`}>
+                <td key={key} className={`px-2.5 py-1.5 text-slate-800 dark:text-slate-200 ${key === 'why' ? 'min-w-56' : 'whitespace-nowrap'} ${isFigure(kind) ? 'text-right tabular-nums' : ''}`}>
                   <Cell name={key} kind={kind} row={row} />
                 </td>
               ))}
@@ -73,6 +73,7 @@ const ResultTable: React.FC<{ table: AnswerTable }> = ({ table }) => (
 /** Where a card ended, in the colour of how it ended. */
 const ENDED: Record<Exclude<CardState, 'offered'>, string> = {
   done: 'text-emerald-700 dark:text-emerald-300',
+  partly: 'text-amber-700 dark:text-amber-300',
   refused: 'text-rose-700 dark:text-rose-300',
   changed: 'text-amber-700 dark:text-amber-300',
   unknown: 'text-amber-700 dark:text-amber-300',
@@ -90,30 +91,45 @@ export interface CardActions {
 
 /** A change waiting for Confirm: each value as it is and as it would be. Nothing is written until Confirm is pressed. */
 const ChangeCard: React.FC<{ card: Card } & CardActions> = ({ card, proposalId, deciding, onDecide }) => {
+  const leftOut = card.left_out ?? [];
   const anyNow = card.rows.some(([, now]) => now !== null && now !== '');
   return (
     <div className="rounded-lg border border-cyan-600/40 dark:border-sky-500/40 p-2.5 space-y-2" role="group" aria-label={card.title}>
       <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">{card.title}</p>
-      <table className="w-full text-xs">
-        <thead className="sr-only">
-          <tr>
-            <th scope="col">What</th>
-            {anyNow && <th scope="col">Now</th>}
-            <th scope="col">After</th>
-          </tr>
-        </thead>
-        <tbody>
-          {card.rows.map(([label, now, after]) => (
-            <tr key={label} className="align-top">
-              <th scope="row" className="py-0.5 pr-3 text-left font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                {label}
-              </th>
-              {anyNow && <td className="py-0.5 pr-2 text-slate-500 dark:text-slate-400 line-through decoration-slate-400/60">{written(now, 'text')}</td>}
-              <td className="py-0.5 text-slate-900 dark:text-slate-100 font-medium break-words whitespace-pre-wrap">{written(after, 'text')}</td>
+      <div className="max-h-64 overflow-auto custom-scrollbar">
+        <table className="w-full text-xs">
+          <thead className="sr-only">
+            <tr>
+              <th scope="col">What</th>
+              {anyNow && <th scope="col">Now</th>}
+              <th scope="col">After</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {card.rows.map(([label, now, after]) => (
+              <tr key={label} className="align-top">
+                <th scope="row" className="py-0.5 pr-3 text-left font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                  {label}
+                </th>
+                {anyNow && <td className="py-0.5 pr-2 text-slate-500 dark:text-slate-400 line-through decoration-slate-400/60">{written(now, 'text')}</td>}
+                <td className="py-0.5 text-slate-900 dark:text-slate-100 font-medium break-words whitespace-pre-wrap">{written(after, 'text')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {leftOut.length > 0 && (
+        <div className="text-xs text-amber-800 dark:text-amber-300">
+          <p className="font-semibold">Left out</p>
+          <ul className="max-h-32 overflow-auto custom-scrollbar">
+            {leftOut.map(([code, reason]) => (
+              <li key={code} className="break-words">
+                {code}: {reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {card.state === 'offered' && proposalId && onDecide ? (
         <div className="flex items-center gap-2">
           <Button size="xs" variant="primary" disabled={deciding} onClick={() => onDecide('confirm')}>

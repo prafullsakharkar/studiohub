@@ -397,6 +397,63 @@ def test_every_person_gets_what_studiohub_shows_them(live_server, django_user_mo
 STATUS = {"action": "set_task_status"}
 
 
+class Desk:
+    """People signed in to the running StudioHub, asking through the assistant, with the model's choice given."""
+
+    def __init__(self, live_server, users, tmp_path) -> None:
+        from django.conf import settings as django
+        from django.db import connection
+        from starlette.testclient import TestClient
+
+        from studiohub_assistant.app import create_app
+        from studiohub_assistant.config import Settings
+        from studiohub_assistant.model import ModelClient
+
+        assert connection.settings_dict["NAME"].startswith("test_"), "refusing: not a test database"
+        self.ids = seed(users)
+        settings = Settings(
+            api_url=live_server.url.replace("localhost", "127.0.0.1"),
+            data_file=str(tmp_path / "chats"),
+            people="everyone",
+            time_zone=django.TIME_ZONE,
+        )
+        self._chosen: dict = {}
+        self._url = live_server.url
+        self.people = {name: self._sign_in(name) for name in ("Super", "Lead", "Artist", "Other")}
+        self.client = TestClient(
+            create_app(settings, model=ModelClient(settings, transport=httpx.MockTransport(self._model)))
+        )
+
+    def _model(self, _: httpx.Request) -> httpx.Response:
+        body = {"message": {"content": json.dumps(self._chosen)}, "done": True, "done_reason": "stop"}
+        return httpx.Response(200, text=json.dumps(body))
+
+    def _sign_in(self, name: str) -> dict[str, str]:
+        answer = httpx.post(
+            f"{self._url}/api/v1/auth/login/",
+            json={"email": f"{name.lower()}@example.test", "password": PASSWORD},
+        )
+        assert answer.status_code == 200, answer.text
+        return {"Authorization": f"Bearer {answer.json()['tokens']['access']}"}
+
+    def offer(self, who: str, words: str, action: dict, project: str = "MIRAGE", **more) -> dict:
+        self._chosen = dict(action)
+        body = {"message": words, "project_id": self.ids[project], **more}
+        answer = self.client.post("/assistant/v1/chat", json=body, headers=self.people[who])
+        assert answer.status_code == 200, (who, answer.text)
+        return json.loads(answer.text.strip().splitlines()[-1])
+
+    def press(self, who: str, offered: dict, choice: str = "confirm") -> httpx.Response:
+        return self.client.post(f"/assistant/v1/changes/{offered['proposal_id']}/{choice}", headers=self.people[who])
+
+    def outcome(self, who: str, words: str, action: dict, project: str = "MIRAGE") -> tuple[str, str]:
+        offered = self.offer(who, words, action, project)
+        if "proposal_id" not in offered:
+            return "no card", offered["answer"]["text"]
+        card = self.press(who, offered).json()["answer"]["card"]
+        return card["state"], card["result"]
+
+
 @pytest.mark.django_db(transaction=True)
 def test_changes_go_through_studiohubs_own_rules(live_server, django_user_model, tmp_path):
     """
@@ -406,63 +463,16 @@ def test_changes_go_through_studiohubs_own_rules(live_server, django_user_model,
     does not see FX tasks; a supervisor may assign and approve. Each outcome is read back from the database.
     """
     from apps.production.models import ProjectNote, Task, Timelog
-    from django.conf import settings as django
-    from django.db import connection
     from django.utils import timezone
-    from starlette.testclient import TestClient
 
-    from studiohub_assistant.app import create_app
-    from studiohub_assistant.config import Settings
-    from studiohub_assistant.model import ModelClient
-
-    assert connection.settings_dict["NAME"].startswith("test_"), "refusing: not a test database"
-    ids = seed(django_user_model.objects)
-    settings = Settings(
-        api_url=live_server.url.replace("localhost", "127.0.0.1"),
-        data_file=str(tmp_path / "chats"),
-        people="everyone",
-        time_zone=django.TIME_ZONE,
-    )
-    chosen: dict = {}
-
-    def model(_: httpx.Request) -> httpx.Response:
-        body = {"message": {"content": json.dumps(chosen)}, "done": True, "done_reason": "stop"}
-        return httpx.Response(200, text=json.dumps(body))
-
-    def sign_in(name: str) -> dict[str, str]:
-        answer = httpx.post(
-            f"{live_server.url}/api/v1/auth/login/",
-            json={"email": f"{name.lower()}@example.test", "password": PASSWORD},
-        )
-        assert answer.status_code == 200, answer.text
-        return {"Authorization": f"Bearer {answer.json()['tokens']['access']}"}
-
-    people = {name: sign_in(name) for name in ("Super", "Lead", "Artist", "Other")}
+    desk = Desk(live_server, django_user_model.objects, tmp_path)
+    people, offer, press, outcome = desk.people, desk.offer, desk.press, desk.outcome
     flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE: phase 4, changes"}
 
     def status(code: str) -> str:
         return Task.objects.get(code=code).status
 
-    with TestClient(create_app(settings, model=ModelClient(settings, transport=httpx.MockTransport(model)))) as client:
-
-        def offer(who: str, words: str, action: dict, project: str = "MIRAGE") -> dict:
-            chosen.clear()
-            chosen.update(action)
-            body = {"message": words, "project_id": ids[project]}
-            answer = client.post("/assistant/v1/chat", json=body, headers=people[who])
-            assert answer.status_code == 200, (who, answer.text)
-            return json.loads(answer.text.strip().splitlines()[-1])
-
-        def press(who: str, offered: dict, choice: str = "confirm") -> httpx.Response:
-            return client.post(f"/assistant/v1/changes/{offered['proposal_id']}/{choice}", headers=people[who])
-
-        def outcome(who: str, words: str, action: dict, project: str = "MIRAGE") -> tuple[str, str]:
-            offered = offer(who, words, action, project)
-            if "proposal_id" not in offered:
-                return "no card", offered["answer"]["text"]
-            card = press(who, offered).json()["answer"]["card"]
-            return card["state"], card["result"]
-
+    with desk.client as client:
         # The artist's own task, to Pending Review: made. The card first, and nothing before Confirm.
         offered = offer("Artist", "move SH010_COMP to pending review", {**STATUS, "task": "SH010_COMP", "status": "Pending Review"})  # fmt: skip
         assert offered["answer"]["card"]["rows"] == [["Status", "In Progress", "Pending Review"]]
@@ -534,4 +544,251 @@ def test_changes_go_through_studiohubs_own_rules(live_server, django_user_model,
         flow["cancelled"] = cancelled.json()
 
     if capture := os.environ.get("ASSISTANT_CAPTURE_CHANGES"):
+        Path(capture).write_text(json.dumps(flow, indent=1) + "\n")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_several_records_at_once_go_through_studiohubs_own_rules(live_server, django_user_model, tmp_path):
+    """
+    One card for several records: StudioHub's dry run says before Confirm what each person may do, Confirm writes all
+    of them or none, and new records are whole ones.
+    """
+    from apps.audit.models import AuditLog
+    from apps.masterdata.models import MasterTaskType
+    from apps.production.models import Asset, Sequence, Shot, StatusHistory, Task
+    from apps.production.tests.factories import TaskFactory
+
+    desk = Desk(live_server, django_user_model.objects, tmp_path)
+    offer, press, outcome = desk.offer, desk.press, desk.outcome
+    for code, name in (("comp", COMP), ("roto", "Roto")):
+        MasterTaskType.objects.update_or_create(code=code, defaults={"name": name, "status": "active"})
+    flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_BULK: several records in one change"}
+
+    def statuses(*codes: str) -> list[str]:
+        return [Task.objects.get(code=code).status for code in codes]
+
+    def rows(offered: dict) -> list[str]:
+        return [row[0] for row in (offered["answer"]["card"] or {"rows": []})["rows"]]
+
+    def left_out(offered: dict) -> dict[str, str]:
+        return dict(offered["answer"]["card"]["left_out"])
+
+    def many(**new) -> dict:
+        return {"action": "change_many", "kind": "task", **new}
+
+    with desk.client:
+        # An artist: their own task is on the card, the others are left out with StudioHub's reason.
+        words = "set SH010_COMP, SH010_FX and SH020_FX to pending review"
+        offered = offer("Artist", words, many(status="Pending Review"))
+        assert rows(offered) == ["SH010_COMP"] and set(left_out(offered)) == {"SH010_FX", "SH020_FX"}, offered
+        assert statuses("SH010_COMP", "SH010_FX") == ["In Progress", "Not Started"], "the dry run wrote nothing"
+        assert not StatusHistory.objects.filter(entity_code="SH010_COMP", to_status="Pending Review").exists()
+        flow["left_out"] = offered
+        assert press("Super", offered).status_code == 404, "another person cannot confirm it"
+        assert press("Artist", offered).json()["answer"]["card"]["state"] == "done"
+        assert statuses("SH010_COMP", "SH010_FX", "SH020_FX") == ["Pending Review", "Not Started", "Not Started"]
+        assert outcome("Artist", "start all roto tasks", many(status="In Progress")) == ("no card", "There are no Roto tasks in MIRAGE to change.")  # fmt: skip
+        # Assigning, a priority and a date are not the artist's: no card at all.
+        for new in ({"person": "Artist"}, {"priority": "High"}, {"due": "2 Mar 2030"}):
+            words = (
+                f"set my tasks to {next(iter(new.values()))}"
+                if "person" not in new
+                else "assign all my tasks to Artist"
+            )
+            state, said = outcome("Artist", words, many(**new))
+            assert state == "no card", (new, said)
+        assert outcome("Artist", "create shots SH040 to SH060 in SQ010", {"action": "create_records", "kind": "shot"}) == (
+            "no card", "You can't add shots in StudioHub, so I can't do it for you.",
+        )  # fmt: skip
+
+        # The lead, narrowed to Compositing, reaches only those; StudioHub refuses them the approval.
+        assert "SH010_FX" in outcome("Lead", "start SH010_FX and SH020_COMP", many(status="In Progress"))[1]
+        offered = offer("Lead", "set all tasks in SQ010 to high", many(priority="High"))
+        assert rows(offered) == ["SH010_COMP", "SH020_COMP"]
+        assert outcome("Lead", "approve all pending review tasks", many(status="Approved"))[0] == "no card"
+        assert outcome("Other", "approve SH010_COMP and SH020_COMP", many(status="Approved"))[0] == "no card"
+
+        # The supervisor: described by department and "unassigned", then by "these", pressed twice.
+        offered = offer("Super", "assign all unassigned fx tasks in SQ010 to Artist", many(person="Artist"))
+        assert offered["answer"]["card"]["rows"] == [
+            [code, "Nobody", "Artist Test"] for code in ("SH010_FX", "SH020_FX")
+        ]
+        before = AuditLog.objects.count()
+        first, again = press("Super", offered), press("Super", offered)
+        assert (
+            first.json() == again.json()
+            and first.json()["answer"]["card"]["result"] == "2 tasks are now assigned to Artist Test."
+        )
+        assert AuditLog.objects.count() > before
+        assert {task.assignee.email for task in Task.objects.filter(code__endswith="_FX")} == {"artist@example.test"}
+        flow["assigned"] = {"offered": offered, "confirmed": first.json()}
+        offered = offer("Super", "set the due date of these to 2 Mar 2030", many(due="2 Mar 2030"), conversation_id=offered["conversation_id"])  # fmt: skip
+        assert press("Super", offered).json()["answer"]["card"]["state"] == "done"
+        assert {str(task.due_date) for task in Task.objects.filter(code__endswith="_FX")} == {"2030-03-02"}
+
+        # One moved on under the card: none is written.
+        offered = offer("Super", "set SH010_FX and SH020_FX to in progress", many(status="In Progress"))
+        Task.objects.filter(code="SH020_FX").update(status="Retake")
+        card = press("Super", offered).json()["answer"]["card"]
+        assert card["state"] == "changed" and statuses("SH010_FX", "SH020_FX") == ["Not Started", "Retake"], card
+        flow["changed"] = card["result"]
+
+        # Shots: one with open tasks can't be approved (CR-87), and StudioHub says so before Confirm.
+        state, said = outcome("Super", "approve shots SH010 and SH020", {**many(status="Approved"), "kind": "shot"})
+        assert state == "no card" and Shot.objects.get(code="SH020").status == "On Hold", said
+
+        # New ones, by somebody who may: whole codes, in their sequence, then tasks on them, then once more.
+        desk.people["Admin"] = desk._sign_in("Admin")
+        from apps.identity.models import Role, UserRole
+
+        admin = django_user_model.objects.get(email="admin@example.test")
+        UserRole.objects.create(user=admin, role=Role.objects.get(code="ai-assistant"))
+        make = {"action": "create_records", "kind": "shot", "names": "SH040 to SH060"}
+        offered = offer("Admin", "create shots SH040 to SH060 in SQ010, step 10", make)
+        codes = ["MIRAGE_SH040", "MIRAGE_SH050", "MIRAGE_SH060"]
+        assert rows(offered) == codes and not Shot.objects.filter(code__in=codes).exists()
+        confirmed = press("Admin", offered).json()
+        assert confirmed["answer"]["card"]["result"] == "Created 3 shots in SQ010."
+        assert [shot.sequence.code for shot in Shot.objects.filter(code__in=codes)] == ["SQ010"] * 3
+        flow["created"] = {"offered": offered, "confirmed": confirmed}
+        state, said = outcome("Admin", "create shots SH040 to SH060 in SQ010, step 10", make)
+        assert state == "no card" and "already exists" in said, said
+        make = {"action": "create_records", "kind": "task", "names": "comp and roto"}
+        assert outcome("Admin", "create comp and roto tasks for SH040 to SH060", make) == ("done", "Created 6 tasks.")
+        made = Task.objects.get(code="MIRAGE_SH040_COMP")
+        assert (made.title, made.shot.code, made.task_type.code) == (COMP, "MIRAGE_SH040", "comp")
+        offered = offer("Admin", "create comp tasks for SH040", {**make, "names": "comp"})
+        assert "already has a Compositing task" in offered["answer"]["text"]
+        assert outcome("Admin", "add sequences SQ020 and SQ030", {**make, "kind": "sequence", "names": "SQ020, SQ030"})[0] == "done"  # fmt: skip
+        assert Sequence.objects.filter(code__in=["MIRAGE_SQ020", "MIRAGE_SQ030"]).count() == 2
+        assert outcome("Admin", "create the props Sword and Magic Shield", {**make, "kind": "asset", "names": "Sword, Magic Shield"})[0] == "done"  # fmt: skip
+        assert Asset.objects.get(code="MIRAGE_MAGIC_SHIELD").category == "Prop"
+
+        # The most one card takes, written in one go and well inside the time the assistant waits.
+        shot, roto = Shot.objects.get(code="SH020"), MasterTaskType.objects.get(code="roto")
+        for n in range(50):
+            TaskFactory.create(project=shot.project, code=f"MANY_{n:03d}", title="x", status="Not Started", department="Paint", task_type=roto, shot=shot)  # fmt: skip
+        offered = offer("Super", "set all roto tasks on SH020 that are not started to in progress", many(status="In Progress"))  # fmt: skip
+        assert len(rows(offered)) == 50, offered["answer"]["text"]
+        began = time.monotonic()
+        assert press("Super", offered).json()["answer"]["card"]["result"] == "50 tasks are now In Progress."
+        print(f"\n50 tasks written in {time.monotonic() - began:.1f} s")
+        assert time.monotonic() - began < 15
+
+    if capture := os.environ.get("ASSISTANT_CAPTURE_BULK"):
+        Path(capture).write_text(json.dumps(flow, indent=1) + "\n")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_file_in_the_chat_creates_and_changes_records(live_server, django_user_model, tmp_path):
+    """
+    A spreadsheet's rows through StudioHub's own checks: what is wrong with each, then the corrected file on one card.
+
+    With ASSISTANT_CAPTURE_FILE the answers are kept for the web application's tests (_file_flow.json).
+    """
+    from apps.identity.models import Role, UserRole
+    from apps.masterdata.models import MasterTaskType
+    from apps.production.models import Episode, Shot, Task
+    from apps.production.tests.factories import ProjectFactory
+
+    desk = Desk(live_server, django_user_model.objects, tmp_path)
+    MasterTaskType.objects.update_or_create(code="comp", defaults={"name": COMP, "status": "active"})
+    series = ProjectFactory.create(code="SERIES", name="Series", workflow_type="episodic")
+    desk.ids["SERIES"] = str(series.id)
+    flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_FILE: a file of records in the chat"}
+
+    def send(who: str, words: str, *lines: str, project: str = "MIRAGE", name: str = "shots.xlsx", **more) -> dict:
+        file = {"name": name, "rows": [{"row": n, "cells": line.split(",")} for n, line in enumerate(lines, 1) if line]}
+        return desk.offer(who, words, {}, project, file=file, **more)
+
+    def wrong(offered: dict) -> list[tuple]:
+        assert offered["answer"]["card"] is None, offered
+        return [(row["row"], row["column"], row["why"]) for row in offered["answer"]["table"]["rows"]]
+
+    def result(who: str, offered: dict) -> tuple[str, str]:
+        assert offered["answer"]["card"], offered["answer"]
+        card = desk.press(who, offered).json()["answer"]["card"]
+        return card["state"], card["result"]
+
+    with desk.client:
+        desk.people["Admin"] = desk._sign_in("Admin")
+        admin = django_user_model.objects.get(email="admin@example.test")
+        UserRole.objects.create(user=admin, role=Role.objects.get(code="ai-assistant"))
+        before = Shot.objects.count()
+
+        # Every wrong row with its number: what the assistant sees itself, and what only StudioHub knows.
+        words = "create these shots, and update the ones that exist"
+        head = "Code,Name,Sequence,Frame in,Frame out,Status"
+        offered = send(
+            "Admin", words, head,
+            "SH020,Alley,,1001,1080,In Progress", "SH300,Rooftop,SQ999,1001,1050,", "",
+            "SH310,Roof edge,SQ010,1050,1001,", "SH 320,Space,SQ010,,,", "SH330,Street,SQ010,12a,,Nearly done",
+        )  # fmt: skip
+        found = wrong(offered)
+        assert {(row, column) for row, column, _ in found} >= {(3, "sequence"), (7, "frame_in"), (7, "status")}, found
+        assert {row for row, _, _ in found} >= {3, 5, 7} and 2 not in {row for row, _, _ in found}, found
+        assert Shot.objects.count() == before and Shot.objects.get(code="SH020").status == "On Hold"
+        flow["to_correct"] = offered
+
+        # The corrected file, in the same conversation: one card, one Confirm, both parts.
+        offered = send(
+            "Admin", words, head,
+            "SH020,Alley,,1001,1080,In Progress", "SH300,Rooftop,sq010,1001,1050,", "SH310,Roof edge,SQ010,1001,1001,Not Started",
+            conversation_id=offered["conversation_id"],
+        )  # fmt: skip
+        assert [row[0] for row in offered["answer"]["card"]["rows"]] == ["SH020", "MIRAGE_SH300", "MIRAGE_SH310"]
+        assert Shot.objects.count() == before, "the dry run wrote nothing"
+        assert desk.press("Super", offered).status_code == 404, "another person cannot confirm it"
+        confirmed = desk.press("Admin", offered).json()
+        card = confirmed["answer"]["card"]
+        assert (card["state"], card["result"]) == ("done", "Created 2 shots. Changed 1 shot.")
+        flow["offered"], flow["confirmed"] = offered, confirmed
+        shot = Shot.objects.get(code="SH020")
+        assert (shot.name, shot.status, shot.frame_in, shot.frame_out) == ("Alley", "In Progress", 1001, 1080)
+        assert Shot.objects.get(code="MIRAGE_SH300").sequence.code == "SQ010"
+        # The same file again says nothing new.
+        offered = send("Admin", words, head, "SH020,Alley,,1001,1080,In Progress", "SH300,Rooftop,SQ010,1001,1050,")
+        assert "there is nothing to change" in offered["answer"]["text"], offered["answer"]
+
+        # Tasks on shots, then their hours and dates; episodes of an episodic project.
+        offered = send("Admin", "create these tasks", "code,title,entity,task_type,due_date,estimated_hours", "T1,Keys,SH020,comp,2030-01-31,7.5", "T2,Gate,SH300,Compositing,,", name="tasks.csv")  # fmt: skip
+        assert result("Admin", offered) == ("done", "Created 2 tasks.")
+        made = Task.objects.get(code="MIRAGE_T1")
+        assert (made.shot.code, made.task_type.code, str(made.due_date), str(made.estimated_hours)) == ("SH020", "comp", "2030-01-31", "7.50")  # fmt: skip
+        offered = send("Admin", "update these tasks", "code,title,estimated_hours", "T1,Keys,7.5", "T2,Gate,12")
+        assert [row[0] for row in offered["answer"]["card"]["rows"]] == ["MIRAGE_T2"], "T1 says that already"
+        assert result("Admin", offered) == ("done", "Changed 1 task.")
+        offered = send("Admin", "import these episodes", "code,name,season_number,air_date", "EP1,Pilot,1,2030-02-01", "EP2,Second,1,", project="SERIES")  # fmt: skip
+        assert result("Admin", offered) == ("done", "Created 2 episodes.")
+        offered = send("Admin", "import these episodes", "code,name,air_date", "EP1,The pilot,2030-02-08", project="SERIES")  # fmt: skip
+        assert result("Admin", offered) == ("done", "Changed 1 episode.")
+        assert str(Episode.objects.get(code="SERIES_EP1").air_date) == "2030-02-08"
+        offered = send("Admin", "import these sequences", "code,name,episode", "SQ1,Open,EP1", project="SERIES")
+        assert result("Admin", offered) == ("done", "Created 1 sequence.")
+        offered = send("Admin", "import these assets", "code,name,category", "GATE,Gate,prop", "WALL,,Prop")
+        assert [one[0] for one in wrong(offered)] == [3], "StudioHub wants a name for an asset"
+
+        # An artist may change their own task's status and nothing else, from a file as from the chat.
+        offered = send("Artist", "create these shots", head, "SH400,Moat,SQ010,,,")
+        assert offered["answer"]["text"] == "You can't add shots in StudioHub, so I can't do it for you."
+        offered = send("Artist", "update these tasks", "code,status,priority", "SH010_COMP,Pending Review,", "SH010_FX,In Progress,", "SH020_COMP,,High")  # fmt: skip
+        assert {row for row, _, _ in wrong(offered)} >= {3}, offered
+        assert Task.objects.get(code="SH010_COMP").status == "In Progress"
+        offered = send("Artist", "update these tasks", "code,status", "SH010_COMP,Pending Review")
+        assert result("Artist", offered) == ("done", "Changed 1 task.")
+
+        # The most a file may hold, well inside the minute the assistant waits for StudioHub.
+        for what, lines in (
+            ("create", [f"BIG{n:03d},Shot {n},SQ010,1001,1050,Not Started" for n in range(500)]),
+            ("update", [f"BIG{n:03d},Shot {n} again,SQ010,1001,1060,In Progress" for n in range(500)]),
+        ):
+            began = time.monotonic()
+            offered = send("Admin", f"{what} these shots", head, *lines)
+            asked = time.monotonic() - began
+            state = result("Admin", offered)
+            print(f"\n500 shots, {what}: checked in {asked:.1f} s, written in {time.monotonic() - began - asked:.1f} s")
+            assert state[0] == "done", state
+        assert Shot.objects.filter(code__startswith="MIRAGE_BIG", status="In Progress", frame_out=1060).count() == 500
+
+    if capture := os.environ.get("ASSISTANT_CAPTURE_FILE"):
         Path(capture).write_text(json.dumps(flow, indent=1) + "\n")

@@ -4,7 +4,7 @@ import type { Episode, Project, Sequence } from '@/api/production/structure';
 import type { BulkAction, DirectoryFormConfig, DirectoryListConfig, FieldDef } from '@/modules/directory/types';
 import { StagedBulkAdd } from '../bulk/StagedBulkAdd';
 import { editFieldsAction } from '../bulk/editFields';
-import { STRUCTURE_STATUSES, sequenceBulkSpec } from '../bulk/specs';
+import { STRUCTURE_STATUSES, episodeBulkSpec, sequenceBulkSpec } from '../bulk/specs';
 import { EpisodePicker, ProjectPicker } from '../work/pickers';
 import { EpisodicOnly, episodeColumn, episodeFilter, useEpisodicProjectIds } from '../work/episodic';
 
@@ -75,7 +75,8 @@ export function useEpisodesListConfig(scope?: { projectId: string }): DirectoryL
       { header: 'Episode', value: (r) => r.episode_number },
       { header: 'Status', value: (r) => r.status },
     ],
-    bulk: { actions: [archiveAction('episode', EPISODE_NOTE, episodesApi.bulkArchive)] },
+    headerExtra: (filters) => <StagedBulkAdd spec={episodeBulkSpec} projectId={filters.project_id ? String(filters.project_id) : undefined} />,
+    bulk: { actions: [archiveAction('episode', EPISODE_NOTE, episodesApi.bulkArchive), editFieldsAction(episodeBulkSpec)] },
   };
 }
 

@@ -6,7 +6,8 @@ One thing is stricter on purpose: the real API ignores a filter it does not know
 that fails the test.
 
 Changes (phase 4): a task's ``PATCH`` (status, assignee), ``POST timelogs/`` and a project note, each kept in
-``writes``. ``refuse`` answers a change with StudioHub's refusal, and ``lose`` drops the answer to one, made or not.
+``writes``. Bulk updates and creates as ``apps/production/api/viewsets/bulk.py`` answers them: a dry run writes nothing,
+and an atomic batch with a row in ``refuse_rows`` (code -> message) writes nothing either. ``refuse`` answers a change with StudioHub's refusal, and ``lose`` drops the answer to one, made or not.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ FILTERS = {
     "episodes": {"project_id"},
     "assets": {"project_id"},
     "shots": {"project_id", "status", "sequence_id"},
-    "tasks": {"project_id", "status", "priority", "department", "assignee_id", "shot_id"},
+    "tasks": {"project_id", "status", "priority", "department", "assignee_id", "shot_id", "entity_id"},
     "versions": {"project_id", "status", "task_department", "to_review", "task_id", "entity_type", "entity_id"},
     "departments": set(),
     "people": {"has_user"},
@@ -40,6 +41,8 @@ def _id(n: int) -> str:
     return f"30000000-0000-4000-8000-{n:012d}"
 
 
+BULK = re.compile(r"(tasks|shots|assets|sequences|episodes)/(bulk-update|bulk-create|check-existence)/")
+TYPES = {"comp": "Compositing", "lighting": "Lighting", "fx": "FX", "roto": "Roto"}
 NAMES = {ANA: "Ana Iyer", BO: "Bo Rao"}
 NOTES = re.compile(r"/api/organizations/projects/([0-9a-f-]{36})/notes/")
 
@@ -103,6 +106,8 @@ class FakeStudioHub:
         # Changes: each one made, StudioHub's refusal by path, and paths whose answer never comes back.
         self.writes: list[tuple[str, str, dict[str, Any]]] = []
         self.refuse: dict[str, httpx.Response] = {}
+        self.refuse_rows: dict[str, str] = {}
+        self.refuse_field: str | None = None
         self.lose: dict[str, bool] = {}  # path -> whether the change is made before the answer is lost
 
     def transport(self) -> httpx.MockTransport:
@@ -120,6 +125,10 @@ class FakeStudioHub:
             return self.answers[path]
         if path == "auth/me/":
             return httpx.Response(200, json={key: value for key, value in me.items() if key != "sees"})
+        if path == "platform/master-data/task-types":
+            return httpx.Response(200, json=[{"id": _id(400 + n), "code": code, "name": name, "status": "active"} for n, (code, name) in enumerate(TYPES.items())])  # fmt: skip
+        if path == "platform/master-data/asset-types":
+            return httpx.Response(200, json=[{"id": _id(450), "code": "prop", "name": "Prop", "status": "active"}])
         if path == "analytics/query/":
             return httpx.Response(200, json=self._added_up(request))
         kind, _, one = path.strip("/").partition("/")
@@ -139,6 +148,13 @@ class FakeStudioHub:
             return self.refuse[path]
         if path in self.lose and not self.lose[path]:
             raise httpx.ReadTimeout("lost", request=request)
+        if bulk := BULK.fullmatch(path):
+            answer = self._bulk(*bulk.groups(), body, me)
+            if answer.get("committed"):
+                self.writes.append((request.method, request.url.path, body))
+                if path in self.lose:
+                    raise httpx.ReadTimeout("lost after the change", request=request)
+            return httpx.Response(200, json=answer)
         task = re.fullmatch(r"tasks/([0-9a-f-]{36})/", path)
         if request.method == "PATCH" and task:
             found = [row for row in self.data["tasks"] if row["id"] == task[1] and row["project_id"] in me["sees"]]
@@ -162,6 +178,48 @@ class FakeStudioHub:
         if path in self.lose:
             raise httpx.ReadTimeout("lost after the change", request=request)
         return httpx.Response(200 if request.method == "PATCH" else 201, json=made)
+
+    def _bulk(self, kind: str, what: str, body: dict[str, Any], me: dict[str, Any]) -> dict[str, Any]:
+        assert body["project_id"] in me["sees"]
+        rows = [row for row in self.data[kind] if row["project_id"] == body["project_id"]]
+        codes = {row["code"].upper(): row for row in rows}
+        if what == "check-existence":
+            return {"items": [{"code": code, "state": "EXISTS" if code in codes else "NEW"} for code in body["codes"]]}
+        assert body.keys() == {"project_id", "items", "dry_run", "atomic"} and 0 < len(body["items"]) <= 500
+        project = next(row["code"] for row in self.data["projects"] if row["id"] == body["project_id"])
+        results, changes = [], []
+        for index, item in enumerate(body["items"]):
+            if what == "bulk-update":
+                assert item.keys() <= (
+                    {"id", "status", "name", "title", "description", "assignee", "priority", "due_date", "estimated_hours",
+                     "sequence_id", "episode_id", "task_type_id", "frame_in", "frame_out", "handle_frames", "air_date", "season_number"}
+                )
+                row = next((row for row in rows if row["id"] == item["id"]), None)
+                code, error = (row["code"], None) if row else (None, "Not found.")
+                new = {key: value for key, value in item.items() if key not in {"id", "assignee"}}
+                if "estimated_hours" in new:
+                    new["estimated_hours"] = f"{new['estimated_hours']:.2f}"  # as StudioHub answers it
+                changes.append((row, new))
+                if row and "assignee" in item:
+                    changes.append((row, {"assignee_id": item["assignee"], "assignee_name": NAMES[item["assignee"]]}))
+            else:
+                assert item.keys() == {"code", "data"}
+                code, error = item["code"], None
+                if code in codes:
+                    error = "A record with this code already exists."
+                elif not code.startswith(f"{project}_"):
+                    error = f"The code must start with {project}_."
+                changes.append((None, {"id": _id(700 + index), "code": code, "project_id": body["project_id"], "status": "Not Started", **item["data"]}))  # fmt: skip
+            error = self.refuse_rows.get(code, error)
+            results.append({"index": index, "id": None, "code": code, "success": error is None, "error": error})
+        errors = [{"row": row["index"], "field": self.refuse_field, "message": row["error"]} for row in results if row["error"]]
+        committed = not body["dry_run"] and not (body["atomic"] and errors)
+        for row, values in changes if committed else []:
+            row.update(values) if row else self.data[kind].append(values)
+        return {
+            "results": results, "errors": errors, "successful": len(results) - len(errors), "failed": len(errors),
+            "dry_run": body["dry_run"], "atomic": body["atomic"], "committed": committed,
+        }  # fmt: skip
 
     def _added_up(self, request: httpx.Request) -> dict[str, Any]:
         items = request.url.params.multi_items()

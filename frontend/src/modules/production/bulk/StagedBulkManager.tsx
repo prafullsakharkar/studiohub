@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Layers } from 'lucide-react';
-import type React from 'react';
 import { useMemo, useState } from 'react';
 import { serverMessage } from '@/api/errors/serverMessage';
-import { formatNumber } from '@/core/locale/studioLocale';
+import { useCan } from '@/core/permissions/useCan';
 import { BulkImportGrid } from '@/shared/components/bulk/BulkImportGrid';
 import type { GridColumn } from '@/shared/components/bulk/BulkImportGrid';
 import { BulkOperationEngine } from '@/shared/components/bulk/BulkOperationEngine';
@@ -19,8 +18,9 @@ import { mergeBulkResponses } from '@/shared/components/bulk/mergeResponses';
 import { useBulkEntity } from '@/shared/hooks/useBulkEntity';
 import { withProjectPrefix, projectCodePrefix } from '../codePrefix';
 import { PROJECT_QUERY_KEYS } from '../hooks/useProjects';
-import { MAX_FILE_BYTES, readRows, rowReports, toCreateItems, toUpdateItems } from './rows';
+import { fileRow, readRows, rowReports, toCreateItems, toUpdateItems } from './rows';
 import type { SheetRow } from './rows';
+import { SheetUpload, TemplateDownload, UploadAgain } from './SheetUpload';
 import { columnsFor } from './specs';
 import type { BulkSpec } from './specs';
 import { exampleRows, templateParents } from './template';
@@ -34,13 +34,13 @@ interface StagedBulkManagerProps {
 }
 
 type Step = 'GRID' | 'VALIDATING' | 'RECOVERY_PROMPT' | 'RESOLVE' | 'PREVIEW' | 'EXECUTING' | 'RESULT';
-type Item = EntityResolutionItem<object> & { data: Record<string, unknown>; /** The fields an update of this row sets (code and the filled-in cells of the update columns). */ update: Record<string, unknown>; row: SheetRow };
+type Item = EntityResolutionItem<object> & { data: Record<string, unknown>; /** The fields an update of this row sets (code and the filled-in cells of the update columns). */ update: Record<string, unknown>; row: SheetRow; /** Its update has passed the dry run, so the preview need not ask again. */ checked?: boolean };
 
 const title = (word: string) => `${word[0].toUpperCase()}${word.slice(1)}`;
 
 /**
- * "Bulk add" for sequences, assets and tasks, in the steps of the shot manager (`ShotBulkManager`): fill the grid (paste,
- * a CSV file or Load Template) → Validate → archived rows: recover or skip → Resolve (the breakdown: new, soft-deleted,
+ * "Bulk add" for episodes, sequences, assets and tasks, in the steps of the shot manager (`ShotBulkManager`): fill the grid
+ * (upload a CSV or Excel file, paste, or Load Template) → Validate → archived rows: recover or skip → Resolve (the breakdown: new, soft-deleted,
  * active existing, batch duplicates, errors; per row create, skip or recover) → Preview → Execute → Result.
  *
  * Validate finds a code twice in the batch, asks the backend which codes exist or are archived (`check-existence`),
@@ -49,7 +49,8 @@ const title = (word: string) => `${word[0].toUpperCase()}${word.slice(1)}`;
  *
  * A row that is active existing can be set to "Update Existing Entity": its filled-in cells (not the code or the create-only
  * columns) are sent to `bulk-update` by code, dry-run when the preview is asked for, so what the backend refuses is an error
- * before anything is stored; an empty cell leaves the field as it is.
+ * before anything is stored; an empty cell leaves the field as it is. A row of an uploaded file starts that way, checked with
+ * the rest at Validate: a file is how many records are changed at once. A typed or pasted one starts on Skip.
  */
 export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, projectId, projectCode, episodic, onClose }) => {
   const Noun = title(spec.noun);
@@ -76,6 +77,8 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
     staleTime: 60_000,
   });
 
+  const canUpdate = useCan(spec.updatePermission, { projectId });
+
   const [step, setStep] = useState<Step>('GRID');
   const [rows, setRows] = useState<SheetRow[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
@@ -89,17 +92,29 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
     setProblems(read.problems);
     if (!read.problems.length) setRows(read.rows);
   };
-  const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (file.size > MAX_FILE_BYTES) setProblems([`The file is larger than ${formatNumber(MAX_FILE_BYTES / 1024 / 1024)} MB. Split it into several files.`]);
-    else take(await file.text());
+  const uploaded = (next: SheetRow[]) => {
+    setProblems([]);
+    setFailure(null);
+    setRows(next);
+    setStep('GRID');
   };
+
+  const updateItem = (it: Item) => ({ ...it.update, code: it.code });
+  /** Which of these updates the backend would refuse, and why. Nothing is stored. */
+  const refusedUpdates = async (updating: Item[]): Promise<Map<Item, string[]>> => {
+    if (updating.length === 0) return new Map();
+    const dryRun = await spec.routes.update(projectId, updating.map(updateItem), { dry_run: true, atomic: false });
+    const reports = rowReports(dryRun, updateColumns);
+    return new Map(
+      updating.flatMap((it, index) => (reports[index]?.outcome === 'error' ? [[it, reports[index].messages.length ? reports[index].messages : ['The backend refused this update.']] as const] : []))
+    );
+  };
+  const refuse = (it: Item, errors: string[]): Item => ({ ...it, state: 'INVALID', userAction: 'skip', errors });
 
   const validate = async () => {
     // Every new code starts with the project's: `SQ0010` in project TST is `TST_SQ0010` (one already typed with it is kept).
-    const filled = rows.filter((r) => String(r.code ?? '').trim()).map((r): SheetRow => ({ ...r, code: withProjectPrefix(projectCode, r.code) }));
+    // A row of a file without a code is kept, and refused below: it must not go missing in silence.
+    const filled = rows.filter((r) => String(r.code ?? '').trim() || fileRow(r) !== undefined).map((r): SheetRow => ({ ...r, code: withProjectPrefix(projectCode, r.code) }));
     if (filled.length === 0) return;
     setFailure(null);
     setStep('VALIDATING');
@@ -114,7 +129,9 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
         data: wire[index].data,
         update: edits[index],
         row: filled[index],
+        fileRow: fileRow(filled[index]),
       }));
+      const whenExists = (it: Item): ResolutionUserAction => (canUpdate && it.fileRow !== undefined ? 'update_existing' : 'skip');
 
       const fresh = next.filter((it) => it.state === 'NEW');
       if (fresh.length > 0) {
@@ -128,7 +145,7 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
             state: match.state,
             existingEntity: match.existing_entity,
             message: match.message,
-            userAction: match.state === 'SOFT_DELETED' ? 'recover' : 'skip',
+            userAction: match.state === 'SOFT_DELETED' ? 'recover' : match.state === 'EXISTS' ? whenExists(it) : 'skip',
           };
         });
       }
@@ -146,10 +163,13 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
         next = next.map((it) => {
           const v = verdict.get(it);
           if (!v?.report || v.report.outcome !== 'error') return it;
-          if (v.status === 'exists') return { ...it, state: 'EXISTS', userAction: 'skip', message: v.report.messages.join(' ') };
-          return { ...it, state: 'INVALID', userAction: 'skip', errors: v.report.messages.length ? v.report.messages : ['The backend refused this row.'] };
+          if (v.status === 'exists') return { ...it, state: 'EXISTS', userAction: whenExists(it), message: v.report.messages.join(' ') };
+          return refuse(it, v.report.messages.length ? v.report.messages : ['The backend refused this row.']);
         });
       }
+
+      const refused = await refusedUpdates(next.filter((it) => it.userAction === 'update_existing'));
+      next = next.map((it) => (refused.has(it) ? refuse(it, refused.get(it) as string[]) : it.userAction === 'update_existing' ? { ...it, checked: true } : it));
 
       setItems(next);
       setActiveFilter('ALL');
@@ -160,6 +180,7 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
     }
   };
 
+  const refusedFromFile = items.filter((it) => it.fileRow !== undefined && (it.state === 'INVALID' || it.state === 'DUPLICATE_IN_REQUEST')).length;
   const count = (state: string) => items.filter((it) => it.state === state).length;
   const summary: BulkOperationSummary = {
     total: items.length,
@@ -175,17 +196,18 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
     failedCount: 0,
   };
 
-  const setAction = (code: string, action: ResolutionUserAction) => setItems((prev) => prev.map((it) => (it.code === code ? { ...it, userAction: action } : it)));
+  // A code twice in the file has one row that counts; the other stays out whatever is chosen for the code.
+  const setAction = (code: string, action: ResolutionUserAction) =>
+    setItems((prev) => prev.map((it) => (it.code === code && it.state !== 'DUPLICATE_IN_REQUEST' && it.state !== 'INVALID' ? { ...it, userAction: action } : it)));
   const archived = (decide: (it: Item) => ResolutionUserAction) => {
     setItems((prev) => prev.map((it) => (it.state === 'SOFT_DELETED' ? { ...it, userAction: decide(it) } : it)));
     setStep('RESOLVE');
   };
 
   const [checking, setChecking] = useState(false);
-  const updateItem = (it: Item) => ({ ...it.update, code: it.code });
   /** To the preview; first, a dry run of the rows set to update, so the backend's refusals are errors now. */
   const review = async () => {
-    const updating = items.filter((it) => it.userAction === 'update_existing');
+    const updating = items.filter((it) => it.userAction === 'update_existing' && !it.checked);
     if (updating.length === 0) {
       setStep('PREVIEW');
       return;
@@ -193,16 +215,12 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
     setFailure(null);
     setChecking(true);
     try {
-      const dryRun = await spec.routes.update(projectId, updating.map(updateItem), { dry_run: true, atomic: false });
-      const reports = rowReports(dryRun, updateColumns);
-      const refused = new Map(updating.flatMap((it, index) => (reports[index]?.outcome === 'error' ? [[it.code, reports[index].messages] as const] : [])));
+      const refused = await refusedUpdates(updating);
       if (refused.size === 0) {
         setStep('PREVIEW');
         return;
       }
-      setItems((prev) =>
-        prev.map((it) => (refused.has(it.code) ? { ...it, state: 'INVALID', userAction: 'skip', errors: refused.get(it.code)?.length ? refused.get(it.code) : ['The backend refused this update.'] } : it))
-      );
+      setItems((prev) => prev.map((it) => (refused.has(it) ? refuse(it, refused.get(it) as string[]) : it)));
       setFailure(`${refused.size} row${refused.size === 1 ? '' : 's'} cannot be updated; ${refused.size === 1 ? 'it is' : 'they are'} under Validation Errors and will be skipped. Review again to continue.`);
     } catch (error) {
       setFailure(serverMessage(error));
@@ -279,10 +297,11 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
               <p className="text-xs text-slate-300 font-mono">
                 Columns: {columns.map((c) => `${c.header}${c.required ? ' (required)' : ''}`).join(', ')}. Parents are written by code. Each new code gets {projectCodePrefix(projectCode)} in front of what you type.
               </p>
-              <label className="flex items-center gap-2 text-xs font-mono text-slate-300">
-                <span>CSV file</span>
-                <input type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values" aria-label="CSV file" onChange={onFile} className="text-xs" />
-              </label>
+            </div>
+            <div className="flex flex-wrap items-start gap-2">
+              <SheetUpload columns={columns} onRows={uploaded} />
+              {parents.data && <TemplateDownload noun={spec.plural} columns={columns} rows={exampleRows(spec, columns, parents.data)} />}
+              <p className="self-center text-xs text-slate-400">CSV or Excel (.xlsx). New codes are added; codes that exist {canUpdate ? 'are updated with the cells you fill in' : 'are left as they are'}.</p>
             </div>
             {problems.length > 0 && (
               <ul role="alert" className="list-disc pl-5 text-xs text-rose-300">
@@ -323,6 +342,7 @@ export const StagedBulkManager: React.FC<StagedBulkManagerProps> = ({ spec, proj
 
         {step === 'RESOLVE' && (
           <div className="space-y-4">
+            {refusedFromFile > 0 && <UploadAgain refused={refusedFromFile} total={items.length} columns={columns} onRows={uploaded} />}
             <BulkValidationSummary summary={summary} activeFilter={activeFilter} onFilterChange={setActiveFilter} />
             <ExistingEntityResolver items={items} activeFilter={activeFilter} onActionChange={setAction} onRemoveItem={(code: string) => setItems((prev) => prev.filter((it) => it.code !== code))} />
             <div className="flex items-center justify-between pt-4 border-t border-slate-800">

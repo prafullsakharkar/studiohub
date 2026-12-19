@@ -37,4 +37,6 @@ ignore = ["S101"]
 # The question set is a table: one question a row.
 "evals/*" = ["E501"]
 # The tables of columns: one kind a row.
-"studiohub_assistant/reads.py" = ["E501"]
+"studiohub_assistant/{reads,bulk}.py" = ["E501"]
+# The lists of words, and the sentences said back.
+"studiohub_assistant/many.py" = ["E501", "SIM905"]
