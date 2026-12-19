@@ -792,3 +792,81 @@ def test_a_file_in_the_chat_creates_and_changes_records(live_server, django_user
 
     if capture := os.environ.get("ASSISTANT_CAPTURE_FILE"):
         Path(capture).write_text(json.dumps(flow, indent=1) + "\n")
+
+
+def test_episodes_and_what_goes_into_them(live_server, django_user_model, tmp_path):
+    """The owner's conversation of 2026-12-19: an episode, its sequence and its shots, each after the one before it."""
+    from apps.identity.models import Role, UserRole
+    from apps.production.models import Episode, Sequence, Shot
+    from apps.production.tests.factories import EpisodeFactory, ProjectFactory, SequenceFactory, ShotFactory
+
+    desk = Desk(live_server, django_user_model.objects, tmp_path)
+    series = ProjectFactory.create(code="SERIES", name="Series", workflow_type="episodic")
+    desk.ids["SERIES"] = str(series.id)
+    EpisodeFactory.create(project=series, code="EP101")
+    # One that is numbered as the studio's own: episode, sequence and shot in each code.
+    other = ProjectFactory.create(code="OTHER", name="Other", workflow_type="episodic")
+    desk.ids["OTHER"] = str(other.id)
+    episode = EpisodeFactory.create(project=other, code="OTHER_100")
+    sequence = SequenceFactory.create(project=other, episode=episode, code="OTHER_100_001")
+    ShotFactory.create(project=other, sequence=sequence, code="OTHER_100_001_0010")
+
+    def make(words: str, kind: str, project: str = "SERIES", **more) -> dict:
+        action = {"action": "create_records", "kind": kind, "names": None}
+        return desk.offer("Admin", words, action, project, **more)
+
+    def codes(offered: dict) -> list[str]:
+        assert offered["answer"]["card"], offered["answer"]["text"]
+        return [row[0] for row in offered["answer"]["card"]["rows"]]
+
+    def confirm(offered: dict) -> None:
+        card = desk.press("Admin", offered).json()["answer"]["card"]
+        assert card["state"] == "done", card
+
+    with desk.client:
+        desk.people["Admin"] = desk._sign_in("Admin")
+        admin = django_user_model.objects.get(email="admin@example.test")
+        UserRole.objects.create(user=admin, role=Role.objects.get(code="ai-assistant"))
+
+        # The model took it for a sequence.
+        offered = make("create new episode E001", "sequence")
+        assert codes(offered) == ["SERIES_E001"] and not Episode.objects.filter(code="SERIES_E001").exists()
+        confirm(offered)
+        assert Episode.objects.get(code="SERIES_E001").project_id == series.id
+        assert "already exists" in make("create episode E001", "episode")["answer"]["text"]
+
+        asked = make("new sequence 001", "sequence")
+        assert asked["answer"]["text"] == "Which episode should the sequence go into? SERIES has EP101, SERIES_E001."
+        offered = make("E001", "sequence", conversation_id=asked["conversation_id"])
+        assert codes(offered) == ["SERIES_E001_001"]
+        confirm(offered)
+        assert Sequence.objects.get(code="SERIES_E001_001").episode.code == "SERIES_E001"
+
+        offered = make("create shot 0010 to 0050 in sequence 001", "shot")
+        assert codes(offered) == [f"SERIES_E001_001_{n:04d}" for n in range(10, 51, 10)]
+        confirm(offered)
+        made = Shot.objects.filter(project=series)
+        assert made.count() == 5 and {(s.sequence.code, s.episode.code) for s in made} == {
+            ("SERIES_E001_001", "SERIES_E001")
+        }
+
+        # All of it at once, in three steps.
+        said = make("create shots 0010 and 0020 in sequence 002 in episode E002", "shot")
+        steps = []
+        for _ in range(3):
+            steps += codes(said)
+            confirm(said)
+            said = make("go on", "shot", conversation_id=said["conversation_id"]) if len(steps) < 3 else said
+        assert steps == ["SERIES_E002", "SERIES_E002_002", "SERIES_E002_002_0010", "SERIES_E002_002_0020"]
+
+        offered = make("create episode E003 called Pilot in season 2", "episode")
+        confirm(offered)
+        made = Episode.objects.get(code="SERIES_E003")
+        assert (made.name, made.season_number) == ("Pilot", 2)
+
+        assert codes(make("create sequence 002 in episode 100", "sequence", "OTHER")) == ["OTHER_100_002"]
+        assert codes(make("create shot 0020 in sequence 001", "shot", "OTHER")) == ["OTHER_100_001_0020"]
+        assert "MIRAGE has no episodes" in make("create episode E001", "episode", "MIRAGE")["answer"]["text"]
+
+        offered = desk.offer("Artist", "create episode E009", {"action": "create_records", "kind": "episode", "names": None}, "SERIES")  # fmt: skip
+        assert offered["answer"]["card"] is None and not Episode.objects.filter(code="SERIES_E009").exists()

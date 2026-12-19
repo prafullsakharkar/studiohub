@@ -198,6 +198,8 @@ def _cut_day(text: str, today: date) -> tuple[str, date]:
     found = [(match, day) for match, day in days_ahead(text, today)]
     after = [one for one in found if re.search(r"\b(?:to|until|till)\s+(?:the\s+)?$", text[: one[0].start()], _I)]
     chosen = after if len(after) == 1 else found
+    if len(chosen) == 1 and chosen[0][1] is None and (written := chosen[0][0]["numbers"]):
+        raise Unclear(f"I can't be sure which day {written} is. Write the month as a word, such as 5 Jan 2027.")
     if len(chosen) != 1 or chosen[0][1] is None:
         raise Unclear("Which day should they be due? I can take tomorrow, a weekday such as Friday, or a date such as 24 Dec.")  # fmt: skip
     match, day = chosen[0]
@@ -314,7 +316,7 @@ def several_meant(text: str) -> bool:
 # -- what to make -----------------------------------------------------------------------------------------------------
 
 _PLACE = re.compile(
-    rf"\b(?:in|into|inside|under|to|for|of|sequence|seq|episode)\s+(?:the\s+)?(?:(?:sequence|seq|episode)\s+)?({_CODE.pattern})",
+    rf"\b(?:in|into|inside|under|to|for|of|sequence|seq|episode|ep)\s+(?:the\s+)?(?:(?:sequence|seq|episode|ep)\s+)?({_CODE.pattern})",
     _I,
 )
 _MAKING = frozenset(
@@ -322,10 +324,11 @@ _MAKING = frozenset(
         "please can could you would will i we want need needs let lets us to the a an and also then that is are be set "
         "make makes create creates add adds new build open start put up ok okay hey hi hello thanks thank kindly just "
         "project show in into on for of under inside at with code codes called named name names studiohub it them "
-        "as bulk multiple several following below there from starting beginning each every all both same numbered numbering go ahead these those them they"
+        "as bulk multiple several following below there first next yes sure continue proceed from starting beginning each every all both same numbered numbering go ahead these those them they"
     ).split()
 )
 _NOUNS = {
+    "episode": "episode episodes ep eps",
     "sequence": "sequence sequences seq seqs",
     "shot": "shot shots",
     "asset": "asset assets",
@@ -340,6 +343,59 @@ _MORE_FIELDS = re.compile(
     r"|estimated?|hours|bid)\b",
     _I,
 )
+
+
+_VERB = r"(?:creat\w*|mak(?:e|ing)|add\w*|new|build|set\s+up)"
+CREATE = re.compile(rf"\b{_VERB}\b", _I)
+_ANY_NOUN = "|".join(sorted((word for words in _NOUNS.values() for word in words.split()), key=len, reverse=True))
+_MADE = re.compile(
+    rf"\b{_VERB}\s+(?:(?:me|us|an?|the|some|more|another|new|first|next|one|two|three|four|five|\d{{1,2}}|multiple|several|bulk)\s+)*"
+    rf"({_ANY_NOUN})\b(?!\s+(?:{_ANY_NOUN})\b)",
+    _I,
+)
+_CALLED = re.compile(
+    r"""\b(?:called|named|titled|with\s+the\s+(?:name|title))\s+(?:["“'](?P<quoted>[^"”]+?)["”']|(?P<plain>[^,.;|]+?))"""
+    r"(?=\s*(?:$|[,.;|]|\b(?:in|into|under|inside|for|on|at|with|season)\b))",
+    _I,
+)
+
+
+def kind_made(text: str) -> str | None:
+    """
+    What is to be made, when it stands right after "create": the model can take "create episode E001" for a sequence.
+
+    "Create shot tasks" is about tasks, and "add SH070 to episode E001" names nothing to make: both are left to it.
+    """
+    found = _MADE.search(text)
+    return (
+        next((kind for kind, words in _NOUNS.items() if found[1].casefold() in words.split()), None) if found else None
+    )
+
+
+def says_what(text: str) -> bool:
+    """Whether a request to make something says more than "create it": a code, a number, a name."""
+    rest, codes, spans = _take_codes(text)
+    every = _MAKING | {word for words in _NOUNS.values() for word in words.split()}
+    return bool(codes or spans or words_left(rest, every))
+
+
+def cut_name(text: str) -> tuple[str, str | None]:
+    """``text`` without "called Pilot", and the name. "Called E001" is its code, and stays."""
+    found = _CALLED.search(text)
+    if not found:
+        return text, None
+    name = (found["quoted"] or found["plain"]).strip()
+    if found["plain"] and _CODE.fullmatch(name):
+        return text, None
+    return f"{text[: found.start()]} | {text[found.end() :]}", name
+
+
+def cut_episode(text: str) -> tuple[str, str | None]:
+    """``text`` without "in episode E001", and that code: where the sequence of new shots is."""
+    found = re.search(
+        rf"(?:\b(?:in|into|inside|under|of|for|from|on)\s+)?(?:the\s+)?\b(?:episode|ep)\s+({_CODE.pattern})", text, _I
+    )
+    return (f"{text[: found.start()]} | {text[found.end() :]}", found[1]) if found else (text, None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -366,7 +422,8 @@ def making(kind: str, text: str) -> Making:
         text = f"{text[: found.start()]} | {text[found.end() :]}"
     _, _, spans = _take_codes(text)
     # "Sequence SQ030" is what to make when sequences are made, and where when shots are.
-    by_word = _PLACE.pattern.replace("|sequence|seq|episode)", "|episode)") if kind == "sequence" else _PLACE.pattern
+    words = {"sequence": "|episode|ep)", "episode": ")"}.get(kind, "|sequence|seq|episode|ep)")
+    by_word = _PLACE.pattern.replace("|sequence|seq|episode|ep)", words, 1)
     places = re.findall(by_word, _RANGE.sub(lambda m: " | " if _span(m[1], m[2]) else m[0], text), _I)
     text, codes, _ = _take_codes(text)
     shots_of = kind == "task" and bool(
@@ -403,14 +460,15 @@ def names_in(names: str) -> list[str]:
 def full_code(typed: str, project: str, sequence: str | None, *, by_sequence: bool) -> str:
     """
     The whole code of a new record: StudioHub's start with the project's (CR-49), and where the shots of a project
-    are numbered inside their sequence (``MUS_100_001_0010``), with the sequence's.
+    are numbered inside their sequence (``MUS_100_001_0010``), with the sequence's. The same for the sequences of an
+    episode, which then stands in ``sequence``.
     """
     code, start = typed.strip().upper(), f"{project.upper()}_"
     if code.startswith(start):
         return code
     if sequence:
-        within = sequence.upper()
-        local = within.removeprefix(start)
+        local = sequence.upper().removeprefix(start)
+        within = f"{start}{local}"  # one from before CR-49 has no project in front
         if code.startswith(f"{local}_"):
             return f"{start}{code}"
         if by_sequence:

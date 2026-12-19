@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from starlette.testclient import TestClient
 
+from studiohub_assistant import follow
 from tests.fake_studiohub import ANA, BO, MIRAGE, _id, _task
 from tests.test_app import Site, ask, sign
 from tests.test_changes import confirm, task
 
 UPDATE, CREATE = "/api/v1/tasks/bulk-update/", "/api/v1/{}/bulk-create/"
-EVERY = ["assistant.use", "task.update", "shot.update", "task.create", "shot.create", "asset.create", "sequence.create"]
+EVERY = [
+    "assistant.use",
+    "task.update",
+    "shot.update",
+    "task.create",
+    "shot.create",
+    "asset.create",
+    "sequence.create",
+    "episode.create",
+]
 
 
 def many(**values) -> dict:
@@ -22,6 +34,7 @@ def new(kind: str, names: str | None = None) -> dict:
 
 
 def site(tmp_path, *answers) -> Site:
+    tmp_path.mkdir(exist_ok=True)
     made = Site(tmp_path, *answers)
     made.hub.people["ana"]["permissions"] = EVERY
     return made
@@ -314,7 +327,9 @@ def test_assets_and_sequences(tmp_path):
     ("words", "action", "says"),
     [
         ("create shots SH040 to SH060", new("shot"), "Which sequence should the shots go into?"),
-        ("create shots SH040 to SH060 in SQ999", new("shot"), "I can't find sequence SQ999"),
+        ("create episode E001", new("episode"), "MIRAGE has no episodes: only an episodic project has them."),
+        ("create sequence SQ020 in episode E001", new("sequence"), "MIRAGE has no episodes, so its sequences stand"),
+        ("create shots SH040 and SH050 in SQ010 called Roof", new("shot"), "“Roof” would be the name of 2"),
         ("create shots in SQ010", new("shot"), "Which codes should the shots get?"),
         ("create 5 shots SH040 and SH050 in SQ010", new("shot"), "You asked for 5 shots and named 2 codes"),
         ("create shot SH040 in SQ010 with 1001-1100 frames", new("shot"), "leave out the frames"),
@@ -339,6 +354,155 @@ def test_a_code_that_exists_is_left_out(tmp_path):
     _, answer = asked(tmp_path, "create shots SH040 to SH060 in SQ010", new("shot"), there)
     assert listed(answer) == ["MIRAGE_SH040", "MIRAGE_SH060"]
     assert answer["card"]["left_out"] == [["MIRAGE_SH050", "A record with this code already exists."]]
+
+
+# -- episodes, and what goes into them (the owner's own conversation of 2026-12-19)
+
+
+def episodic(hub):
+    hub.data["projects"][0]["workflow_type"] = "episodic"
+    hub.data["episodes"].append({"id": _id(40), "code": "EP101", "name": "", "project_id": MIRAGE, "status": "Not Started"})  # fmt: skip
+    hub.data["sequences"].clear()
+    for shot in hub.data["shots"]:
+        shot |= {"sequence_id": None, "sequence_code": ""}
+
+
+def numbered(hub):
+    """As MUS is: MUS_100, MUS_100_001, MUS_100_001_0010."""
+    episodic(hub)
+    hub.data["episodes"][0]["code"] = "MIRAGE_100"
+    hub.data["sequences"].append({"id": _id(50), "code": "MIRAGE_100_001", "name": "", "project_id": MIRAGE, "status": "Not Started", "episode_id": _id(40)})  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["create episode E001", "create new episode E001", "ok create episode E001", "first create episode E001"],
+)
+@pytest.mark.parametrize("kind", ["episode", "sequence"])
+def test_an_episode_is_made_whatever_the_model_takes_it_for(tmp_path, words, kind):
+    one = site(tmp_path, new(kind, "E001"))
+    episodic(one.hub)
+    with TestClient(one.app) as client:
+        offered = ask(client, words)
+        assert offered["answer"]["text"] == "Shall I create the episode MIRAGE_E001?"
+        card = confirm(client, offered["proposal_id"]).json()["answer"]["card"]
+    assert (card["state"], card["result"], card["link"]) == ("done", "Created 1 episode.", "/episodes")
+    items = [{"code": "MIRAGE_E001", "data": {}}]
+    assert one.hub.writes == [
+        ("POST", CREATE.format("episodes"), {"project_id": MIRAGE, "items": items, "dry_run": False, "atomic": True})
+    ]
+
+
+@pytest.mark.parametrize(
+    ("words", "kind", "codes", "data"),
+    [
+        ("create episodes E001 to E020", "episode", ["MIRAGE_E001", "MIRAGE_E020"], {}),
+        ("create 5 episodes starting at E010", "episode", ["MIRAGE_E010", "MIRAGE_E014"], {}),
+        ("create episode E001 called Pilot in season 2", "episode", ["MIRAGE_E001"] * 2, {"season_number": 2, "name": "Pilot"}),
+        ("new sequence 001 in EP101", "sequence", ["MIRAGE_EP101_001"] * 2, {"episode_id": _id(40)}),
+        ("new sequence SQ010 in episode EP101", "sequence", ["MIRAGE_SQ010"] * 2, {"episode_id": _id(40)}),
+        ("create sequence EP101_001", "sequence", ["MIRAGE_EP101_001"] * 2, {"episode_id": _id(40)}),
+    ],
+)  # fmt: skip
+def test_codes_in_an_episodic_project(tmp_path, words, kind, codes, data):
+    one, answer = asked(tmp_path, words, new(kind), episodic)
+    assert answer["card"], answer["text"]
+    assert [listed(answer)[0], listed(answer)[-1]] == codes
+    sent = [json.loads(r.content)["items"][0]["data"] for r in one.hub.requests if r.method == "POST"]
+    assert sent == [data]
+
+
+def test_codes_follow_the_projects_own_numbering(tmp_path):
+    _, answer = asked(tmp_path, "create sequence 002 in episode 100", new("sequence"), numbered)
+    assert listed(answer) == ["MIRAGE_100_002"]
+    _, answer = asked(tmp_path / "b", "create shots 0010 to 0030 in sequence 001 in episode 100", new("shot"), numbered)
+    assert listed(answer) == ["MIRAGE_100_001_0010", "MIRAGE_100_001_0020", "MIRAGE_100_001_0030"]
+
+
+def test_a_place_that_could_be_two_is_asked_about(tmp_path):
+    def two(hub):
+        numbered(hub)
+        hub.data["episodes"].append({**hub.data["episodes"][0], "id": _id(41), "code": "MIRAGE_200"})
+        hub.data["sequences"].append({**hub.data["sequences"][0], "id": _id(51), "code": "MIRAGE_200_001", "episode_id": _id(41)})  # fmt: skip
+
+    _, answer = asked(tmp_path, "create shot 0010 in sequence 001", new("shot"), two)
+    assert answer["text"] == "Which 001 do you mean: MIRAGE_100_001, MIRAGE_200_001?"
+    _, answer = asked(tmp_path / "b", "create shot 0010 in sequence 001 of episode 200", new("shot"), two)
+    assert listed(answer) == ["MIRAGE_200_001_0010"]
+
+
+def test_which_episode_names_the_ones_there_and_its_code_is_the_answer(tmp_path):
+    one = site(tmp_path, new("sequence", "001"))
+    episodic(one.hub)
+    with TestClient(one.app) as client:
+        first = ask(client, "new sequence 001")
+        assert first["answer"]["text"] == "Which episode should the sequence go into? MIRAGE has EP101."
+        again = ask(client, "EP101", conversation_id=first["conversation_id"])
+        assert listed(again["answer"]) == ["MIRAGE_EP101_001"]
+    assert len(one.asked) == 1, "the model is not asked what EP101 means"
+
+
+def test_nothing_there_yet_says_what_to_make_first(tmp_path):
+    def empty(hub):
+        episodic(hub)
+        hub.data["episodes"].clear()
+
+    _, answer = asked(tmp_path, "new sequence 001", new("sequence"), empty)
+    assert "MIRAGE has no episodes yet" in answer["text"] and "“create episode E001”" in answer["text"]
+    _, answer = asked(tmp_path / "b", "create shot 0010 to 0050", new("shot"), episodic)
+    assert "no sequences in MIRAGE yet" in answer["text"]
+    _, answer = asked(tmp_path / "c", "create shots 0010 to 0050 in sequence 001", new("shot"), episodic)
+    assert "write which episode it goes into" in answer["text"] and answer["text"].endswith("MIRAGE has EP101.")
+
+
+def test_create_it_goes_back_to_what_was_asked(tmp_path):
+    one = site(tmp_path, new("episode", "E001"), new("sequence", "E001"))
+    episodic(one.hub)
+    with TestClient(one.app) as client:
+        first = ask(client, "ok create episode E001")
+        again = ask(client, "create it", conversation_id=first["conversation_id"])
+    assert listed(again["answer"]) == ["MIRAGE_E001"] and again["answer"]["card"]["title"] == "Create 1 episode"
+
+
+def test_what_is_missing_on_the_way_is_offered_first_and_go_on_goes_on(tmp_path):
+    words = "create shots 0010 to 0030 in sequence 001 in episode E002"
+    one = site(tmp_path, new("shot", "0010 to 0030"))
+    episodic(one.hub)
+    with TestClient(one.app) as client:
+        said, made = ask(client, words), []
+        assert said["answer"]["text"] == (
+            "I can't find episode E002 in MIRAGE. Shall I create MIRAGE_E002 first? After Confirm, write “go on” for the shots."
+        )
+        for _ in range(3):
+            made += listed(said["answer"])
+            waits = ask(client, "yes", conversation_id=said["conversation_id"])["answer"]
+            assert (waits["text"], waits["card"]) == (follow.PRESS, None), "only the button confirms"
+            assert confirm(client, said["proposal_id"]).json()["answer"]["card"]["state"] == "done"
+            said = ask(client, "ok go on", conversation_id=said["conversation_id"]) if len(made) < 3 else said
+    shots = [f"MIRAGE_E002_001_{n:04d}" for n in (10, 20, 30)]
+    assert made == ["MIRAGE_E002", "MIRAGE_E002_001", *shots]
+    assert [path for _, path, _ in one.hub.writes] == [CREATE.format(one) for one in ("episodes", "sequences", "shots")]
+    assert len(one.asked) == 1
+
+
+def test_a_missing_sequence_needs_the_right_to_make_one(tmp_path):
+    def no_sequences(hub):
+        hub.people["ana"]["permissions"] = [one for one in EVERY if one != "sequence.create"]
+
+    _, answer = asked(tmp_path, "create shots SH040 to SH060 in SQ999", new("shot"), no_sequences)
+    assert answer["card"] is None and "add sequences" in answer["text"]
+    _, answer = asked(tmp_path / "b", "create shots SH040 to SH060 in SQ999", new("shot"))
+    assert listed(answer) == ["MIRAGE_SQ999"] and answer["text"].startswith("I can't find sequence SQ999 in MIRAGE.")
+
+
+@pytest.mark.parametrize("words", ["go on", "yes", "EP101"])
+def test_a_short_reply_to_anything_else_is_for_the_model(tmp_path, words):
+    one = site(tmp_path, new("shot"), new("shot"))
+    with TestClient(one.app) as client:
+        first = ask(client, "create shots in SQ010")
+        assert "Which codes" in first["answer"]["text"]
+        ask(client, words, conversation_id=first["conversation_id"])
+    assert len(one.asked) == (1 if words == "EP101" else 2)  # a bare code opens a record, as before
 
 
 def test_another_person_cannot_confirm(tmp_path):
