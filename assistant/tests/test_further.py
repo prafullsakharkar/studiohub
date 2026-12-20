@@ -375,3 +375,50 @@ def test_the_steps_are_given_the_time_the_site_allows(tmp_path, monkeypatch):
     with TestClient(site(tmp_path, NO_IDEA, NO_PAGE, look_further_seconds=60).app) as client:
         ask(client, "which shot isn't in any sequence?")
     assert given["seconds"] == 60
+
+
+@pytest.mark.parametrize(
+    ("words", "further"),
+    [
+        ("which shots have every task approved but are not approved themselves?", True),
+        ("who in compositing has nothing assigned to them?", True),
+        ("is Meera busier than me? compare our open tasks", True),
+        ("who can approve a shot that has open tasks", False),
+        ("what's the difference between a version and a task", False),
+        ("what does On Hold mean for a shot and its tasks", False),
+        ("why isn't my task approved when the shot is", False),
+        ("approve all the shots where every task is approved", False),
+        ("what is a playlist", False),
+        ("which statuses are there", False),
+    ],
+)
+def test_a_page_of_the_guide_gives_way_to_a_question_about_records_only(words, further):
+    page = topics()[0]
+    assert goes_further(parse({"action": "search_help", "query": "x"}), page, Answer("Page."), [words], []) is further
+
+
+@pytest.mark.parametrize(
+    ("words", "answer", "further"),
+    [
+        ("open SH0450", "I can't find SH0450 in MIRAGE.", False),
+        ("approved versions on SH220", "I can't find shot SH220 in MIRAGE.", False),
+        ("shots in EP102 on hold", "I can't find sequence EP102 in MIRAGE.", True),  # it is an episode
+        ("shots in sequence SQ099", "I can't find sequence SQ099 in MIRAGE.", False),
+        ("the asset DragonKing", "I can't find DragonKing in MIRAGE.", True),
+        ("summary of NORTHWIND", "I can't find NORTHWIND.", True),
+    ],
+)
+def test_only_a_code_that_was_searched_as_what_it_is_stays(words, answer, further):
+    action = parse({"action": "list_shots"})
+    assert goes_further(action, None, Answer(answer, answered=False), [words], []) is further
+
+
+def test_a_code_that_is_not_there_is_not_looked_for_again(tmp_path):
+    one = site(tmp_path, {"action": "list_tasks", "shot": "SH999"})
+    with TestClient(one.app) as client:
+        answer = ask(client, "tasks on shot SH999")["answer"]
+        assert answer["text"] == "I can't find shot SH999 in MIRAGE." and not answer["looked_up"]
+    (tmp_path / "two").mkdir()
+    two = site(tmp_path / "two", {"action": "find_record", "kind": "asset", "name": "DragonKing"}, look("assets"), say("No such asset.", 1))  # fmt: skip
+    with TestClient(two.app) as client:
+        assert ask(client, "tell me about the asset DragonKing")["answer"]["text"] == "No such asset."

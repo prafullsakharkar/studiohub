@@ -298,7 +298,12 @@ class LookUps:
         lines = [f"{found.total} {what}{place}"]
         if found.groups:
             lines[0] += f", by {ask.group_by}:"
-            lines += [f"{name}: {value}" for name, value in found.groups[:SEEN]]
+            # Few enough to name: "which of them are approved?" can be answered from the counts.
+            few = not ask.add_up and len(found.rows) <= SEEN
+            code = found.columns[0]
+            for name, value in found.groups[:SEEN]:
+                of = [str(row[code]) for row in found.rows if str(row[ask.group_by] or "none") == name] if few else []
+                lines.append(f"{name}: {value}" + (f" ({', '.join(of)})" if of else ""))
             if (more := len(found.groups) - SEEN) > 0:
                 lines.append(f"({more} more groups not shown)")
         elif found.rows:

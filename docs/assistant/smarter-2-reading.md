@@ -21,7 +21,7 @@ Today's route always answers first and stays the quick one. The steps are taken 
 2. the question ties two kinds of record together ("shots that have no comp task") or compares;
 3. a short reply goes on from a step-by-step answer.
 
-Never for a change, for what is off the subject, for a "how do I" question, or when the guide has a page. If the steps fail, find nothing or turn out to be about a change, the first answer stands. If that answer may hold only a part of the question, it says so. Of the 261 known questions, the second rule matches six: one change, one off the subject, and four plain counts by group, which are left to the quick route.
+Never for a change, for what is off the subject, for a "how do I" question, or for a code that is not there ("I can't find SH110" stays as quick as before). A page of the guide stands too, unless the question asks for records: "which shots have every task approved?" got the page on approving shots until the first measuring showed it. If the steps fail, find nothing or turn out to be about a change, the first answer stands. If that answer may hold only a part of the question, it says so. Of the 261 known questions, the second rule matches six: one change, one off the subject, and four plain counts by group, which are left to the quick route.
 
 ## How it stays safe
 
@@ -37,8 +37,8 @@ Never for a change, for what is off the subject, for a "how do I" question, or w
 
 | Check | Result |
 |---|---|
-| The assistant's tests | 768 passed, 68 of them new |
-| Deliberate breaks in the new code | 35 tried, all caught (11 only after tests were added) |
+| The assistant's tests | 786 passed, 86 of them new |
+| Deliberate breaks in the new code | 45 tried, all caught (11 only after tests were added) |
 | Against a real StudioHub, as an administrator, a supervisor, a lead and an artist | Passed: each sees their own reach, an artist only their own hours, nobody a deleted project. The allowed fields match StudioHub's own description |
 | The earlier live checks (changes, files, episodes) | Passed |
 | The panel's tests | 51 passed, with answers recorded from the real run |
@@ -46,8 +46,33 @@ Never for a change, for what is off the subject, for a "how do I" question, or w
 
 The live checks write the model's steps out by hand. They prove the look-ups and who sees what, not what the model chooses.
 
+## Measured with the model
+
+2026-12-20, on production's card, the whole service with the switch on, invented records. The answers are in `assistant/trial/results/stage2-first` and `stage2-second`.
+
+| | First | After the corrections |
+|---|---|---|
+| The 26 trial questions | 19 right (20 by the corrected scoring) | 24 right |
+| Trial questions that went further, time of the model | half in 12 s, slowest 25 s | half in 13 s, slowest 27 s |
+| 218 known questions (those off the subject left out) | 23 went further | 13 asked again |
+| 47 messages of follow-up conversations | 1 went further, same answer | not asked again |
+| 27 "how do I" questions without a page in the guide | 4 went further, same answers | not asked again |
+
+- The two that are left ask for a change, which this stage does not make. One was asked back, for the other nothing was prepared. No card was offered that was not asked for.
+- The first choice is the same code as in 4.61.0, so for the known questions it was taken from that release's run, not asked again.
+- The known questions have no marked answer here: what went further was read by hand beside the first answer.
+
+**Corrected after the first run**
+
+1. The guide's page kept three questions about records from going further.
+2. A code that is not there was looked for again, for 10 seconds, and once the answer said that the project's shots end at SH015, the last of the rows the model was shown.
+3. "List the sets and tell me which are approved" got counts only. Groups of at most 15 records now name them.
+4. "Best artist by approved tasks" gave one person's hours beside everybody's number of tasks. The model is told to add up only where hours or frames are asked for. This is an instruction, not a check: a true figure beside the wrong name is not caught by code, and the table under the answer is what shows it.
+
+The questions were written by the one who wrote the code, and the corrections were made on them. They show that it works, not how well it does with other people's questions.
+
 ## Still to do before it can replace today's version
 
-- **Measure it with the model** as it is now: the 26 trial questions, the 261 known ones, the follow-ups and the "how do I" questions.
 - **100 questions by three to five people** of the pilot group who have not seen the code.
+- **The time limit:** 24 seconds is the moment after which the next step has to be the last. The measuring ran without it, because the pauses for cooling count on the clock.
 - **A large project:** every record of a kind is read for a question, 500 at a time. How long that takes with thousands of tasks is not measured yet.

@@ -32,6 +32,29 @@ _AND = re.compile(r"\s*(?:and|or|also|but|only|just|same|what\s+about|how\s+abou
 _NOT = re.compile(r"\b(?:not|no|none|nothing|nobody|never|without)\b|n['’]t\b", re.IGNORECASE)
 _COMPARES = re.compile(r"\b(?:compare[ds]?|comparison|versus|vs|than|as\s+(?:many|much)\s+as|both)\b", re.IGNORECASE)
 _HOW_TO = re.compile(r"\s*(?:please\s+)?(?:how\s+(?:do|can|to)|where\s+(?:do|can)|can\s+i|what\s+does)\b", re.I)
+# Asks for records, not for how something works or who is allowed to do it: the guide's page is then beside the point.
+_ASKS_RECORDS = re.compile(
+    rf"\s*(?:please\s+)?(?:who|whose|which|what|how\s+(?:many|much)|is|are|has|have|did|does|any|list|show|find|compare|{_KINDS}s?)\b",
+    re.IGNORECASE,
+)
+_OF_THE_SOFTWARE = re.compile(r"\b(?:can|can['’]t|may|allowed|should|must|mean|means|difference|used\s+for)\b", re.I)
+# "I can't find SH450 in MIRAGE.": every list was searched for that code already, and one step finds no more.
+_NO_SUCH_CODE = re.compile(r"I can['’]t find (?:(\w+) )?(?=[\w-]*\d)[\w-]+ in ")
+
+
+def _no_such_code(answer: Answer, said: str) -> bool:
+    found = _NO_SUCH_CODE.match(answer.text)
+    if not found:
+        return False
+    # "Shots in EP102" can be chosen as a sequence EP102: what it is was then not said, and is worth a look.
+    return found[1] not in {"sequence", "episode"} or found[1] in said.casefold()
+
+
+def _beside_the_page(text: str) -> bool:
+    """Whether the question is about records although the guide has a page on its subject."""
+    if _OF_THE_SOFTWARE.search(text) or not _ASKS_RECORDS.match(text):
+        return False
+    return ties_records(text) or bool(_NOT.search(text))
 
 
 def ties_records(text: str) -> bool:
@@ -52,15 +75,18 @@ def goes_further(
     """
     Whether to look things up step by step, after ``answer`` came from the one ``action``.
 
-    Never for a change, nor for what the first choice found to be off the subject, nor when the guide has a page.
+    Never for a change, nor for what the first choice found to be off the subject, nor for a code that is not there,
+    nor when the guide has a page, unless records are asked for ("which shots have every task approved?").
     ``before`` holds the answers already given in the conversation.
     """
-    if answer.card or page or is_write(action) or isinstance(action, Decline):
+    if answer.card or is_write(action) or isinstance(action, Decline):
         return False
+    if page:
+        return _beside_the_page(said[-1])
     if isinstance(action, SearchHelp) and _HOW_TO.match(said[-1]):
         return False
     if not answer.answered:
-        return True
+        return not _no_such_code(answer, said[-1])
     grouped = isinstance(action, RunMetric) and action.group_by != "none"
     if ties_records(said[-1]) and not (grouped and not _NOT.search(said[-1])):
         # "Which project has the most shots?" ties two kinds together too, but that is what a group is.

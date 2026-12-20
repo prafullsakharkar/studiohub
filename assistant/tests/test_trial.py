@@ -412,3 +412,11 @@ def test_the_description_is_cut_to_the_allowed_fields():
     del schemas["shotsRow"]["properties"]["status"]
     with pytest.raises(SystemExit, match="shots: StudioHub has no status"):
         cut({"paths": paths, "components": {"schemas": schemas}})
+
+
+def test_groups_of_a_few_records_name_them_and_larger_ones_do_not():
+    world = World(TODAY)
+    assert "Approved: 1 (GATE)" in lines(look("assets", must("category", "is", "Set"), group_by="status"), world)
+    assert "(" not in "".join(lines(look("tasks", group_by="status"), world))
+    frames = look("shots", must("sequence", "is", "SQ030"), group_by="status", add_up="frames")
+    assert "(" not in "".join(lines(frames, world))
