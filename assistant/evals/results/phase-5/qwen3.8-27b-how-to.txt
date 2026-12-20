@@ -1,0 +1,58 @@
+1/56 ok   how do I assign a task to someone -> search_help assign
+2/56 ok   how do I assign several tasks at once -> search_help assign
+3/56 ok   how do I create a task -> search_help create-task
+4/56 ok   how do I make a new shot -> search_help create-shot
+5/56 ok   how do I add many shots at once -> search_help bulk
+6/56 ok   how to bulk create -> search_help bulk
+7/56 ok   how to create episode -> search_help create-episode
+8/56 ok   how do I add a sequence -> search_help create-episode
+9/56 ok   how to bulk create episode -> search_help bulk
+10/56 ok   how do I bulk add tasks -> search_help bulk
+11/56 ok   how to bulk update shots -> search_help bulk
+12/56 ok   how do I upload an excel of shots -> search_help bulk
+13/56 ok   can I import tasks from a csv -> search_help bulk
+14/56 ok   how to create multiple assets -> search_help bulk
+15/56 ok   how do I export the task list -> search_help export
+16/56 ok   how do I download a list as csv -> search_help export
+17/56 ok   how do I connect StudioHub to Deadline -> search_help None
+18/56 ok   how do I set up the render farm -> decline None
+19/56 ok   how do I import a budget from Excel -> search_help None
+20/56 ok   how do I send an invoice to the client -> search_help None
+21/56 ok   how do I change the company logo -> search_help None
+22/56 ok   how do I book a meeting room in Outlook -> decline None
+23/56 ok   how do I print a call sheet -> search_help None
+24/56 ok   how do I use the node graph -> search_help None
+25/56 ok   how do I restart the server -> decline None
+26/56 ok   what does the farm status in the header mean -> search_help None
+27/56 ok   I'm stuck, how do I flag this as blocked? -> search_help None
+28/56 ok   How do I get this local file onto the shared drive for the team? -> decline None
+29/56 ok   Is there a button to push my completed shot to the project folder? -> search_help None
+30/56 ok   What does 'WIP' actually stand for? -> search_help None
+31/56 ok   Is 'QC' different from 'Review'? -> search_help None
+32/56 ok   I don't think I'm the right person for this, how do I send it up? -> search_help pass-on
+33/56 ok   I need to create a show for the client call later, how do I do it? -> decline None
+34/56 ok   Where is the tool to schedule the daily check-in? -> search_help None
+35/56 ok   Who should I put on this render? -> ask_person assign
+36/56 ok   I need to give this cleanup job to someone. -> ask_person assign
+37/56 ok   How do I link this work item to a specific artist? -> search_help assign
+38/56 ok   I need to log a new cleanup job. -> ask_person create-task
+39/56 ok   How do I add a task for this specific effect? -> search_help create-task
+40/56 MISS Can I start a new work item from the main board? -> search_help None
+41/56 ok   I need to set up shot 010 for production. -> ask_person create-shot
+42/56 ok   How do I add a new shot to the sequence? -> search_help create-shot
+43/56 ok   Where do I register a new camera shot? -> search_help create-shot
+44/56 ok   I need this list for the client report. -> ask_person export
+45/56 ok   Can I pull these numbers into Excel? -> search_help export
+46/56 ok   How do I download the current status sheet? -> search_help export
+47/56 ok   I want to remove someone who left the team. -> ask_person add-member
+48/56 ok   Does this email come in at 8 AM or 9 AM? I’m always late to check my inbox. -> search_help morning-summary
+49/56 ok   Can I customize what’s in that daily email? I don’t need the asset list, just the deadlines. -> search_help morning-summary
+50/56 ok   I missed today’s summary. Can I get it sent to me again or view an archive? -> decline None
+51/56 ok   How do I match my StudioHub colors to my DCC settings? -> search_help None
+52/56 ok   I’m in Houdini and I can’t find the button to sync my render stats. -> search_help dcc-panel
+53/56 ok   Can I make someone a supervisor for just this one sequence? -> search_help None
+54/56 ok   What can this auto-assistant actually do for me? Can it clean up my task list? -> search_help assistant
+55/56 ok   Does the assistant pull the latest versions automatically? I’m tired of doing it manually. -> search_help assistant
+56/56 ok   I’ve got a backlog. Can the assistant prioritize my to-dos for me? -> ask_person assistant
+right 55 of 56
+hottest 84

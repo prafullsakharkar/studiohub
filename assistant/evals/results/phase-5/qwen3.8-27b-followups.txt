@@ -1,0 +1,61 @@
+ok    20.7s my tasks 
+ok    22.1s my tasks > only the retakes 
+ok    16.2s my tasks > only the retakes > and Priya's? 
+ok    22.9s how many tasks are overdue 
+ok    20.2s how many tasks are overdue > per department 
+ok    20.3s how many tasks are overdue > per department > and per person? 
+ok    20.2s shots in SQ010 
+ok    21.6s shots in SQ010 > which of them are approved 
+ok     7.6s shots in SQ010 > which of them are approved > same for SQ020 
+ok    20.4s show SH010 
+ok    22.1s show SH010 > its tasks 
+ok    15.8s show SH010 > its tasks > and the versions 
+ok    22.1s log time on SH010_COMP 
+ok    17.2s log time on SH010_COMP > 2 hours 
+ok    12.2s assign SH030_ANIM 
+ok    19.1s assign SH030_ANIM > to Meera 
+ok    12.9s lighting tasks in progress 
+ok    18.9s lighting tasks in progress > what's the capital of Spain 
+ok    21.7s lighting tasks in progress > what's the capital of Spain > ok, and in FX? 
+ok     7.0s how many shots are on hold 
+ok    21.4s how many shots are on hold > show them 
+ok    10.5s versions waiting for my review 
+ok    22.2s versions waiting for my review > how many tasks do I have 
+ok    18.7s overdue tasks in GOA 
+ok    22.1s overdue tasks in GOA > and in MIRAGE? 
+MISS  20.2s overdue tasks in GOA > and in MIRAGE? > only comp {'action': 'list_tasks', 'department': 'Compositing', 'overdue': True, 'project': 'MIRAGE'}
+MISS  22.9s retakes in GOA {'action': 'run_metric', 'metric': 'retake_count', 'group_by': 'none', 'project': 'GOA'}
+ok    22.4s retakes in GOA > how many shots are approved? 
+ok    19.9s retakes in GOA > how many shots are approved? > Which tasks are overdue? 
+ok    14.8s Priya's tasks in lighting 
+ok    19.6s Priya's tasks in lighting > show me all shots in SQ030 
+ok    20.2s Priya's tasks in lighting > show me all shots in SQ030 > How many versions are waiting for review? 
+ok    20.9s hours logged last week 
+ok    22.3s hours logged last week > and this week? 
+ok    22.3s hours logged last week > and this week? > per person 
+ok     6.9s retakes per department 
+ok    20.3s retakes per department > only last month 
+ok    20.1s retakes per department > only last month > which tasks are in retake now? 
+ok    20.2s create shot 0010 to 0050 
+ok    21.1s create shot 0010 to 0050 > new sequence 001 
+ok    13.1s create shot 0010 to 0050 > new sequence 001 > ok create episode E001 
+ok    13.1s create shot 0010 to 0050 > new sequence 001 > ok create episode E001 > create it 
+ok    14.1s new sequence 001 
+ok    19.3s new sequence 001 > in EP101 
+ok    19.6s new sequence 001 > in EP101 > now create shots 0010 to 0050 in it 
+ok    16.1s set the due date of SH010_COMP 
+ok    20.0s set the due date of SH010_COMP > 20/12/2026 
+ok    20.7s show me the retakes in GOA 
+ok    23.0s how many shots does MIRAGE have 
+ok    22.7s overdue tasks on project Northwind 
+ok    22.9s tasks per department in GOA 
+ok    20.8s my tasks in Goa Nights 
+ok    20.6s versions waiting for review in MIRAGE 
+ok    20.2s open SH010 in GOA 
+ok    23.0s which department is most behind on NORTHWIND? 
+ok    20.3s shots on hold in the MIRAGE project 
+ok    21.0s how many tasks are in this project 
+ok    20.7s FX tasks in progress 
+ok    22.2s shots in SQ010 
+57 of 59
+hottest 84

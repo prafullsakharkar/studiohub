@@ -58,11 +58,13 @@ No change to StudioHub's backend was needed.
 | Seventy-six natural wordings through the code | None misread. The needless refusals among them were fixed, but for the ones under "Known limits" |
 | The panel's tests | 2,734 passed, with answers recorded from the real run (`docs/sync/samples/assistant/_bulk_flow.json`) |
 | Episodes and short replies | The assistant's tests: 635 passed. 24 deliberate breaks, all caught (6 after tests were added). Against a real StudioHub: an episode, its sequence and its shots, one after the other, read back from the database |
-| The model, on the development card | Not measured yet: 62 questions on changes are being asked, then the whole set once. Another program keeps the card near its heat limit, so the run pauses |
+| The model, on production's card, 2026-12-19 | The 232 earlier questions: 224 right (222 last time). The 29 new ones, about several records and creating: 26. Follow-ups: 57 of 59, with the same two harmless misses as before (the 50 earlier ones had 48). "How do I": 55 of 56. Choosing an action took 2.3 s at the half, 3.6 s at most (the seconds in the result files include pauses for cooling). Results: `assistant/evals/results/phase-5/` |
+| The three misses among the new questions, put through the code | No wrong card. "Give SH010_FX and SH020_FX to me": the model named one task, the card holds both. "Create the props Dragon Egg and Magic Sword": the right card. "Start all my not started tasks": asks which tasks are meant |
 
 ## Known limits
 
 - **Refused, though clear to a person:** "except", "not assigned to", "without a due date", "older than", "the first three". The answer names the word it stopped at.
+- **"Start all my not started tasks"** is asked back on when the model adds the person to the change. Naming the tasks by their codes always works. To be fixed after 4.61.0.
 - **A day that could be two is asked about:** "Friday", said on a Friday.
 - **Tasks are coded as StudioHub's templates code them**, such as `MIRAGE_SH010_COMP`. Shots follow the way the project already numbers them: with the sequence's code in front, or without.
 - **When a record has changed before Confirm**, no new card is offered: ask again.
