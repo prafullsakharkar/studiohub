@@ -109,6 +109,9 @@ services:
       ASSISTANT_TIME_ZONE: ${TIME_ZONE:-UTC}
       # StudioHub's permission assistant.use still decides who opens it (superusers, the AI Assistant check).
       ASSISTANT_PEOPLE: ${ASSISTANT_DEV_PEOPLE:-everyone}
+      # The smarter assistant, stage 2 (docs/assistant/smarter-2-reading.md): on here only, until it has been measured.
+      ASSISTANT_LOOK_FURTHER: ${ASSISTANT_DEV_LOOK_FURTHER:-true}
+      ASSISTANT_LOOK_FURTHER_SECONDS: ${ASSISTANT_DEV_LOOK_FURTHER_SECONDS:-60}   # this card is slower than production's
     extra_hosts:
       - "ollama-host:host-gateway"
     volumes:

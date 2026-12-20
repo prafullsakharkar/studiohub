@@ -70,7 +70,7 @@ _PRIORITY = re.compile(r"\b(critical|high|medium|low)\b", _I)
 _CODE = re.compile(r"(?<![\w-])[A-Za-z]{2,}[A-Za-z_-]*\d[\w-]*")
 
 
-def _thread(said: Sequence[str]) -> list[str]:
+def thread_of(said: Sequence[str]) -> list[str]:
     """The newest message first, and those it goes on from."""
     thread = []
     for text in reversed(said):
@@ -93,7 +93,7 @@ class Extras:
 
 
 def extras_of(said: Sequence[str], today: date) -> Extras:
-    thread = _thread(said)
+    thread = thread_of(said)
 
     def nearest[T](read: Callable[[str], T]) -> T:
         # "And SH020?" takes the place of the SH010 before it.
@@ -227,7 +227,7 @@ def on_its_page(text: str) -> str:
 
 def by_artist(said: Sequence[str]) -> bool:
     """ "Versions by Priya" are the ones Priya made. Only a word for reviewing makes Priya the reviewer."""
-    return not any(_REVIEW.search(text) for text in _thread(said))
+    return not any(_REVIEW.search(text) for text in thread_of(said))
 
 
 def refusal(action: Action, said: Sequence[str], extras: Extras) -> str | None:

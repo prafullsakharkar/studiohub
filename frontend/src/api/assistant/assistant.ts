@@ -66,6 +66,8 @@ export interface Answer {
   card?: Card | null;
   /** The name of the file that came with the question. */
   file?: string | null;
+  /** What was looked up, step by step, when one action was not enough; absent from answers kept from before. */
+  looked_up?: string[];
 }
 
 export interface Conversation {
@@ -97,12 +99,14 @@ export interface SheetFile {
 /** The most records a file may hold: one request to StudioHub, made whole or not at all. */
 export const MOST_FILE_ROWS = 500;
 
-export type Step = 'choosing' | 'reading';
+export type Step = 'choosing' | 'reading' | 'looking';
 
 /** What the service is doing. `ahead`: how many questions have to end first, while this one waits for its turn. */
 export interface Progress {
   step: Step;
   ahead?: number;
+  /** While `looking`, when one action was not enough: the kind of record or the figure being looked up. */
+  what?: string;
 }
 
 /** A question that got no answer. `code` is the service's own, or what the failed request amounts to. */
@@ -142,6 +146,7 @@ export const deleteConversation = (id: string): Promise<unknown> => apiClient.de
 interface Line {
   step?: Step;
   ahead?: number;
+  what?: string;
   answer?: Answer;
   conversation_id?: string;
   /** With a card: the one id that confirms it. Given once, to this page; a reloaded conversation has none. */
@@ -164,7 +169,7 @@ async function readLines(response: Response, onStep: (progress: Progress) => voi
     for (const line of lines) {
       if (!line.trim()) continue;
       last = JSON.parse(line) as Line;
-      if (last.step) onStep({ step: last.step, ahead: last.ahead });
+      if (last.step) onStep({ step: last.step, ahead: last.ahead, what: last.what });
     }
     if (done) return last;
   }

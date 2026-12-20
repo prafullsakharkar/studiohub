@@ -13,6 +13,8 @@ import { AssistantButton } from '../AssistantButton';
 /** The assistant's chat (CR-102), served from docs/sync/samples/assistant/_chat_flow.json. */
 type Said = { request: { message: string; project_id: string }; lines: string[] };
 const flow = loadSample<{ counts: Said; hours: Said; list: Said; record: Said; not_found: Said; conversations: { results: { id: string; title: string }[] }; conversation: { messages: { question: string }[] }; hidden: { status: number; body: unknown } }>('assistant/_chat_flow.json');
+/** Step-by-step answers, recorded the same way. */
+const further = loadSample<{ tied: { lines: string[] } }>('assistant/_further_flow.json');
 const PROJECT = flow.counts.request.project_id;
 const PAST = flow.conversations.results[0];
 const answerOf = (said: Said): Answer => JSON.parse(said.lines.at(-1) as string).answer;
@@ -188,6 +190,44 @@ describe('asking', () => {
     ]) {
       line(sent);
       await waitFor(() => expect(screen.getByRole('status').textContent).toBe(shown));
+    }
+  });
+
+  it('when one action is not enough: says what is being looked up, then shows the answer and how it was found', async () => {
+    replies = [lines(...further.tied.lines)];
+    await openPanel();
+    say('shots that have no lighting task');
+    expect(await screen.findByText('These.')).toBeTruthy();
+    const answer = answerOf(further.tied as Said);
+    expect(answer.looked_up).toHaveLength(2);
+    const how = screen.getByText('How I looked this up').closest('details') as HTMLDetailsElement;
+    expect(how.open).toBe(false);
+    expect(within(how).getAllByRole('listitem', { hidden: true }).map((one) => one.textContent)).toEqual(answer.looked_up);
+    expect(screen.getByRole('link', { name: 'SH020' }).getAttribute('href')).toMatch(/^\/shots\//);
+  });
+
+  it.each([
+    ['{"step": "looking", "what": "tasks"}', 'Looking up tasks…'],
+    ['{"step": "looking", "what": "submitted_versions"}', 'Looking up submitted versions…'],
+    ['{"step": "looking"}', 'Looking further…'],
+    ['{"step": "choosing", "ahead": 1}', 'Waiting: 1 question ahead of yours…'],
+  ])('while it works, %s reads "%s"', async (sent, shown) => {
+    const stream = new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(new TextEncoder().encode(`${sent}\n`)) });
+    replies = [() => new Response(stream, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })];
+    await openPanel();
+    say('one');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(shown));
+  });
+
+  it('an ordinary answer, and one kept from before, say nothing of steps', () => {
+    for (const looked_up of [[], undefined]) {
+      render(
+        <MemoryRouter>
+          <AnswerView answer={{ ...answerOf(flow.counts), looked_up }} />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByText('How I looked this up')).toBeNull();
+      cleanup();
     }
   });
 

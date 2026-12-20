@@ -216,6 +216,16 @@ export const AnswerView: React.FC<{ answer: Answer } & CardActions> = ({ answer,
     )}
     {answer.chart && answer.table && answer.table.rows.length > 1 && answer.table.columns.length > 1 && <AnswerChart table={answer.table} chart={answer.chart} />}
     {answer.table && answer.table.rows.length > 0 && <ResultTable table={answer.table} />}
+    {answer.looked_up && answer.looked_up.length > 0 && (
+      <details className="text-xs text-slate-600 dark:text-slate-400">
+        <summary className="cursor-pointer font-semibold text-cyan-700 dark:text-cyan-300">How I looked this up</summary>
+        <ul className="mt-1 space-y-0.5 break-words">
+          {answer.looked_up.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
+    )}
     {isPage(answer.link) && (
       <Link to={answer.link} className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">
         {answer.link_name ? `Open ${answer.link_name}` : 'Open the page'} <ArrowRight className="w-3 h-3" aria-hidden="true" />

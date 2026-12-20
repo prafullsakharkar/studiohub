@@ -161,6 +161,8 @@ class Answer:
     answered: bool = True
     # The name of the file that came with the question, to be shown beside it.
     file: str | None = None
+    # What was looked up, step by step and in words, when one action was not enough (``further``).
+    looked_up: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

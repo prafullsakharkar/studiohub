@@ -12,7 +12,7 @@ import pytest
 from evals.followups import TALKS
 from evals.questions import PROJECTS, rows
 from studiohub_assistant import tools
-from studiohub_assistant.extras import change_refusal, extras_of, left_over, only_a_part, refusal
+from studiohub_assistant.extras import change_refusal, due_in, extras_of, left_over, only_a_part, refusal
 from tests.fake_studiohub import ANA, MIRAGE, FakeStudioHub, _id, _task
 from tests.test_reads import codes, figures, read
 
@@ -218,7 +218,6 @@ def test_a_short_message_keeps_what_the_one_before_it_asked():
         ("versions from last week", {"action": "list_versions"}, "not for a time"),
         ("tasks due on Friday", TASKS, "due today, tomorrow"),
         ("tasks due tomorrow or on Monday", TASKS, "due today, tomorrow"),
-        ("tasks due today or next week", TASKS, "due today, tomorrow"),
         ("tasks due in January", TASKS, "due today, tomorrow"),
         ("hours logged in March", HOURS, "last 7 or 30 days"),
         ("all tasks except comp", TASKS, "leave something out"),
@@ -301,3 +300,10 @@ def test_a_card_for_a_part_says_so(words, action):
 def test_without_a_project_the_toolbar_is_asked_for():
     assert read("unassigned tasks", TASKS, project=None).text == "Choose a project in the toolbar first."
     assert MIRAGE
+
+
+def test_two_times_with_days_between_them_are_not_one_span():
+    saturday, sunday = date(2026, 12, 19), date(2026, 12, 20)
+    assert due_in("tasks due today or next week", saturday) is None
+    # On a Sunday next week starts tomorrow, so nothing lies between.
+    assert due_in("tasks due today or next week", sunday)[:2] == (sunday, date(2026, 12, 27))

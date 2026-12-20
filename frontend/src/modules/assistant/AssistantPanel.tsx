@@ -17,7 +17,7 @@ const LONGEST = 2000;
 const EXAMPLES = ['My tasks in progress', 'How many tasks are overdue per department?', 'Versions waiting for my review', 'How do I submit my work for review?'];
 /** What is sent with a file when nothing is written. */
 const ABOUT_FILE = 'Create or update the records in this file';
-const STEPS: Record<Step, string> = { choosing: 'Working out what you need', reading: 'Reading StudioHub' };
+const STEPS: Record<Step, string> = { choosing: 'Working out what you need', reading: 'Reading StudioHub', looking: 'Looking further' };
 
 /** What went wrong, and what the person can do about it. */
 const FAILURES: Record<string, string> = {
@@ -56,10 +56,10 @@ interface Exchange {
   failure?: string;
 }
 
-const Working: React.FC<Progress & { file: boolean }> = ({ step, ahead, file }) => (
+const Working: React.FC<Progress & { file: boolean }> = ({ step, ahead, what, file }) => (
   <p role="status" className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
     <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" aria-hidden="true" />
-    {ahead ? `Waiting: ${ahead} ${ahead === 1 ? 'question' : 'questions'} ahead of yours` : file ? 'Checking the file with StudioHub' : STEPS[step]}…
+    {ahead ? `Waiting: ${ahead} ${ahead === 1 ? 'question' : 'questions'} ahead of yours` : file ? 'Checking the file with StudioHub' : step === 'looking' && what ? `Looking up ${what.replace(/_/g, ' ')}` : STEPS[step]}…
   </p>
 );
 
