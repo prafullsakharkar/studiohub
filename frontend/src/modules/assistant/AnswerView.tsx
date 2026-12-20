@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import type React from 'react';
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import type { Answer, AnswerTable, Card, CardState, GuideBlock, Value, ValueKind } from '@/api/assistant/assistant';
 import { Button } from '@/shared/components/Button';
@@ -92,6 +93,8 @@ export interface CardActions {
 /** A change waiting for Confirm: each value as it is and as it would be. Nothing is written until Confirm is pressed. */
 const ChangeCard: React.FC<{ card: Card } & CardActions> = ({ card, proposalId, deciding, onDecide }) => {
   const leftOut = card.left_out ?? [];
+  const notes = card.state === 'offered' ? (card.notes ?? []) : [];
+  const headings = new Map(card.headings ?? []);
   const anyNow = card.rows.some(([, now]) => now !== null && now !== '');
   return (
     <div className="rounded-lg border border-cyan-600/40 dark:border-sky-500/40 p-2.5 space-y-2" role="group" aria-label={card.title}>
@@ -106,14 +109,24 @@ const ChangeCard: React.FC<{ card: Card } & CardActions> = ({ card, proposalId, 
             </tr>
           </thead>
           <tbody>
-            {card.rows.map(([label, now, after]) => (
-              <tr key={label} className="align-top">
-                <th scope="row" className="py-0.5 pr-3 text-left font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                  {label}
-                </th>
-                {anyNow && <td className="py-0.5 pr-2 text-slate-500 dark:text-slate-400 line-through decoration-slate-400/60">{written(now, 'text')}</td>}
-                <td className="py-0.5 text-slate-900 dark:text-slate-100 font-medium break-words whitespace-pre-wrap">{written(after, 'text')}</td>
-              </tr>
+            {card.rows.map(([label, now, after], index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a card's rows never change, and two steps can name one record
+              <Fragment key={index}>
+                {headings.has(index) && (
+                  <tr>
+                    <th scope="rowgroup" colSpan={anyNow ? 3 : 2} className="pt-2 pb-0.5 text-left font-semibold text-slate-900 dark:text-slate-100">
+                      {headings.get(index)}
+                    </th>
+                  </tr>
+                )}
+                <tr className="align-top">
+                  <th scope="row" className="py-0.5 pr-3 text-left font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {label}
+                  </th>
+                  {anyNow && <td className="py-0.5 pr-2 text-slate-500 dark:text-slate-400 line-through decoration-slate-400/60">{written(now, 'text')}</td>}
+                  <td className="py-0.5 text-slate-900 dark:text-slate-100 font-medium break-words whitespace-pre-wrap">{written(after, 'text')}</td>
+                </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -125,6 +138,18 @@ const ChangeCard: React.FC<{ card: Card } & CardActions> = ({ card, proposalId, 
             {leftOut.map(([code, reason]) => (
               <li key={code} className="break-words">
                 {code}: {reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {notes.length > 0 && (
+        <div className="text-xs text-amber-800 dark:text-amber-300">
+          <p className="font-semibold">Before you confirm</p>
+          <ul className="list-disc pl-4 space-y-0.5">
+            {notes.map((note) => (
+              <li key={note} className="break-words">
+                {note}
               </li>
             ))}
           </ul>

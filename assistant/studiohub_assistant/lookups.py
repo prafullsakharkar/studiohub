@@ -28,6 +28,8 @@ MOST_SHOWN = 5  # fields beside the code; more only costs time and room
 LONGEST = 60  # letters of one value: a name is a name, not a page
 MOST_PAGES = 20
 
+_FOR_A_CHANGE = ("id", "code", "status", "assignee_id", "assignee_name", "priority", "due_date")
+
 ME = {"me", "myself", "my", "mine"}
 
 Kind = Literal["projects", "episodes", "sequences", "shots", "assets", "tasks", "versions", "people"]
@@ -180,7 +182,8 @@ class LookUps:
 
     @staticmethod
     def _row(kind: str, raw: dict[str, Any]) -> dict[str, Any]:
-        row: dict[str, Any] = {"_id": str(raw["id"])}
+        # ``_raw``: what a change needs of it, as StudioHub wrote it. Like every word with a "_", never shown to the model.
+        row: dict[str, Any] = {"_id": str(raw["id"]), "_raw": {key: raw.get(key) for key in _FOR_A_CHANGE}}
         row["_whose"] = {word: str(raw.get(api) or "") for word, api in WHOSE.get(kind, {}).items()}
         for one in fields_of(kind).values():
             value = raw.get(one.api) if one.api else None

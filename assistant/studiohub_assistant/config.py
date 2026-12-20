@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # production's card; a slower card needs longer.
     look_further_seconds: float = Field(default=24.0, gt=0)
 
+    # Prepare a change of several steps the same way (``plans.py``). Needs ``look_further``. The person still confirms.
+    plan_changes: bool = False
+
     # Who may use it, on top of StudioHub's permission `assistant.use`: e-mail addresses separated by commas, or the
     # word `everyone`. Empty: nobody, so that a forgotten setting does not open it to the whole studio.
     people: str = ""

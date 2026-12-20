@@ -579,6 +579,63 @@ describe('a change', () => {
   });
 });
 
+/** Stage 3: several steps in one card, served from docs/sync/samples/assistant/_plan_flow.json. */
+describe('a change of several steps', () => {
+  const plans = loadSample<{ steps: { lines: string[] }; done: { answer: Answer }; refused_now: { answer: Answer }; partly: { answer: Answer } }>('assistant/_plan_flow.json');
+  const card = (title: string) => within(screen.getByRole('group', { name: title }));
+  const show = (answer: Answer) =>
+    render(
+      <MemoryRouter>
+        <AnswerView answer={answer} proposalId="one" onDecide={() => undefined} />
+      </MemoryRouter>,
+    );
+
+  it('lists every record under its step, and after Confirm says what each step did', async () => {
+    replies = [lines(...plans.steps.lines)];
+    await openPanel();
+    say('make a new sequence SQ050 with the same shots as SQ010, each with a roto task for Artist');
+    expect(await screen.findByText('Shall I create the sequence MIRAGE_SQ050, then create 2 shots in MIRAGE_SQ050, then create 2 tasks?')).toBeTruthy();
+    const steps = card('3 steps in MIRAGE');
+    const rows = steps.getAllByRole('row').map((row) => row.textContent);
+    expect(rows.slice(1)).toEqual([
+      '1. Create the sequence MIRAGE_SQ050',
+      'MIRAGE_SQ050Sequence',
+      '2. Create 2 shots in MIRAGE_SQ050',
+      'MIRAGE_SH010Shot in MIRAGE_SQ050',
+      'MIRAGE_SH020Shot in MIRAGE_SQ050',
+      '3. Create 2 tasks',
+      'MIRAGE_SH010_ROTORoto on MIRAGE_SH010 · Artist Test',
+      'MIRAGE_SH020_ROTORoto on MIRAGE_SH020 · Artist Test',
+    ]);
+    expect(steps.getByText('Before you confirm')).toBeTruthy();
+    expect(steps.getByText('The steps run in this order. If StudioHub refuses one, the ones before it stay.')).toBeTruthy();
+
+    decisions.push(() => json(plans.done));
+    fireEvent.click(steps.getByRole('button', { name: 'Confirm' }));
+    expect(await card('3 steps in MIRAGE').findByText('Created sequence MIRAGE_SQ050. Created 2 shots in MIRAGE_SQ050. Created 2 tasks.')).toBeTruthy();
+    expect(screen.queryByText('Before you confirm')).toBeNull();
+  });
+
+  it('says before Confirm what StudioHub would refuse as things are', () => {
+    show(plans.refused_now.answer);
+    expect(screen.getByText('As things are now StudioHub would refuse SH020: Approve these tasks first: SH020_COMP, SH020_FX. The steps before may change that.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeTruthy();
+  });
+
+  it('a step that failed: what was made, where it stopped and what was not tried', () => {
+    show(plans.partly.answer);
+    const end = screen.getByRole('status');
+    expect(end.textContent).toMatch(/^Created sequence MIRAGE_SQ060\. Then it stopped at “create the shot MIRAGE_SH600 .*Not tried: Move SH010_COMP to In Progress\.$/);
+    expect(end.className).toContain('amber');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('one record in two steps is listed under both', () => {
+    const { container } = show({ ...plans.refused_now.answer, card: { ...(plans.refused_now.answer.card as NonNullable<Answer['card']>), rows: [['SH020', 'On Hold', 'Retake'], ['SH020', 'Retake', 'Approved']], headings: [[0, '1. One'], [1, '2. Two']] } });
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+  });
+});
+
 /** Phase 5: a page of the user guide (docs/sync/samples/assistant/_guide_flow.json, the real backend). */
 describe('how something is done', () => {
   const guided = loadSample<{ open: Answer; locked: Answer; nothing: Answer }>('assistant/_guide_flow.json');

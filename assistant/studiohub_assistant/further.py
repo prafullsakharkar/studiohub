@@ -4,6 +4,8 @@ Beyond one action: when the step-by-step route (``loop``) takes over, and what i
 Today's route always answers first and is quicker. The steps are taken when it had no answer, or when the question ties
 two kinds of record together ("shots that have no comp task") or compares, because the one action would then leave a
 part of it out. Whatever goes wrong there, the first answer stands. Switched on with ``ASSISTANT_LOOK_FURTHER``.
+
+With ``ASSISTANT_PLAN_CHANGES`` also for a change the one action can't hold: it then ends in a card (``plans``).
 """
 
 from __future__ import annotations
@@ -15,13 +17,14 @@ from types import MappingProxyType
 from typing import Any
 
 from studiohub_assistant.choose import REMEMBERED
-from studiohub_assistant.extras import thread_of
+from studiohub_assistant.extras import codes_in, priorities_in, thread_of
 from studiohub_assistant.guide import Topic
 from studiohub_assistant.lookups import Found, heading
 from studiohub_assistant.loop import Outcome
+from studiohub_assistant.plans import ONLY_ASKS
 from studiohub_assistant.reads import SHOWN, Answer, Table, chart_for
 from studiohub_assistant.records import fields_of
-from studiohub_assistant.tools import Action, Decline, RunMetric, SearchHelp, is_write
+from studiohub_assistant.tools import Action, AskPerson, Decline, RunMetric, SearchHelp, is_write
 
 _KINDS = r"(?:project|episode|sequence|shot|asset|task|version)"
 # "Shot SH010" is one shot, whatever else is asked about; it ties nothing together.
@@ -50,6 +53,21 @@ def _no_such_code(answer: Answer, said: str) -> bool:
     return found[1] not in {"sequence", "episode"} or found[1] in said.casefold()
 
 
+# What a question back is about: a record, which the steps can find, or a value, which only the person knows.
+_WHICH_RECORD = re.compile(rf"\s*(?:which|what)\s+(?:[\w-]+\s+){{0,3}}?(?:{_KINDS}s?|record)\b", re.IGNORECASE)
+
+
+def _can_look_up(asked: str, said: str) -> bool:
+    """
+    Whether a question back about a change asks for what its words hold already: "Which project is SH005 in?".
+
+    "Which status?" and "Who should it go to?" are asked at once, and so is "Which task?" after a bare "approve it".
+    """
+    if asked.startswith("Which status") and priorities_in(said):
+        return True  # "... that is critical should be high instead" is no status
+    return bool(_WHICH_RECORD.match(asked)) and (ties_records(said) or bool(codes_in(said)))
+
+
 def _beside_the_page(text: str) -> bool:
     """Whether the question is about records although the guide has a page on its subject."""
     if _OF_THE_SOFTWARE.search(text) or not _ASKS_RECORDS.match(text):
@@ -70,21 +88,32 @@ def ties_records(text: str) -> bool:
 
 
 def goes_further(
-    action: Action, page: Topic | None, answer: Answer, said: Sequence[str], before: Sequence[dict[str, Any]]
-) -> bool:
+    action: Action, page: Topic | None, answer: Answer, said: Sequence[str], before: Sequence[dict[str, Any]],
+    *, beyond: bool = False, wants: bool = False,
+) -> bool:  # fmt: skip
     """
     Whether to look things up step by step, after ``answer`` came from the one ``action``.
 
-    Never for a change, nor for what the first choice found to be off the subject, nor for a code that is not there,
-    nor when the guide has a page, unless records are asked for ("which shots have every task approved?").
+    For a change only when it is ``beyond`` the one action, which it never is with ``plans`` switched off: its words
+    name more than the action holds, or the card is for a part. A change refused for good stays refused. ``wants``:
+    their words ask for a change (``plans.asks_change``), which an action that only reads can't be the whole of.
+
+    Never for what the first choice found to be off the subject, nor for a code that is not there, nor when the guide
+    has a page, unless records are asked for ("which shots have every task approved?").
     ``before`` holds the answers already given in the conversation.
     """
-    if answer.card or is_write(action) or isinstance(action, Decline):
+    if is_write(action):
+        return beyond
+    if answer.card or isinstance(action, Decline):
         return False
+    if wants and isinstance(action, AskPerson):
+        return _can_look_up(answer.text, said[-1])  # whatever page the guide has beside it
     if page:
         return _beside_the_page(said[-1])
     if isinstance(action, SearchHelp) and _HOW_TO.match(said[-1]):
         return False
+    if wants:
+        return True
     if not answer.answered:
         return not _no_such_code(answer, said[-1])
     grouped = isinstance(action, RunMetric) and action.group_by != "none"
@@ -114,6 +143,27 @@ _PAGES = {"people": "/people/"}
 _FRAMES = {"frame_in", "frame_out"}
 
 
+def unsettled(said: Sequence[str], given: Sequence[dict[str, Any]]) -> list[str]:
+    """The messages a change goes on from: those before the newest whose answer was a question, the oldest first."""
+    start = len(said) - 1
+    for answer in reversed(given):
+        asked = not answer.get("answered", True) and "?" in str(answer.get("text"))
+        if not start or not asked or len(said) - 1 - start >= REMEMBERED:
+            break
+        start -= 1
+    return list(said[start:-1])
+
+
+_LONGEST_REPLY = 8  # words; more than that is a request of its own
+
+
+def goes_on(said: Sequence[str], given: Sequence[dict[str, Any]]) -> bool:
+    """Whether the message answers what the steps asked while preparing a change: "EP102", "the ones in lighting"."""
+    if not (given and given[-1].get("asks")) or len(said[-1].split()) > _LONGEST_REPLY:
+        return False
+    return not ONLY_ASKS.search(said[-1]) and not said[-1].rstrip().endswith("?")  # that is a question of its own
+
+
 def answer_from(done: Outcome, sees_part: Mapping[str, str] = MappingProxyType({})) -> Answer | None:
     """
     The answer for the person, or None when the first answer stands.
@@ -121,8 +171,13 @@ def answer_from(done: Outcome, sees_part: Mapping[str, str] = MappingProxyType({
     ``sees_part``: of which projects StudioHub shows them a part only. What isn't there may be there for others, so
     the answer says it.
     """
+    if done.end == "proposed" and done.offer:
+        done.offer.looked_up = done.looked_up
+        return done.offer
+    if done.end == "refused":
+        return Answer(done.text, answered=False, looked_up=done.looked_up, asks="?" in done.text)
     if done.end == "ask":
-        return Answer(done.text, answered=False, looked_up=done.looked_up)
+        return Answer(done.text, answered=False, looked_up=done.looked_up, asks=done.changing)
     if done.end != "answer" or not (done.text or done.table):
         return None
     table = chart = None
@@ -131,6 +186,9 @@ def answer_from(done: Outcome, sees_part: Mapping[str, str] = MappingProxyType({
         chart = chart_for(table.rows, done.table.group_by or "") if done.table.groups else None
     # A sentence that could not be proven was left out: this one is made here, from the rows themselves.
     text = done.text or _counted(done.table)  # type: ignore[arg-type]
+    if done.changing:
+        # Said by code, whatever the model wrote: no sentence of its own makes a change.
+        text += " I changed nothing."
     for place in done.places:
         if whose := sees_part.get(place):
             text += f" You are shown only {whose} work in {place}, so there can be more."

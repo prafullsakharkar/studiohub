@@ -53,7 +53,15 @@ _GIVEN_TO = re.compile(r"(?<!assigned )(?<!belonging )(?<!belongs )\bto\s+(?:the
 
 
 class Unclear(Exception):
-    """What to tell the person: their words can be read in two ways, or not at all."""
+    """
+    What to tell the person: their words can be read in two ways, or not at all.
+
+    ``beyond``: they may be clear enough, and only more than these rules can read (``plans`` then takes the request).
+    """
+
+    def __init__(self, text: str, *, beyond: bool = False) -> None:
+        super().__init__(text)
+        self.beyond = beyond
 
 
 # -- codes ------------------------------------------------------------------------------------------------------------
@@ -169,9 +177,9 @@ def cut_target(action: ChangeMany, text: str, today: date) -> tuple[str, date | 
     if action.due:
         text, due = _cut_day(text, today)
     if re.search(rf"\b(?:to|as|into)\s+(?:{'|'.join(STATUSES.values())})", text, _I):
-        raise Unclear("I can give them one new status at a time. Ask for one change, then for the next.")
+        raise Unclear("I can give them one new status at a time. Ask for one change, then for the next.", beyond=True)
     if re.search(r"\b(?:to|as|into)\s+(?:an?\s+)?(?:critical|high|medium|low)\b", text, _I):
-        raise Unclear("I can give them one new priority at a time. Ask for one change, then for the next.")
+        raise Unclear("I can give them one new priority at a time. Ask for one change, then for the next.", beyond=True)
     return text, due
 
 
@@ -238,9 +246,9 @@ class Selection:
 def selection(text: str, today: date) -> Selection:
     """``text``: the request without its new values (``cut_target``)."""
     if AMOUNT.search(text):
-        raise Unclear("I can't pick out records by an amount yet, such as more than 10 hours.")
+        raise Unclear("I can't pick out records by an amount yet, such as more than 10 hours.", beyond=True)
     if LEAVING_OUT.search(UNFINISHED.sub(" ", UNASSIGNED.sub(" ", text))):
-        raise Unclear("I can't leave something out of a change yet. Tell me which ones to change.")
+        raise Unclear("I can't leave something out of a change yet. Tell me which ones to change.", beyond=True)
 
     def take(pattern: re.Pattern[str]) -> list[str]:
         nonlocal text
@@ -264,12 +272,25 @@ def selection(text: str, today: date) -> Selection:
     priorities = tuple(dict.fromkeys(one.split()[0].split("-")[0].capitalize() for one in take(_PRIORITY)))
     overdue = bool(take(_LATE))
     if given := [word for word in _GIVEN_TO.findall(text) if word.casefold() not in FILLER]:
-        raise Unclear(f"I can't tell what “to {given[0]}” means here. Say it as one change, such as “assign SH010_COMP and SH020_COMP to Priya”.")  # fmt: skip
+        raise Unclear(f"I can't tell what “to {given[0]}” means here. Say it as one change, such as “assign SH010_COMP and SH020_COMP to Priya”.", beyond=True)  # fmt: skip
     return Selection(
         codes=tuple(codes), spans=tuple(spans), everything=bool(_ALL.search(text)), these=bool(_THESE.search(text)),
         mine=mine, unassigned=unassigned, unfinished=unfinished, overdue=overdue, statuses=statuses,
         priorities=priorities, due=due, rest=words_left(text),
     )  # fmt: skip
+
+
+# "The shots whose tasks are approved", "tasks on shots that are on hold": the state is the other kind's, and would
+# be taken for that of the records to change (2026-12-20: it picked the approved shots).
+_STATE = rf"(?:{'|'.join(STATUSES.values())}|{UNFINISHED.pattern}|{UNASSIGNED.pattern}|{_LATE.pattern})"
+_IS = (
+    r"(?:\s+(?:that|which|are|is|were|was|have|has|had|been|being|all|still|currently|only|already|now|not|no|yet))*\s+"
+)
+
+
+def _state_of_the_other(kind: str, text: str) -> bool:
+    other = r"(?:shots?)" if kind == "task" else r"(?:tasks?|work)"
+    return bool(re.search(rf"\b{other}{_IS}{_STATE}|{_STATE}\s+(?:\w+\s+)?{other}\b", text, _I))
 
 
 def selection_of(action: ChangeMany, said: Sequence[str], today: date) -> tuple[Selection, date | None]:
@@ -283,6 +304,13 @@ def selection_of(action: ChangeMany, said: Sequence[str], today: date) -> tuple[
         text = " . ".join(said[-back:])
         try:
             rest, due = cut_target(action, text, today)
+            if _state_of_the_other(action.kind, rest):
+                theirs = (
+                    "shots by the state of their tasks"
+                    if action.kind == "shot"
+                    else "tasks by the state of their shots"
+                )
+                raise Unclear(f"I can't pick {theirs} yet. Give the codes of the ones to change.", beyond=True)
             last = selection(rest, today), due
         except Unclear as reason:
             unclear = unclear or reason
@@ -414,7 +442,8 @@ def making(kind: str, text: str) -> Making:
     """``text``: the request, without the names of assets."""
     if found := _MORE_FIELDS.search(text):
         raise Unclear(
-            f"I can make {kind}s with a code and their place only, so leave out the {found[0].casefold()}. You can fill in the rest on their pages."
+            f"I can make {kind}s with a code and their place only, so leave out the {found[0].casefold()}. You can fill in the rest on their pages.",
+            beyond=True,
         )
     step = None
     if found := _STEP.search(text):

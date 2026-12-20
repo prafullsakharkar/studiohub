@@ -21,7 +21,7 @@ Today's route always answers first and stays the quick one. The steps are taken 
 2. the question ties two kinds of record together ("shots that have no comp task") or compares;
 3. a short reply goes on from a step-by-step answer.
 
-Never for a change, for what is off the subject, for a "how do I" question, or for a code that is not there ("I can't find SH110" stays as quick as before). A page of the guide stands too, unless the question asks for records: "which shots have every task approved?" got the page on approving shots until the first measuring showed it. If the steps fail, find nothing or turn out to be about a change, the first answer stands. If that answer may hold only a part of the question, it says so. Of the 261 known questions, the second rule matches six: one change, one off the subject, and four plain counts by group, which are left to the quick route.
+Never for a change (since [stage 3](smarter-3-changing.md) that has a switch of its own), for what is off the subject, for a "how do I" question, or for a code that is not there ("I can't find SH110" stays as quick as before). A page of the guide stands too, unless the question asks for records: "which shots have every task approved?" got the page on approving shots until the first measuring showed it. If the steps fail, find nothing or turn out to be about a change, the first answer stands. If that answer may hold only a part of the question, it says so. Of the 261 known questions, the second rule matches six: one change, one off the subject, and four plain counts by group, which are left to the quick route.
 
 ## How it stays safe
 

@@ -1,9 +1,9 @@
 """
 The whole service with the step-by-step route on, asked by the real model about the invented studio.
 
-    uv run python -m trial.whole trial|known|talks|how_to --machine "..." --out results/ [--recorded <progress.jsonl>]
+    uv run python -m trial.whole trial|changes|known|talks|how_to --machine "..." --out results/ [--recorded <progress.jsonl>]
 
-``trial``: the 26 questions, scored. ``known``: the questions of ``evals`` that today's route answers well, to see which
+``trial``: the 26 questions, scored. ``changes``: requests for a change, confirmed and scored on what is then different. ``known``: the questions of ``evals`` that today's route answers well, to see which
 ones go further and what becomes of them; ``--recorded`` takes the first choice from an earlier run of ``evals.run``,
 which is the same as long as ``choose`` is. ``talks``: the follow-ups. ``how_to``: those the guide has no page for.
 The last three are read by a person: each line has the first answer beside the final one.
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import copy
 import json
 import tempfile
 import time
@@ -32,9 +33,10 @@ from studiohub_assistant.model import Reply
 from studiohub_assistant.studiohub import connect
 from studiohub_assistant.tools import answer_schema
 from tests.fake_studiohub import MIRAGE
+from trial.changes import effect, requests
 from trial.questions import questions, right
 from trial.run import SHORT, TODAY_ENDS, CoolClient
-from trial.world import World
+from trial.world import World, build
 
 
 class Recorded(CoolClient):
@@ -54,14 +56,15 @@ class Desk:
 
     def __init__(self, client: CoolClient, settings: Settings, today: Any) -> None:
         self.world = World(today)
-        self.world.people["ana"]["permissions"] += ["shot.update", "task.create", "shot.create", "asset.create", "sequence.create", "episode.create"]  # fmt: skip
+        self.world.people["ana"]["permissions"] += ["shot.update", "asset.update", "task.create", "shot.create", "asset.create", "sequence.create", "episode.create"]  # fmt: skip
         self.app = service.create_app(settings, model=client, http=connect(settings, transport=self.world.transport()))
         self.http = httpx.AsyncClient(transport=httpx.ASGITransport(self.app), base_url="http://assistant")
         self.noted: dict[str, Any] = {}
+        self.today = today
         goes, works = service.goes_further, service.work_out
 
-        def noted_goes(action: Any, page: Any, answer: Any, *rest: Any) -> bool:
-            further = goes(action, page, answer, *rest)
+        def noted_goes(action: Any, page: Any, answer: Any, *rest: Any, **more: Any) -> bool:
+            further = goes(action, page, answer, *rest, **more)
             self.noted |= {
                 "action": action.action,
                 "first": answer.text,
@@ -86,6 +89,17 @@ class Desk:
         assert not self.world.writes
         return {**self.noted, "last": last, "seconds": round(time.monotonic() - started, 2)}
 
+    async def ask_and_confirm(self, message: str, conversation: str | None = None) -> dict[str, Any]:
+        """Asks in a fresh studio and confirms what is offered: ``effect`` is what is different then."""
+        self.world.data = build(self.today)
+        before = copy.deepcopy(self.world.data)
+        got = await self.ask(message, conversation)
+        if proposal := got["last"].pop("proposal_id", None):
+            done = await self.http.post(f"/assistant/v1/changes/{proposal}/confirm", headers={"Authorization": "Bearer ana"}, timeout=None)  # fmt: skip
+            got["result"] = {key: done.json()["answer"]["card"][key] for key in ("state", "result")}
+            self.world.writes.clear()
+        return {**got, "offered": bool(proposal), "effect": sorted(effect(before, self.world.data))}
+
 
 def scored(expected: Any, got: dict[str, Any]) -> bool:
     answer = got["last"].get("answer") or {"text": "", "answered": False}
@@ -102,9 +116,16 @@ def scored(expected: Any, got: dict[str, Any]) -> bool:
     return right(expected, end=end, text=answer["text"], codes=codes, cells=cells)
 
 
+def done_right(wanted: Any, got: dict[str, Any]) -> bool:
+    """Exactly what was asked for is different, or no card was offered where none may be."""
+    if wanted is None:
+        return not got["offered"] and not got["effect"]
+    return {tuple(one) for one in got["effect"]} == set(wanted)
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["trial", "known", "talks", "how_to"])
+    parser.add_argument("part", choices=["trial", "changes", "known", "talks", "how_to"])
     parser.add_argument("--url", default="http://127.0.0.1:11434")
     parser.add_argument("--model", default="qwen3.8:27b")
     parser.add_argument("--machine", required=True)
@@ -116,6 +137,8 @@ async def main() -> None:
     asked: list[tuple[list[str], Any]] = []
     if given.part == "trial":
         asked = [([words], expected) for words, expected in questions(World(today).data, today)]
+    elif given.part == "changes":
+        asked = [([words], (wanted,)) for words, wanted in requests(World(today).data, today)]
     elif given.part == "known":
         known = {row["id"]: row["message"] for row in rows()}
         lines = [json.loads(line) for line in given.recorded.read_text().splitlines()] if given.recorded else []
@@ -136,7 +159,7 @@ async def main() -> None:
             model_url=given.url, model=given.model, silence_timeout=600, total_timeout=600, wait_timeout=86400,
             people="everyone", data_file=f"{folder}/chats", api_url="http://studiohub",
             # The pauses for cooling count on the clock, so the time is judged afterwards, by the model's own seconds.
-            look_further=True, look_further_seconds=86400,
+            look_further=True, look_further_seconds=86400, plan_changes=True,
         )  # fmt: skip
         client = Recorded(settings)
         desk = Desk(client, settings, today)
@@ -149,10 +172,14 @@ async def main() -> None:
                 if any((one["n"], one["at"]) == (n, at) for one in done):
                     conversation = None
                     continue
-                got = await desk.ask(words, conversation)
+                changes = given.part == "changes"
+                got = await (desk.ask_and_confirm if changes else desk.ask)(words, conversation)
                 conversation = got["last"].get("conversation_id")
                 line = {"n": n, "at": at, "question": words, **got, "machine": given.machine}
-                if expected is not None:
+                if changes:
+                    line["right"] = done_right(expected[0], got)
+                    line["wanted"] = sorted(expected[0] or [])
+                elif expected is not None:
                     line["right"] = scored(expected, got)
                 with kept.open("a") as file:
                     file.write(json.dumps(line, ensure_ascii=False) + "\n")
