@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from studiohub_assistant.bulk import _CATEGORIES, Proposer, _all_refused, _category, _listed, _Phrases, _type_called
 from studiohub_assistant.checks import STATUS_WORDS, _person_written, mentions, plain
@@ -76,6 +76,12 @@ class Make(BaseModel):
     category: Word | None = None
     work: list[Word] = Field(default_factory=list, max_length=20)
     on: list[Word] = Field(default_factory=list, max_length=MOST)
+
+    @field_validator("codes", "names", "work", "on")
+    @classmethod
+    def _filled(cls, words: list[str]) -> list[str]:
+        return [word for word in words if word.strip()]  # the model writes [""] for none
+
     person: Word | None = None
     priority: Priority | None = None
     due: date | None = None
@@ -172,6 +178,7 @@ class Planner(Proposer):
         self._found = found
         self._new: dict[str, tuple[str, str]] = {}  # each new code in plain words: its kind, and the code
         self._made: dict[int, list[tuple[str, str]]] = {}  # what each change creates
+        self._called: dict[str, str] = {}  # a code the model gave a new asset -> the one it gets from its name
         self._mine: list[str] = []  # what the person did not write
         self._doubts: list[str] = []
         self._is_set = False
@@ -239,7 +246,9 @@ class Planner(Proposer):
         if (unused or excepted) and not self._told:
             self._told = True
             if unused:
-                raise Wrong(f"They also wrote {', '.join(unused)}, which no step uses. Use it, or ask what it is for.")
+                raise Wrong(
+                    f"They also wrote {', '.join(unused)}, which no step uses. Use it, or ask what it is for. If it is an episode or sequence that does not exist yet, create it in a change before the others."
+                )
             raise Wrong(f"They wrote “{left[0]}”, and no step leaves anything out. Look up the rows again.")  # type: ignore[index]
         theirs = [word for group in words_left(rest, _PLAIN) for word in group]
         unused += [word for word in theirs if plain(word) not in project and not self._word_used(word, used, changes)]
@@ -417,7 +426,10 @@ class Planner(Proposer):
                 return code, {"$new": code}
         found = await self._put_in(parent, into)
         if found is None:
-            raise Wrong(f"There is no {parent} {into}. Create it in a change before this one if they ask for it, else ask.")  # fmt: skip
+            if not mentions(into, self._words):
+                raise Wrong(f"There is no {parent} {into}. Use the one they named, or ask which.")
+            more = ", and its episode too if that does not exist" if parent == "sequence" and self._episodic else ""
+            raise Wrong(f"There is no {parent} {into}. Put a change before this one that creates it{more}: they see it and confirm.")  # fmt: skip
         if not mentions(into, self._words):
             self._mine.append(f"{parent} {found['code']}")
         return found["code"], found["id"]
@@ -437,7 +449,9 @@ class Planner(Proposer):
             inside = await self._numbered_in_episodes(codes)
         data: Row = {("sequence_id" if kind == "shot" else "episode_id"): place[1]} if place else {}
         where = f" in {place[0]}" if place else ""
-        names = [*change.names]
+        # "step 1" again, or the code as its own name, is no name.
+        same = {plain(word) for word in (*codes, *change.codes)}
+        names = [] if all(plain(name) in same for name in change.names) else [*change.names]
         if names and len(names) != len(codes):
             raise Wrong(f"There are {len(codes)} codes and {len(names)} names. Give one name for each code, or none.")
         self._mine += [f"name {name}" for name in names if not mentions(name, self._words)]
@@ -507,7 +521,10 @@ class Planner(Proposer):
         self._mine += [f"name {name}" for name in names if not mentions(name, self._words)]
         if not any(mentions(word, self._words) for word in (category, f"{category}s")):
             self._mine.append(f"category {category}")
-        return await self._asset_items(names, category)
+        items = await self._asset_items(names, category)
+        if len(change.codes) == len(change.names) == len(items):
+            self._called |= {plain(code): one[0] for code, one in zip(change.codes, items, strict=True)}
+        return items
 
     async def _tasks_on(self, change: Make) -> list[tuple[str, Row, str, str]]:
         if change.codes or change.names or change.into:
@@ -539,19 +556,26 @@ class Planner(Proposer):
         """ "Comp" for Compositing."""
         return any(len(word) > 2 and plain(name).startswith(word) for word in plain(self._words).split())
 
+    def _created(self, change: int) -> list[tuple[str, str]]:
+        return [one for one in self._made.get(change, []) if one[0] in {"shot", "asset"}]
+
     async def _targets(self, text: str) -> list[tuple[str, Row]]:
         """The shots and assets one entry of ``on`` names."""
-        if step := re.fullmatch(r"\s*step\s*(\d+)\s*", text, re.I):
+        step = re.fullmatch(r"\s*step\s*(\d+)\s*", text, re.I)
+        looked = self._found.get(int(step[1])) if step else None
+        if step and not (looked and looked.kind in {"shots", "assets"}) and self._created(int(step[1])):
+            text, step = f"change {step[1]}", None  # "step 2" for what change 2 creates: step 2 is no such look-up
+        if step:
             found = self._rows_of(int(step[1]))
             if found.kind not in {"shots", "assets"}:
                 raise Wrong(f"Step {step[1]} holds {found.kind}. Tasks are made on shots or assets: look those up.")
             return [(found.kind.removesuffix("s"), {"id": row["_id"], "code": row["code"]}) for row in found.rows]
         if change := re.fullmatch(r"\s*change\s*(\d+)\s*", text, re.I):
-            new = [one for one in self._made.get(int(change[1]), []) if one[0] in {"shot", "asset"}]
+            new = self._created(int(change[1]))
             if not new:
                 raise Wrong(f"Change {change[1]} creates no shots or assets before this one.")
             return [(kind, {"id": {"$new": code}, "code": code}) for kind, code in new]
-        wanted = plain(text)
+        wanted = plain(self._called.get(plain(text), text))
         for one, (kind, code) in self._new.items():
             if kind in {"shot", "asset"} and (one == wanted or one.endswith(f" {wanted}")):
                 return [(kind, {"id": {"$new": code}, "code": code})]

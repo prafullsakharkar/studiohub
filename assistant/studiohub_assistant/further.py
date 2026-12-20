@@ -16,9 +16,8 @@ from dataclasses import replace
 from types import MappingProxyType
 from typing import Any
 
-from studiohub_assistant.checks import WHICH_RECORD
 from studiohub_assistant.choose import REMEMBERED
-from studiohub_assistant.extras import codes_in, thread_of
+from studiohub_assistant.extras import codes_in, priorities_in, thread_of
 from studiohub_assistant.guide import Topic
 from studiohub_assistant.lookups import Found, heading
 from studiohub_assistant.loop import Outcome
@@ -52,6 +51,21 @@ def _no_such_code(answer: Answer, said: str) -> bool:
         return False
     # "Shots in EP102" can be chosen as a sequence EP102: what it is was then not said, and is worth a look.
     return found[1] not in {"sequence", "episode"} or found[1] in said.casefold()
+
+
+# What a question back is about: a record, which the steps can find, or a value, which only the person knows.
+_WHICH_RECORD = re.compile(rf"\s*(?:which|what)\s+(?:[\w-]+\s+){{0,3}}?(?:{_KINDS}s?|record)\b", re.IGNORECASE)
+
+
+def _can_look_up(asked: str, said: str) -> bool:
+    """
+    Whether a question back about a change asks for what its words hold already: "Which project is SH005 in?".
+
+    "Which status?" and "Who should it go to?" are asked at once, and so is "Which task?" after a bare "approve it".
+    """
+    if asked.startswith("Which status") and priorities_in(said):
+        return True  # "... that is critical should be high instead" is no status
+    return bool(_WHICH_RECORD.match(asked)) and (ties_records(said) or bool(codes_in(said)))
 
 
 def _beside_the_page(text: str) -> bool:
@@ -92,15 +106,14 @@ def goes_further(
         return beyond
     if answer.card or isinstance(action, Decline):
         return False
+    if wants and isinstance(action, AskPerson):
+        return _can_look_up(answer.text, said[-1])  # whatever page the guide has beside it
     if page:
         return _beside_the_page(said[-1])
     if isinstance(action, SearchHelp) and _HOW_TO.match(said[-1]):
         return False
     if wants:
-        # "Which status?" is what is missing, and asked at once. Not when the request was too much for one action, or
-        # when they did say which: "the comp task of SH005".
-        described = answer.text == WHICH_RECORD and bool(codes_in(said[-1]))
-        return not isinstance(action, AskPerson) or ties_records(said[-1]) or described
+        return True
     if not answer.answered:
         return not _no_such_code(answer, said[-1])
     grouped = isinstance(action, RunMetric) and action.group_by != "none"

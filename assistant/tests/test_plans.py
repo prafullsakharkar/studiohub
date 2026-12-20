@@ -210,7 +210,7 @@ def test_a_value_that_is_missing_is_asked_at_once(desk):
     assert got["effect"] == [("tasks", "SH005_COMP", "status", "Approved")], got["answer"]
     got = ask(desk, "log 2 hours on the comp of SH005", {"action": "log_time", "task": "SH005_COMP", "hours": 2}, {"step": "hand_over", "to": "change"})  # fmt: skip
     assert got["answer"]["text"].startswith("Which task") and not got["offered"]
-    got = ask(desk, "add a comp task for shots that have no comp task", {"action": "ask_person", "question": "Which?"}, *NO_COMP, propose(make("task", work=["comp"], on=["step 2"])))  # fmt: skip
+    got = ask(desk, "add a comp task for shots that have no comp task", {"action": "ask_person", "question": "Which project or sequence should I look in for the shots?"}, *NO_COMP, propose(make("task", work=["comp"], on=["step 2"])))  # fmt: skip
     assert got["went"] and got["offered"]
 
 
@@ -309,6 +309,72 @@ def test_what_the_model_chose_itself_is_marked(desk):
     steps = look("sequences", must("code", "is", "SQ050")), propose(make("sequence", "SQ055", into="EP102"), make("shot", "SH300", into="SQ055"))  # fmt: skip
     got = ask(desk, words, NEW, *steps)
     assert "Not in your words, chosen by me: code SQ055, episode EP102, code SH300." in card(got)["notes"]
+
+
+# -- what the real model wrote (trial/results/stage3-first) -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("words,question", [
+    ("approve all the shots where every task is approved", "Which project or sequence are these shots in?"),
+    ("approve the comp task of SH005 and then the shot itself", "Which project is SH005 in?"),
+    ("make episode EP104 with the same sequences as EP102", "Which sequences from EP102 should I copy into EP104?"),
+    ("every open task of Arjun that is critical should be high instead", "Which status should these tasks get?"),
+])  # fmt: skip
+def test_what_can_be_looked_up_is_not_asked(desk, words, question):
+    steps = next(way for start, way in WAYS.items() if words.startswith(start))[1]
+    got = ask(desk, words, {"action": "ask_person", "question": question}, *steps)
+    assert got["went"] and done_right(ASKED[words], got), got["answer"]
+
+
+def test_step_2_for_what_change_2_creates(desk):
+    words = "add sequence SQ060 to EP102 with shots SH200 to SH220 step 10, each with a comp and a lighting task"
+    steps = look("episodes", must("code", "is", "EP102")), propose(
+        make("sequence", "SQ060", into="EP102", names=[""]), make("shot", "SH200 to SH220 step 10", into="SQ060"),
+        make("task", work=["Comp"], on=["step 2"]), make("task", work=["Lighting"], on=["step 2"]),
+    )  # fmt: skip
+    got = ask(desk, words, NEW, *steps)
+    assert done_right(ASKED[words], got), got["answer"]
+
+
+def test_a_step_that_holds_shots_is_meant_before_a_change_of_that_number(desk):
+    words = "make sequence SQ060 in EP102 with shot SH200, and a comp task on every shot that has none"
+    changes = make("sequence", "SQ060", into="EP102"), make("shot", "SH200", into="SQ060"), make("task", work=["comp"], on=["step 2"])  # fmt: skip
+    got = ask(desk, words, NEW, *NO_COMP, propose(*changes))
+    made = {code for kind, code, what, _ in got["effect"] if kind == "tasks" and what == "new"}
+    assert "MIRAGE_SH003_COMP" in made and "MIRAGE_SH200_COMP" not in made
+
+
+def test_an_asset_by_the_code_the_model_gave_it(desk):
+    words = "create the props Lantern and Rope with an FX task each for Bo"
+    changes = make("asset", "PR001", "PR002", names=["Lantern", "Rope"], category="Prop"), make("task", work=["FX"], on=["PR001", "PR002"], person="Bo")  # fmt: skip
+    got = ask(desk, words, {**NEW, "kind": "asset", "names": "Lantern, Rope"}, propose(*changes))
+    assert done_right(ASKED[words], got), got["answer"]
+
+
+@pytest.mark.parametrize("names", [[""], ["step 1"], ["SH005", "SH010", "SH015", "SH020"]])
+def test_a_code_again_is_no_name(desk, names):
+    words = "make a new sequence SQ060 in EP102 with the same shots as SQ050"
+    look_up = WAYS["make a new sequence"][1][0]
+    got = ask(desk, words, NEW, look_up, propose(make("sequence", "SQ060", into="EP102"), make("shot", "step 1", into="SQ060", names=names)))  # fmt: skip
+    assert done_right(ASKED[words], got), got["answer"]
+
+
+def test_an_episode_they_named_that_is_not_there_comes_first_on_the_same_card(desk):
+    words = "create shots 0010 to 0030 in sequence 001 of episode E001"
+    shots = make("shot", "0010 to 0030", into="001")
+    whole = propose(make("episode", "E001"), make("sequence", "001", into="E001"), shots)
+    got = ask(desk, words, {**NEW, "kind": "shot"}, propose(shots), whole)
+    assert "They also wrote E001, which no step uses." in told(desk) and "create it in a change before" in told(desk)
+    assert got["offered"] and len(got["effect"]) == 5, got["effect"]
+    assert "chosen by me" not in json.dumps(card(got))
+    words = "new sequence 001 in episode E001"
+    first = make("sequence", "001", into="E001")
+    got = ask(desk, words, NEW, propose(first), propose(make("episode", "E001"), first))
+    assert "There is no episode E001. Put a change before this one that creates it: they see it and confirm." in told(desk)  # fmt: skip
+    assert [one[0] for one in got["effect"]] == ["episodes", "sequences"]
+    # One they did not name is not made up.
+    ask(desk, "make a sequence SQ060 with shots in it", NEW, propose(make("sequence", "SQ060", into="E007")), ASK)  # fmt: skip
+    assert "There is no episode E007. Use the one they named, or ask which." in told(desk)
 
 
 def test_a_person_two_people_could_be_is_asked(desk):

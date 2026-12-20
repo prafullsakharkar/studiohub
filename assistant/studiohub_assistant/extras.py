@@ -109,7 +109,7 @@ def extras_of(said: Sequence[str], today: date) -> Extras:
         unassigned=nearest(lambda text: bool(UNASSIGNED.search(text))),
         unfinished=nearest(lambda text: bool(UNFINISHED.search(text))),
         statuses=nearest(_statuses),
-        priorities=nearest(_priorities),
+        priorities=nearest(priorities_in),
         codes=nearest(codes_in),
     )
 
@@ -138,7 +138,7 @@ def _statuses(text: str) -> tuple[str, ...]:
     return found if len(found) > 1 else ()
 
 
-def _priorities(text: str) -> tuple[str, ...]:
+def priorities_in(text: str) -> tuple[str, ...]:
     """ "High" alone can be anything; with "priority" or beside "critical" it is a priority."""
     found = {one.capitalize() for one in _PRIORITY.findall(text)}
     sure = "Critical" in found or re.search(r"\bpriorit(?:y|ies)\b", text, _I)
@@ -364,7 +364,7 @@ def only_a_part(action: Action, said: Sequence[str], project: str | None) -> boo
         return False
     if isinstance(action, LogTime) and action.note:
         words = re.sub(re.escape(action.note), " ", words, flags=_I)
-    if isinstance(action, SetTaskStatus | AssignTask) and (_priorities(words) or _A_DAY_TOO.search(words)):
+    if isinstance(action, SetTaskStatus | AssignTask) and (priorities_in(words) or _A_DAY_TOO.search(words)):
         return True
     return bool(_AND_THEN.search(words))
 
