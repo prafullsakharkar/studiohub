@@ -400,7 +400,7 @@ STATUS = {"action": "set_task_status"}
 class Desk:
     """People signed in to the running StudioHub, asking through the assistant, with the model's choice given."""
 
-    def __init__(self, live_server, users, tmp_path) -> None:
+    def __init__(self, live_server, users, tmp_path, **more) -> None:
         from django.conf import settings as django
         from django.db import connection
         from starlette.testclient import TestClient
@@ -416,7 +416,10 @@ class Desk:
             data_file=str(tmp_path / "chats"),
             people="everyone",
             time_zone=django.TIME_ZONE,
+            **more,
         )
+        self._steps: list[dict] = []  # what the model writes after its choice, one after the other
+        self.last_lines: list[str] = []
         self._chosen: dict = {}
         self._url = live_server.url
         self.people = {name: self._sign_in(name) for name in ("Super", "Lead", "Artist", "Other")}
@@ -424,8 +427,14 @@ class Desk:
             create_app(settings, model=ModelClient(settings, transport=httpx.MockTransport(self._model)))
         )
 
-    def _model(self, _: httpx.Request) -> httpx.Response:
-        body = {"message": {"content": json.dumps(self._chosen)}, "done": True, "done_reason": "stop"}
+    def _model(self, request: httpx.Request) -> httpx.Response:
+        said = json.loads(request.content)
+        chosen = self._chosen
+        if "page" in said["format"].get("properties", {}):
+            chosen = {"page": "none"}
+        elif self._steps and "looking things up" in said["messages"][0]["content"]:
+            chosen = self._steps.pop(0)
+        body = {"message": {"content": json.dumps(chosen)}, "done": True, "done_reason": "stop"}
         return httpx.Response(200, text=json.dumps(body))
 
     def _sign_in(self, name: str) -> dict[str, str]:
@@ -441,7 +450,15 @@ class Desk:
         body = {"message": words, "project_id": self.ids[project], **more}
         answer = self.client.post("/assistant/v1/chat", json=body, headers=self.people[who])
         assert answer.status_code == 200, (who, answer.text)
-        return json.loads(answer.text.strip().splitlines()[-1])
+        self.last_lines = answer.text.strip().splitlines()
+        return json.loads(self.last_lines[-1])
+
+    def further(self, who: str, words: str, *steps: dict, project: str = "MIRAGE", **more) -> dict:
+        """A question the first choice finds nothing for, and the steps the model then writes."""
+        self._steps = list(steps)
+        offered = self.offer(who, words, {"action": "search_help", "query": words[:40]}, project, **more)
+        assert not self._steps, (who, words, self._steps)
+        return offered
 
     def press(self, who: str, offered: dict, choice: str = "confirm") -> httpx.Response:
         return self.client.post(f"/assistant/v1/changes/{offered['proposal_id']}/{choice}", headers=self.people[who])
@@ -870,3 +887,221 @@ def test_episodes_and_what_goes_into_them(live_server, django_user_model, tmp_pa
 
         offered = desk.offer("Artist", "create episode E009", {"action": "create_records", "kind": "episode", "names": None}, "SERIES")  # fmt: skip
         assert offered["answer"]["card"] is None and not Episode.objects.filter(code="SERIES_E009").exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_step_by_step_look_ups_show_what_studiohub_shows_the_person(live_server, django_user_model, tmp_path):
+    """
+    The smarter assistant, stage 2: the look-ups against the real lists, as people with different reach.
+
+    The steps are written here, so this proves the look-ups and their reach, not the model. With
+    ASSISTANT_CAPTURE_FURTHER the answers are kept for the web application's tests (_further_flow.json).
+    """
+    from apps.identity.models import Role, UserRole
+
+    from studiohub_assistant.records import cut
+
+    desk = Desk(live_server, django_user_model.objects, tmp_path, look_further=True)
+    flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_FURTHER: step-by-step answers"}
+
+    def look(kind: str, *where: tuple, **more) -> dict:
+        must = [{"field": field, "op": op, "values": list(values)} for field, op, *values in where]
+        return {"step": "look_up", "why": "", "kind": kind, "project": None, "where": must, **more}
+
+    def say(text: str, table: int | None = None) -> dict:
+        return {"step": "answer", "text": text, "table": table}
+
+    def codes(answered: dict) -> list[str]:
+        table = answered["answer"]["table"]
+        return sorted(row["code"] for row in table["rows"]) if table else []
+
+    part = " You are shown only the Compositing department's work in MIRAGE, so there can be more."
+    with desk.client:
+        desk.people["Admin"] = desk._sign_in("Admin")
+        admin = django_user_model.objects.get(email="admin@example.test")
+        UserRole.objects.create(user=admin, role=Role.objects.get(code="ai-assistant"))
+
+        no_light = look("tasks", ("department", "is", "lighting")), look("shots", ("code", "not_in_step", "1.on"))
+        for who, text, shots in (
+            ("Super", "These.", ["SH020", "SH030"]),
+            ("Artist", "These.", ["SH020", "SH030"]),
+            # Reaches Compositing only: the shots of its tasks, and the answer says that it is a part.
+            ("Lead", "These." + part, ["SH010", "SH020"]),
+        ):
+            got = desk.further(who, "shots that have no lighting task", *no_light, say("These.", 2))
+            assert (codes(got), got["answer"]["text"]) == (shots, text), who
+            if who == "Super":
+                flow["tied"] = {"lines": list(desk.last_lines)}
+
+        mine = look("tasks", ("assignee", "is", "me"), ("status", "is_not", "Approved"), show=["status", "due"])
+        for who, tasks in (("Artist", ["SH010_COMP", "SH020_COMP"]), ("Super", [])):
+            assert codes(desk.further(who, "what's on my plate", mine, say("These.", 1))) == tasks, who
+
+        late = look("tasks", ("due", "before", "today"), ("status", "is_not", "Approved"), group_by="department")
+        for who, groups in (("Super", {COMP: 1, FX: 1}), ("Lead", {COMP: 1})):
+            got = desk.further(who, "who is struggling", late, say("See below.", 1))
+            assert {row["label"]: row["value"] for row in got["answer"]["table"]["rows"]} == groups, who
+            if who == "Super":
+                flow["groups"] = {"lines": list(desk.last_lines)}
+
+        # Through the shot to its sequence, the real names of every field, and each kind once.
+        there = look("tasks", ("sequence", "is", "SQ010"), show=["type", "on_kind", "estimated_hours", "logged_hours"])
+        assert len(codes(desk.further("Super", "what goes on in SQ010", there, say("These.", 1)))) == 5
+        for kind in ("projects", "episodes", "sequences", "assets", "versions", "people"):
+            got = desk.further("Admin", "tell me something", look(kind), say("These.", 1))
+            assert got["answer"]["looked_up"], (kind, got["answer"])
+
+        # Hours: an artist's own only, as StudioHub answers it, and the step says so.
+        hours = {"step": "add_up_history", "measure": "hours", "group_by": "person"}
+        people = {"Super": {"artist@example.test": 5.5, "lead@example.test": 2}, "Artist": {"artist@example.test": 5.5}}
+        for who, wanted in people.items():
+            got = desk.further(who, "who puts in the time", hours, say("See below.", 1))["answer"]
+            assert {row["label"]: row["value"] for row in got["table"]["rows"]} == wanted, who
+            assert ("your own only" in got["looked_up"][0]) is (who == "Artist")
+
+        # Another project, named by the person: there for the administrator, unknown to the supervisor.
+        goa = look("tasks", project="GOA")
+        assert codes(desk.further("Admin", "what about Goa", goa, say("These.", 1))) == ["GO010_COMP"]
+        got = desk.further("Super", "what about Goa", goa, {"step": "ask", "question": "Which project?"})
+        assert got["answer"]["text"] == "Which project?" and "GO010" not in json.dumps(got)
+        flow["asked"] = {"lines": list(desk.last_lines)}
+        # A deleted project's records are nobody's.
+        got = desk.further("Admin", "anything in Gone", look("tasks", project="GONE"), {"step": "ask", "question": "?"})
+        assert "GN010" not in json.dumps(got)
+
+    description = httpx.get(f"{live_server.url}/api/schema/?format=json", headers=desk.people["Admin"], timeout=60)
+    if description.status_code == 200:
+        kept = json.loads((Path(__file__).parents[1] / "studiohub_assistant/records.json").read_text())
+        assert cut(description.json()) == kept, "StudioHub's fields changed: write records.json again"
+    else:
+        pytest.fail(f"no API description to compare with: {description.status_code}")
+    if capture := os.environ.get("ASSISTANT_CAPTURE_FURTHER"):
+        Path(capture).write_text(json.dumps(flow, indent=2, ensure_ascii=False) + "\n")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_change_of_several_steps_goes_through_studiohubs_own_rules(live_server, django_user_model, tmp_path):
+    """
+    The smarter assistant, stage 3: one card for several steps, each carried out by StudioHub's own routes as the
+    person, with the ids StudioHub gives the new records.
+
+    The model's steps are written here. ASSISTANT_CAPTURE_PLANS keeps the answers for the web application's tests.
+    """
+    from apps.masterdata.models import MasterTaskType
+    from apps.production.models import Sequence, Shot, StatusHistory, Task
+
+    desk = Desk(live_server, django_user_model.objects, tmp_path, look_further=True, plan_changes=True)
+    for code, name in (("comp", COMP), ("roto", "Roto")):
+        MasterTaskType.objects.update_or_create(code=code, defaults={"name": name, "status": "active"})
+    flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_PLANS: several steps in one change"}
+
+    def look(kind: str, *where: tuple) -> dict:
+        must = [{"field": field, "op": op, "values": list(values)} for field, op, *values in where]
+        return {"step": "look_up", "why": "", "kind": kind, "project": None, "where": must}
+
+    def propose(*changes: dict) -> dict:
+        return {"step": "propose", "changes": list(changes)}
+
+    def card(offered: dict) -> dict:
+        assert offered["answer"]["card"], offered["answer"]
+        return offered["answer"]["card"]
+
+    copy = "make a new sequence SQ050 with the same shots as SQ010, each with a roto task for Artist"
+    copied = [
+        look("shots", ("sequence", "is", "SQ010")),
+        propose(
+            {"do": "create", "kind": "sequence", "codes": ["SQ050"]},
+            {"do": "create", "kind": "shot", "codes": ["step 1"], "into": "SQ050"},
+            {"do": "create", "kind": "task", "work": ["roto"], "on": ["change 2"], "person": "Artist"},
+        ),
+    ]
+    finish = "approve all the open tasks of SH020 and then the shot"
+    finished = [
+        look("tasks", ("on", "is", "SH020"), ("status", "is_not", "Approved")),
+        look("shots", ("code", "is", "SH020")),
+        propose({"do": "set", "rows": 1, "status": "Approved"}, {"do": "set", "rows": 2, "status": "Approved"}),
+    ]
+    with desk.client:
+        desk.people["Admin"] = desk._sign_in("Admin")
+
+        # An artist has no right to either: the answer is StudioHub's, and nothing is offered.
+        said = desk.further("Artist", copy, *copied)
+        assert (said["answer"]["card"], said["answer"]["text"]) == (
+            None, "You can't add sequences in StudioHub, so I can't do it for you.",
+        )  # fmt: skip
+        said = desk.further("Artist", finish, *finished)
+        assert said["answer"]["card"] is None and not StatusHistory.objects.filter(entity_code="SH020").exists(), said
+
+        # What stands on new records gets their ids from StudioHub, step after step.
+        offered = desk.further("Super", copy, *copied)
+        flow["steps"] = {"lines": list(desk.last_lines)}
+        assert [row[0] for row in card(offered)["rows"]] == [
+            "MIRAGE_SQ050", "MIRAGE_SH010", "MIRAGE_SH020", "MIRAGE_SH010_ROTO", "MIRAGE_SH020_ROTO",
+        ], offered["answer"]  # fmt: skip
+        assert not Sequence.objects.filter(code="MIRAGE_SQ050").exists(), "nothing before Confirm"
+        assert desk.press("Artist", offered).status_code == 404
+        ended = desk.press("Super", offered).json()
+        flow["done"] = ended
+        assert ended["answer"]["card"]["state"] == "done", ended
+        new = Shot.objects.filter(sequence__code="MIRAGE_SQ050")
+        assert sorted(new.values_list("code", flat=True)) == ["MIRAGE_SH010", "MIRAGE_SH020"]
+        made = Task.objects.filter(shot__in=new)
+        assert {(one.code, one.assignee.email, one.task_type.code) for one in made} == {
+            ("MIRAGE_SH010_ROTO", "artist@example.test", "roto"), ("MIRAGE_SH020_ROTO", "artist@example.test", "roto"),
+        }  # fmt: skip
+
+        # Again: every code is taken now, so there is no card.
+        said = desk.further("Super", copy, *copied)
+        assert said["answer"]["card"] is None, said["answer"]
+
+        # StudioHub's workflow decides which status can follow which: its reason is the answer.
+        said = desk.further("Super", finish, *finished)
+        assert said["answer"]["card"] is None
+        assert "SH020_COMP: A task cannot move from 'Retake' to 'Approved'." in said["answer"]["text"], said["answer"]
+
+        # A shot is approved once its tasks are (CR-87): refused as it is now, and done when the step runs.
+        Task.objects.filter(shot__code="SH020").update(status="Pending Review")
+        Shot.objects.filter(code="SH020").update(status="Pending Review")
+        offered = desk.further("Super", finish, *finished)
+        assert card(offered)["notes"][0].startswith("As things are now StudioHub would refuse SH020: "), offered
+        flow["refused_now"] = offered
+        ended = desk.press("Super", offered).json()["answer"]["card"]
+        assert ended["state"] == "done", ended
+        assert set(Task.objects.filter(shot__code="SH020").values_list("status", flat=True)) == {"Approved"}
+        assert Shot.objects.get(code="SH020").status == "Approved"
+
+        # The shot alone, with a task still open: StudioHub's reason, and no card.
+        alone = [look("shots", ("code", "is", "SH010")), propose({"do": "set", "rows": 1, "status": "Approved"})]
+        Shot.objects.filter(code="SH010").update(status="Pending Review")
+        said = desk.further("Super", "approve the shot SH010 with the open work on it", *alone)
+        assert (
+            said["answer"]["card"] is None
+            and "Approve these tasks first: SH010_COMP, SH010_FX." in said["answer"]["text"]
+        ), said["answer"]
+
+        # A step refused after others were made: they stay, and the card says where it stopped.
+        words = "make sequence SQ060 with shot SH600, then start the comp tasks that are not approved"
+        steps = [
+            look("tasks", ("department", "is", COMP), ("status", "is_not", "Approved")),
+            propose(
+                {"do": "create", "kind": "sequence", "codes": ["SQ060"]},
+                {"do": "create", "kind": "shot", "codes": ["SH600"], "into": "SQ060"},
+                {"do": "set", "rows": 1, "status": "Retake"},
+            ),
+        ]
+        said = desk.further("Super", words, *steps, {"step": "ask", "question": "Which status?"})
+        assert said["answer"]["text"] == "Which status?", "Retake is not what they wrote"
+        steps[1]["changes"][2]["status"] = "In Progress"
+        Task.objects.filter(code="SH010_COMP").update(status="Retake")
+        offered = desk.further("Super", words, *steps)
+        Shot.objects.create(code="MIRAGE_SH600", name="x", project_id=desk.ids["MIRAGE"])  # somebody was faster
+        ended = desk.press("Super", offered).json()
+        flow["partly"] = ended
+        assert ended["answer"]["card"]["state"] == "partly", ended
+        assert ended["answer"]["card"]["result"].startswith("Created sequence MIRAGE_SQ060. Then it stopped at “create the shot MIRAGE_SH600")  # fmt: skip
+        assert "Not tried: Move" in ended["answer"]["card"]["result"]
+        assert Sequence.objects.filter(code="MIRAGE_SQ060").exists()
+        assert Task.objects.get(code="SH010_COMP").status == "Retake"
+
+    if capture := os.environ.get("ASSISTANT_CAPTURE_PLANS"):
+        Path(capture).write_text(json.dumps(flow, indent=2, ensure_ascii=False) + "\n")

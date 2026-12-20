@@ -19,6 +19,8 @@ NOTHING = "nothing was changed"
 
 async def carry_out(api: StudioHub, plan: Plan) -> tuple[CardState, str]:
     """Where the change ended, and the sentence that says so."""
+    if plan.steps:
+        return await _carry_out_steps(api, [Plan(**one) for one in plan.steps])
     if plan.then:
         return await _carry_out_both(api, plan, Plan(**plan.then))
     if plan.rows or plan.made:
@@ -67,6 +69,57 @@ async def _carry_out_both(api: StudioHub, new: Plan, changes: Plan) -> tuple[Car
     return "partly", f"{made} The changes to the others: {changed.replace(NOTHING, 'none of them was changed')}"
 
 
+async def _carry_out_steps(api: StudioHub, plans: list[Plan]) -> tuple[CardState, str]:
+    """
+    One after the other, until one fails: what is made stays, and what was not done is named.
+
+    All records to change are looked at before the first step. Not again before each: a step can move the records of
+    the next one itself, as an approved last task moves its shot.
+    """
+    for one in plans:
+        if one.rows and (moved := await _moved(api, one)):
+            return moved
+    ids: dict[str, str] = {}
+    said: list[str] = []
+    for n, one in enumerate(plans):
+        try:
+            one.body["items"] = [_with_ids(item, ids) for item in one.body["items"]]
+            state, text = await _carry_out_many(api, one, looked=True, ids=ids)
+        except _NoId as gone:
+            state, text = "refused", f"StudioHub did not say where {gone} is, so the rest was not tried."
+        except StudioHubError:
+            # The sign-in can end between two steps. Before the first, the caller says it.
+            if not said:
+                raise
+            state, text = "refused", "StudioHub did not take the next step."
+        if state != "done":
+            if not said:
+                return state, text if n == len(plans) - 1 else f"{text} None of the steps after it was tried."
+            left = [f"{step.title[:1].upper()}{step.title[1:]}" for step in plans[n + 1 :]]
+            rest = f" Not tried: {'; '.join(left)}." if left else ""
+            why = text.replace(NOTHING, "that step changed nothing")
+            return "partly", f"{' '.join(said)} Then it stopped at “{one.title}”: {why}{rest}"
+        said.append(text)
+    return "done", " ".join(said)
+
+
+class _NoId(Exception):
+    """A new record whose id StudioHub did not give back."""
+
+
+def _with_ids(item: dict[str, Any], ids: dict[str, str]) -> dict[str, Any]:
+    """``{"$new": code}`` as the id the record got when an earlier step made it."""
+
+    def value(one: Any) -> Any:
+        if isinstance(one, dict) and one.keys() == {"$new"}:
+            if one["$new"] not in ids:
+                raise _NoId(one["$new"])
+            return ids[one["$new"]]
+        return one
+
+    return {**item, "data": {key: value(one) for key, one in item["data"].items()}} if "data" in item else item
+
+
 async def _moved(api: StudioHub, plan: Plan) -> tuple[CardState, str] | None:
     """Where it ends at once, because a record is not what the card showed any more."""
     try:
@@ -97,18 +150,21 @@ async def _now(api: StudioHub, plan: Plan) -> list[dict[str, Any]]:
     return [found[row["id"]] for row in plan.rows]
 
 
-async def _carry_out_many(api: StudioHub, plan: Plan) -> tuple[CardState, str]:
+async def _carry_out_many(
+    api: StudioHub, plan: Plan, *, looked: bool = False, ids: dict[str, str] | None = None
+) -> tuple[CardState, str]:
     """
     Several records in one request, which StudioHub makes whole or not at all (``atomic``).
 
-    New records need no reading first: StudioHub refuses a code that exists.
+    New records need no reading first: StudioHub refuses a code that exists. ``looked``: the others were read already.
+    ``ids`` takes the id of each new record, by its code.
     """
-    if plan.rows and (moved := await _moved(api, plan)):
+    if not looked and plan.rows and (moved := await _moved(api, plan)):
         return moved
     try:
         result = await api.send(plan.method, plan.path, plan.body, several=True)
     except Lost:
-        if await _made(api, plan):
+        if await _made(api, plan, ids):
             return "done", plan.done
         what = f"it created {plan.record}" if plan.made else f"the change to {plan.record} was made"
         return "unknown", f"StudioHub did not answer, so I can't tell whether {what}. Look at them before asking again."
@@ -116,6 +172,7 @@ async def _carry_out_many(api: StudioHub, plan: Plan) -> tuple[CardState, str]:
         why = f": {result.message}" if result.message else f", so {NOTHING}."
         return "refused", f"StudioHub refused{why}"
     if result.get("committed") and not result.get("failed"):
+        _keep_ids(plan, result, ids)
         return "done", plan.done
     codes = [item.get("code") for item in plan.body["items"]] if plan.made else [row["code"] for row in plan.rows]
     if errors := result.get("errors"):
@@ -123,7 +180,13 @@ async def _carry_out_many(api: StudioHub, plan: Plan) -> tuple[CardState, str]:
     return "refused", f"StudioHub refused, so {NOTHING}."
 
 
-async def _made(api: StudioHub, plan: Plan) -> bool:
+def _keep_ids(plan: Plan, answer: dict[str, Any], ids: dict[str, str] | None) -> None:
+    if ids is not None and plan.made:
+        rows = sorted(answer.get("results") or [], key=lambda row: row.get("index") or 0)
+        ids |= {code: str(row["id"]) for code, row in zip(plan.made, rows, strict=False) if row.get("id")}
+
+
+async def _made(api: StudioHub, plan: Plan, ids: dict[str, str] | None = None) -> bool:
     """After a lost answer: whether the change is there, on every record."""
     if plan.rows:
         try:
@@ -135,7 +198,10 @@ async def _made(api: StudioHub, plan: Plan) -> bool:
         found = await api.check(plan.check_path, {"project_id": plan.body["project_id"], "codes": plan.made})
     except StudioHubError:
         return False
-    return not isinstance(found, Refused) and [one["state"] for one in found["items"]] == ["EXISTS"] * len(plan.made)
+    if isinstance(found, Refused) or [one["state"] for one in found["items"]] != ["EXISTS"] * len(plan.made):
+        return False
+    _keep_ids(plan, found, ids)
+    return True
 
 
 def _holds(record: dict[str, Any], values: dict[str, Any]) -> bool:

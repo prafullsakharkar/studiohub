@@ -1,0 +1,70 @@
+{
+ "projects": {
+  "code": "text",
+  "name": "text",
+  "status": "text",
+  "workflow_type": "text",
+  "start_date": "date",
+  "delivery_date": "date",
+  "supervisor_name": "text",
+  "coordinator_name": "text"
+ },
+ "episodes": {
+  "code": "text",
+  "name": "text",
+  "status": "text",
+  "season_number": "number",
+  "air_date": "date",
+  "delivery_date": "date"
+ },
+ "sequences": {
+  "code": "text",
+  "name": "text",
+  "status": "text",
+  "lead_artist_name": "text"
+ },
+ "shots": {
+  "code": "text",
+  "name": "text",
+  "status": "text",
+  "sequence_code": "text",
+  "frame_in": "number",
+  "frame_out": "number",
+  "frame_count": "number"
+ },
+ "assets": {
+  "code": "text",
+  "name": "text",
+  "status": "text",
+  "category": "text"
+ },
+ "tasks": {
+  "code": "text",
+  "title": "text",
+  "status": "text",
+  "priority": "text",
+  "department": "text",
+  "task_type_name": "text",
+  "entity_code": "text",
+  "entity_type": "text",
+  "assignee_name": "text",
+  "reviewer_name": "text",
+  "due_date": "date",
+  "estimated_hours": "number",
+  "logged_hours": "number"
+ },
+ "versions": {
+  "code": "text",
+  "status": "text",
+  "entity_code": "text",
+  "task_code": "text",
+  "task_department": "text",
+  "artist_name": "text",
+  "task_reviewer_name": "text",
+  "created_at": "date"
+ },
+ "people": {
+  "full_name": "text",
+  "department_name": "text"
+ }
+}

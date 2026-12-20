@@ -35,7 +35,7 @@ from studiohub_assistant.extras import (
     says_status,
 )
 from studiohub_assistant.guide import Topic
-from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub
+from studiohub_assistant.studiohub import PAGE, Hidden, Person, StudioHub, StudioHubError
 from studiohub_assistant.tools import (
     Action,
     AddNote,
@@ -112,6 +112,10 @@ class Card:
     result: str | None = None
     # With several records, a row is a record. The ones Confirm leaves as they are, and why.
     left_out: list[tuple[str, str]] = field(default_factory=list)
+    # With several steps: the row each starts at, and what it does.
+    headings: list[tuple[int, str]] = field(default_factory=list)
+    # What the person should look at before they confirm: values they did not write, words that found no use.
+    notes: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -138,6 +142,10 @@ class Plan:
     made: list[str] = field(default_factory=list)
     # A second plan, as a dict, carried out after this one: a file can both add records and change others.
     then: dict[str, Any] | None = None
+    # Several plans, as dicts, in place of all the above: one after the other, until one fails (``plans``). ``title``
+    # names each of them. A new record a later one stands on is written as {"$new": its code}.
+    steps: list[dict[str, Any]] = field(default_factory=list)
+    title: str = ""
 
 
 @dataclass(slots=True)
@@ -161,13 +169,27 @@ class Answer:
     answered: bool = True
     # The name of the file that came with the question, to be shown beside it.
     file: str | None = None
+    # What was looked up, step by step and in words, when one action was not enough (``further``).
+    looked_up: list[str] = field(default_factory=list)
+    # The step-by-step route asked something back while preparing a change: a short reply goes on from it there.
+    asks: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
 class Unanswered(Exception):
-    """What to tell the person instead of an answer."""
+    """
+    What to tell the person instead of an answer.
+
+    ``beyond``: the request is more than one action can hold, not refused: worth the step-by-step route (``plans``).
+    ``missing``: the name that was not found among the kinds looked in (``Reader.worth_more``).
+    """
+
+    def __init__(self, text: str, *, beyond: bool = False, missing: str | None = None) -> None:
+        super().__init__(text)
+        self.beyond = beyond
+        self.missing = missing
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,6 +300,9 @@ class Reader:
         self._artist: str | None = None
         # Set with an offered card: what Confirm will do.
         self.plan: Plan | None = None
+        # Set when the request holds more than the answer does (``Unanswered.beyond``), or than the card offers.
+        self.beyond = False
+        self._missing: str | None = None
 
     async def answer(self, action: Action) -> Answer:
         try:
@@ -305,9 +330,28 @@ class Reader:
                 case _:
                     raise Unanswered("I can't do that yet.")
         except Unanswered as reason:
+            self.beyond, self._missing = reason.beyond, reason.missing
             return Answer(str(reason), answered=False)
         except Hidden:
             return Answer("I can't find that, or it isn't open to you.", answered=False)
+
+    async def worth_more(self) -> bool:
+        """
+        Whether a change this one action did not bring about, or only in part, may come about step by step.
+
+        Also when a name was not found because it is no code ("the animation on SH010"), or is the code of another
+        kind ("the lighting tasks in EP101"). A code that is nowhere stays "I can't find it", at once.
+        """
+        if self.beyond or not self._missing or not self._project:
+            return self.beyond
+        if not re.search(r"\d", self._missing):
+            return True
+        kinds = ("episode", "sequence", "shot", "asset", "task")
+        try:
+            found = await asyncio.gather(*(self._look(kind, self._missing) for kind in kinds))
+        except StudioHubError:
+            return False  # the answer there is stands
+        return any(exact for exact, _ in found)
 
     # -- the user guide ------------------------------------------------------------------------------------------
 
@@ -937,7 +981,7 @@ class Reader:
             return exact[0]
         if exact:
             raise Unanswered(f"There are {len(exact)} {kind}s called {name}. Please give the code.")
-        raise Unanswered(f"I can't find {kind} {name}{self._in_project(kind)}.")
+        raise Unanswered(f"I can't find {kind} {name}{self._in_project(kind)}.", missing=name)
 
     # -- reading --------------------------------------------------------------------------------------------------
 
@@ -1023,6 +1067,7 @@ class Reader:
                 raise Unanswered("I can't do that yet.")
         if answer.card and only_a_part(action, self._said, (self._project or {}).get("code")):
             answer.text += " I make one change at a time: this card is for that alone, so ask for the rest after it."
+            self.beyond = not isinstance(action, LogTime | AddNote)  # time and notes are no part of a plan
         return answer
 
     def _may(self, code: str, doing: str) -> None:

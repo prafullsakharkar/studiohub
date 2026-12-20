@@ -13,6 +13,8 @@ import { AssistantButton } from '../AssistantButton';
 /** The assistant's chat (CR-102), served from docs/sync/samples/assistant/_chat_flow.json. */
 type Said = { request: { message: string; project_id: string }; lines: string[] };
 const flow = loadSample<{ counts: Said; hours: Said; list: Said; record: Said; not_found: Said; conversations: { results: { id: string; title: string }[] }; conversation: { messages: { question: string }[] }; hidden: { status: number; body: unknown } }>('assistant/_chat_flow.json');
+/** Step-by-step answers, recorded the same way. */
+const further = loadSample<{ tied: { lines: string[] } }>('assistant/_further_flow.json');
 const PROJECT = flow.counts.request.project_id;
 const PAST = flow.conversations.results[0];
 const answerOf = (said: Said): Answer => JSON.parse(said.lines.at(-1) as string).answer;
@@ -188,6 +190,44 @@ describe('asking', () => {
     ]) {
       line(sent);
       await waitFor(() => expect(screen.getByRole('status').textContent).toBe(shown));
+    }
+  });
+
+  it('when one action is not enough: says what is being looked up, then shows the answer and how it was found', async () => {
+    replies = [lines(...further.tied.lines)];
+    await openPanel();
+    say('shots that have no lighting task');
+    expect(await screen.findByText('These.')).toBeTruthy();
+    const answer = answerOf(further.tied as Said);
+    expect(answer.looked_up).toHaveLength(2);
+    const how = screen.getByText('How I looked this up').closest('details') as HTMLDetailsElement;
+    expect(how.open).toBe(false);
+    expect(within(how).getAllByRole('listitem', { hidden: true }).map((one) => one.textContent)).toEqual(answer.looked_up);
+    expect(screen.getByRole('link', { name: 'SH020' }).getAttribute('href')).toMatch(/^\/shots\//);
+  });
+
+  it.each([
+    ['{"step": "looking", "what": "tasks"}', 'Looking up tasks…'],
+    ['{"step": "looking", "what": "submitted_versions"}', 'Looking up submitted versions…'],
+    ['{"step": "looking"}', 'Looking further…'],
+    ['{"step": "choosing", "ahead": 1}', 'Waiting: 1 question ahead of yours…'],
+  ])('while it works, %s reads "%s"', async (sent, shown) => {
+    const stream = new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(new TextEncoder().encode(`${sent}\n`)) });
+    replies = [() => new Response(stream, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })];
+    await openPanel();
+    say('one');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(shown));
+  });
+
+  it('an ordinary answer, and one kept from before, say nothing of steps', () => {
+    for (const looked_up of [[], undefined]) {
+      render(
+        <MemoryRouter>
+          <AnswerView answer={{ ...answerOf(flow.counts), looked_up }} />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByText('How I looked this up')).toBeNull();
+      cleanup();
     }
   });
 
@@ -536,6 +576,63 @@ describe('a change', () => {
     fireEvent.click(within(card()).getByRole('button', { name: 'Confirm' }));
     expect(await within(card()).findByText('SH010_COMP is now Pending Review.')).toBeTruthy();
     expect(new Set(decisionsAsked().map(({ path }) => path)).size).toBe(1);
+  });
+});
+
+/** Stage 3: several steps in one card, served from docs/sync/samples/assistant/_plan_flow.json. */
+describe('a change of several steps', () => {
+  const plans = loadSample<{ steps: { lines: string[] }; done: { answer: Answer }; refused_now: { answer: Answer }; partly: { answer: Answer } }>('assistant/_plan_flow.json');
+  const card = (title: string) => within(screen.getByRole('group', { name: title }));
+  const show = (answer: Answer) =>
+    render(
+      <MemoryRouter>
+        <AnswerView answer={answer} proposalId="one" onDecide={() => undefined} />
+      </MemoryRouter>,
+    );
+
+  it('lists every record under its step, and after Confirm says what each step did', async () => {
+    replies = [lines(...plans.steps.lines)];
+    await openPanel();
+    say('make a new sequence SQ050 with the same shots as SQ010, each with a roto task for Artist');
+    expect(await screen.findByText('Shall I create the sequence MIRAGE_SQ050, then create 2 shots in MIRAGE_SQ050, then create 2 tasks?')).toBeTruthy();
+    const steps = card('3 steps in MIRAGE');
+    const rows = steps.getAllByRole('row').map((row) => row.textContent);
+    expect(rows.slice(1)).toEqual([
+      '1. Create the sequence MIRAGE_SQ050',
+      'MIRAGE_SQ050Sequence',
+      '2. Create 2 shots in MIRAGE_SQ050',
+      'MIRAGE_SH010Shot in MIRAGE_SQ050',
+      'MIRAGE_SH020Shot in MIRAGE_SQ050',
+      '3. Create 2 tasks',
+      'MIRAGE_SH010_ROTORoto on MIRAGE_SH010 · Artist Test',
+      'MIRAGE_SH020_ROTORoto on MIRAGE_SH020 · Artist Test',
+    ]);
+    expect(steps.getByText('Before you confirm')).toBeTruthy();
+    expect(steps.getByText('The steps run in this order. If StudioHub refuses one, the ones before it stay.')).toBeTruthy();
+
+    decisions.push(() => json(plans.done));
+    fireEvent.click(steps.getByRole('button', { name: 'Confirm' }));
+    expect(await card('3 steps in MIRAGE').findByText('Created sequence MIRAGE_SQ050. Created 2 shots in MIRAGE_SQ050. Created 2 tasks.')).toBeTruthy();
+    expect(screen.queryByText('Before you confirm')).toBeNull();
+  });
+
+  it('says before Confirm what StudioHub would refuse as things are', () => {
+    show(plans.refused_now.answer);
+    expect(screen.getByText('As things are now StudioHub would refuse SH020: Approve these tasks first: SH020_COMP, SH020_FX. The steps before may change that.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeTruthy();
+  });
+
+  it('a step that failed: what was made, where it stopped and what was not tried', () => {
+    show(plans.partly.answer);
+    const end = screen.getByRole('status');
+    expect(end.textContent).toMatch(/^Created sequence MIRAGE_SQ060\. Then it stopped at “create the shot MIRAGE_SH600 .*Not tried: Move SH010_COMP to In Progress\.$/);
+    expect(end.className).toContain('amber');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('one record in two steps is listed under both', () => {
+    const { container } = show({ ...plans.refused_now.answer, card: { ...(plans.refused_now.answer.card as NonNullable<Answer['card']>), rows: [['SH020', 'On Hold', 'Retake'], ['SH020', 'Retake', 'Approved']], headings: [[0, '1. One'], [1, '2. Two']] } });
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
   });
 });
 

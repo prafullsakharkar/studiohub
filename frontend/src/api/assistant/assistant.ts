@@ -27,7 +27,7 @@ export type Chart = 'bar' | 'line';
 
 /**
  * A change waiting for the person's Confirm (phase 4). `offered` waits; the others are where it ended: `changed` means the
- * record moved on first and nothing was written; `partly` that a file's new records were made and its changes to others not.
+ * record moved on first and nothing was written; `partly` that some of it was made and the rest not, as `result` says.
  */
 export type CardState = 'offered' | 'done' | 'partly' | 'refused' | 'changed' | 'cancelled' | 'expired' | 'unknown';
 
@@ -38,6 +38,10 @@ export interface Card {
   rows: [label: string, now: Value, after: Value][];
   /** With several records: the ones Confirm leaves as they are, and why; absent from cards kept from before. */
   left_out?: [code: string, reason: string][];
+  /** With several steps: the row each starts at, and what it does; absent from cards kept from before. */
+  headings?: [row: number, text: string][];
+  /** What to look at before Confirm: a value the person did not write, or a step StudioHub can only check later. */
+  notes?: string[];
   link: string;
   state: CardState;
   /** The sentence that says where it ended. */
@@ -66,6 +70,8 @@ export interface Answer {
   card?: Card | null;
   /** The name of the file that came with the question. */
   file?: string | null;
+  /** What was looked up, step by step, when one action was not enough; absent from answers kept from before. */
+  looked_up?: string[];
 }
 
 export interface Conversation {
@@ -97,12 +103,14 @@ export interface SheetFile {
 /** The most records a file may hold: one request to StudioHub, made whole or not at all. */
 export const MOST_FILE_ROWS = 500;
 
-export type Step = 'choosing' | 'reading';
+export type Step = 'choosing' | 'reading' | 'looking';
 
 /** What the service is doing. `ahead`: how many questions have to end first, while this one waits for its turn. */
 export interface Progress {
   step: Step;
   ahead?: number;
+  /** While `looking`, when one action was not enough: the kind of record or the figure being looked up. */
+  what?: string;
 }
 
 /** A question that got no answer. `code` is the service's own, or what the failed request amounts to. */
@@ -142,6 +150,7 @@ export const deleteConversation = (id: string): Promise<unknown> => apiClient.de
 interface Line {
   step?: Step;
   ahead?: number;
+  what?: string;
   answer?: Answer;
   conversation_id?: string;
   /** With a card: the one id that confirms it. Given once, to this page; a reloaded conversation has none. */
@@ -164,7 +173,7 @@ async function readLines(response: Response, onStep: (progress: Progress) => voi
     for (const line of lines) {
       if (!line.trim()) continue;
       last = JSON.parse(line) as Line;
-      if (last.step) onStep({ step: last.step, ahead: last.ahead });
+      if (last.step) onStep({ step: last.step, ahead: last.ahead, what: last.what });
     }
     if (done) return last;
   }

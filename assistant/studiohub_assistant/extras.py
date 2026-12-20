@@ -18,11 +18,13 @@ from studiohub_assistant.checks import mentions, names_a_time, plain
 from studiohub_assistant.tools import (
     Action,
     AddNote,
+    AssignTask,
     ListShots,
     ListTasks,
     ListVersions,
     LogTime,
     RunMetric,
+    SetTaskStatus,
     is_write,
 )
 
@@ -70,7 +72,7 @@ _PRIORITY = re.compile(r"\b(critical|high|medium|low)\b", _I)
 _CODE = re.compile(r"(?<![\w-])[A-Za-z]{2,}[A-Za-z_-]*\d[\w-]*")
 
 
-def _thread(said: Sequence[str]) -> list[str]:
+def thread_of(said: Sequence[str]) -> list[str]:
     """The newest message first, and those it goes on from."""
     thread = []
     for text in reversed(said):
@@ -93,7 +95,7 @@ class Extras:
 
 
 def extras_of(said: Sequence[str], today: date) -> Extras:
-    thread = _thread(said)
+    thread = thread_of(said)
 
     def nearest[T](read: Callable[[str], T]) -> T:
         # "And SH020?" takes the place of the SH010 before it.
@@ -107,7 +109,7 @@ def extras_of(said: Sequence[str], today: date) -> Extras:
         unassigned=nearest(lambda text: bool(UNASSIGNED.search(text))),
         unfinished=nearest(lambda text: bool(UNFINISHED.search(text))),
         statuses=nearest(_statuses),
-        priorities=nearest(_priorities),
+        priorities=nearest(priorities_in),
         codes=nearest(codes_in),
     )
 
@@ -136,7 +138,7 @@ def _statuses(text: str) -> tuple[str, ...]:
     return found if len(found) > 1 else ()
 
 
-def _priorities(text: str) -> tuple[str, ...]:
+def priorities_in(text: str) -> tuple[str, ...]:
     """ "High" alone can be anything; with "priority" or beside "critical" it is a priority."""
     found = {one.capitalize() for one in _PRIORITY.findall(text)}
     sure = "Critical" in found or re.search(r"\bpriorit(?:y|ies)\b", text, _I)
@@ -227,7 +229,7 @@ def on_its_page(text: str) -> str:
 
 def by_artist(said: Sequence[str]) -> bool:
     """ "Versions by Priya" are the ones Priya made. Only a word for reviewing makes Priya the reviewer."""
-    return not any(_REVIEW.search(text) for text in _thread(said))
+    return not any(_REVIEW.search(text) for text in thread_of(said))
 
 
 def refusal(action: Action, said: Sequence[str], extras: Extras) -> str | None:
@@ -302,9 +304,13 @@ DONT = re.compile(r"\b(?:do\s+not|don['’]?t|never|should\s*n['’]?t|must\s*n[
 _TAKE_AWAY = re.compile(r"\b(?:remove|delete|subtract|deduct|undo|minus)\b", _I)
 _AND_THEN = re.compile(
     r"\b(?:and|then|also)\s+(?:also\s+|then\s+)?"
-    r"(?:set|mark|move|change|start|log|add|assign|reassign|give|approve|send|put|make)\b",
+    r"(?:set|mark|move|change|start|log|add|assign|reassign|give|approve|send|put|make"
+    # "Approve SH010_COMP and then the shot".
+    r"|the\s+(?:shot|asset|sequence|episode|task)s?)\b",
     _I,
 )
+# "Assign it to Bo, due friday": a day it was due already is no wish.
+_A_DAY_TOO = re.compile(r"(?<!\bwas )(?<!\bis )(?<!\bare )\bdue\b|\bdeadline\b", _I)
 _NOT_A_NAME = {"me", "myself", "the", "a", "an", "my", "this", "that", "today", "yesterday", "review", "it", "now"}
 _FOR_SOMEBODY = re.compile(
     r"\b(?:for|on behalf of|as)\s+([^\W\d_]{2,})(?!\w|['’]s\s+(?!time|hours|timesheet))"
@@ -358,6 +364,8 @@ def only_a_part(action: Action, said: Sequence[str], project: str | None) -> boo
         return False
     if isinstance(action, LogTime) and action.note:
         words = re.sub(re.escape(action.note), " ", words, flags=_I)
+    if isinstance(action, SetTaskStatus | AssignTask) and (priorities_in(words) or _A_DAY_TOO.search(words)):
+        return True
     return bool(_AND_THEN.search(words))
 
 

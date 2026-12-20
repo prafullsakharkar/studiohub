@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import ssl
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -55,6 +55,9 @@ class Person:
     # StudioHub's permission codes, to leave out a change the person clearly can't make. The API still decides.
     permissions: frozenset[str] = frozenset()
     is_superuser: bool = False
+    # Projects of which StudioHub shows this person a part only (a membership for a department or a show): the
+    # project's code, and whose work it is, such as "the Compositing department's".
+    sees_part: dict[str, str] = field(default_factory=dict)
 
     def may(self, code: str) -> bool:
         return self.is_superuser or code in self.permissions
@@ -185,6 +188,7 @@ class StudioHub:
             email=str(me.get("email") or ""),
             permissions=frozenset(str(code) for code in me.get("permissions") or []),
             is_superuser=me.get("is_superuser") is True,
+            sees_part=_parts(me),
         )
 
     async def _settled(self) -> None:
@@ -192,6 +196,24 @@ class StudioHub:
             await self.get("projects/", page_size=1)
         except Hidden:
             return
+
+
+def _parts(me: dict[str, Any]) -> dict[str, str]:
+    """By project code, what a membership that names a department or a show leaves the person to see."""
+    if me.get("is_superuser") is True or me.get("all_projects") is True:
+        return {}
+    whole, parts = set(), {}
+    for one in me.get("project_memberships") or []:
+        if one.get("status", "active") != "active":
+            continue
+        code, department = str(one.get("project_code") or ""), str(one.get("department") or "").strip()
+        if department:
+            parts[code] = f"the {department} department's"
+        elif one.get("department_id") or one.get("show_id"):
+            parts[code] = "one department's" if one.get("department_id") else "one show's"
+        else:
+            whole.add(code)
+    return {code: whose for code, whose in parts.items() if code not in whole}
 
 
 def _code(body: Any) -> str | None:
