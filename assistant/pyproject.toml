@@ -36,6 +36,8 @@ ignore = ["S101"]
 "{tests,live}/*" = ["E501", "SIM117", "S105", "S106", "S107"]
 # The question set is a table: one question a row.
 "evals/*" = ["E501"]
+# The trial's tables: one record, question or kind a row.
+"trial/*" = ["E501"]
 # The tables of columns: one kind a row.
 "studiohub_assistant/{reads,bulk}.py" = ["E501"]
 # The lists of words, and the sentences said back.
