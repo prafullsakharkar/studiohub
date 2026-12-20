@@ -45,6 +45,8 @@ _ASKED_PLACE = re.compile(r"Which (episode|sequence) should the ")
 _ONE_WORD = re.compile(r"\s*[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)*\s*\.?\s*")
 # As StudioHub codes the tasks of a template.
 _UNSAFE = re.compile(r"[^A-Z0-9_-]+")
+# "With the same shots as SQ050": the codes have to be looked up.
+_LIKE = re.compile(r"\b(?:same|like|copy|copies|duplicate|match(?:ing)?)\b", re.IGNORECASE)
 _TASK_CODE = 44
 _BECAME = {"status": "{}", "assignee_id": "assigned to {}", "priority": "{} priority", "due_date": "due {}"}
 
@@ -81,7 +83,7 @@ class Proposer(Reader):
                     raise Unanswered("You wrote not to, so I changed nothing. Tell me only what to do.")
                 return await (self._change(action) if isinstance(action, ChangeMany) else self._create(action))
         except Unclear as reason:
-            raise Unanswered(str(reason)) from None
+            raise Unanswered(str(reason), beyond=reason.beyond) from None
         return await super()._propose(action)
 
     def _for_several(self, action: SetTaskStatus | AssignTask) -> ChangeMany | None:
@@ -107,29 +109,13 @@ class Proposer(Reader):
         self._may(f"{kind}.update", f"change {kind}s")
         if kind == "shot" and (action.person or action.priority or action.due):
             raise Unanswered(
-                "On shots I can set only the status. People, priorities and due dates are set on their tasks."
+                "On shots I can set only the status. People, priorities and due dates are set on their tasks.",
+                beyond=True,
             )
         if kind == "task" and action.status and action.status not in get_args(TaskStatus):
             raise Unanswered(f"A task has no status {action.status}.")
-        if action.person and is_nobody(action.person):
-            raise Unanswered(
-                "I can give tasks to a person, but not take them off one. You can do that on each task's page."
-            )
         wanted_rows, due = selection_of(action, self._said, self._day)
-        new: Row = {}  # as StudioHub answers it
-        sent: Row = {}  # as StudioHub takes it
-        shown: dict[str, str] = {}
-        if action.status:
-            new["status"] = sent["status"] = shown["status"] = action.status
-        if action.person:
-            user, name = await self._who(action.person)
-            shown["assignee_id"] = (self._person.name or "you") if name == "you" else name
-            new["assignee_id"] = sent["assignee"] = user
-        if action.priority:
-            new["priority"] = sent["priority"] = shown["priority"] = action.priority
-        if due:
-            new["due_date"] = sent["due_date"] = due.isoformat()
-            shown["due_date"] = f"{due:%a} {day(due)}"
+        new, sent, shown = await self._new_values(action.status, action.person, action.priority, due)
         chosen = await self._chosen(kind, wanted_rows)
         if not chosen.rows:
             raise Unanswered(f"There are no {self._words_for(kind, chosen, 2)} to change.")
@@ -151,10 +137,6 @@ class Proposer(Reader):
         if not taken:
             raise Unanswered(_all_refused(left_out))
 
-        def now(row: Row) -> str:
-            values = {**row, "assignee_id": row.get("assignee_name"), "due_date": _day_of(row.get("due_date"))}
-            return _listed(str(values.get(key) or ("Nobody" if key == "assignee_id" else "None")) for key in new)
-
         after = _listed(shown.values())
         one = taken[0]["code"] if len(taken) == 1 else None
         which = one or self._words_for(kind, chosen, len(taken), counted=True)
@@ -169,7 +151,11 @@ class Proposer(Reader):
         )  # fmt: skip
         title = f"Change {one or many(len(taken), kind)}"
         card = Card(
-            action.action, title, [(row["code"], now(row), after) for row in taken], f"/{kind}s", left_out=left_out
+            action.action,
+            title,
+            [(row["code"], self._values_now(row, new), after) for row in taken],
+            f"/{kind}s",
+            left_out=left_out,
         )
         text = f"Shall I {asks}?"
         if same:
@@ -177,6 +163,35 @@ class Proposer(Reader):
         return Answer(
             text + _left_out(left_out), card=card, link=KINDS[kind].page + str(taken[0]["id"]) if one else None
         )
+
+    async def _new_values(
+        self, status: str | None, person: str | None, priority: str | None, due: date | None
+    ) -> tuple[Row, Row, dict[str, str]]:
+        """The new values as StudioHub answers them, as it takes them, and as the card shows them."""
+        if person and is_nobody(person):
+            raise Unanswered(
+                "I can give tasks to a person, but not take them off one. You can do that on each task's page."
+            )
+        new: Row = {}
+        sent: Row = {}
+        shown: dict[str, str] = {}
+        if status:
+            new["status"] = sent["status"] = shown["status"] = status
+        if person:
+            user, name = await self._who(person)
+            shown["assignee_id"] = (self._person.name or "you") if name == "you" else name
+            new["assignee_id"] = sent["assignee"] = user
+        if priority:
+            new["priority"] = sent["priority"] = shown["priority"] = priority
+        if due:
+            new["due_date"] = sent["due_date"] = due.isoformat()
+            shown["due_date"] = f"{due:%a} {day(due)}"
+        return new, sent, shown
+
+    @staticmethod
+    def _values_now(row: Row, new: Row) -> str:
+        values = {**row, "assignee_id": row.get("assignee_name"), "due_date": _day_of(row.get("due_date"))}
+        return _listed(str(values.get(key) or ("Nobody" if key == "assignee_id" else "None")) for key in new)
 
     def _words_for(self, kind: str, chosen: _Chosen, number: int, *, counted: bool = False) -> str:
         noun = kind if number == 1 else f"{kind}s"
@@ -216,7 +231,8 @@ class Proposer(Reader):
             if found and (places or wanted.filters):
                 await self._words_known(kind, wanted.rest)  # a word that is nothing known is said as that
                 raise Unanswered(
-                    f"You named {found[0]['code']} and also described other {kind}s. Ask for one, then for the other."
+                    f"You named {found[0]['code']} and also described other {kind}s. Ask for one, then for the other.",
+                    beyond=True,
                 )
             if found:
                 return _Chosen(found)
@@ -271,7 +287,7 @@ class Proposer(Reader):
                 return kind, found[0]
             if found:
                 raise Unanswered(f"Which {code} do you mean: {', '.join(row['code'] for row in found[:5])}?")
-        raise Unanswered(f"I can't find {code}{self._in_project(kinds[0])}.")
+        raise Unanswered(f"I can't find {code}{self._in_project(kinds[0])}.", missing=code)
 
     async def _between(self, kind: str, wanted: Span) -> list[Row]:
         """What exists from one code to another: 010 to 050 takes 015 too."""
@@ -314,7 +330,8 @@ class Proposer(Reader):
             people or departments or types or wanted.unassigned or wanted.priorities or wanted.due or wanted.overdue
         ):
             raise Unanswered(
-                "I can pick shots by code, sequence and status only. For a person, a department or a date, ask about the tasks."
+                "I can pick shots by code, sequence and status only. For a person, a department or a date, ask about the tasks.",
+                beyond=True,
             )
         keep: list[Callable[[Row], bool]] = []
         said: list[str] = []
@@ -392,7 +409,8 @@ class Proposer(Reader):
                         else "code, shot, sequence, department, kind of task, person, status, priority and due date"
                     )
                     raise Unanswered(
-                        f"I can't tell what “{group[at]}” means here, so I prepared nothing. I can pick {kind}s by {by}."
+                        f"I can't tell what “{group[at]}” means here, so I prepared nothing. I can pick {kind}s by {by}.",
+                        beyond=True,
                     )
                 at += size
         return list(dict.fromkeys(departments)), types, people
@@ -409,6 +427,9 @@ class Proposer(Reader):
                         f"That list has {table['total']:,} {kind}s and I showed {len(links)}. Describe the ones you mean, such as by sequence or department."
                     )
                 return list(await asyncio.gather(*(self._api.get(link.removeprefix("/") + "/") for link in links)))
+            if card and card.get("headings"):
+                # Several steps hold several kinds, and the rows don't say which.
+                raise Unanswered(f"Which {kind}s of that card do you mean? Give their codes.", beyond=True)
             if card and card["link"] == page.rstrip("/"):
                 return [(await self._exact((kind,), code))[1] for code, _, _ in card["rows"]]
             if card and card["link"].startswith(page):
@@ -457,6 +478,7 @@ class Proposer(Reader):
         if new.first_for:
             typed, then = new.first_for
             text = f"I can't find {kind} {typed} in {project['code']}. Shall I create {items[0][0]}{where} first? After Confirm, write “go on” for the {then}."
+            self.beyond = True
         answer = Answer(text, card=card)
         if link:
             answer.link, answer.link_name = link
@@ -515,13 +537,14 @@ class Proposer(Reader):
     def _one_place(kind: str, read: Making) -> tuple[str | None, list[str]]:
         """The code of the one sequence or episode the new records go into, and the codes to make."""
         if len({plain(code) for code in read.places}) > 1:
-            raise Unanswered(f"I can make them in one {kind} at a time.")
+            raise Unanswered(f"I can make them in one {kind} at a time.", beyond=True)
         return (read.places[0] if read.places else None), [code for code in read.codes if code not in read.places]
 
     def _codes_to_make(self, kind: str, read: Making, codes: list[str]) -> list[str]:
         if read.rest:
             raise Unanswered(
-                f"I can't tell what “{read.rest[0][0]}” means here, so I prepared nothing. I can make {kind}s with a code and their place, one kind at a time."
+                f"I can't tell what “{read.rest[0][0]}” means here, so I prepared nothing. I can make {kind}s with a code and their place, one kind at a time.",
+                beyond=True,
             )
         # Episodes are counted one by one, sequences and shots mostly in tens.
         by_one = 1 if kind == "episode" else None
@@ -530,7 +553,10 @@ class Proposer(Reader):
             example = {"shot": "SH010 to SH050, step 10", "sequence": "SQ010 and SQ020", "episode": "E001 to E010"}[
                 kind
             ]
-            raise Unanswered(f"Which codes should the {kind}s get? Such as {example}.")
+            raise Unanswered(
+                f"Which codes should the {kind}s get? Such as {example}.",
+                beyond=bool(_LIKE.search(" ".join(self._said[-1:]))),
+            )
         if read.count and read.count > 1 and len(codes) == 1:
             head, digits, tail = split_code(codes[0])
             if not digits:
@@ -553,7 +579,9 @@ class Proposer(Reader):
             text = f"{text[: season.start()]} | {text[season.end() :]}"
         read = making("episode", text)
         if read.places:
-            raise Unanswered(f"An episode stands in the project itself, so I can't put it in {read.places[0]}.")
+            raise Unanswered(
+                f"An episode stands in the project itself, so I can't put it in {read.places[0]}.", beyond=True
+            )
         codes = self._codes_to_make("episode", read, list(read.codes))
         about = "Episode" + (f", season {season[1]}" if season else "")
         return _New(
@@ -678,11 +706,15 @@ class Proposer(Reader):
         episodes = {row["id"]: row["code"] for row in await self._every("episodes/", project_id=project["id"])}
         return self._carried([(row["code"], episodes.get(row.get("episode_id"))) for row in rows], codes)
 
-    async def _numbered_in_sequences(self, sequence: Row, codes: list[str]) -> bool:
-        """Whether this project's shots carry their sequence's code (MUS_100_001_0010): as in this one, else as elsewhere."""
+    async def _numbered_in_sequences(self, sequence: Row | None, codes: list[str]) -> bool:
+        """
+        Whether this project's shots carry their sequence's code (MUS_100_001_0010): as in this one, else as elsewhere.
+
+        Without a ``sequence`` it is a new one, which holds no shots yet.
+        """
         project = self._need_project()["id"]
         pairs: list[tuple[str, str | None]] = []
-        for params in ({"sequence_id": sequence["id"]}, {}):
+        for params in [*([{"sequence_id": sequence["id"]}] if sequence else []), {}]:
             rows = (await self._api.get("shots/", project_id=project, **params, page_size=PAGE))["results"]
             if pairs := [(row["code"], row["sequence_code"]) for row in rows if row.get("sequence_code")]:
                 break
@@ -711,10 +743,21 @@ class Proposer(Reader):
             about = named if named and not read.codes and not read.spans else [*named, *await self._about(read)]
         if len(about) * len(types) > 4 * MOST:
             raise Unanswered(f"That is {len(about) * len(types):,} tasks, and I can make {MOST} at a time.")
+        items = await self._task_items(about, types)
+        where = f" on {about[0][1]['code']}" if len(about) == 1 else ""
+        link = (KINDS[about[0][0]].page + str(about[0][1]["id"]), about[0][1]["code"]) if where else None
+        return _New(items, where, link)
+
+    async def _task_items(self, about: list[tuple[str, Row]], types: list[Row]) -> list[tuple[str, Row, str, str]]:
+        """A task of each of ``types`` on each record. One whose id is no text does not exist yet, so it has none."""
         project = self._need_project()
-        pages = await asyncio.gather(
-            *(self._every("tasks/", project_id=project["id"], entity_id=row["id"]) for _, row in about)
-        )
+
+        async def its_tasks(row: Row) -> list[Row]:
+            if not isinstance(row["id"], str):
+                return []
+            return await self._every("tasks/", project_id=project["id"], entity_id=row["id"])
+
+        pages = await asyncio.gather(*(its_tasks(row) for _, row in about))
         items = []
         for (kind, row), tasks in zip(about, pages, strict=True):
             has = {str(task.get("task_type_id")): task["code"] for task in tasks}
@@ -730,9 +773,7 @@ class Proposer(Reader):
                 there = has.get(str(one["id"]))
                 why = f"{row['code']} already has a {one['name']} task, {there}." if there else ""
                 items.append((code, data, f"{one['name']} on {row['code']}", why))
-        where = f" on {about[0][1]['code']}" if len(about) == 1 else ""
-        link = (KINDS[about[0][0]].page + str(about[0][1]["id"]), about[0][1]["code"]) if where else None
-        return _New(items, where, link)
+        return items
 
     async def _named_assets(self, read: Making, catalog: list[Row]) -> tuple[Making, list[tuple[str, Row]]]:
         """ "A roto task for Castle Gate": assets are called by their name, which is no code."""
@@ -758,7 +799,8 @@ class Proposer(Reader):
                         break
                 else:
                     raise Unanswered(
-                        f"StudioHub has no kind of task called “{group[at]}”. It has {', '.join(row['name'] for row in catalog[:25])}."
+                        f"StudioHub has no kind of task called “{group[at]}”. It has {', '.join(row['name'] for row in catalog[:25])}.",
+                        beyond=True,
                     )
                 at += size
         if not types:
@@ -813,11 +855,17 @@ class Proposer(Reader):
         categories = [_category(word) or word for group in read.rest for word in _joined(group)]
         if unknown := [one for one in categories if one not in _CATEGORIES]:
             raise Unanswered(
-                f"I can't tell what “{unknown[0]}” means here, so I prepared nothing. I can make assets with a name and a category."
+                f"I can't tell what “{unknown[0]}” means here, so I prepared nothing. I can make assets with a name and a category.",
+                beyond=True,
             )
         if len(set(categories)) != 1:
-            raise Unanswered(f"Which category are they: {', '.join(_CATEGORIES)}? I can take one at a time.")
-        category = categories[0]
+            raise Unanswered(
+                f"Which category are they: {', '.join(_CATEGORIES)}? I can take one at a time.",
+                beyond=len(set(categories)) > 1,
+            )
+        return _New(await self._asset_items(names, categories[0]))
+
+    async def _asset_items(self, names: list[str], category: str) -> list[tuple[str, Row, str, str]]:
         types = (await self._api.get("platform/master-data/asset-types"))["results"]
         same = [row["id"] for row in types if row["status"] == "active" and plain(row["name"]) == plain(category)]
         start = f"{self._need_project()['code'].upper()}_"
@@ -826,7 +874,7 @@ class Proposer(Reader):
             code = re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_")
             data = {"name": name, "category": category, **({"asset_type_id": same[0]} if same else {})}
             items.append((code if code.startswith(start) else start + code, data, f"{name}, {category}", ""))
-        return _New(items)
+        return items
 
 
 # -- words ------------------------------------------------------------------------------------------------------------

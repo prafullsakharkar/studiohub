@@ -41,4 +41,4 @@ ignore = ["S101"]
 # The tables of columns: one kind a row.
 "studiohub_assistant/{reads,bulk,records,loop,lookups}.py" = ["E501"]
 # The lists of words, and the sentences said back.
-"studiohub_assistant/many.py" = ["E501", "SIM905"]
+"studiohub_assistant/{many,plans}.py" = ["E501", "SIM905"]

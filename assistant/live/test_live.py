@@ -977,3 +977,131 @@ def test_step_by_step_look_ups_show_what_studiohub_shows_the_person(live_server,
         pytest.fail(f"no API description to compare with: {description.status_code}")
     if capture := os.environ.get("ASSISTANT_CAPTURE_FURTHER"):
         Path(capture).write_text(json.dumps(flow, indent=2, ensure_ascii=False) + "\n")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_change_of_several_steps_goes_through_studiohubs_own_rules(live_server, django_user_model, tmp_path):
+    """
+    The smarter assistant, stage 3: one card for several steps, each carried out by StudioHub's own routes as the
+    person, with the ids StudioHub gives the new records.
+
+    The model's steps are written here. ASSISTANT_CAPTURE_PLANS keeps the answers for the web application's tests.
+    """
+    from apps.masterdata.models import MasterTaskType
+    from apps.production.models import Sequence, Shot, StatusHistory, Task
+
+    desk = Desk(live_server, django_user_model.objects, tmp_path, look_further=True, plan_changes=True)
+    for code, name in (("comp", COMP), ("roto", "Roto")):
+        MasterTaskType.objects.update_or_create(code=code, defaults={"name": name, "status": "active"})
+    flow: dict = {"_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_PLANS: several steps in one change"}
+
+    def look(kind: str, *where: tuple) -> dict:
+        must = [{"field": field, "op": op, "values": list(values)} for field, op, *values in where]
+        return {"step": "look_up", "why": "", "kind": kind, "project": None, "where": must}
+
+    def propose(*changes: dict) -> dict:
+        return {"step": "propose", "changes": list(changes)}
+
+    def card(offered: dict) -> dict:
+        assert offered["answer"]["card"], offered["answer"]
+        return offered["answer"]["card"]
+
+    copy = "make a new sequence SQ050 with the same shots as SQ010, each with a roto task for Artist"
+    copied = [
+        look("shots", ("sequence", "is", "SQ010")),
+        propose(
+            {"do": "create", "kind": "sequence", "codes": ["SQ050"]},
+            {"do": "create", "kind": "shot", "codes": ["step 1"], "into": "SQ050"},
+            {"do": "create", "kind": "task", "work": ["roto"], "on": ["change 2"], "person": "Artist"},
+        ),
+    ]
+    finish = "approve all the open tasks of SH020 and then the shot"
+    finished = [
+        look("tasks", ("on", "is", "SH020"), ("status", "is_not", "Approved")),
+        look("shots", ("code", "is", "SH020")),
+        propose({"do": "set", "rows": 1, "status": "Approved"}, {"do": "set", "rows": 2, "status": "Approved"}),
+    ]
+    with desk.client:
+        desk.people["Admin"] = desk._sign_in("Admin")
+
+        # An artist has no right to either: the answer is StudioHub's, and nothing is offered.
+        said = desk.further("Artist", copy, *copied)
+        assert (said["answer"]["card"], said["answer"]["text"]) == (
+            None, "You can't add sequences in StudioHub, so I can't do it for you.",
+        )  # fmt: skip
+        said = desk.further("Artist", finish, *finished)
+        assert said["answer"]["card"] is None and not StatusHistory.objects.filter(entity_code="SH020").exists(), said
+
+        # What stands on new records gets their ids from StudioHub, step after step.
+        offered = desk.further("Super", copy, *copied)
+        flow["steps"] = {"lines": list(desk.last_lines)}
+        assert [row[0] for row in card(offered)["rows"]] == [
+            "MIRAGE_SQ050", "MIRAGE_SH010", "MIRAGE_SH020", "MIRAGE_SH010_ROTO", "MIRAGE_SH020_ROTO",
+        ], offered["answer"]  # fmt: skip
+        assert not Sequence.objects.filter(code="MIRAGE_SQ050").exists(), "nothing before Confirm"
+        assert desk.press("Artist", offered).status_code == 404
+        ended = desk.press("Super", offered).json()
+        flow["done"] = ended
+        assert ended["answer"]["card"]["state"] == "done", ended
+        new = Shot.objects.filter(sequence__code="MIRAGE_SQ050")
+        assert sorted(new.values_list("code", flat=True)) == ["MIRAGE_SH010", "MIRAGE_SH020"]
+        made = Task.objects.filter(shot__in=new)
+        assert {(one.code, one.assignee.email, one.task_type.code) for one in made} == {
+            ("MIRAGE_SH010_ROTO", "artist@example.test", "roto"), ("MIRAGE_SH020_ROTO", "artist@example.test", "roto"),
+        }  # fmt: skip
+
+        # Again: every code is taken now, so there is no card.
+        said = desk.further("Super", copy, *copied)
+        assert said["answer"]["card"] is None, said["answer"]
+
+        # StudioHub's workflow decides which status can follow which: its reason is the answer.
+        said = desk.further("Super", finish, *finished)
+        assert said["answer"]["card"] is None
+        assert "SH020_COMP: A task cannot move from 'Retake' to 'Approved'." in said["answer"]["text"], said["answer"]
+
+        # A shot is approved once its tasks are (CR-87): refused as it is now, and done when the step runs.
+        Task.objects.filter(shot__code="SH020").update(status="Pending Review")
+        Shot.objects.filter(code="SH020").update(status="Pending Review")
+        offered = desk.further("Super", finish, *finished)
+        assert card(offered)["notes"][0].startswith("As things are now StudioHub would refuse SH020: "), offered
+        flow["refused_now"] = offered
+        ended = desk.press("Super", offered).json()["answer"]["card"]
+        assert ended["state"] == "done", ended
+        assert set(Task.objects.filter(shot__code="SH020").values_list("status", flat=True)) == {"Approved"}
+        assert Shot.objects.get(code="SH020").status == "Approved"
+
+        # The shot alone, with a task still open: StudioHub's reason, and no card.
+        alone = [look("shots", ("code", "is", "SH010")), propose({"do": "set", "rows": 1, "status": "Approved"})]
+        Shot.objects.filter(code="SH010").update(status="Pending Review")
+        said = desk.further("Super", "approve the shot SH010 with the open work on it", *alone)
+        assert (
+            said["answer"]["card"] is None
+            and "Approve these tasks first: SH010_COMP, SH010_FX." in said["answer"]["text"]
+        ), said["answer"]
+
+        # A step refused after others were made: they stay, and the card says where it stopped.
+        words = "make sequence SQ060 with shot SH600, then start the comp tasks that are not approved"
+        steps = [
+            look("tasks", ("department", "is", COMP), ("status", "is_not", "Approved")),
+            propose(
+                {"do": "create", "kind": "sequence", "codes": ["SQ060"]},
+                {"do": "create", "kind": "shot", "codes": ["SH600"], "into": "SQ060"},
+                {"do": "set", "rows": 1, "status": "Retake"},
+            ),
+        ]
+        said = desk.further("Super", words, *steps, {"step": "ask", "question": "Which status?"})
+        assert said["answer"]["text"] == "Which status?", "Retake is not what they wrote"
+        steps[1]["changes"][2]["status"] = "In Progress"
+        Task.objects.filter(code="SH010_COMP").update(status="Retake")
+        offered = desk.further("Super", words, *steps)
+        Shot.objects.create(code="MIRAGE_SH600", name="x", project_id=desk.ids["MIRAGE"])  # somebody was faster
+        ended = desk.press("Super", offered).json()
+        flow["partly"] = ended
+        assert ended["answer"]["card"]["state"] == "partly", ended
+        assert ended["answer"]["card"]["result"].startswith("Created sequence MIRAGE_SQ060. Then it stopped at “create the shot MIRAGE_SH600")  # fmt: skip
+        assert "Not tried: Move" in ended["answer"]["card"]["result"]
+        assert Sequence.objects.filter(code="MIRAGE_SQ060").exists()
+        assert Task.objects.get(code="SH010_COMP").status == "Retake"
+
+    if capture := os.environ.get("ASSISTANT_CAPTURE_PLANS"):
+        Path(capture).write_text(json.dumps(flow, indent=2, ensure_ascii=False) + "\n")

@@ -27,7 +27,7 @@ export type Chart = 'bar' | 'line';
 
 /**
  * A change waiting for the person's Confirm (phase 4). `offered` waits; the others are where it ended: `changed` means the
- * record moved on first and nothing was written; `partly` that a file's new records were made and its changes to others not.
+ * record moved on first and nothing was written; `partly` that some of it was made and the rest not, as `result` says.
  */
 export type CardState = 'offered' | 'done' | 'partly' | 'refused' | 'changed' | 'cancelled' | 'expired' | 'unknown';
 
@@ -38,6 +38,10 @@ export interface Card {
   rows: [label: string, now: Value, after: Value][];
   /** With several records: the ones Confirm leaves as they are, and why; absent from cards kept from before. */
   left_out?: [code: string, reason: string][];
+  /** With several steps: the row each starts at, and what it does; absent from cards kept from before. */
+  headings?: [row: number, text: string][];
+  /** What to look at before Confirm: a value the person did not write, or a step StudioHub can only check later. */
+  notes?: string[];
   link: string;
   state: CardState;
   /** The sentence that says where it ended. */

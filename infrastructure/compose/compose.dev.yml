@@ -112,6 +112,8 @@ services:
       # The smarter assistant, stage 2 (docs/assistant/smarter-2-reading.md): on here only, until it has been measured.
       ASSISTANT_LOOK_FURTHER: ${ASSISTANT_DEV_LOOK_FURTHER:-true}
       ASSISTANT_LOOK_FURTHER_SECONDS: ${ASSISTANT_DEV_LOOK_FURTHER_SECONDS:-60}   # this card is slower than production's
+      # Stage 3, a change of several steps as one card (docs/assistant/smarter-3-changing.md): on here only as well.
+      ASSISTANT_PLAN_CHANGES: ${ASSISTANT_DEV_PLAN_CHANGES:-true}
     extra_hosts:
       - "ollama-host:host-gateway"
     volumes:

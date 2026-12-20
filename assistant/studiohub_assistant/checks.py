@@ -155,6 +155,9 @@ def written(value: str, text: str) -> bool:
     )
 
 
+WHICH_RECORD = "Which task or record do you mean? Please give its code."
+
+
 def question_for(action: Action, text: str) -> str | None:
     """
     The question to ask instead of proposing ``action``, or ``None`` when the person wrote every value.
@@ -169,7 +172,7 @@ def question_for(action: Action, text: str) -> str | None:
         return None  # The codes and names are read from the person's own words (``many``), and asked for there.
     record = action.record if isinstance(action, AddNote) else getattr(action, "task", "")
     if plain(record) in _STAND_INS or not mentions(record, text):
-        return "Which task or record do you mean? Please give its code."
+        return WHICH_RECORD
     match action:
         case LogTime() if not any(abs(action.hours - hours) < 0.01 for hours in written_hours(text)):
             return f"How many hours should I log on {action.task}?"

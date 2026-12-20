@@ -1,0 +1,203 @@
+{
+  "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_PLANS: several steps in one change",
+  "steps": {
+    "lines": [
+      "{\"step\": \"choosing\"}",
+      "{\"step\": \"reading\"}",
+      "{\"step\": \"looking\", \"what\": \"shots\"}",
+      "{\"answer\": {\"text\": \"Shall I create the sequence MIRAGE_SQ050, then create 2 shots in MIRAGE_SQ050, then create 2 tasks?\", \"table\": null, \"link\": null, \"fields\": [], \"chart\": null, \"guide\": [], \"guide_title\": null, \"link_name\": null, \"card\": {\"change\": \"plan\", \"title\": \"3 steps in MIRAGE\", \"rows\": [[\"MIRAGE_SQ050\", null, \"Sequence\"], [\"MIRAGE_SH010\", null, \"Shot in MIRAGE_SQ050\"], [\"MIRAGE_SH020\", null, \"Shot in MIRAGE_SQ050\"], [\"MIRAGE_SH010_ROTO\", null, \"Roto on MIRAGE_SH010 · Artist Test\"], [\"MIRAGE_SH020_ROTO\", null, \"Roto on MIRAGE_SH020 · Artist Test\"]], \"link\": \"/sequences\", \"state\": \"offered\", \"result\": null, \"left_out\": [], \"headings\": [[0, \"1. Create the sequence MIRAGE_SQ050\"], [1, \"2. Create 2 shots in MIRAGE_SQ050\"], [3, \"3. Create 2 tasks\"]], \"notes\": [\"Steps 2 and 3 stand on records that are not there yet, so StudioHub checks that when it runs.\", \"The steps run in this order. If StudioHub refuses one, the ones before it stay.\"]}, \"answered\": true, \"file\": null, \"looked_up\": [\"1. Shots in MIRAGE where sequence is SQ010\"], \"asks\": false}, \"conversation_id\": \"70b1c764-35b2-413c-adfc-5df7026f8380\", \"proposal_id\": \"wyXlcV_pfIIwhHrZqSTs4Tvn267grdvu\"}"
+    ]
+  },
+  "done": {
+    "answer": {
+      "text": "Shall I create the sequence MIRAGE_SQ050, then create 2 shots in MIRAGE_SQ050, then create 2 tasks?",
+      "table": null,
+      "link": null,
+      "fields": [],
+      "chart": null,
+      "guide": [],
+      "guide_title": null,
+      "link_name": null,
+      "card": {
+        "change": "plan",
+        "title": "3 steps in MIRAGE",
+        "rows": [
+          [
+            "MIRAGE_SQ050",
+            null,
+            "Sequence"
+          ],
+          [
+            "MIRAGE_SH010",
+            null,
+            "Shot in MIRAGE_SQ050"
+          ],
+          [
+            "MIRAGE_SH020",
+            null,
+            "Shot in MIRAGE_SQ050"
+          ],
+          [
+            "MIRAGE_SH010_ROTO",
+            null,
+            "Roto on MIRAGE_SH010 · Artist Test"
+          ],
+          [
+            "MIRAGE_SH020_ROTO",
+            null,
+            "Roto on MIRAGE_SH020 · Artist Test"
+          ]
+        ],
+        "link": "/sequences",
+        "state": "done",
+        "result": "Created sequence MIRAGE_SQ050. Created 2 shots in MIRAGE_SQ050. Created 2 tasks.",
+        "left_out": [],
+        "headings": [
+          [
+            0,
+            "1. Create the sequence MIRAGE_SQ050"
+          ],
+          [
+            1,
+            "2. Create 2 shots in MIRAGE_SQ050"
+          ],
+          [
+            3,
+            "3. Create 2 tasks"
+          ]
+        ],
+        "notes": [
+          "Steps 2 and 3 stand on records that are not there yet, so StudioHub checks that when it runs.",
+          "The steps run in this order. If StudioHub refuses one, the ones before it stay."
+        ]
+      },
+      "answered": true,
+      "file": null,
+      "looked_up": [
+        "1. Shots in MIRAGE where sequence is SQ010"
+      ],
+      "asks": false
+    }
+  },
+  "refused_now": {
+    "answer": {
+      "text": "Shall I move these 2 tasks to Approved, then move SH020 to Approved?",
+      "table": null,
+      "link": null,
+      "fields": [],
+      "chart": null,
+      "guide": [],
+      "guide_title": null,
+      "link_name": null,
+      "card": {
+        "change": "plan",
+        "title": "2 steps in MIRAGE",
+        "rows": [
+          [
+            "SH020_COMP",
+            "Pending Review",
+            "Approved"
+          ],
+          [
+            "SH020_FX",
+            "Pending Review",
+            "Approved"
+          ],
+          [
+            "SH020",
+            "Pending Review",
+            "Approved"
+          ]
+        ],
+        "link": "/tasks",
+        "state": "offered",
+        "result": null,
+        "left_out": [],
+        "headings": [
+          [
+            0,
+            "1. Move these 2 tasks to Approved"
+          ],
+          [
+            2,
+            "2. Move SH020 to Approved"
+          ]
+        ],
+        "notes": [
+          "As things are now StudioHub would refuse SH020: Approve these tasks first: SH020_COMP, SH020_FX. The steps before may change that.",
+          "The steps run in this order. If StudioHub refuses one, the ones before it stay."
+        ]
+      },
+      "answered": true,
+      "file": null,
+      "looked_up": [
+        "1. Tasks in MIRAGE where for is SH020 and status is not Approved",
+        "2. Shots in MIRAGE where code is SH020"
+      ],
+      "asks": false
+    },
+    "conversation_id": "3f3b31fa-c8bc-44d0-a843-a2b3ddaa2f7f",
+    "proposal_id": "Gl82A3VSW88U7T5Oj8MeZQGso8n_euLX"
+  },
+  "partly": {
+    "answer": {
+      "text": "Shall I create the sequence MIRAGE_SQ060, then create the shot MIRAGE_SH600 in MIRAGE_SQ060, then move SH010_COMP to In Progress?",
+      "table": null,
+      "link": null,
+      "fields": [],
+      "chart": null,
+      "guide": [],
+      "guide_title": null,
+      "link_name": null,
+      "card": {
+        "change": "plan",
+        "title": "3 steps in MIRAGE",
+        "rows": [
+          [
+            "MIRAGE_SQ060",
+            null,
+            "Sequence"
+          ],
+          [
+            "MIRAGE_SH600",
+            null,
+            "Shot in MIRAGE_SQ060"
+          ],
+          [
+            "SH010_COMP",
+            "Retake",
+            "In Progress"
+          ]
+        ],
+        "link": "/sequences",
+        "state": "partly",
+        "result": "Created sequence MIRAGE_SQ060. Then it stopped at “create the shot MIRAGE_SH600 in MIRAGE_SQ060”: StudioHub refused MIRAGE_SH600, so that step changed nothing: A record with this code already exists. Not tried: Move SH010_COMP to In Progress.",
+        "left_out": [],
+        "headings": [
+          [
+            0,
+            "1. Create the sequence MIRAGE_SQ060"
+          ],
+          [
+            1,
+            "2. Create the shot MIRAGE_SH600 in MIRAGE_SQ060"
+          ],
+          [
+            2,
+            "3. Move SH010_COMP to In Progress"
+          ]
+        ],
+        "notes": [
+          "Step 2 stands on records that are not there yet, so StudioHub checks that when it runs.",
+          "The steps run in this order. If StudioHub refuses one, the ones before it stay."
+        ]
+      },
+      "answered": true,
+      "file": null,
+      "looked_up": [
+        "1. Tasks in MIRAGE where department is Compositing and status is not Approved"
+      ],
+      "asks": false
+    }
+  }
+}

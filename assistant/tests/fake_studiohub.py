@@ -12,6 +12,7 @@ and an atomic batch with a row in ``refuse_rows`` (code -> message) writes nothi
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from typing import Any
@@ -100,6 +101,7 @@ class FakeStudioHub:
             "bo": {"id": BO, "full_name": "Bo Rao", "email": "bo@example.test", "permissions": ["assistant.use"], "project_memberships": [], "sees": {MIRAGE}},
         }  # fmt: skip
         self.requests: list[httpx.Request] = []
+        self.new_ids = itertools.count(1)
         self.answers: dict[str, httpx.Response] = {}
         # What ``analytics/query/`` answers, over an empty answer; the tests set the figures.
         self.added_up: dict[str, Any] = {}
@@ -162,7 +164,7 @@ class FakeStudioHub:
                 return httpx.Response(404, json={"detail": "none"})
             assert body.keys() <= {"status", "assignee"}, f"tasks/ is not changed through {body.keys()}"
             if "assignee" in body:
-                found[0].update(assignee_id=body["assignee"], assignee_name=NAMES.get(body["assignee"], ""))
+                found[0].update(assignee_id=body["assignee"], assignee_name=self._name(body["assignee"]))
             found[0].update({key: value for key, value in body.items() if key == "status"})
             made = found[0]
         elif request.method == "POST" and path == "timelogs/":
@@ -184,7 +186,10 @@ class FakeStudioHub:
         rows = [row for row in self.data[kind] if row["project_id"] == body["project_id"]]
         codes = {row["code"].upper(): row for row in rows}
         if what == "check-existence":
-            return {"items": [{"code": code, "state": "EXISTS" if code in codes else "NEW"} for code in body["codes"]]}
+            return {
+                "items": [{"code": code, "state": "EXISTS" if code in codes else "NEW"} for code in body["codes"]],
+                "results": [{"index": n, "id": codes.get(code, {}).get("id")} for n, code in enumerate(body["codes"])],
+            }
         assert body.keys() == {"project_id", "items", "dry_run", "atomic"} and 0 < len(body["items"]) <= 500
         project = next(row["code"] for row in self.data["projects"] if row["id"] == body["project_id"])
         results, changes = [], []
@@ -218,7 +223,9 @@ class FakeStudioHub:
                     new["estimated_hours"] = f"{new['estimated_hours']:.2f}"  # as StudioHub answers it
                 changes.append((row, new))
                 if row and "assignee" in item:
-                    changes.append((row, {"assignee_id": item["assignee"], "assignee_name": NAMES[item["assignee"]]}))
+                    changes.append(
+                        (row, {"assignee_id": item["assignee"], "assignee_name": self._name(item["assignee"])})
+                    )
             else:
                 assert item.keys() == {"code", "data"}
                 code, error = item["code"], None
@@ -226,7 +233,8 @@ class FakeStudioHub:
                     error = "A record with this code already exists."
                 elif not code.startswith(f"{project}_"):
                     error = f"The code must start with {project}_."
-                changes.append((None, {"id": _id(700 + index), "code": code, "project_id": body["project_id"], "status": "Not Started", **item["data"]}))  # fmt: skip
+                new_id = f"{next(self.new_ids):08d}-0000-4000-8000-000000000000"
+                changes.append((None, {"id": new_id, "code": code, "project_id": body["project_id"], "status": "Not Started", **item["data"]}))  # fmt: skip
             error = self.refuse_rows.get(code, error)
             results.append({"index": index, "id": None, "code": code, "success": error is None, "error": error})
         errors = [
@@ -236,11 +244,33 @@ class FakeStudioHub:
         ]
         committed = not body["dry_run"] and not (body["atomic"] and errors)
         for row, values in changes if committed else []:
-            row.update(values) if row else self.data[kind].append(values)
+            row.update(values) if row else self.data[kind].append(self._whole(kind, values))
+        if committed and what == "bulk-create":
+            for row, (_, values) in zip(results, changes, strict=True):
+                row["id"] = values["id"]  # only a batch that was written says the new ids
         return {
             "results": results, "errors": errors, "successful": len(results) - len(errors), "failed": len(errors),
             "dry_run": body["dry_run"], "atomic": body["atomic"], "committed": committed,
         }  # fmt: skip
+
+    def _whole(self, kind: str, values: dict[str, Any]) -> dict[str, Any]:
+        """A new record as the lists answer it: with the codes of what it stands on, which has to exist."""
+
+        def of(other: str, one: str) -> dict[str, Any]:
+            return next(row for row in self.data[other] if row["id"] == one)
+
+        if kind == "shots" and (sequence := values.get("sequence_id")):
+            return {"sequence_code": of("sequences", sequence)["code"], "episode_id": of("sequences", sequence).get("episode_id"), **values}  # fmt: skip
+        if kind == "sequences" and (episode := values.get("episode_id")):
+            of("episodes", episode)
+        if kind == "tasks":
+            about = of("shots" if values["entity_type"] == "Shot" else "assets", values["entity_id"])
+            who = values.pop("assignee", None)
+            return {"entity_code": about["code"], "shot_id": about["id"] if values["entity_type"] == "Shot" else None, "department": "", "assignee_id": who, "assignee_name": self._name(who), "priority": "Medium", "due_date": None, **values}  # fmt: skip
+        return values
+
+    def _name(self, who: str | None) -> str:
+        return next((row["full_name"] for row in self.data["people"] if row["user"] == who), "") if who else ""
 
     def _added_up(self, request: httpx.Request) -> dict[str, Any]:
         items = request.url.params.multi_items()

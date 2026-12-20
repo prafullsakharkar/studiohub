@@ -18,11 +18,13 @@ from studiohub_assistant.checks import mentions, names_a_time, plain
 from studiohub_assistant.tools import (
     Action,
     AddNote,
+    AssignTask,
     ListShots,
     ListTasks,
     ListVersions,
     LogTime,
     RunMetric,
+    SetTaskStatus,
     is_write,
 )
 
@@ -302,9 +304,13 @@ DONT = re.compile(r"\b(?:do\s+not|don['’]?t|never|should\s*n['’]?t|must\s*n[
 _TAKE_AWAY = re.compile(r"\b(?:remove|delete|subtract|deduct|undo|minus)\b", _I)
 _AND_THEN = re.compile(
     r"\b(?:and|then|also)\s+(?:also\s+|then\s+)?"
-    r"(?:set|mark|move|change|start|log|add|assign|reassign|give|approve|send|put|make)\b",
+    r"(?:set|mark|move|change|start|log|add|assign|reassign|give|approve|send|put|make"
+    # "Approve SH010_COMP and then the shot".
+    r"|the\s+(?:shot|asset|sequence|episode|task)s?)\b",
     _I,
 )
+# "Assign it to Bo, due friday": a day it was due already is no wish.
+_A_DAY_TOO = re.compile(r"(?<!\bwas )(?<!\bis )(?<!\bare )\bdue\b|\bdeadline\b", _I)
 _NOT_A_NAME = {"me", "myself", "the", "a", "an", "my", "this", "that", "today", "yesterday", "review", "it", "now"}
 _FOR_SOMEBODY = re.compile(
     r"\b(?:for|on behalf of|as)\s+([^\W\d_]{2,})(?!\w|['’]s\s+(?!time|hours|timesheet))"
@@ -358,6 +364,8 @@ def only_a_part(action: Action, said: Sequence[str], project: str | None) -> boo
         return False
     if isinstance(action, LogTime) and action.note:
         words = re.sub(re.escape(action.note), " ", words, flags=_I)
+    if isinstance(action, SetTaskStatus | AssignTask) and (_priorities(words) or _A_DAY_TOO.search(words)):
+        return True
     return bool(_AND_THEN.search(words))
 
 

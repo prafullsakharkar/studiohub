@@ -78,7 +78,7 @@ async def with_the_loop(client: ModelClient, question: str, today: date) -> dict
     rows = done.table.rows if done.table else []
     key = "name" if done.table and done.table.kind == "people" else "code"
     groups = "\n".join(f"{name} {value}" for name, value in done.table.groups[:SHORT]) if done.table else ""
-    cells = "\n".join(" ".join(str(value) for word, value in row.items() if word != "_id") for row in rows)
+    cells = "\n".join(" ".join(str(value) for word, value in row.items() if not word.startswith("_")) for row in rows)
     return {
         "end": done.end, "text": done.text, "codes": [str(row[key]) for row in rows],
         "cells": f"{groups}\n{cells if len(rows) <= SHORT else ''}", "steps": done.steps, "corrected": done.corrected,
