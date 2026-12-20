@@ -23,11 +23,11 @@ import httpx
 
 from studiohub_assistant.choose import choose
 from studiohub_assistant.config import Settings
+from studiohub_assistant.loop import work_out
 from studiohub_assistant.model import ModelClient, ModelError, Reply
 from studiohub_assistant.reads import Reader
 from studiohub_assistant.studiohub import StudioHub
 from tests.fake_studiohub import MIRAGE
-from trial.loop import work_out
 from trial.questions import Right, questions, right
 from trial.world import World
 

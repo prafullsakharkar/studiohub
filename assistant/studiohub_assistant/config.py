@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     # Have the model loaded when the service starts, so that the first person does not wait for it.
     warm_up: bool = False
 
+    # Look things up in several steps when one action is not enough (``further.py``). Codes, names, statuses and dates
+    # of records reach the local model then, which otherwise sees none. Off until it has been measured.
+    look_further: bool = False
+    # After this long the next step has to be the last one. With it the slowest answer takes about half a minute on
+    # production's card; a slower card needs longer.
+    look_further_seconds: float = Field(default=24.0, gt=0)
+
     # Who may use it, on top of StudioHub's permission `assistant.use`: e-mail addresses separated by commas, or the
     # word `everyone`. Empty: nobody, so that a forgotten setting does not open it to the whole studio.
     people: str = ""

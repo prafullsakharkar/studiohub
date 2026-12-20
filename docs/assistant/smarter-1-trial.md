@@ -1,6 +1,6 @@
 # A smarter assistant, stage 1: the trial (CR-102)
 
-Run 2026-12-19 and 20 on `feature/assistant-agent-trial`. It is on no site: the code is in `assistant/trial/`, which the service does not import and its image does not hold. Every name in it is invented.
+Run 2026-12-19 and 20 on `feature/assistant-agent-trial`. It is on no site: the questions and their runner are in `assistant/trial/`, which the service does not import and its image does not hold. The loop itself moved into the service in stage 2, switched off. Every name in it is invented.
 
 ## Why
 
@@ -39,4 +39,4 @@ Each answer, with its steps, is in `assistant/trial/results/`. The tests show th
 
 ## Next
 
-Stage 2: reading on the dev site, as the signed-in person, through StudioHub's own routes. It needs the 100 questions from three to five people of the pilot group.
+Stage 2: [reading on the dev site](smarter-2-reading.md), as the signed-in person, through StudioHub's own routes. It needs the 100 questions from three to five people of the pilot group.

@@ -10,17 +10,19 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from studiohub_assistant.model import AnswerCutOff, ModelClient
+from studiohub_assistant.lookups import MOST_SHOWN, SEEN, Found, Kind, LookUp, LookUps, NotOpen, Op, Wrong
+from studiohub_assistant.model import AnswerCutOff, ModelClient, Moved
+from studiohub_assistant.reads import day, span
+from studiohub_assistant.records import ALLOWED, THROUGH, in_words
 from studiohub_assistant.studiohub import Hidden, StudioHub
-from trial.lookups import MOST_SHOWN, Found, Kind, LookUp, LookUps, NotOpen, Op, Wrong
-from trial.records import ALLOWED, THROUGH, in_words
 
 MOST_STEPS = 6
 LONGEST_STEP = 400  # tokens; a full look-up takes about 190
@@ -70,6 +72,9 @@ class Outcome:
     table: Found | None = None
     steps: list[dict[str, Any]] = field(default_factory=list)
     corrected: int = 0  # times the model was told that something can't be done or stands in no result
+    # In words for the person, one for each step that found something.
+    looked_up: list[str] = field(default_factory=list)
+    places: list[str] = field(default_factory=list)  # the codes of the projects looked into
     unproven: bool = False  # the sentence was left out: it named what no result says
     model_seconds: float = 0.0
     most_tokens: int = 0
@@ -88,8 +93,8 @@ empty, not_empty (no values), in_step and not_in_step (one value "1.on": the fie
 field `on` of step 1's rows). `group_by` counts by a field. `add_up` adds up a number field instead of counting rows. \
 `show` is the few fields to see beside the code.
 - add_up_history: hours logged, retakes, completed tasks or submitted versions over a time, by group.
-- answer: one or two short sentences that answer the question, and in `table` the number of the look-up whose rows \
-the person should see, or null when the sentence says it all.
+- answer: one or two short sentences that answer the question, and in `table` the number of the step whose rows or \
+groups the person should see, or null when the sentence says it all.
 - ask: one short question, when the request can mean different things and looking up does not settle it.
 - hand_over: "change" when they want something created, changed, assigned, logged or noted; "guide" when they ask how \
 to do something in StudioHub; "not_studiohub" when it is about anything else.
@@ -118,8 +123,8 @@ def _options(words: list[str]) -> dict[str, Any]:
     return {"type": ["string", "null"], "enum": [*words, None]}
 
 
-def schema(*, last: bool = False) -> dict[str, Any]:
-    """What the model may write next; at the last step, only an ending."""
+def schema(*, last: bool = False, late: bool = False) -> dict[str, Any]:
+    """What the model may write next: at the last step only an ending, and when time is up no question back either."""
     fields = list(dict.fromkeys(word for kind in ALLOWED for word in [*ALLOWED[kind], *THROUGH.get(kind, {})]))
     text, words = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
 
@@ -153,7 +158,9 @@ def schema(*, last: bool = False) -> dict[str, Any]:
         step("ask", question=text),
         step("hand_over", to={"enum": ["change", "guide", "not_studiohub"]}),
     ]
-    return {"anyOf": ends if last else [*looks, *ends]}
+    if late:
+        ends = [one for one in ends if one["properties"]["step"]["const"] != "ask"]
+    return {"anyOf": ends if last or late else [*looks, *ends]}
 
 
 def today_in_words(today: date, me: str, project: dict[str, Any] | None) -> str:
@@ -182,21 +189,33 @@ def unknown_in(text: str, known: str) -> list[str]:
 
 async def work_out(
     client: ModelClient, api: StudioHub, question: str, *, me: str, project: dict[str, Any] | None, today: date,
-    earlier: Sequence[str] = (),
+    my_id: str = "", part: str | None = None, seconds: float | None = None, earlier: Sequence[str] = (), moved: Moved | None = None, reading: Callable[[str], None] | None = None,
 ) -> Outcome:  # fmt: skip
-    looks = LookUps(api, me, project, today)
+    """
+    ``part``: whose work alone the person is shown of the project. After ``seconds`` the next step has to be the last,
+    and with nothing found by then it gives up. ``moved`` hears how the line moves while waiting for a turn, ``reading`` which kind of record is read next.
+    """
+    looks = LookUps(api, me, project, today, my_id=my_id)
     start = today_in_words(today, me, project)
+    if part:
+        start += (
+            f" Of it they are shown only {part} work: never say that something does not exist, only that they see none."
+        )
     said = "\n".join([*(f"Before: {one}" for one in earlier), question])
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": instructions()},
         {"role": "user", "content": f"{start}\n\n{said}"},
     ]
     known, done, told_off = f"{start}\n{said}", Outcome("gave_up"), False
-    async with client.turn():
+    async with client.turn(moved):
+        started = time.monotonic()
         for number in range(1, MOST_STEPS + 1):
-            last = number == MOST_STEPS
+            late = seconds is not None and time.monotonic() - started > seconds
+            if late and not done.looked_up:
+                break  # nothing to answer from, and a question asked for want of time would help nobody
+            last = late or number == MOST_STEPS
             try:
-                reply = await client.ask(messages, schema=schema(last=last), max_tokens=LONGEST_STEP)
+                reply = await client.ask(messages, schema=schema(last=last, late=late), max_tokens=LONGEST_STEP)
             except AnswerCutOff:
                 # A step without an end. The same words would bring the same again, so it is told.
                 done.corrected += 1
@@ -208,18 +227,26 @@ async def work_out(
             messages.append({"role": "assistant", "content": reply.text})
             try:
                 written = json.loads(reply.text)
+                if not isinstance(written, dict):
+                    raise ValueError("no step")
                 done.steps.append(written)
                 step = _STEP.validate_python({key: value for key, value in written.items() if value is not None})
                 if isinstance(step, LookUp | AddUp) and written in done.steps[:-1]:
                     raise Wrong("You did exactly that already: its result is above. Do the next thing, or answer.")
-                if isinstance(step, LookUp):
-                    result = (await looks.run(number, step)).to_model()
-                elif isinstance(step, AddUp):
-                    result = await _added_up(api, step, project)
+                if isinstance(step, LookUp | AddUp):
+                    if reading:
+                        reading(step.kind if isinstance(step, LookUp) else step.measure)
+                    found = await (
+                        looks.run(number, step) if isinstance(step, LookUp) else _added_up(api, step, project)
+                    )
+                    looks.found[number] = found
+                    done.looked_up.append(f"{number}. {found.said}")
+                    done.places += [found.place] if found.place and found.place not in done.places else []
+                    result = found.to_model()
                 elif isinstance(step, Answer):
                     table = looks.found.get(step.table) if step.table else None
                     if step.table and table is None:
-                        raise Wrong(f"There is no look-up {step.table}.")
+                        raise Wrong(f"Step {step.table} found nothing to show.")
                     if not _has_result(messages):
                         raise Wrong("Nothing was looked up yet. Look it up first.")
                     strange = unknown_in(step.text, known)
@@ -252,6 +279,8 @@ async def work_out(
                 result = "Not possible: that is not one of the steps. Write one step as JSON."
             else:
                 known += f"\n{result}"
+            if last:
+                break
             left = MOST_STEPS - number
             messages.append({"role": "tool", "content": f"Step {number}: {result}\n\nSteps left: {left}."})
     return done
@@ -261,7 +290,7 @@ def _has_result(messages: list[dict[str, Any]]) -> bool:
     return any(one["role"] == "tool" and "Not possible" not in one["content"] for one in messages)
 
 
-async def _added_up(api: StudioHub, step: AddUp, project: dict[str, Any] | None) -> str:
+async def _added_up(api: StudioHub, step: AddUp, project: dict[str, Any] | None) -> Found:
     params: dict[str, Any] = {"measure": step.measure, "group_by": step.group_by}
     if step.group_by != "project":
         if project is None:
@@ -275,8 +304,30 @@ async def _added_up(api: StudioHub, step: AddUp, project: dict[str, Any] | None)
         found = await api.get("analytics/query/", **params)
     except Hidden:
         raise NotOpen(f"The {step.measure} are not open to this person.") from None
+    what = step.measure.replace("_", " ")
+    groups = [
+        (str(one.get("label") or one.get("id") or "none"), _number(one["value"])) for one in found.get("groups", [])
+    ]
     lines = [f"{found['total']} {step.measure}"]
     if found.get("own_only"):
         lines.append("(only the person's own hours: others' are not open to them)")
-    lines += [f"{one.get('label') or one.get('id') or 'none'}: {one['value']}" for one in found.get("groups", [])[:15]]
-    return "\n".join(lines)
+    lines += [f"{name}: {value}" for name, value in groups[:SEEN]]
+    if (more := len(groups) - SEEN + int(found.get("more") or 0)) > 0:
+        lines.append(f"({more} more groups not shown to you)")
+    place = project["code"] if project and step.group_by != "project" else ""
+    said = what.capitalize() + (f" in {place}" if place else "")
+    if step.from_day and step.to_day:
+        said += f", {span(step.from_day, step.to_day)}"
+    elif step.from_day or step.to_day:
+        said += f", from {day(step.from_day)}" if step.from_day else f", until {day(step.to_day)}"
+    said += f", by {step.group_by}" if step.group_by != "none" else ""
+    said += " (your own only)" if found.get("own_only") else ""
+    return Found(
+        step.measure, [], [], groups, None if step.group_by == "none" else step.group_by, _number(found["total"]),
+        "\n".join(lines), said, place, step.measure,
+    )  # fmt: skip
+
+
+def _number(value: Any) -> int | float:
+    number = float(value)
+    return int(number) if number.is_integer() else number

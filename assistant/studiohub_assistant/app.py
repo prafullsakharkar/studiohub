@@ -6,7 +6,8 @@ The web service, under ``/assistant/v1``.
     POST   chat                   {"message", "conversation_id"?, "project_id"?, "file"?} -> one JSON object a line:
                                   {"step": ...} while it works, then {"answer": ..., "conversation_id": ...}
                                   or {"error": ...}. While it waits for its turn, the step comes again with
-                                  "ahead", how many questions have to end first, each time that changes
+                                  "ahead", how many questions have to end first, each time that changes.
+                                  "looking" with "what" is a further look-up, when one action was not enough
                                   "file" is {"name", "rows": [{"row", "cells"}]}, a spreadsheet's lines (sheet.py)
                                   An answer with a card to confirm comes with "proposal_id", once.
     POST   changes/{proposal_id}/confirm, changes/{proposal_id}/cancel
@@ -27,10 +28,12 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import asdict
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -44,7 +47,9 @@ from studiohub_assistant.changes import carry_out
 from studiohub_assistant.choose import REMEMBERED, choose
 from studiohub_assistant.config import Settings
 from studiohub_assistant.follow import follow
+from studiohub_assistant.further import answer_from, first_stands, follows_on, goes_further
 from studiohub_assistant.guide import Topic, look_up
+from studiohub_assistant.loop import Outcome, work_out
 from studiohub_assistant.model import ModelClient, ModelError, Moved
 from studiohub_assistant.reads import Answer, Plan
 from studiohub_assistant.sheet import File, FromFile
@@ -174,11 +179,13 @@ async def _answer(
 ) -> AsyncIterator[str]:
     started = time.monotonic()
     chosen = outcome = "stopped"
+    looked: dict[str, Any] = {}
     thought = 0.0
     try:
         yield _line(step="choosing" if question.file is None else "reading")
         action: Action | None = None
         page = None
+        made: list[tuple[Action, Topic | None]] = []
         store: Store = app.state.store
         before = store.messages(person.id, str(question.conversation_id)) if question.conversation_id else None
         given = [message["answer"] for message in (before or [])[-REMEMBERED:]]
@@ -193,24 +200,12 @@ async def _answer(
         elif _CODE.fullmatch(question.message):
             action = FindRecord(action="find_record", kind="shot", name=question.message[:80])
         else:
-            # A task of its own, so that the person hears how the line moves meanwhile.
-            moves: asyncio.Queue[int | None] = asyncio.Queue()
-            choosing = asyncio.create_task(_choose(app.state.model, question.message, earlier, moves.put_nowait))
-
-            def chosen_or_not(task: asyncio.Task) -> None:
-                # Looked at here, or asyncio logs the failure's own words when the person has left meanwhile.
-                if not task.cancelled():
-                    task.exception()
-                moves.put_nowait(None)
-
-            choosing.add_done_callback(chosen_or_not)
-            try:
-                while (ahead := await moves.get()) is not None:
+            async with aclosing(
+                _meanwhile(lambda tell: _choose(app.state.model, question.message, earlier, tell), made)
+            ) as moves:
+                async for ahead in moves:
                     yield _line(step="choosing", ahead=ahead)
-                action, page = await choosing
-            finally:
-                # Leaving the page ends this generator alone: the model's work, or the place in the line, ends here.
-                choosing.cancel()
+            action, page = made[0]
         if action:
             chosen, thought = action.action, time.monotonic() - started  # type: ignore[attr-defined]
             yield _line(step="reading")
@@ -230,6 +225,21 @@ async def _answer(
         else:
             answer = await reader.answer(action)
             asked = action.model_dump()
+            # ``made``: the model chose it, and not code that knew a lone code or a short reply.
+            if app.state.settings.look_further and made and goes_further(action, page, answer, words, given):
+                ended: list[Outcome | str] = []
+                async with aclosing(
+                    _meanwhile(lambda tell: _further(app, api, person, project, words, tell), ended)
+                ) as steps:
+                    async for step in steps:
+                        yield _line(**step)
+                if isinstance(further := ended[0], Outcome):
+                    looked = {"further": further.end, "steps": len(further.steps)}
+                    thought += further.model_seconds
+                    answer = answer_from(further, person.sees_part) or first_stands(answer, further.end)
+                else:
+                    looked = {"further": further}
+                    answer = first_stands(answer)
         outcome = "proposed" if reader.plan else "answered" if answer.answered else "not answered"
         kept, message = store.add(
             person.id,
@@ -255,7 +265,56 @@ async def _answer(
         # Never the question, the answer or a name.
         line = {"event": "question", "person": person.id, "action": chosen, "outcome": outcome}
         times = {"model_seconds": round(thought, 2), "seconds": round(time.monotonic() - started, 2)}
-        log.info(json.dumps({**line, **times}))
+        log.info(json.dumps({**line, **looked, **times}))
+
+
+async def _meanwhile[Told, Made](
+    work: Callable[[Callable[[Told], None]], Coroutine[Any, Any, Made]], made: list[Made]
+) -> AsyncIterator[Told]:
+    """
+    Runs ``work`` as a task of its own and yields what it tells meanwhile; what it made ends up in ``made``.
+
+    Close it (``aclosing``): leaving the page ends the generator alone, and the model's work, or the place in the
+    line, has to end with it.
+    """
+    told: asyncio.Queue[tuple[Told] | None] = asyncio.Queue()
+    task = asyncio.create_task(work(lambda one: told.put_nowait((one,))))
+
+    def ended(task: asyncio.Task) -> None:
+        # Looked at here, or asyncio logs the failure's own words when the person has left meanwhile.
+        if not task.cancelled():
+            task.exception()
+        told.put_nowait(None)
+
+    task.add_done_callback(ended)
+    try:
+        while (one := await told.get()) is not None:
+            yield one[0]
+        made.append(await task)
+    finally:
+        task.cancel()
+
+
+async def _further(
+    app: Starlette, api: StudioHub, person: Person, project: dict[str, Any] | None, said: list[str],
+    tell: Callable[[dict[str, Any]], None],
+) -> Outcome | str:  # fmt: skip
+    """The step-by-step answer, or what failed: whatever it is, the first answer is there already."""
+    try:
+        return await work_out(
+            app.state.model, api, said[-1],
+            me=person.name, my_id=person.id, project=project,
+            seconds=app.state.settings.look_further_seconds,
+            part=person.sees_part.get(str((project or {}).get("code"))),
+            today=datetime.now(ZoneInfo(app.state.settings.time_zone)).date(),
+            earlier=follows_on(said),
+            moved=lambda ahead: tell({"step": "choosing", "ahead": ahead}),
+            reading=lambda what: tell({"step": "looking", "what": what}),
+        )  # fmt: skip
+    except (ModelError, StudioHubError) as error:
+        return error.code
+    except Exception as error:
+        return f"failed: {type(error).__name__}"
 
 
 async def _choose(

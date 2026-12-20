@@ -17,11 +17,12 @@ import httpx
 import pytest
 
 from studiohub_assistant.config import Settings
+from studiohub_assistant.lookups import MOST_PAGES, SEEN
+from studiohub_assistant.loop import MOST_STEPS, Outcome, schema, unknown_in, work_out
 from studiohub_assistant.model import ModelClient
-from trial.lookups import SEEN
-from trial.loop import MOST_STEPS, Outcome, schema, unknown_in, work_out
+from studiohub_assistant.records import ALLOWED, WHOSE, cut, fields_of
+from studiohub_assistant.studiohub import PAGE
 from trial.questions import Right, questions, right
-from trial.records import ALLOWED, cut, fields_of
 from trial.run import PROJECT, connect, score, with_the_loop
 from trial.world import HOSTILE, World
 
@@ -202,6 +203,7 @@ def test_a_record_that_gives_orders_stays_data():
         (look("tasks", add_up="title"), "title is not a number"),
         (look("tasks", LATE, add_up="logged_hours"), "For the hours of a period use add_up_history"),
         ("not json", "that is not one of the steps"),
+        ('["look_up"]', "that is not one of the steps"),
         ({"step": "delete", "kind": "shots"}, "that is not one of the steps"),
         (say("There are 12 shots."), "Nothing was looked up yet"),
     ],
@@ -281,6 +283,34 @@ def test_it_stops_after_the_last_step_and_may_only_end_there():
     ]
 
 
+@pytest.mark.parametrize(
+    ("steps", "end", "asked"),
+    [
+        ([look("shots"), say("Done.", 1)], "answer", 2),
+        ([look("shots"), look("tasks"), say("Done.", 1)], "gave_up", 2),
+        # Nothing found by then: no question is asked for want of time (the development card, 2026-12-20).
+        ([look("shots", must("size", "is", "1")), {"step": "ask", "question": "All projects?"}], "gave_up", 1),
+    ],
+)
+def test_when_time_is_up_it_answers_from_what_it_has_or_gives_up(monkeypatch, steps, end, asked):
+    written, clock = Written(steps), iter(range(0, 1000, 10))
+    monkeypatch.setattr("studiohub_assistant.loop.time.monotonic", lambda: next(clock))
+    model, hub = client(written), connect(World(TODAY))
+    done = asyncio.run(work_out(model, hub, "x", me="Ana Iyer", project=PROJECT, today=TODAY, seconds=15))
+    assert (done.end, len(written.asked)) == (end, asked)
+    if asked == 2:
+        may = [one["properties"]["step"]["const"] for one in written.asked[-1]["format"]["anyOf"]]
+        assert may == ["answer", "hand_over"]
+
+
+def test_too_many_records_are_not_read_to_the_end():
+    world = World(TODAY)
+    one = world.data["assets"][0]
+    world.data["assets"] = [{**one, "id": f"{n}", "code": f"A{n}"} for n in range(PAGE * MOST_PAGES + 1)]
+    assert "too many assets to read" in lines(look("assets"), world)[0]
+    assert len([one for one in world.requests if one.url.path == "/api/v1/assets/"]) == 1
+
+
 def test_the_model_is_shown_the_first_rows_and_the_person_all_of_them():
     done, written, _ = play(look("tasks"), say("All.", 1))
     tasks = [one for one in World(TODAY).data["tasks"] if one["project_id"] == PROJECT["id"]]
@@ -328,7 +358,7 @@ def test_before_and_after_leave_the_day_itself_out():
 
 def test_a_long_name_is_cut_and_stays_on_its_line():
     told_ = lines(look("tasks", show=["title"]), two_tasks(title="a\nb " + "x" * 500))
-    assert len(told_) == 4 and max(map(len, told_)) < 120
+    assert len(told_) == 5 and max(map(len, told_)) < 120
 
 
 def test_every_page_is_read():
@@ -336,7 +366,8 @@ def test_every_page_is_read():
     one = world.data["assets"][0]
     world.data["assets"] = [{**one, "id": f"{n}", "code": f"A{n:04d}"} for n in range(1201)]
     told_ = lines(look("assets"), world)
-    assert told_[0] == "1201 assets in MIRAGE:" and len(told_) == SEEN + 3
+    assert told_[0] == "1201 assets in MIRAGE:" and len(told_) == SEEN + 4
+    assert len([one for one in world.requests if one.url.path == "/api/v1/assets/"]) == 3
 
 
 def test_a_code_may_be_written_without_its_project():
@@ -365,7 +396,8 @@ def test_the_description_is_cut_to_the_allowed_fields():
 
     paths, schemas = {}, {}
     for kind, fields in ALLOWED.items():
-        row = {api: text() for api in [*fields.values(), "shot_id", "episode_id", "description"]}
+        ids = ["shot_id", "episode_id", *WHOSE.get(kind, {}).values()]
+        row = {api: text() for api in [*fields.values(), *ids, "description"]}
         row |= (
             {"due_date": text(format="date"), "frame_count": {"type": "integer"}} if kind in {"tasks", "shots"} else {}
         )

@@ -7,6 +7,7 @@ rows; the person is shown the whole table.
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -18,13 +19,16 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from studiohub_assistant.checks import plain
+from studiohub_assistant.reads import day
+from studiohub_assistant.records import ALLOWED, THROUGH, WHOSE, fields_of
 from studiohub_assistant.studiohub import PAGE, Hidden, StudioHub
-from trial.records import THROUGH, fields_of
 
 SEEN = 15  # rows and groups the model is shown
 MOST_SHOWN = 5  # fields beside the code; more only costs time and room
 LONGEST = 60  # letters of one value: a name is a name, not a page
 MOST_PAGES = 20
+
+ME = {"me", "myself", "my", "mine"}
 
 Kind = Literal["projects", "episodes", "sequences", "shots", "assets", "tasks", "versions", "people"]
 Op = Literal["is", "is_not", "contains", "before", "after", "empty", "not_empty", "in_step", "not_in_step"]
@@ -63,7 +67,12 @@ class LookUp(BaseModel):
 
 @dataclass(slots=True)
 class Found:
-    """One look-up's result. ``facts`` is what the model was shown of it, without the words around it."""
+    """
+    One step's result. ``facts`` is what the model was shown of it, without the words around it, and ``said`` what
+    was looked up, in words for the person.
+
+    Figures over a period are groups without rows: their ``kind`` is what was added up.
+    """
 
     kind: str
     columns: list[str]
@@ -72,6 +81,9 @@ class Found:
     group_by: str | None = None
     total: Any = 0
     facts: str = ""
+    said: str = ""
+    place: str = ""
+    adds: str | None = None  # the field added up, when not the records are counted
 
     def to_model(self) -> str:
         return self.facts
@@ -80,9 +92,12 @@ class Found:
 class LookUps:
     """All look-ups of one question. A kind is read once, however many steps ask for it."""
 
-    def __init__(self, api: StudioHub, me: str, project: dict[str, Any] | None, today: date) -> None:
+    def __init__(
+        self, api: StudioHub, me: str, project: dict[str, Any] | None, today: date, *, my_id: str = ""
+    ) -> None:
         self._api = api
         self._me = me
+        self._my_id = my_id
         self._project = project
         self._today = today
         self._read: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
@@ -115,7 +130,9 @@ class LookUps:
         first = "name" if ask.kind == "people" else "code"
         asked = [one.field for one in ask.where if one.op != "empty"]
         columns = list(dict.fromkeys([first, *(ask.show[:MOST_SHOWN] or ["status"] * ("status" in fields)), *asked]))
-        found = Found(ask.kind, columns, fit, group_by=ask.group_by, total=len(fit))
+        found = Found(ask.kind, columns, fit, group_by=ask.group_by, total=len(fit), adds=ask.add_up)
+        found.place = project["code"] if project else ""
+        found.said = in_words(ask, found.place)
         self._count(found, ask)
         self._write(found, ask, notes, project)
         self.found[step] = found
@@ -138,18 +155,21 @@ class LookUps:
     async def _rows(self, kind: str, project: dict[str, Any] | None) -> list[dict[str, Any]]:
         key = (kind, project["id"] if project else None)
         if key not in self._read:
-            raw: list[dict[str, Any]] = []
             params = {"project_id": project["id"]} if project else {"has_user": "true"} if kind == "people" else {}
+
+            async def page(number: int) -> dict[str, Any]:
+                return await self._api.get(f"{kind}/", **params, page=number, page_size=PAGE)
+
             try:
-                for page in range(1, MOST_PAGES + 1):
-                    got = await self._api.get(f"{kind}/", **params, page=page, page_size=PAGE)
-                    raw += got["results"]
-                    if not got.get("next"):
-                        break
-                else:
+                first = await page(1)
+                pages = -(-int(first["count"]) // PAGE)
+                if pages > MOST_PAGES:
                     raise Wrong(f"There are too many {kind} to read. Ask the person to narrow it down.")
+                rest = await asyncio.gather(*(page(number) for number in range(2, pages + 1)))
             except Hidden:
                 raise NotOpen(f"The {kind} are not open to this person.") from None
+            # A record added meanwhile moves the others on, so one can come twice.
+            raw = list({str(row["id"]): row for got in [first, *rest] for row in got["results"]}.values())
             rows = [self._row(kind, one) for one in raw]
             for word, (by, other, their) in THROUGH.get(kind, {}).items():
                 theirs = {row["_id"]: row[their] for row in await self._rows(other, project)}
@@ -161,6 +181,7 @@ class LookUps:
     @staticmethod
     def _row(kind: str, raw: dict[str, Any]) -> dict[str, Any]:
         row: dict[str, Any] = {"_id": str(raw["id"])}
+        row["_whose"] = {word: str(raw.get(api) or "") for word, api in WHOSE.get(kind, {}).items()}
         for one in fields_of(kind).values():
             value = raw.get(one.api) if one.api else None
             if value in (None, ""):
@@ -198,22 +219,29 @@ class LookUps:
             return lambda row: any(part in plain(str(row[word] or "")) for part in parts), ""
         accepted: set[Any] = set()
         notes = []
+        mine = False
         present = list(dict.fromkeys(row[word] for row in rows if row[word] not in (None, "")))
         for value in must.values:
+            if self._my_id and word in WHOSE.get(kind, {}) and plain(value) in ME:
+                mine = True
+                continue
             same = self._same(value, present, type_, word)
             accepted |= same
             if not same:
                 some = ", ".join(str(one) for one in sorted(present, key=_comparable)[:SEEN])
                 notes.append(f"Nothing here has {word} {value[:LONGEST]}. There is: {some or 'nothing'}.")
         wanted = must.op == "is"
-        return lambda row: (row[word] in accepted) is wanted, " ".join(notes)
+        return (
+            lambda row: (row[word] in accepted or (mine and row["_whose"][word] == self._my_id)) is wanted,
+            " ".join(notes),
+        )
 
     def _same(self, value: str, present: list[Any], type_: str, word: str) -> set[Any]:
         """The values in StudioHub a written one means: the whole of it, the end of a code, or a person's first name."""
         if type_ != "text":
             limit = self._limit(value, type_, word)
             return {one for one in present if _comparable(one) == limit}
-        if plain(value) in {"me", "myself"}:
+        if plain(value) in ME:
             value = self._me
         wanted = plain(value)
         if exact := {one for one in present if plain(one) == wanted}:
@@ -240,6 +268,8 @@ class LookUps:
         found = self.found.get(int(named[1])) if named else None
         if not named or found is None:
             raise Wrong('in_step needs an earlier look-up and its field, such as "1.on".')
+        if found.kind not in ALLOWED:
+            raise Wrong(f"Step {named[1]} holds figures, not records. Use a look-up's step.")
         if named[2] not in fields_of(found.kind):
             raise Wrong(f"Step {named[1]} has no field {named[2]}. It has: {', '.join(fields_of(found.kind))}.")
         return {plain(str(row[named[2]])) for row in found.rows if row[named[2]] not in (None, "")}
@@ -276,8 +306,53 @@ class LookUps:
             lines.append(" | ".join(found.columns))
             lines += [" | ".join(str(row[c] if row[c] is not None else "") for c in found.columns) for row in found.rows[:SEEN]]  # fmt: skip
             if (more := len(found.rows) - SEEN) > 0:
-                lines.append(f"({more} more rows not shown to you; the person sees all)")
+                lines.append(f"({more} more rows not shown to you)")
+            states = Counter(str(row["status"] or "none") for row in found.rows if "status" in row)
+            if len(found.rows) > 1 and states:
+                # So that "three of them are approved" can be said: the model may not count by itself.
+                lines.append("By status: " + ", ".join(f"{name} {count}" for name, count in states.most_common()))
         found.facts = "\n".join([*lines, *notes])
+
+
+OPS = {"is": "is", "is_not": "is not", "contains": "contains", "before": "before", "after": "after"}
+
+
+def in_words(ask: LookUp, place: str) -> str:
+    """What was looked up, for the person: they can see which conditions stood behind the answer, and which did not."""
+
+    def condition(one: Must) -> str:
+        word = heading(one.field).lower()
+        if one.op in {"empty", "not_empty"}:
+            return f"{word} is {'empty' if one.op == 'empty' else 'filled in'}"
+        if one.op in {"in_step", "not_in_step"}:
+            step, _, theirs = one.values[0].partition(".")
+            return f"{word} is {'' if one.op == 'in_step' else 'not '}among the {SEVERAL.get(theirs) or heading(theirs).lower() + 's'} of step {step}"
+        return f"{word} {OPS[one.op]} {' or '.join(in_days(value[:LONGEST]) for value in one.values)}"
+
+    text = ask.kind.capitalize() + (f" in {place}" if place else "")
+    if ask.where:
+        text += " where " + " and ".join(condition(one) for one in ask.where)
+    if ask.add_up:
+        text += f", {heading(ask.add_up).lower()} added up"
+    return text + (f", by {heading(ask.group_by).lower()}" if ask.group_by else "")
+
+
+SEVERAL = {"on": "shots and assets", "status": "statuses", "priority": "priorities", "category": "categories"}
+
+
+def in_days(value: str) -> str:
+    """``2026-12-07`` as 7 Dec 2026; anything else as it is."""
+    try:
+        return day(date.fromisoformat(value))
+    except ValueError:
+        return value
+
+
+HEADINGS = {"on": "For", "on_kind": "Kind", "due": "Due", "frame_in": "First frame", "frame_out": "Last frame"}
+
+
+def heading(word: str) -> str:
+    return HEADINGS.get(word) or word.replace("_", " ").capitalize()
 
 
 def _comparable(value: Any) -> Any:

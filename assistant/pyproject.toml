@@ -39,6 +39,6 @@ ignore = ["S101"]
 # The trial's tables: one record, question or kind a row.
 "trial/*" = ["E501"]
 # The tables of columns: one kind a row.
-"studiohub_assistant/{reads,bulk}.py" = ["E501"]
+"studiohub_assistant/{reads,bulk,records,loop,lookups}.py" = ["E501"]
 # The lists of words, and the sentences said back.
 "studiohub_assistant/many.py" = ["E501", "SIM905"]

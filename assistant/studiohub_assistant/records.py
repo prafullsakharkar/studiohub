@@ -2,7 +2,7 @@
 Which records and fields the model may look at.
 
 The fields and their types come from StudioHub's own description of its API (``records.json``, written by ``python -m
-trial.records <openapi.json>``). ``ALLOWED`` is the cut: codes, names, statuses, dates and figures. Descriptions,
+studiohub_assistant.records <openapi.json>``). ``ALLOWED`` is the cut: codes, names, statuses, dates and figures. Descriptions,
 notes, comments, paths, e-mail addresses and money are not on it, so they can't be asked for or shown to the model.
 """
 
@@ -36,6 +36,14 @@ THROUGH: dict[str, dict[str, tuple[str, str, str]]] = {
     "tasks": {"sequence": ("shot_id", "shots", "sequence"), "episode": ("shot_id", "shots", "episode")},
 }
 
+# Whose a record is: kind -> word -> the person's id. "Me" goes by it, since two people can share a name.
+WHOSE: dict[str, dict[str, str]] = {
+    "projects": {"supervisor": "supervisor_id", "coordinator": "coordinator_id"},
+    "sequences": {"lead": "lead_artist_id"},
+    "tasks": {"assignee": "assignee_id", "reviewer": "reviewer_id"},
+    "versions": {"artist": "artist_id", "reviewer": "task_reviewer_id"},
+}
+
 # Described as text, but a figure (``"7.50"``).
 FIGURES = {"logged_hours", "estimated_hours"}
 
@@ -66,7 +74,7 @@ def cut(description: dict[str, Any]) -> dict[str, dict[str, str]]:
     for kind, fields in ALLOWED.items():
         answer = description["paths"][f"/api/v1/{kind}/"]["get"]["responses"]["200"]["content"]["application/json"]
         row = resolved(resolved(answer["schema"])["properties"]["results"]["items"])["properties"]
-        ids = [one[0] for one in THROUGH.get(kind, {}).values()]
+        ids = [*(one[0] for one in THROUGH.get(kind, {}).values()), *WHOSE.get(kind, {}).values()]
         if missing := {*fields.values(), *ids} - row.keys():
             raise SystemExit(f"{kind}: StudioHub has no {', '.join(sorted(missing))}")
         found[kind] = {api: "number" if api in FIGURES else _type(row[api]) for api in fields.values()}

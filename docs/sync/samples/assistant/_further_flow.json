@@ -1,0 +1,28 @@
+{
+  "_source": "assistant/live/test_live.py with ASSISTANT_CAPTURE_FURTHER: step-by-step answers",
+  "tied": {
+    "lines": [
+      "{\"step\": \"choosing\"}",
+      "{\"step\": \"reading\"}",
+      "{\"step\": \"looking\", \"what\": \"tasks\"}",
+      "{\"step\": \"looking\", \"what\": \"shots\"}",
+      "{\"answer\": {\"text\": \"These.\", \"table\": {\"columns\": [[\"code\", \"Code\", \"link\"], [\"status\", \"Status\", \"text\"]], \"rows\": [{\"link\": \"/shots/b7a77070-e85c-435d-94bc-a75a7dc655b3\", \"code\": \"SH020\", \"status\": \"On Hold\"}, {\"link\": \"/shots/9817afe1-bc2c-4cb7-9f7e-2552f9567901\", \"code\": \"SH030\", \"status\": \"Approved\"}], \"total\": 2}, \"link\": null, \"fields\": [], \"chart\": null, \"guide\": [], \"guide_title\": null, \"link_name\": null, \"card\": null, \"answered\": true, \"file\": null, \"looked_up\": [\"1. Tasks in MIRAGE where department is lighting\", \"2. Shots in MIRAGE where code is not among the shots and assets of step 1\"]}, \"conversation_id\": \"7f95bb5d-6359-41b6-93b5-9c41e0b7a53b\"}"
+    ]
+  },
+  "groups": {
+    "lines": [
+      "{\"step\": \"choosing\"}",
+      "{\"step\": \"reading\"}",
+      "{\"step\": \"looking\", \"what\": \"tasks\"}",
+      "{\"answer\": {\"text\": \"See below.\", \"table\": {\"columns\": [[\"label\", \"Department\", \"text\"], [\"value\", \"Tasks\", \"number\"]], \"rows\": [{\"label\": \"Compositing\", \"value\": 1}, {\"label\": \"FX\", \"value\": 1}], \"total\": 2}, \"link\": null, \"fields\": [], \"chart\": \"bar\", \"guide\": [], \"guide_title\": null, \"link_name\": null, \"card\": null, \"answered\": true, \"file\": null, \"looked_up\": [\"1. Tasks in MIRAGE where due before today and status is not Approved, by department\"]}, \"conversation_id\": \"5a0763a1-9f98-4ffe-9c30-537397e6160c\"}"
+    ]
+  },
+  "asked": {
+    "lines": [
+      "{\"step\": \"choosing\"}",
+      "{\"step\": \"reading\"}",
+      "{\"step\": \"looking\", \"what\": \"tasks\"}",
+      "{\"answer\": {\"text\": \"Which project?\", \"table\": null, \"link\": null, \"fields\": [], \"chart\": null, \"guide\": [], \"guide_title\": null, \"link_name\": null, \"card\": null, \"answered\": false, \"file\": null, \"looked_up\": []}, \"conversation_id\": \"afd2276a-fe5d-46a0-85a3-e65383d9db71\"}"
+    ]
+  }
+}
