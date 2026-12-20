@@ -93,4 +93,4 @@ The invented studio of these runs does not have StudioHub's workflow rules; the 
 
 ## Still to do
 
-- The 100 questions by three to five people of the pilot group, which stage 2 waits for as well.
+- The 100 questions by three to five people of the pilot group, which stage 2 waits for as well. The note for them is [TRYOUT.md](TRYOUT.md), with a sheet to fill in.
