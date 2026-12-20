@@ -53,6 +53,7 @@ def friday() -> str:
 
 NO_COMP = [look("tasks", must("department", "is", "Compositing")), look("shots", must("code", "not_in_step", "1.on"))]
 READY = [look("tasks"), look("tasks", OPEN), look("shots", must("code", "in_step", "1.on"), must("code", "not_in_step", "2.on"), OPEN)]  # fmt: skip
+HELP = {"action": "search_help", "query": "x"}
 ASK = {"step": "ask", "question": "Who should they go to?"}
 
 
@@ -363,18 +364,42 @@ def test_an_episode_they_named_that_is_not_there_comes_first_on_the_same_card(de
     words = "create shots 0010 to 0030 in sequence 001 of episode E001"
     shots = make("shot", "0010 to 0030", into="001")
     whole = propose(make("episode", "E001"), make("sequence", "001", into="E001"), shots)
-    got = ask(desk, words, {**NEW, "kind": "shot"}, propose(shots), whole)
+    got = ask(desk, words, HELP, propose(shots), whole)
     assert "They also wrote E001, which no step uses." in told(desk) and "create it in a change before" in told(desk)
     assert got["offered"] and len(got["effect"]) == 5, got["effect"]
     assert "chosen by me" not in json.dumps(card(got))
-    words = "new sequence 001 in episode E001"
+    words = "make a new sequence 001 in episode E001"
     first = make("sequence", "001", into="E001")
-    got = ask(desk, words, NEW, propose(first), propose(make("episode", "E001"), first))
+    got = ask(desk, words, HELP, propose(first), propose(make("episode", "E001"), first))
     assert "There is no episode E001. Put a change before this one that creates it: they see it and confirm." in told(desk)  # fmt: skip
     assert [one[0] for one in got["effect"]] == ["episodes", "sequences"]
+    # The quick route's own card for the episode is enough: no steps, no waiting.
+    got = ask(desk, words, NEW)
+    assert not got["went"] and [row[0] for row in card(got)["rows"]] == ["MIRAGE_E001"]
     # One they did not name is not made up.
     ask(desk, "make a sequence SQ060 with shots in it", NEW, propose(make("sequence", "SQ060", into="E007")), ASK)  # fmt: skip
     assert "There is no episode E007. Use the one they named, or ask which." in told(desk)
+
+
+def test_codes_written_out_from_a_look_up_are_not_the_models_own(desk):
+    words = "make a new sequence SQ060 in EP102 with the same shots as SQ050"
+    look_up, _ = WAYS["make a new sequence"][1]
+    copied = make("sequence", "SQ060", into="EP102"), make("shot", "SH005", "SH010", "SH015", "SH020", into="SQ060")
+    got = ask(desk, words, NEW, look_up, propose(*copied))
+    assert done_right(ASKED[words], got) and "chosen by me" not in json.dumps(card(got))
+    got = ask(desk, words, NEW, look_up, propose(copied[0], make("shot", "SH005", "SH900", into="SQ060")))
+    assert "Not in your words, chosen by me: code SH900." in card(got)["notes"]
+
+
+def test_giving_up_at_once_is_turned_back_once(desk):
+    over = {"step": "hand_over", "to": "change"}
+    words = "make a comp task for every shot that has none"
+    first = {"action": "ask_person", "question": "Which project or sequence should I look in for the shots?"}
+    none = look("shots", must("code", "not_in_step", "2.on"))
+    got = ask(desk, words, first, over, NO_COMP[0], none, propose(make("task", work=["comp"], on=["step 3"])))
+    assert done_right(ASKED[words], got), got["answer"]
+    got = ask(desk, words, first, over, over)
+    assert got["end"] == "change" and not got["offered"]
 
 
 def test_a_person_two_people_could_be_is_asked(desk):

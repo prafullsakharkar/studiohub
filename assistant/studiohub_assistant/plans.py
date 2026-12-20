@@ -125,12 +125,16 @@ they are for, as codes, "step 2" for the rows of step 2, or "change 1" for what 
 
 RULES = """- Propose only what they asked for, and all of it. Use only values they wrote: a status, a person, a \
 priority, a day. If one is missing, ask. Write null or an empty list for the rest.
-- New records alone need no look-up: propose them at once. Days are written like 2030-01-31.
+- New records alone need no look-up: propose them at once. A code is enough for one, and assets need only a name: \
+never ask for names, seasons or other dates. Days are written like 2030-01-31.
 - Look up the records to change first, so that the rows of that step are exactly those: conditions they gave, \
 exceptions too ("except SH010" is code is_not SH010).
 - What they call approving is status Approved, sending back is Retake, starting is In Progress, sending for review is \
 Pending Review.
 - If nothing fits what they describe, say so in an answer. Never say that something was changed or created."""
+
+IS_FOR_PROPOSE = """New records, and a new status, person, priority or due date, are what propose is for: look up what \
+you need, then propose. Hand over only for hours, notes, renaming or deleting."""
 
 
 @dataclass(slots=True)
@@ -155,7 +159,7 @@ _PLAIN = (
         "than more most less where were when while until after before since because if not no none nothing except but without has "
         "having had do does did done copy copies like match matching called named name names code codes record records "
         "please people person somebody someone new old create make kind kinds type types category my me mine i list show "
-        "find see look check tell count which what who how many much is there up out off down again too still ready".split()
+        "find see look check tell count which what who how many much is there up out off down again too still ready instead".split()
     )
 )
 _LATE = re.compile(r"\b(?:overdue|late|behind|past)\b", re.IGNORECASE)
@@ -211,7 +215,7 @@ class Planner(Proposer):
         if several:
             late = [str(n) for n, part in enumerate(parts, 1) if part.waits]
             if late:
-                what = f"Step {late[0]} stands" if len(late) == 1 else f"Steps {' and '.join(late)} stand"
+                what = f"Step {late[0]} stands" if len(late) == 1 else f"Steps {_listed(late)} stand"
                 notes.append(f"{what} on records that are not there yet, so StudioHub checks that when it runs.")
             notes.append("The steps run in this order. If StudioHub refuses one, the ones before it stay.")
         rows: list[tuple[str, Any, Any]] = []
@@ -469,6 +473,14 @@ class Planner(Proposer):
 
     def _codes(self, kind: str, written: Sequence[str]) -> list[str]:
         codes: list[str] = []
+        # Copied from a look-up one by one, in place of "step 1".
+        seen = {
+            plain(word)
+            for one in self._found.values()
+            for row in one.rows
+            for word in (row["code"], self._local(kind, row))
+            if one.kind == f"{kind}s"
+        }
         for one in written:
             if step := re.fullmatch(r"\s*step\s*(\d+)\s*", one, re.I):
                 found = self._rows_of(int(step[1]))
@@ -491,7 +503,7 @@ class Planner(Proposer):
             except Unclear as reason:
                 raise Unanswered(str(reason)) from None
             ends = [*single, *(end for span in spans for end in (span.first, span.last))]
-            self._mine += [f"code {code}" for code in ends if not self._wrote(code)]
+            self._mine += [f"code {code}" for code in ends if not self._wrote(code) and plain(code) not in seen]
         if not codes:
             raise Wrong(
                 f"Which codes should the new {kind}s get? Take them from what they wrote or from a step, or ask."

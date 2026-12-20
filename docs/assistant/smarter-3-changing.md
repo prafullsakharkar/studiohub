@@ -1,6 +1,6 @@
 # A smarter assistant, stage 3: changes of several steps, on the dev site (CR-102)
 
-Built 2026-12-20 on `feature/assistant-plans`, after [stage 2](smarter-2-reading.md). Off unless `ASSISTANT_PLAN_CHANGES` is set (it also needs `ASSISTANT_LOOK_FURTHER`), and only `compose.dev.yml` sets it. Measured with the model once; the corrections after it are not measured yet.
+Built 2026-12-20 on `feature/assistant-plans`, after [stage 2](smarter-2-reading.md). Off unless `ASSISTANT_PLAN_CHANGES` is set (it also needs `ASSISTANT_LOOK_FURTHER`), and only `compose.dev.yml` sets it. Measured with the model twice: 20 of 22 requests right. Three small corrections after the second run are not measured.
 
 ## What changes for people
 
@@ -47,8 +47,8 @@ These are wrong in the version people use today, and are corrected on this branc
 
 | Check | Result |
 |---|---|
-| The assistant's tests | 920 passed, 134 of them new |
-| Deliberate breaks in the new code | 38 tried, all caught (4 only after tests were added; a fifth showed a check that was not needed) |
+| The assistant's tests | 922 passed, 136 of them new |
+| Deliberate breaks in the new code | 41 tried, all caught (4 only after tests were added; a fifth showed a check that was not needed) |
 | 22 requests (`assistant/trial/changes.py`), with the model's steps written by hand | All 22 right, judged by the records after Confirm: 16 changes, and 6 for which no card may be offered |
 | Against a real StudioHub, as a supervisor and an artist | Passed: new records of three kinds standing on each other, an approval that is possible only after the step before it, a step refused in the middle, nothing for the artist |
 | The earlier live checks | Passed |
@@ -58,18 +58,19 @@ The steps in these checks are written by hand. They prove what a proposal can do
 
 ## Measured with the model
 
-2026-12-20, on production's card, the 22 requests in the invented studio, judged by the records after Confirm. The answers are in `assistant/trial/results/stage3-first`.
+2026-12-20, on production's card, the 22 requests in the invented studio, judged by the records after Confirm. The answers are in `assistant/trial/results/stage3-first` and `stage3-second`.
 
-| | Result |
-|---|---|
-| Right | 14 of 22 |
-| A wrong record changed, or a card where none may be offered | None |
-| Went further | 7, of which 6 right; half in 17 s, slowest 23 s (the model's own time) |
-| Known questions that now go further as well | 3 of 218, all with the same card or "there are no tasks of Dev" |
+| | First | After the corrections |
+|---|---|---|
+| Right | 14 of 22 | 20 of 22 |
+| A wrong record changed, or a card where none may be offered | None | None |
+| Went further | 7 | 15 |
+| Time of the model for those | half in 17 s, slowest 23 s | half in 10 s, slowest 22 s |
+| Known questions that now go further as well | 3 of 218, none with a worse answer | The same 3 |
 
-**The eight misses.** Seven never reached the steps: the quick route asked back what can be looked up ("Which project is SH005 in?"), and in six of them a page of the guide kept that question standing. In the eighth the model wrote "step 2" for what change 2 creates.
+**The eight misses of the first run.** Seven never reached the steps: the quick route asked back what can be looked up ("Which project is SH005 in?"), and in six of them a page of the guide kept that question standing. In the eighth the model wrote "step 2" for what change 2 creates.
 
-**Corrected after it**
+**Corrected after the first run**
 
 1. A question back about a record goes on to the steps, when the request names a code or ties two kinds together. "Who should it go to?" and "Which status?" are still asked at once.
 2. "Step 2" is taken for change 2 when step 2 is no look-up of shots or assets.
@@ -77,15 +78,19 @@ The steps in these checks are written by hand. They prove what a proposal can do
 4. A new asset can be named by the code the model gave it.
 5. An episode or sequence the person named that does not exist is put first on the same card, in place of "write “go on”" after each step.
 
-What the model wrote in these cases is now in the tests. The corrections were made on the same requests, so a second run shows that they work, not how well it does with other people's words.
+**The two misses of the second run.** For "make a comp task for every shot that has none" the model gave up before looking anything up. For "make episode EP104 with the same sequences as EP102" it asked for a name, a season and dates, which a new episode does not need. Both ended in a question, not in a change.
 
-```bash
-uv run python -m trial.whole changes --machine "…" --out trial/results/stage3-second
-```
+**Corrected after the second run, not measured**
 
-The invented studio of that run does not have StudioHub's workflow rules; the live check does.
+1. Giving up before anything was looked up is turned back once.
+2. The model is told that a code is enough for a new record.
+3. "I can't find episode E001. Shall I create it first?" stays the quick answer: the steps took 6 to 13 seconds more and came back to the same card.
+4. On the card, codes copied from a look-up are no longer named as the model's own choice.
+
+What the model wrote in these cases is now in the tests. The corrections were made on the same requests, so the second figure shows that they work, not how well it does with other people's words.
+
+The invented studio of these runs does not have StudioHub's workflow rules; the live check does.
 
 ## Still to do
 
-- The second run.
 - The 100 questions by three to five people of the pilot group, which stage 2 waits for as well.

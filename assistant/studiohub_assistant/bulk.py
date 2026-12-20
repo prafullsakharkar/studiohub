@@ -478,7 +478,7 @@ class Proposer(Reader):
         if new.first_for:
             typed, then = new.first_for
             text = f"I can't find {kind} {typed} in {project['code']}. Shall I create {items[0][0]}{where} first? After Confirm, write “go on” for the {then}."
-            self.beyond = True
+            # Enough as it is: the steps took 6 to 13 seconds more and came back to this card (smarter-3-changing.md).
         answer = Answer(text, card=card)
         if link:
             answer.link, answer.link_name = link

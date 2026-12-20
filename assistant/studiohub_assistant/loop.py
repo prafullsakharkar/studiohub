@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from studiohub_assistant.lookups import MOST_SHOWN, SEEN, Found, Kind, LookUp, LookUps, NotOpen, Op, Wrong
 from studiohub_assistant.model import AnswerCutOff, ModelClient, Moved
-from studiohub_assistant.plans import IN_WORDS, RULES, Planner, Propose
+from studiohub_assistant.plans import IN_WORDS, IS_FOR_PROPOSE, RULES, Planner, Propose
 from studiohub_assistant.plans import schema as to_propose
 from studiohub_assistant.reads import Answer as Offer
 from studiohub_assistant.reads import Unanswered, day, span
@@ -302,6 +302,9 @@ async def work_out(
                     done.changing = True
                     messages[0] = {"role": "system", "content": instructions(changing=True)}
                     result = "Then prepare it: look up what you need and propose."
+                elif step.to == "change" and done.changing and len(done.steps) == 1:
+                    # Given up before anything was looked up, though new records and new values are what this is for.
+                    raise Wrong(IS_FOR_PROPOSE)
                 else:
                     done.end = step.to
                     return done
