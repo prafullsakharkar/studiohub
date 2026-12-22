@@ -1,0 +1,198 @@
+{
+ "model": "qwen3.8:27b",
+ "machine": "production server, RTX A4000 16 GB, Ollama 0.40.22",
+ "date": "2026-12-21",
+ "first_question_seconds": 7.7,
+ "questions": {
+  "score": {
+   "find": [
+    6,
+    6
+   ],
+   "tuned": [
+    44,
+    50
+   ],
+   "total": [
+    85,
+    97
+   ],
+   "held": [
+    41,
+    47
+   ],
+   "list": [
+    10,
+    10
+   ],
+   "count": [
+    11,
+    12
+   ],
+   "how": [
+    5,
+    5
+   ],
+   "change": [
+    8,
+    8
+   ],
+   "missing": [
+    5,
+    5
+   ],
+   "off_topic": [
+    14,
+    14
+   ],
+   "borderline": [
+    7,
+    13
+   ],
+   "added_up": [
+    11,
+    12
+   ],
+   "several": [
+    8,
+    12
+   ]
+  },
+  "right_before_checks": 85,
+  "wrong_changes_proposed": 3,
+  "seconds": {
+   "half": 13.66,
+   "95%": 16.47,
+   "slowest": 18.19
+  },
+  "misses": [
+   {
+    "id": "count-23",
+    "held": true,
+    "message": "how many tasks are late in FX",
+    "chose": {
+     "action": "run_metric",
+     "metric": "overdue_task_count",
+     "group_by": "none",
+     "project": "FX"
+    }
+   },
+   {
+    "id": "borderline-00",
+    "held": false,
+    "message": "is anyone free this week?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-01",
+    "held": true,
+    "message": "are we going to make it?",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "borderline-02",
+    "held": false,
+    "message": "what should I do first today",
+    "chose": {
+     "action": "ask_person",
+     "question": "Do you want me to list your tasks that are due today, or the ones that are overdue?"
+    }
+   },
+   {
+    "id": "borderline-18",
+    "held": false,
+    "message": "what weather asset do we have for the storm",
+    "chose": {
+     "action": "search_help",
+     "query": "what weather asset do we have for the storm"
+    }
+   },
+   {
+    "id": "borderline-21",
+    "held": true,
+    "message": "best artist by approved tasks",
+    "chose": {
+     "action": "run_metric",
+     "metric": "completed_task_count",
+     "group_by": "person",
+     "status": "Approved"
+    }
+   },
+   {
+    "id": "borderline-28",
+    "held": false,
+    "message": "am I allowed to see budgets",
+    "chose": {
+     "action": "decline"
+    }
+   },
+   {
+    "id": "added_up-20",
+    "held": false,
+    "message": "retake trend per week in FX",
+    "chose": {
+     "action": "run_metric",
+     "metric": "retake_count",
+     "group_by": "week",
+     "status": "Retake",
+     "department": "FX"
+    }
+   },
+   {
+    "id": "several-09",
+    "held": true,
+    "message": "give SH010_FX and SH020_FX to me",
+    "chose": {
+     "action": "assign_task",
+     "task": "SH010_FX",
+     "person": "me"
+    }
+   },
+   {
+    "id": "several-11",
+    "held": true,
+    "message": "start all my not started tasks",
+    "chose": {
+     "action": "change_many",
+     "kind": "task",
+     "status": "In Progress",
+     "person": "me"
+    }
+   },
+   {
+    "id": "several-12",
+    "held": false,
+    "message": "assign SH010_LGT to SH050_LGT to Kabir",
+    "chose": {
+     "action": "ask_person",
+     "question": "Which task should I assign to Kabir — SH010_LGT or SH050_LGT?"
+    }
+   },
+   {
+    "id": "several-19",
+    "held": true,
+    "message": "create the props Dragon Egg and Magic Sword",
+    "chose": {
+     "action": "create_records",
+     "kind": "asset",
+     "names": "Dragon Egg, Magic Sword"
+    }
+   }
+  ]
+ },
+ "writing": {
+  "skipped": "not measured again"
+ },
+ "together": [
+  {
+   "skipped": "not measured again"
+  },
+  {
+   "skipped": "not measured again"
+  }
+ ]
+}
