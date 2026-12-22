@@ -1,0 +1,74 @@
+{
+ "own": {
+  "right": 31,
+  "of": 31,
+  "seconds": {
+   "half": 24.83,
+   "slowest": 28.96
+  },
+  "misses": []
+ },
+ "written_by_model": {
+  "right": 35,
+  "of": 41,
+  "seconds": {
+   "half": 22.98,
+   "slowest": 28.98
+  },
+  "misses": [
+   {
+    "question": "Can I mark this as 'Needs Change'?",
+    "right": [
+     "decide"
+    ],
+    "chose": "statuses"
+   },
+   {
+    "question": "Can I start a new work item from the main board?",
+    "right": [
+     "create-task"
+    ],
+    "chose": null
+   },
+   {
+    "question": "Which shots are past due?",
+    "right": [
+     "attention",
+     "my-team"
+    ],
+    "chose": "action: list_shots"
+   },
+   {
+    "question": "Why did my supervisor get pinged instead of the producer?",
+    "right": [
+     "default-reviewer",
+     "notifications"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I don't see anything in my queue, am I missing something?",
+    "right": [
+     "my-reviews"
+    ],
+    "chose": "no-project"
+   },
+   {
+    "question": "How do I bundle these clips into a custom sequence?",
+    "right": [
+     "playlist"
+    ],
+    "chose": null
+   }
+  ]
+ },
+ "off_topic": {
+  "right": 8,
+  "of": 8,
+  "seconds": {
+   "half": 22.75,
+   "slowest": 26.73
+  },
+  "misses": []
+ }
+}
