@@ -1,0 +1,178 @@
+{
+ "own": {
+  "right": 101,
+  "of": 102,
+  "seconds": {
+   "half": 38.08,
+   "slowest": 44.05
+  },
+  "misses": [
+   {
+    "question": "where are the tasks assigned to me",
+    "right": [
+     "my-work"
+    ],
+    "chose": "action: list_tasks"
+   }
+  ]
+ },
+ "written_by_model": {
+  "right": 119,
+  "of": 138,
+  "seconds": {
+   "half": 38.05,
+   "slowest": 43.94
+  },
+  "misses": [
+   {
+    "question": "Can I mark this as 'Needs Change'?",
+    "right": [
+     "decide"
+    ],
+    "chose": "statuses"
+   },
+   {
+    "question": "Can I start a new work item from the main board?",
+    "right": [
+     "create-task"
+    ],
+    "chose": null
+   },
+   {
+    "question": "Which shots are past due?",
+    "right": [
+     "attention",
+     "my-team"
+    ],
+    "chose": "action: list_shots"
+   },
+   {
+    "question": "Why did my supervisor get pinged instead of the producer?",
+    "right": [
+     "default-reviewer",
+     "notifications"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I don't see anything in my queue, am I missing something?",
+    "right": [
+     "my-reviews"
+    ],
+    "chose": "no-project"
+   },
+   {
+    "question": "How do I bundle these clips into a custom sequence?",
+    "right": [
+     "playlist"
+    ],
+    "chose": null
+   },
+   {
+    "question": "How do I move finished work out of the active list?",
+    "right": [
+     "archive"
+    ],
+    "chose": "change-status"
+   },
+   {
+    "question": "What's on my plate today?",
+    "right": [
+     "my-work",
+     "morning-summary"
+    ],
+    "chose": "action: list_tasks"
+   },
+   {
+    "question": "Can we break this layout into two parts?",
+    "right": [
+     "split-task"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I want to make a highlight reel, where do I start?",
+    "right": [
+     "playlist"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I want to hide this old campaign from the view.",
+    "right": [
+     "archive"
+    ],
+    "chose": null
+   },
+   {
+    "question": "How do I send this to the lead for review?",
+    "right": [
+     "submit"
+    ],
+    "chose": "pass-on"
+   },
+   {
+    "question": "Where do I type my query?",
+    "right": [
+     "add-note"
+    ],
+    "chose": null
+   },
+   {
+    "question": "I don’t see my assigned work anywhere.",
+    "right": [
+     "no-project",
+     "my-work"
+    ],
+    "chose": "action: list_tasks"
+   },
+   {
+    "question": "I'm ready for sign-off, what's the next step?",
+    "right": [
+     "submit",
+     "submit-sequence",
+     "submit-storage"
+    ],
+    "chose": "sign-off"
+   },
+   {
+    "question": "How is the workload looking across the group?",
+    "right": [
+     "my-team"
+    ],
+    "chose": "action: run_metric"
+   },
+   {
+    "question": "Where do I add my version files?",
+    "right": [
+     "attach-file"
+    ],
+    "chose": "submit"
+   },
+   {
+    "question": "Who's falling behind on their assigned shots?",
+    "right": [
+     "my-team",
+     "attention"
+    ],
+    "chose": "action: run_metric"
+   },
+   {
+    "question": "Can I see a summary of what my team has finished vs. pending?",
+    "right": [
+     "my-team"
+    ],
+    "chose": "action: run_metric"
+   }
+  ]
+ },
+ "off_topic": {
+  "right": 40,
+  "of": 40,
+  "seconds": {
+   "half": 35.77,
+   "slowest": 41.66
+  },
+  "misses": []
+ }
+}

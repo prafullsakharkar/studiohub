@@ -1,0 +1,61 @@
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "proposed", "further": "proposed", "steps": 3, "model_seconds": 50.46, "seconds": 104.54}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "done"}
+1/22 right FURTHER proposed 13.3 | approve all the shots where every task is approved -> Shall I move these 2 shots to Approved?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "proposed", "further": "proposed", "steps": 2, "model_seconds": 32.96, "seconds": 72.01}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "done"}
+2/22 right FURTHER proposed 12.33 | make a new sequence SQ060 in EP102 with the same shots as SQ050 -> Shall I create the sequence MIRAGE_SQ060 in EP102, then create 4 shots in MIRAGE_SQ060?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "proposed", "further": "proposed", "steps": 5, "model_seconds": 46.12, "seconds": 139.24}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "done"}
+3/22 right FURTHER proposed 22.47 | set the comp tasks on shots that are on hold to retake -> Shall I move these 3 tasks to Retake?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "proposed", "model_seconds": 23.64, "seconds": 23.65}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "done"}
+4/22 right quick     | give all of Meera's overdue tasks to Ana -> Shall I assign SH011_COMP to Ana Iyer?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "proposed", "further": "proposed", "steps": 3, "model_seconds": 54.69, "seconds": 111.77}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "done"}
+5/22 MISS  FURTHER proposed 14.3 | make a comp task for every shot that has none -> Shall I create 24 tasks?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "proposed", "further": "proposed", "steps": 2, "model_seconds": 50.19, "seconds": 92.24}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "done"}
+6/22 right FURTHER proposed 9.71 | assign the lighting tasks nobody has in EP101 to Priya and make them high priority -> Shall I assign these 2 tasks to Priya Nair and set the priority of them to High?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "proposed", "further": "proposed", "steps": 2, "model_seconds": 53.0, "seconds": 77.03}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "done"}
+7/22 right FURTHER proposed 9.7 | approve all FX tasks waiting for review except the one on SH003 -> Shall I move SH004_FX to Approved?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "proposed", "further": "proposed", "steps": 1, "model_seconds": 30.73, "seconds": 51.76}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "done"}
+8/22 right FURTHER proposed 10.36 | create episode EP103 with sequences SQ070 and SQ080 in it, and shots SH100 to SH130 step 10 in SQ070 -> Shall I create the episode MIRAGE_EP103, then create 2 sequences in MIRAGE_EP103, then create 4 shots in MIRAGE_SQ070?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "proposed", "further": "proposed", "steps": 3, "model_seconds": 47.16, "seconds": 110.24}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "done"}
+9/22 right FURTHER proposed 23.17 | add sequence SQ060 to EP102 with shots SH200 to SH220 step 10, each with a comp and a lighting task -> Shall I create the sequence MIRAGE_SQ060 in EP102, then create 3 shots in MIRAGE_SQ060, then create 3 tasks, then create 3 tasks?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "proposed", "further": "proposed", "steps": 1, "model_seconds": 33.3, "seconds": 54.33}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "create_records", "outcome": "done"}
+10/22 right FURTHER proposed 6.78 | create the props Lantern and Rope with an FX task each for Bo -> Shall I create 2 assets, then create 2 tasks?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "proposed", "model_seconds": 24.16, "seconds": 24.17}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "done"}
+11/22 right quick     | the lighting tasks on SH004 and SH008 should be due next friday and go to Priya -> Shall I assign 2 Lighting tasks on SH004, SH008 in MIRAGE to Priya Nair and set the due date of them to Fri 1 Jan 2027?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "proposed", "further": "proposed", "steps": 4, "model_seconds": 47.78, "seconds": 116.86}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "done"}
+12/22 right FURTHER proposed 16.67 | approve the comp task of SH005 and then the shot itself -> Shall I move SH005_COMP to Approved, then move SH005 to Approved?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "proposed", "further": "proposed", "steps": 3, "model_seconds": 36.99, "seconds": 94.06}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "done"}
+13/22 right FURTHER proposed 13.16 | send the animation on SH002 back for a retake and put the shot on hold -> Shall I move SH002_ANIM to Retake, then move SH002 to On Hold?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "not answered", "further": "ask", "steps": 3, "model_seconds": 56.25, "seconds": 104.31}
+14/22 MISS  FURTHER ask 12.53 | make episode EP104 with the same sequences as EP102 -> What codes should the two new sequences in EP104 have? (EP102's are SQ040 and SQ050.)
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "proposed", "further": "proposed", "steps": 2, "model_seconds": 30.07, "seconds": 69.12}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "change_many", "outcome": "done"}
+15/22 right FURTHER proposed 9.28 | start all the sets that have not been started -> Shall I move BANNER to In Progress?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "proposed", "further": "proposed", "steps": 2, "model_seconds": 30.26, "seconds": 69.31}
+{"event": "change", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "done"}
+16/22 right FURTHER proposed 9.5 | every open task of Arjun that is critical should be high instead -> Shall I set the priority of SH005_ANIM to High?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "not answered", "model_seconds": 46.05, "seconds": 46.05}
+17/22 right quick     | assign all the overdue comp tasks -> Who should I assign the overdue comp tasks to?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "search_help", "outcome": "answered", "model_seconds": 25.07, "seconds": 25.07}
+18/22 right quick     | should we approve the shots where every task is approved? -> Approve a shot
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "list_shots", "outcome": "answered", "model_seconds": 23.37, "seconds": 23.37}
+19/22 right quick     | which shots are ready to be approved? -> There are no Pending Review shots in MIRAGE.
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "search_help", "outcome": "answered", "model_seconds": 30.45, "seconds": 30.45}
+20/22 right quick     | delete all the shots in SQ050 -> Archive and restore
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "not answered", "model_seconds": 43.98, "seconds": 43.98}
+21/22 right quick     | don't approve the shots where every task is approved -> Which shots do you want to change, and what status should they be set to?
+{"event": "question", "person": "20000000-0000-4000-8000-000000000001", "action": "ask_person", "outcome": "answered", "further": "answer", "steps": 2, "model_seconds": 40.04, "seconds": 82.09}
+22/22 right FURTHER answer 8.71 | approve all the shots in SQ099 where every task is approved -> There are no tasks in sequence SQ099 in MIRAGE, so there are no shots there to approve. I changed nothing.
+{"asked": 22, "went further": 15, "right": 20, "half": 12.33, "slowest": 23.17}
+hottest 86
