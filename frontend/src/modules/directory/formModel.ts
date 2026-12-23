@@ -24,6 +24,19 @@ export const splitIds = (value: string | boolean | undefined): string[] => (type
 /** The comma-joined text a `multi-entity` field holds, from a list of ids. */
 export const joinIds = (ids: ReadonlyArray<unknown>): string => ids.map(String).join(',');
 
+/** Whether `text` is 1 to `max` digits and nothing else. */
+export const isDigits = (text: string, max: number): boolean => text.length <= max && /^\d+$/.test(text);
+
+/** What a digits-only field keeps of what was typed: the digits, at most `max`. */
+export const typedDigits = (text: string, max: number): string => text.replace(/\D/g, '').slice(0, max);
+
+/**
+ * What a digits-only field holds after a paste: the digits of the field with the pasted text in place of the selection,
+ * the last `max` of them when there are more, so "+91 98765 43210" gives 9876543210.
+ */
+export const pastedDigits = (current: string, start: number, end: number, pasted: string, max: number): string =>
+  (current.slice(0, start) + pasted + current.slice(end)).replace(/\D/g, '').slice(-max);
+
 export const blank = (field: FieldDef): string | boolean => field.initial ?? (field.kind === 'checkbox' ? false : '');
 
 /** Whether a field takes part in the form right now (see `visibleWhen`). */
@@ -65,6 +78,8 @@ export function buildSchema(fields: ReadonlyArray<FieldDef>, editing = false) {
         if (problem) ctx.addIssue({ code: 'custom', path: [field.name], message: `${field.label} ${problem}` });
       } else if (field.kind === 'number' && field.positive && value !== '' && !(Number(value) > 0)) {
         ctx.addIssue({ code: 'custom', path: [field.name], message: `${field.label} must be greater than zero.` });
+      } else if (field.kind === 'tel' && field.digits && value !== '' && !isDigits(value, field.digits)) {
+        ctx.addIssue({ code: 'custom', path: [field.name], message: `${field.label} must be digits only, at most ${field.digits}.` });
       }
     }
   });

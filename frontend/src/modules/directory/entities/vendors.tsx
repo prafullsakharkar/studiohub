@@ -3,6 +3,7 @@ import type { Vendor } from '@/api/masterdata/directory';
 import { Badge } from '@/shared/components/Badge';
 import type { DirectoryFormConfig, DirectoryListConfig } from '../types';
 import { STUDIO_CODE_PREFIX } from '@/shared/utils/codePrefix';
+import { partnerStatusField } from './partners';
 
 export const vendorsListConfig: DirectoryListConfig<Vendor> = {
   title: 'Vendors',
@@ -50,7 +51,7 @@ export const vendorsFormConfig: DirectoryFormConfig<Vendor> = {
     { kind: 'text', name: 'specialization', label: 'Specialization' },
     { kind: 'text', name: 'location', label: 'Location' },
     { kind: 'text', name: 'security_tier', label: 'Security tier' },
-    { kind: 'text', name: 'status', label: 'Status' },
+    partnerStatusField,
     { kind: 'number', name: 'rating', label: 'Rating' },
     { kind: 'number', name: 'bandwidth_gbps', label: 'Bandwidth (Gbps)' },
     { kind: 'text', name: 'bandwidth_link', label: 'Bandwidth link' },
