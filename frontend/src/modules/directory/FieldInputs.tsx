@@ -1,11 +1,11 @@
 import type React from 'react';
-import { Controller, useWatch } from 'react-hook-form';
-import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
+import { Controller, useFormState, useWatch } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormRegister, UseFormRegisterReturn } from 'react-hook-form';
 import { Field, inputClass } from '@/modules/identity/components/ui';
 import { projectCodePrefix } from '@/modules/production/codePrefix';
 import { FormSelect } from '@/shared/forms/FormSelect';
 import { ProjectPicker } from '@/modules/production/work/pickers';
-import { type Values, isRecordProject, isVisible, joinIds, splitIds } from './formModel';
+import { type Values, isRecordProject, isVisible, joinIds, pastedDigits, splitIds, typedDigits } from './formModel';
 import type { FieldDef } from './types';
 
 export interface FieldInputsProps {
@@ -27,10 +27,41 @@ export interface FieldInputsProps {
 
 const WIDE_KINDS: ReadonlySet<string> = new Set(['textarea', 'json', 'multi-entity']);
 
+/** The record's saved value of a select (and what it holds now), as more options, when the list does not offer them. */
+function unlisted(options: ReadonlyArray<{ value: string }>, ...values: ReadonlyArray<unknown>): Array<{ value: string; label: string }> {
+  const extra = [...new Set(values.filter((v): v is string => typeof v === 'string' && v !== ''))].filter((v) => !options.some((o) => o.value === v));
+  return extra.map((value) => ({ value, label: `${value} (current)` }));
+}
+
+/** A phone number box that takes digits only, at most `max`: anything else typed is ignored, and a paste keeps the last digits. */
+const DigitsInput: React.FC<{ id: string; max: number; disabled?: boolean; className: string; registration: UseFormRegisterReturn }> = ({ id, max, disabled, className, registration }) => (
+  <input
+    id={id}
+    type="tel"
+    inputMode="numeric"
+    autoComplete="tel"
+    maxLength={max}
+    disabled={disabled}
+    className={className}
+    {...registration}
+    onChange={(event) => {
+      event.target.value = typedDigits(event.target.value, max);
+      return registration.onChange(event);
+    }}
+    onPaste={(event) => {
+      event.preventDefault();
+      const box = event.currentTarget;
+      box.value = pastedDigits(box.value, box.selectionStart ?? box.value.length, box.selectionEnd ?? box.value.length, event.clipboardData.getData('text'), max);
+      void registration.onChange({ target: box, type: 'change' });
+    }}
+  />
+);
+
 /** Renders the inputs of a directory form from its field definitions. */
 export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, recordId, editing, immutableOnEdit, register, control, errors, clearServerError, projectCode, grid = false }) => {
   const err = (name: string) => (errors[name]?.message as string | undefined) ?? undefined;
   const values = useWatch({ control }) as Values;
+  const saved = (useFormState({ control }).defaultValues ?? {}) as Partial<Values>;
   const shown = fields.filter((field) => isVisible(field, values) && !(editing && field.onlyOnCreate) && !(!editing && field.onlyOnEdit));
   const nodes = shown.map((field) => {
     const readOnly = editing && immutableOnEdit?.includes(field.name);
@@ -88,8 +119,16 @@ export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, reco
             disabled={readOnly}
             onValueChange={clearServerError}
             className={inputClass(Boolean(err(field.name)))}
-            options={[{ value: '', label: field.required ? 'Choose…' : '—' }, ...field.options.map((o) => ({ value: o.value, label: o.label }))]}
+            options={[
+              { value: '', label: field.required ? 'Choose…' : '—' },
+              ...field.options.map((o) => ({ value: o.value, label: o.label })),
+              // A saved record may hold a value the list no longer offers (a vendor's "Approved Partner"): it stays
+              // shown, and unchanged unless another is chosen.
+              ...unlisted(field.options, saved[field.name], values[field.name]),
+            ]}
           />
+        ) : field.kind === 'tel' && field.digits ? (
+          <DigitsInput id={id} max={field.digits} disabled={readOnly} className={inputClass(Boolean(err(field.name)))} registration={register(field.name, { onChange: clearServerError })} />
         ) : prefix ? (
           <div className="flex items-stretch gap-2">
             <span aria-label="Code prefix" className="flex items-center px-3 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-mono text-sm">

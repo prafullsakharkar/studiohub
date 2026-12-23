@@ -3,6 +3,7 @@ import type { Client } from '@/api/masterdata/directory';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { DirectoryFormConfig, DirectoryListConfig } from '../types';
 import { STUDIO_CODE_PREFIX } from '@/shared/utils/codePrefix';
+import { partnerPhoneField, partnerStatusField } from './partners';
 
 export const clientsListConfig: DirectoryListConfig<Client> = {
   title: 'Clients',
@@ -48,11 +49,11 @@ export const clientsFormConfig: DirectoryFormConfig<Client> = {
     { kind: 'text', name: 'code', label: 'Code', required: true, maxLength: 20, codePrefix: STUDIO_CODE_PREFIX.client },
     { kind: 'text', name: 'contact_name', label: 'Main contact' },
     { kind: 'email', name: 'email', label: 'Email' },
-    { kind: 'tel', name: 'phone', label: 'Phone' },
+    partnerPhoneField,
     { kind: 'text', name: 'studio_type', label: 'Studio type' },
     { kind: 'text', name: 'contract_tier', label: 'Contract tier' },
     { kind: 'text', name: 'headquarters', label: 'Headquarters' },
-    { kind: 'text', name: 'status', label: 'Status' },
+    partnerStatusField,
     { kind: 'url', name: 'logo_url', label: 'Logo URL' },
     { kind: 'checkbox', name: 'portal_access', label: 'Portal access' },
     { kind: 'number', name: 'total_billed_usd', label: 'Total billed (USD)', permission: 'masterdata.client.view_financial' },

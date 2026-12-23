@@ -6,11 +6,23 @@ import type { FieldDef, RelatedRecordsConfig, RowAction } from '../types';
 
 const MANAGE = 'masterdata.directory.manage';
 
+/** What a client's or vendor's status is chosen from (the API keeps any text, so an older value stays until changed). */
+export const PARTNER_STATUS_OPTIONS = [
+  { value: 'Active', label: 'Active' },
+  { value: 'Inactive', label: 'Inactive' },
+] as const;
+
+/** A client's or vendor's status: Active or Inactive, Active on a new one. */
+export const partnerStatusField: FieldDef = { kind: 'select', name: 'status', label: 'Status', required: true, initial: 'Active', options: PARTNER_STATUS_OPTIONS };
+
+/** A phone number on the client and vendor pages: digits only, at most 10. */
+export const partnerPhoneField: FieldDef = { kind: 'tel', name: 'phone', label: 'Phone', digits: 10, hint: 'Digits only, at most 10.' };
+
 const contactFields = (extra: ReadonlyArray<FieldDef> = []): FieldDef[] => [
   { kind: 'text', name: 'name', label: 'Name', required: true },
   { kind: 'text', name: 'role', label: 'Role' },
   { kind: 'email', name: 'email', label: 'Email' },
-  { kind: 'tel', name: 'phone', label: 'Phone' },
+  partnerPhoneField,
   { kind: 'text', name: 'timezone', label: 'Timezone' },
   ...extra,
   { kind: 'checkbox', name: 'is_primary', label: 'Primary contact' },

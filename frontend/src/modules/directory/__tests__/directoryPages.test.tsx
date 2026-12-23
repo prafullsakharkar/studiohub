@@ -18,7 +18,8 @@ import { peopleFormConfig, peopleListConfig } from '../entities/people';
 import { teamsFormConfig, teamsListConfig } from '../entities/teams';
 import { vendorsFormConfig } from '../entities/vendors';
 import { pickEntity } from '@/test/picker';
-import { chooseValue } from '@/test/select';
+import { chooseValue, optionLabels, optionValues, selectedValue } from '@/test/select';
+import { clientContactsConfig, vendorContactsConfig } from '../entities/partners';
 
 type Captured = { status: number; body: any };
 const teams = loadSample<Record<string, Captured>>('masterdata/teams.json');
@@ -386,5 +387,105 @@ describe('studio codes start with their kind’s prefix (DEPT-, TEAM-, POS-, OFF
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await screen.findByText('office page');
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ code: 'LDN2' });
+  });
+});
+
+describe('client and vendor status (Active or Inactive) and phone (digits only, at most 10)', () => {
+  const clients = loadSample<Record<string, Captured>>('masterdata/clients.json');
+  const vendors = loadSample<Record<string, Captured>>('masterdata/vendors.json');
+  const newClient = () => {
+    const sent = mockFetch((c) => (c.method === 'POST' ? { status: 201, body: { id: 'c1' } } : { body: {} }));
+    renderAt(
+      '/clients/new',
+      superuser,
+      <>
+        <Route path="/clients/new" element={<DirectoryFormPage config={clientsFormConfig} />} />
+        <Route path="/clients/:id" element={<div>client page</div>} />
+      </>
+    );
+    return sent;
+  };
+  const editRecord = (kind: 'clients' | 'vendors', record: Record<string, any>) => {
+    const sent = mockFetch((c) => ({ body: c.method === 'PATCH' ? record : record }));
+    renderAt(
+      `/${kind}/${record.id}/edit`,
+      superuser,
+      <>
+        <Route path={`/${kind}/:id/edit`} element={<DirectoryFormPage config={kind === 'clients' ? clientsFormConfig : vendorsFormConfig} />} />
+        <Route path={`/${kind}/:id`} element={<div>record page</div>} />
+      </>
+    );
+    return sent;
+  };
+
+  it('a new client starts Active, chosen from Active and Inactive, and sends it', async () => {
+    const { calls } = newClient();
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Acme Pictures' } });
+    fireEvent.change(screen.getByLabelText('Code *'), { target: { value: 'ACME' } });
+    const status = screen.getByLabelText('Status *');
+    expect(selectedValue(status)).toBe('Active');
+    expect(optionValues(status).filter(Boolean)).toEqual(['Active', 'Inactive']);
+    chooseValue(status, 'Inactive');
+    fireEvent.click(screen.getByRole('button', { name: /create client/i }));
+    await screen.findByText('client page');
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ status: 'Inactive' });
+  });
+
+  it('the phone box keeps digits only, at most 10, and a pasted number its last 10', async () => {
+    const { calls } = newClient();
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Acme Pictures' } });
+    fireEvent.change(screen.getByLabelText('Code *'), { target: { value: 'ACME' } });
+    const phone = screen.getByLabelText('Phone') as HTMLInputElement;
+    expect(phone.inputMode).toBe('numeric');
+    expect(phone.maxLength).toBe(10);
+    fireEvent.change(phone, { target: { value: '98a76-5' } });
+    expect(phone.value).toBe('98765');
+    fireEvent.change(phone, { target: { value: '987654321012' } });
+    expect(phone.value).toBe('9876543210');
+    phone.setSelectionRange(0, phone.value.length);
+    fireEvent.paste(phone, { clipboardData: { getData: () => '+91 91234 56789' } });
+    expect(phone.value).toBe('9123456789');
+    fireEvent.click(screen.getByRole('button', { name: /create client/i }));
+    await screen.findByText('client page');
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ phone: '9123456789', status: 'Active' });
+  });
+
+  it('a saved phone that is not 10 digits or fewer is refused on save, with nothing sent', async () => {
+    const { calls } = editRecord('clients', { ...(clients.detail_admin.body as Record<string, any>), phone: '+44 20 7946 0000' });
+    await waitFor(() => expect((screen.getByLabelText('Phone') as HTMLInputElement).value).toBe('+44 20 7946 0000'));
+    fireEvent.change(screen.getByLabelText(/^Main contact/), { target: { value: 'Someone else' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText('Phone must be digits only, at most 10.')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('a vendor saved as "Approved Partner" keeps it until another status is chosen', async () => {
+    const vendor = vendors.detail_admin.body as Record<string, any>;
+    expect(vendor.status).toBe('Approved Partner'); // the API's default for a vendor
+    const { calls } = editRecord('vendors', vendor);
+    const status = await screen.findByLabelText('Status *');
+    await waitFor(() => expect(selectedValue(status)).toBe('Approved Partner'));
+    expect(optionValues(status).filter(Boolean)).toEqual(['Active', 'Inactive', 'Approved Partner']);
+    expect(optionLabels(status)).toContain('Approved Partner (current)');
+    fireEvent.change(screen.getByLabelText(/^Location/), { target: { value: 'Pune' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('record page');
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ location: 'Pune' });
+  });
+
+  it('a vendor set to Inactive sends it, and the old value can still be chosen back', async () => {
+    const vendor = vendors.detail_admin.body as Record<string, any>;
+    const { calls } = editRecord('vendors', vendor);
+    const status = await screen.findByLabelText('Status *');
+    await waitFor(() => expect(selectedValue(status)).toBe('Approved Partner'));
+    chooseValue(status, 'Inactive');
+    expect(optionValues(status)).toContain('Approved Partner');
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('record page');
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ status: 'Inactive' });
+  });
+
+  it('the contacts of clients and vendors take the same phone rule', () => {
+    for (const config of [clientContactsConfig, vendorContactsConfig]) expect(config.fields.find((f) => f.name === 'phone')).toMatchObject({ kind: 'tel', digits: 10 });
   });
 });
