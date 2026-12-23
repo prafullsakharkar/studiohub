@@ -22,6 +22,7 @@ import { useSidebarStore } from '@/shared/stores/useSidebarStore';
 import { useThemeMode } from '@/providers/ThemeProvider';
 import { AssistantButton } from '@/modules/assistant';
 import { DesktopNotices, NotificationBell } from '@/modules/notifications';
+import { releaseLabel, useVersionInfo } from '@/modules/platform';
 import { KeyboardShortcutsModal } from '@/shared/components/KeyboardShortcutsModal';
 import { useKeyboardNavigation } from '@/shared/hooks/useKeyboardNavigation';
 import { evaluateRouteAccess } from '@/core/permissions/routePermissionsRegistry';
@@ -38,6 +39,8 @@ export const Header: React.FC = () => {
   const { toggleMobile } = useSidebarStore();
   const { mode, resolvedMode, toggleTheme } = useThemeMode();
   const { startTour } = useCoachMarkStore();
+  // The deployed release, as on the sign-in page (CR-66, the same cached query); nothing until it answers.
+  const release = releaseLabel(useVersionInfo().data);
 
   // Strict superuser-only (spec §1): a `Platform Admin` role label alone
   // grants nothing. Settings visibility requires superuser or an explicit
@@ -120,6 +123,16 @@ export const Header: React.FC = () => {
 
         {/* Right section: theme switcher, notifications, user profile */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
+          {release && (
+            <span
+              data-testid="header-release"
+              className="hidden md:inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-mono whitespace-nowrap shrink-0"
+              title="StudioHub release"
+            >
+              {release}
+            </span>
+          )}
+
           <button
             id="header-getting-started-btn"
             onClick={startTour}
@@ -211,6 +224,12 @@ export const Header: React.FC = () => {
                   <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[10px] font-mono">
                     Role: {user?.role || 'No role'}
                   </div>
+                  {/* The toolbar hides the release on narrow screens; the menu always says it. */}
+                  {release && (
+                    <p data-testid="user-menu-release" className="mt-2 text-[10px] text-slate-500 font-mono">
+                      {release}
+                    </p>
+                  )}
                 </div>
 
                 <div className="p-1 space-y-1">
