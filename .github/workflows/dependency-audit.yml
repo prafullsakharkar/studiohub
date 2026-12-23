@@ -53,8 +53,13 @@ jobs:
           uv export --frozen --no-dev --no-emit-project --format requirements-txt
           --output-file "$RUNNER_TEMP/runtime-requirements.txt"
 
+      # Accepted findings (docs/10-security/vulnerability-management.md), each with its review date:
+      # GHSA-rr9w-vmjp-9cg9 (and its duplicate GHSA-fmhg-jj2c-g77v), Pillow ImageMath, no fixed version,
+      # not reachable; review by 2027-01-31 or at the first fixed Pillow release.
       - name: Audit
         run: >-
           uvx pip-audit==2.9.0
           --requirement "$RUNNER_TEMP/runtime-requirements.txt"
           --require-hashes --disable-pip --no-deps --strict
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
+          --ignore-vuln GHSA-fmhg-jj2c-g77v
