@@ -49,6 +49,7 @@ export const PersonWorkspacePage: React.FC = () => {
                 title="Person"
                 description={person.description}
                 items={[
+                  { label: 'Employee code', value: person.employee_code },
                   { label: 'Status', value: person.status },
                   { label: 'Position', value: <Named id={person.role} queryKey={positionsApi.keys.detail(person.role ?? '')} load={positionsApi.get} /> },
                   { label: 'Seniority', value: person.seniority },

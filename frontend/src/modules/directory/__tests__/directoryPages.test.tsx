@@ -581,3 +581,48 @@ describe('TIME_ZONES', () => {
     expect([...TIME_ZONES.slice(1)].sort()).toEqual(TIME_ZONES.slice(1));
   });
 });
+
+describe('a person’s employee code (CR-105)', () => {
+  const flow = loadSample<Record<string, Captured>>('masterdata/_person_employee_code_cr105_flow.json');
+
+  const newPerson = (answer: (c: MockCall) => MockReply) => {
+    const sent = mockFetch((c) => (c.method === 'POST' ? answer(c) : { body: {} }));
+    renderAt(
+      '/people/new',
+      superuser,
+      <>
+        <Route path="/people/new" element={<DirectoryFormPage config={peopleFormConfig} />} />
+        <Route path="/people/:id" element={<div>person page</div>} />
+      </>
+    );
+    return sent;
+  };
+
+  it('the form sends it with the name', async () => {
+    const { calls } = newPerson(() => reply(flow.create));
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'MA0123' } });
+    fireEvent.click(screen.getByRole('button', { name: /create person/i }));
+    await screen.findByText('person page');
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ name: 'Asha Rao', employee_code: 'MA0123' });
+  });
+
+  it('a code already in use is shown on the field, and the form stays open', async () => {
+    newPerson(() => reply(flow.create_duplicate_400));
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Dup' } });
+    fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'ma0123' } });
+    fireEvent.click(screen.getByRole('button', { name: /create person/i }));
+    expect(await screen.findByText(flow.create_duplicate_400.body.employee_code[0])).toBeTruthy();
+    expect(screen.queryByText('person page')).toBeNull();
+  });
+
+  it('the list shows it in its own column and sorts by it', async () => {
+    const { calls } = mockFetch(() => reply(flow.list_ordering));
+    renderAt('/people', superuser, <Route path="/people" element={<DirectoryListPage config={peopleListConfig} />} />);
+    const row = (await screen.findByRole('link', { name: 'Ben Ito' })).closest('tr') as HTMLElement;
+    expect(within(row).getByText('MA0007')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search name, employee code or email…')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('columnheader', { name: /Employee code/ })).getByRole('button'));
+    await waitFor(() => expect(calls.some((c) => q(c).ordering === 'employee_code')).toBe(true));
+  });
+});

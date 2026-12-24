@@ -17,7 +17,7 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
   remove: peopleApi.remove,
   rowName: (p) => p.full_name || p.name,
   defaultOrdering: 'name',
-  searchPlaceholder: 'Search name or email…',
+  searchPlaceholder: 'Search name, employee code or email…',
   basePath: '/people',
   managePermission: 'masterdata.directory.manage',
   filters: [
@@ -28,6 +28,7 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
   ],
   columns: [
     { header: 'Name', cell: (p) => p.full_name || p.name, sortField: 'name' },
+    { header: 'Employee code', cell: (p) => p.employee_code || '—', sortField: 'employee_code' },
     // Email and phone are absent for callers without masterdata.person.view_sensitive (observed on the wire).
     { header: 'Email', cell: (p) => p.email || '—' },
     { header: 'Department', cell: (p) => p.department_name || '—' },
@@ -43,6 +44,7 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
   },
   exportColumns: [
     { header: 'Name', value: (p) => p.full_name || p.name },
+    { header: 'Employee code', value: (p) => p.employee_code },
     { header: 'Email', value: (p) => p.email },
     { header: 'Department', value: (p) => p.department_name },
     { header: 'Team', value: (p) => p.team_name },
@@ -70,6 +72,8 @@ export const peopleFormConfig: DirectoryFormConfig<Person> = {
   update: (id, patch) => peopleApi.update(id, patch as never),
   fields: [
     { kind: 'text', name: 'name', label: 'Name', required: true },
+    // CR-105: optional, as HR gives it; the API refuses one already in use (case ignored) or with a space.
+    { kind: 'text', name: 'employee_code', label: 'Employee code', hint: 'As HR gives it, for example MA0123. Letters, digits, - _ / . only.' },
     { kind: 'email', name: 'email', label: 'Email', permission: SENSITIVE },
     { kind: 'tel', name: 'phone', label: 'Phone', permission: SENSITIVE },
     { kind: 'textarea', name: 'description', label: 'Description' },
