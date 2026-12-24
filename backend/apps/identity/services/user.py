@@ -210,6 +210,43 @@ class UserService(
         return instance
 
     @classmethod
+    @transaction.atomic
+    def set_password_by_admin(
+        cls,
+        instance,
+        *,
+        password,
+        must_change=True,
+        user=None,
+        request=None,
+    ):
+        """An administrator gives a local account a new password (CR-106).
+
+        Never one's own (``own_account``: that needs the current password) and never a directory account
+        (``password_managed_by_directory``, in ``PasswordService``). The policy and history apply, every session
+        ends, and with ``must_change`` the person chooses their own password at the next sign-in.
+        """
+        from apps.identity.exceptions.password import OwnPasswordNotByAdministrator
+        from apps.identity.services.user_password import UserPasswordService
+
+        if user is not None and user.pk == instance.pk:
+            raise OwnPasswordNotByAdministrator()
+
+        UserPasswordService.set_password(
+            user=instance,
+            password=password,
+            request=request,
+            actor=user,
+        )
+
+        if must_change:
+            profile, _ = Profile.objects.get_or_create(user=instance)
+            profile.must_change_password = True
+            profile.save(update_fields=["must_change_password", "updated_at"])
+
+        return instance
+
+    @classmethod
     def reset_password(
         cls,
         instance,

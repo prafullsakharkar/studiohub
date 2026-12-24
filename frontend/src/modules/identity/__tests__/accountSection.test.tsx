@@ -10,6 +10,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { AccountSection } from '../components/AccountSection';
+import { notify } from '@/core/notifications/notify';
 import { chooseOption, optionLabels } from '@/test/select';
 
 type Captured = { status: number; body: any };
@@ -19,6 +20,7 @@ const auth = loadSample('identity/_auth_flow.json');
 const superuser = auth.me_admin.body as unknown as User;
 const artist = auth.me_artist.body as unknown as User;
 
+const setFlow = loadSample<Record<string, Captured>>('identity/_user_set_password_cr106_flow.json');
 const reply = (c: Captured): MockReply => ({ status: c.status, body: c.body });
 const bare = (c: Captured): MockReply => ({ status: c.status, body: c.body.items ?? c.body });
 const path = (c: MockCall) => new URL(c.url).pathname;
@@ -78,6 +80,7 @@ const server = (call: MockCall): MockReply => {
   if (p === `/api/v1/identity/users/${target.id}/`) return reply(flow.users_detail);
   if (p.endsWith('/activate/')) return reply(flow.users_activate);
   if (p.endsWith('/reset-password/')) return reply(flow.users_reset_password);
+  if (p.endsWith('/set-password/')) return reply(setPasswordReply.next);
   if (p.endsWith('/link-user/')) return reply(flow.people_link_user);
   if (p.includes('/sessions/admin/')) return bare(flow.sessions_admin_list);
   if (p.includes('/mfa/admin/reset/')) return reply(flow.mfa_admin_reset_other);
@@ -90,7 +93,11 @@ const server = (call: MockCall): MockReply => {
   return { status: 404, body: {} };
 };
 
+/** What `set-password/` answers next (captured, CR-106). */
+const setPasswordReply = { next: setFlow.set };
+
 beforeEach(() => {
+  setPasswordReply.next = setFlow.set;
   Object.assign(people, { adopts: true, created: false, email: 'linda@studio.test', owners: [], strangers: [], blankEmails: false });
   localStorage.clear();
   tokenStorage.setTokens({ access: 'a1', refresh: 'r1' });
@@ -323,5 +330,112 @@ describe('person account: linked login', () => {
     renderSection({ ...superuser, is_superuser: false, permissions: [...(superuser.permissions ?? [])] } as User, { userId: target.id });
     await screen.findByText(target.email);
     expect(screen.queryByRole('button', { name: 'Reset two-factor authentication' })).toBeNull();
+  });
+});
+
+describe('person account: Set password (CR-106)', () => {
+  const open = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Set password' }));
+    return screen.findByRole('dialog');
+  };
+  const type = (dialog: HTMLElement, label: string, value: string) => fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+  const fill = (dialog: HTMLElement, password: string, again = password) => {
+    type(dialog, 'New password', password);
+    type(dialog, 'New password again', again);
+  };
+  const sent = (calls: MockCall[]) => calls.filter((c) => path(c) === `/api/v1/identity/users/${target.id}/set-password/`);
+
+  it('sends the new password twice with "choose their own" ticked, and says what the server said', async () => {
+    const success = vi.spyOn(notify, 'success');
+    const { calls } = mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+    expect((within(dialog).getByLabelText('Ask them to choose their own at next sign-in') as HTMLInputElement).checked).toBe(true);
+
+    fill(dialog, 'Brand-New-Pass-42!');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
+
+    await waitFor(() => expect(sent(calls)).toHaveLength(1));
+    expect(sent(calls)[0].method).toBe('POST');
+    expect(sent(calls)[0].body).toEqual({ new_password: 'Brand-New-Pass-42!', confirm_password: 'Brand-New-Pass-42!', must_change: true });
+    await waitFor(() => expect(success).toHaveBeenCalledWith(setFlow.set.body.detail));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    success.mockRestore();
+  });
+
+  it('unticked, sends must_change false', async () => {
+    setPasswordReply.next = setFlow.set_keep;
+    const { calls } = mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+
+    fill(dialog, 'Another-Fresh-Pass-7!');
+    fireEvent.click(within(dialog).getByLabelText('Ask them to choose their own at next sign-in'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
+
+    await waitFor(() => expect(sent(calls)).toHaveLength(1));
+    expect((sent(calls)[0].body as { must_change: boolean }).must_change).toBe(false);
+  });
+
+  it('refuses two passwords that differ without asking the server', async () => {
+    const { calls } = mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+
+    fill(dialog, 'Brand-New-Pass-42!', 'Something-Else-42!');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
+
+    expect(await within(dialog).findByText('Passwords do not match.')).toBeTruthy();
+    expect(sent(calls)).toHaveLength(0);
+  });
+
+  it.each([
+    ['the policy', 'policy_400'],
+    ['the history', 'current_400'],
+  ])('shows the server’s message from %s under the new password, and stays open', async (_what, key) => {
+    setPasswordReply.next = setFlow[key];
+    mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+
+    fill(dialog, 'Whatever-it-was-1A');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
+
+    expect(await within(dialog).findByText(setFlow[key].body.new_password[0])).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('shows a refusal that names no field in the dialog', async () => {
+    setPasswordReply.next = setFlow.directory_400;
+    mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+
+    fill(dialog, 'Brand-New-Pass-42!');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
+
+    expect(await within(dialog).findByText(setFlow.directory_400.body.detail)).toBeTruthy();
+  });
+
+  it('is not offered for a directory login, for one’s own login, or without identity.user.reset_password', async () => {
+    const directory = (call: MockCall): MockReply =>
+      path(call) === `/api/v1/identity/users/${target.id}/` ? { body: { ...flow.users_detail.body, auth_source: 'ldap' } } : server(call);
+    mockFetch(directory);
+    renderSection(superuser, { userId: target.id });
+    expect(await screen.findByText('Directory (LDAP)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Set password' })).toBeNull();
+    cleanup();
+
+    mockFetch(server);
+    renderSection({ ...superuser, id: target.id }, { userId: target.id });
+    await screen.findByText(target.email);
+    expect(screen.queryByRole('button', { name: 'Set password' })).toBeNull();
+    cleanup();
+
+    mockFetch(server);
+    renderSection({ ...superuser, is_superuser: false, permissions: (superuser.permissions ?? []).filter((c) => c !== 'identity.user.reset_password') } as User, { userId: target.id });
+    await screen.findByText(target.email);
+    expect(screen.queryByRole('button', { name: 'Set password' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reset password' })).toBeNull();
   });
 });

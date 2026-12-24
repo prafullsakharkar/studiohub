@@ -3353,3 +3353,62 @@ owner says which attribute the studio's directory uses.
 - **Q-105-3, who sees it.**
   - **A (recommended):** whoever can open the person, as their name and department.
   - **B:** only holders of `masterdata.person.view_sensitive`, as e-mail and phone.
+
+---
+
+### CR-106: an administrator sets the password of a local account (**APPLIED** on `feature/admin-set-password`)
+
+Asked for on 2026-12-24: "allow admin to change user password which are not directory users". **Approved 2026-12-24 with A for Q-106-1 to Q-106-3.**
+
+**Problem.** An administrator cannot give a local account (one that does not sign in with the studio directory) a new
+password. `POST identity/users/{id}/reset-password/` and `…/force-password-change/` only set `must_change_password`
+and end the sessions: the person still has to sign in with the password they had. A person who forgot it has only
+"Forgot password?", whose e-mail does not reach `@madassemblage.com` addresses today (the relay refuses them), so they
+are locked out until someone works in the database.
+
+**Evidence.** `UserViewSet` (`api/viewsets/user.py`) has no action that takes a password for another user; its
+`change_password` is the caller's own, with `old_password`. `UserPasswordService.set_password` (admin, no old password)
+is called only when a user is created. `PasswordService.set_password` already refuses a directory account
+(`password_managed_by_directory`, ADR-0039 decision 8), applies the policy and history (DOM-PWD-01), ends every
+session (SEC-TOK-04) and records `PASSWORD_CHANGED`.
+
+**Why no frontend workaround.** No route sets another person's password.
+
+**Change.** No migration, no new permission code.
+- `POST /api/v1/identity/users/{id}/set-password/ {"new_password", "confirm_password", "must_change"}`, with
+  `identity.user.reset_password` (held by platform-admin and org-admin, `IDENTITY_ADMIN_PERMISSIONS`) and the
+  target rule of SEC-AUTHZ-06 (`ADMINISTRATIVE_ACTIONS`: nobody sets the password of a superuser unless a superuser,
+  or of someone holding permissions they lack). `sensitive` throttle.
+- Through `UserPasswordService.set_password` → `PasswordService.set_password`: a directory account is a 400
+  `password_managed_by_directory` with nothing changed; the policy and the last 5 passwords apply (400 on
+  `new_password`); `confirm_password` must match (400); every session and refresh token of the person ends.
+- `must_change` (Q-106-1): when true, `must_change_password` is set after the change, so the person chooses their own
+  password at the next sign-in.
+- The security event `PASSWORD_CHANGED` carries `metadata.origin = "admin"` and the actor's id, never the password.
+- 200 `{"detail", "must_change"}`.
+- Frontend, after the route: **Set password** on a person's Account tab for a local login (not shown for a directory
+  login, as Reset password is not), a dialog with the new password twice and "Ask them to choose their own at next
+  sign-in"; the policy's messages on the field.
+- Docs: `docs/identity/CONTRACTS.md` (API-ID users actions, SEC-AUTHZ-06), the user guide page if the Account tab is
+  described there.
+
+**Not included.** Sending the new password anywhere (the administrator gives it to the person); setting passwords of
+several people at once; directory accounts (their password is changed in the directory).
+
+**As applied** (`docs/sync/backend-cr-106-verification.md`): the policy's and history's messages, which `PasswordService`
+raises as Django's `ValidationError` and DRF answered as `non_field_errors`, are answered on `new_password` by the
+view; the contract is API-ID-10. The assistant's guide has a page for it.
+
+**Questions for the owner:**
+- **Q-106-1, the next sign-in.**
+  - **A (recommended):** `must_change` defaults to true and can be unticked: the administrator knows the password, so
+    the person replaces it at once unless told otherwise.
+  - **B:** always true, no choice.
+  - **C:** defaults to false.
+- **Q-106-2, one's own account.**
+  - **A (recommended):** refused (400 `own_account`): one's own password is changed with the current one, on the
+    account page.
+  - **B:** allowed.
+- **Q-106-3, who may do it.**
+  - **A (recommended):** holders of `identity.user.reset_password` (platform-admin, org-admin), under SEC-AUTHZ-06.
+  - **B:** superusers only.

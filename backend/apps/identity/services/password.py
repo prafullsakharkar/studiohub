@@ -31,6 +31,7 @@ class PasswordService:
         new_password,
         request=None,
         origin="admin",
+        actor=None,
     ):
         """
         Set a password without verifying an old password.
@@ -61,6 +62,7 @@ class PasswordService:
             user=user,
             request=request,
             origin=origin,
+            actor=actor,
         )
 
         return user
@@ -185,7 +187,7 @@ class PasswordService:
         )
 
     @classmethod
-    def _record_event(cls, *, user, request, origin) -> None:
+    def _record_event(cls, *, user, request, origin, actor=None) -> None:
         from apps.identity.authentication.utils import AuthenticationUtils
         from apps.identity.choices import SecurityEventType
         from apps.identity.services.security_event import SecurityEventService
@@ -198,7 +200,13 @@ class PasswordService:
             ),
             user_agent=(request.META.get("HTTP_USER_AGENT", "") if request is not None else ""),
             description="Password changed.",
-            metadata={"origin": origin},
+            metadata={
+                "origin": origin,
+                # Who set it, when it was not the person (CR-106); never the password.
+                **(
+                    {"actor_id": str(actor.pk)} if actor is not None and actor.pk != user.pk else {}
+                ),
+            },
         )
 
     # ------------------------------------------------------------------

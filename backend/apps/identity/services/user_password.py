@@ -32,12 +32,14 @@ class UserPasswordService(
         password,
         *,
         request=None,
+        actor=None,
     ):
         return PasswordService.set_password(
             user=user,
             new_password=password,
             request=request,
             origin="admin",
+            actor=actor,
         )
 
     @classmethod
@@ -47,9 +49,11 @@ class UserPasswordService(
         password,
         *,
         request=None,
+        actor=None,
     ):
         return cls.change_password(
             user,
             password,
             request=request,
+            actor=actor,
         )

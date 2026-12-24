@@ -1,6 +1,9 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from apps.core.api.throttling import FailClosedScopedRateThrottle
 from apps.identity.api.filtersets.user import (
     UserFilterSet,
 )
@@ -10,6 +13,7 @@ from apps.identity.api.serializers.user import (
     UserDetailSerializer,
     UserListSerializer,
     UserMeSerializer,
+    UserSetPasswordSerializer,
     UserUpdateSerializer,
 )
 from apps.identity.api.viewsets.base import (
@@ -48,6 +52,9 @@ class UserViewSet(
     filterset_class = UserFilterSet
     password_service_class = PasswordService
 
+    #: No scope, so the default scoped throttle leaves the actions alone; ``set_password`` sets ``sensitive``.
+    throttle_scope: str | None = None
+
     serializer_map = {
         "list": UserListSerializer,
         "retrieve": UserDetailSerializer,
@@ -56,6 +63,7 @@ class UserViewSet(
         "partial_update": UserUpdateSerializer,
         "me": UserMeSerializer,
         "change_password": UserChangePasswordSerializer,
+        "set_password": UserSetPasswordSerializer,
     }
 
     # A scoped API key / PAT may still ask who it is; it reaches nothing else without a code.
@@ -81,6 +89,8 @@ class UserViewSet(
         "suspend": (UserPermissions.DEACTIVATE,),
         "unsuspend": (UserPermissions.ACTIVATE,),
         "reset_password": (UserPermissions.RESET_PASSWORD,),
+        # CR-106: the same grant as a reset (platform-admin, org-admin), under SEC-AUTHZ-06.
+        "set_password": (UserPermissions.RESET_PASSWORD,),
         "force_password_change": (UserPermissions.UPDATE,),
         "revoke_sessions": (UserPermissions.UPDATE,),
         "require_mfa": (UserPermissions.REQUIRE_MFA,),
@@ -100,6 +110,7 @@ class UserViewSet(
             "suspend",
             "unsuspend",
             "reset_password",
+            "set_password",
             "force_password_change",
             "revoke_sessions",
             "require_mfa",
@@ -376,6 +387,56 @@ class UserViewSet(
         return Response(
             {
                 "detail": "Password reset. The user must change their password on next sign-in.",
+            },
+        )
+
+    @action(
+        detail=True,
+        methods=[
+            "post",
+        ],
+        url_path="set-password",
+        throttle_classes=(FailClosedScopedRateThrottle,),
+        throttle_scope="sensitive",
+    )
+    def set_password(
+        self,
+        request,
+        pk=None,
+    ):
+        """An administrator gives a local account a new password (CR-106)."""
+        user = self.get_object()
+
+        serializer = self.get_serializer(
+            data=request.data,
+        )
+
+        serializer.is_valid(
+            raise_exception=True,
+        )
+
+        must_change = serializer.validated_data["must_change"]
+
+        try:
+            UserService.set_password_by_admin(
+                instance=user,
+                password=serializer.validated_data["new_password"],
+                must_change=must_change,
+                user=request.user,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            # The policy and the history (DOM-PWD-01) speak about the new password: say so on its field.
+            raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+
+        return Response(
+            {
+                "detail": (
+                    "Password set. The person must choose their own at the next sign-in."
+                    if must_change
+                    else "Password set."
+                ),
+                "must_change": must_change,
             },
         )
 
