@@ -6,8 +6,13 @@ import { createQueryKeys } from '@/shared/data/queryKeys';
 type Schemas = components['schemas'];
 
 /** `GET /identity/users/` row (a bare array, scoped to what the caller may see). */
-export type UserSummary = Schemas['UserList'];
-export type UserDetail = Schemas['UserDetail'];
+/** CR-108 adds the login's profile names to every users answer; the OpenAPI snapshot predates them. */
+interface LoginNames {
+  first_name: string;
+  last_name: string;
+}
+export type UserSummary = Schemas['UserList'] & LoginNames;
+export type UserDetail = Schemas['UserDetail'] & LoginNames;
 
 export const userKeys = createQueryKeys('identity-users');
 
@@ -50,7 +55,12 @@ export const usersApi = {
   list: listFetcher<UserSummary>('/api/v1/identity/users/'),
   get: (id: string, signal?: AbortSignal) => apiClient.get<UserDetail>(`/api/v1/identity/users/${id}/`, { signal }),
   create: (input: UserCreateInput) => apiClient.post<UserDetail>('/api/v1/identity/users/', input),
-  update: (id: string, patch: { is_staff?: boolean; is_active?: boolean }) => apiClient.patch<UserDetail>(`/api/v1/identity/users/${id}/`, patch),
+  /**
+   * `PATCH /identity/users/{id}/` (`identity.user.update`). `email` is the login's sign-in address: another login's is a 400
+   * on `email`. `first_name`/`last_name` (CR-108) are its profile's: both empty is a 400 on `first_name`, a directory login's
+   * a 400 `name_managed_by_directory`. The linked person's name and e-mail follow (DOM-MD-PER-10).
+   */
+  update: (id: string, patch: { is_staff?: boolean; is_active?: boolean; email?: string; first_name?: string; last_name?: string }) => apiClient.patch<UserDetail>(`/api/v1/identity/users/${id}/`, patch),
   act: (id: string, action: UserAction) =>
     apiClient.post<{ detail?: string; sessions?: number }>(`/api/v1/identity/users/${id}/${USER_ACTIONS[action].path}/`, {}),
   setPassword: (id: string, input: UserSetPasswordInput) =>

@@ -39,7 +39,7 @@ open: /settings/account/security Security
 If you sign in with your studio directory (LDAP) account, the password is changed in the directory, not in StudioHub. If you can't sign in, use **Forgot password?** on the sign-in page.
 
 ## set-password | Set someone else's password
-also: change a user's password, someone forgot their password, locked out, give someone a new password, reset a user's password
+also: change a user's password, someone forgot their password, locked out, give someone a new password, reset a user's password, change someone's e-mail, change a login's email address, change someone's name, first name, last name
 needs: identity.user.reset_password
 open: /people People
 
@@ -48,6 +48,8 @@ open: /people People
 3. Leave **Ask them to choose their own at next sign-in** ticked unless they should keep it. Give them the password yourself: StudioHub does not send it anywhere.
 
 Every session of theirs ends. A login that signs in with the studio directory (LDAP) has no **Set password**: its password is changed in the directory. Your own password is changed under **My account**, with your current one.
+
+**Change e-mail** beside it changes the address a local login signs in with; their person's e-mail follows it. On their person's **Edit** form, a local login has **First name** and **Last name** in place of Name: those and the **Email** are saved to the login. A directory login's name and e-mail come from the directory.
 
 ## two-factor | Use two-factor authentication
 also: 2fa, mfa, authenticator app, lost my phone, recovery code, security code, trusted device

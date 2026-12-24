@@ -1,0 +1,222 @@
+{
+ "directory_names_400": {
+  "body": {
+   "detail": "This account signs in through the directory; its name comes from there.",
+   "error": {
+    "code": "name_managed_by_directory",
+    "request_id": "<request-id>"
+   }
+  },
+  "request": {
+   "body": {
+    "first_name": "Jon"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 400
+ },
+ "directory_person_detail": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T09:35:20.437933Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "jdoe@example.test",
+   "employee_code": "",
+   "full_name": "John Doe",
+   "id": "fe946cdf-2469-4547-b660-395d7e987eac",
+   "name": "John Doe",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T09:35:20.449238Z",
+   "user": "4bc4f1fa-76df-44bf-a64a-12738a77e12a"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "directory_user_detail": {
+  "body": {
+   "auth_source": "ldap",
+   "created_at": "2026-12-24T09:35:20.394507Z",
+   "display_name": "John Doe",
+   "email": "jdoe@example.test",
+   "first_name": "John",
+   "full_name": "John Doe",
+   "id": "4bc4f1fa-76df-44bf-a64a-12738a77e12a",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Doe",
+   "last_seen": null,
+   "mfa_required": false,
+   "updated_at": "2026-12-24T09:35:20.394514Z",
+   "uuid": "4bc4f1fa-76df-44bf-a64a-12738a77e12a"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "names_empty_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "<request-id>"
+   },
+   "first_name": [
+    "Give a first name or a last name."
+   ]
+  },
+  "request": {
+   "body": {
+    "first_name": "",
+    "last_name": " "
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 400
+ },
+ "names_patch": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-24T09:35:20.385010Z",
+   "display_name": "Sara Jenkins-Rao",
+   "email": "sarah.jenkins@example.test",
+   "first_name": "Sara",
+   "full_name": "Sara Jenkins-Rao",
+   "id": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Jenkins-Rao",
+   "last_seen": null,
+   "mfa_required": false,
+   "updated_at": "2026-12-24T09:35:20.956321Z",
+   "uuid": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+  },
+  "request": {
+   "body": {
+    "first_name": "Sara",
+    "last_name": "Jenkins-Rao"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "person_after": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T09:35:20.411160Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "sarah.jenkins@example.test",
+   "employee_code": "",
+   "full_name": "Sara Jenkins-Rao",
+   "id": "77fea437-12de-4433-a0e9-0b869d922deb",
+   "name": "Sara Jenkins-Rao",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T09:35:20.423998Z",
+   "user": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "person_detail": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T09:35:20.411160Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "sarah.jenkins@example.test",
+   "employee_code": "",
+   "full_name": "Sarah Jenkins",
+   "id": "77fea437-12de-4433-a0e9-0b869d922deb",
+   "name": "Sarah Jenkins",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T09:35:20.423998Z",
+   "user": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "user_detail": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-24T09:35:20.385010Z",
+   "display_name": "Sarah Jenkins",
+   "email": "sarah.jenkins@example.test",
+   "first_name": "Sarah",
+   "full_name": "Sarah Jenkins",
+   "id": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Jenkins",
+   "last_seen": null,
+   "mfa_required": false,
+   "updated_at": "2026-12-24T09:35:20.385017Z",
+   "uuid": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ }
+}

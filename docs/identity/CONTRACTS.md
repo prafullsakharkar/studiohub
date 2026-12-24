@@ -392,7 +392,7 @@ These shapes are consumed by the frontend and **must not change** without a cont
 
 | ID | Resource | Contract |
 |---|---|---|
-| API-ID-01 | `/identity/users/` | CRUD + `activate/deactivate/archive/restore`; writes require `identity.user.*`; self-service fields restricted. Rows: every user for superusers, staff and holders of an active ADMIN-priority role assigned directly (CR-107, ADR-0034 D3); anyone else only themselves (others 404) |
+| API-ID-01 | `/identity/users/` | CRUD + `activate/deactivate/archive/restore`; writes require `identity.user.*`; self-service fields restricted. Rows: every user for superusers, staff and holders of an active ADMIN-priority role assigned directly (CR-107, ADR-0034 D3); anyone else only themselves (others 404). Every row carries `first_name`/`last_name`, the profile's (`""` without one); `PATCH` takes them (CR-108: trimmed, up to 100; both empty a 400 on `first_name`; `display_name` becomes "First Last" so the linked person's name follows; a directory account's a 400 `name_managed_by_directory`, nothing changed); `POST` ignores them |
 | API-ID-02 | `/identity/profiles/` | CRUD; create for another user requires `identity.profile.create` (WP 3.4) |
 | API-ID-03 | `/identity/sessions/` | list/retrieve/revoke; self-scoped; admin requires permission |
 | API-ID-04 | `/identity/trusted-devices/` | list, retrieve, revoke (DELETE = soft revoke); owner-scoped. **No create or update** (implemented Phase 5): trust is minted only by the MFA flow |

@@ -14,7 +14,7 @@ import { DirectoryListPage } from '../DirectoryListPage';
 import { officesFormConfig, officesListConfig } from '../entities/offices';
 import { positionsFormConfig } from '../entities/positions';
 import { clientsFormConfig } from '../entities/clients';
-import { peopleFormConfig, peopleListConfig } from '../entities/people';
+import { FROM_DIRECTORY, FROM_LOGIN, peopleFormConfig, peopleListConfig } from '../entities/people';
 import { teamsFormConfig, teamsListConfig } from '../entities/teams';
 import { vendorsFormConfig } from '../entities/vendors';
 import { pickEntity } from '@/test/picker';
@@ -624,5 +624,136 @@ describe('a person’s employee code (CR-105)', () => {
     expect(screen.getByPlaceholderText('Search name, employee code or email…')).toBeTruthy();
     fireEvent.click(within(screen.getByRole('columnheader', { name: /Employee code/ })).getByRole('button'));
     await waitFor(() => expect(calls.some((c) => q(c).ordering === 'employee_code')).toBe(true));
+  });
+});
+
+describe('a person with a login: its first and last name, and e-mail, are the login’s (CR-108)', () => {
+  const people = loadSample<Record<string, Captured>>('masterdata/people.json');
+  const names = loadSample<Record<string, Captured>>('identity/_login_names_cr108_flow.json');
+  const emailFlow = loadSample<Record<string, Captured>>('identity/_login_email_flow.json');
+  const local = names.person_detail.body as Record<string, any>;
+  const login = names.user_detail.body as Record<string, any>;
+  const directoryPerson = names.directory_person_detail.body as Record<string, any>;
+  const withoutLogin = people.detail_admin.body as Record<string, any>;
+
+  /** The person, and its login as the server answers it (`loginReply`), and what a write answers (`writes`). */
+  const serve = (person: Record<string, any>, loginReply: Captured, writes: Partial<Record<'user' | 'person', Captured>> = {}) =>
+    mockFetch((c) => {
+      const p = new URL(c.url).pathname;
+      if (p === `/api/v1/identity/users/${person.user}/`) return c.method === 'PATCH' ? reply(writes.user ?? names.names_patch) : reply(loginReply);
+      if (p === `/api/v1/people/${person.id}/`) return c.method === 'PATCH' ? reply(writes.person ?? { status: 200, body: person }) : { body: person };
+      return { status: 404, body: {} };
+    });
+  const reply = (c: Captured) => ({ status: c.status, body: c.body });
+  const open = (person: Record<string, any>, as: User = superuser) =>
+    renderAt(
+      `/people/${person.id}/edit`,
+      as,
+      <>
+        <Route path="/people/:id/edit" element={<DirectoryFormPage config={peopleFormConfig} />} />
+        <Route path="/people/:id" element={<div>person page</div>} />
+      </>
+    );
+  const sent = (calls: Array<{ method: string; url: string; body?: unknown }>, method: string, prefix: string) =>
+    calls.filter((c) => c.method === method && new URL(c.url).pathname.startsWith(prefix));
+
+  it('offers First name and Last name in place of Name, from the login, and saves them to it', async () => {
+    const { calls } = serve(local, names.user_detail);
+    open(local);
+    const first = (await screen.findByLabelText('First name')) as HTMLInputElement;
+    await waitFor(() => expect(first.value).toBe(login.first_name));
+    expect((screen.getByLabelText('Last name') as HTMLInputElement).value).toBe(login.last_name);
+    expect(screen.queryByLabelText(/^Name/)).toBeNull();
+    expect((screen.getByLabelText('Email') as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByText('Their login’s: also the address they sign in with from now on.')).toBeTruthy();
+
+    fireEvent.change(first, { target: { value: 'Sara' } });
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Jenkins-Rao' } });
+    fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'MA0123' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(sent(calls, 'PATCH', '/api/v1/identity/users/').map((c) => c.body)).toEqual([{ first_name: 'Sara', last_name: 'Jenkins-Rao' }]);
+    expect(sent(calls, 'PATCH', '/api/v1/people/').map((c) => c.body)).toEqual([{ employee_code: 'MA0123' }]);
+  });
+
+  it('sends the e-mail to the login, not the person', async () => {
+    const { calls } = serve(local, names.user_detail, { user: emailFlow.user_email });
+    open(local);
+    const email = (await screen.findByLabelText('Email')) as HTMLInputElement;
+    await waitFor(() => expect(email.value).toBe(local.email));
+    fireEvent.change(email, { target: { value: 'new.name@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(sent(calls, 'PATCH', '/api/v1/identity/users/').map((c) => c.body)).toEqual([{ email: 'new.name@example.test' }]);
+    expect(sent(calls, 'PATCH', '/api/v1/people/')).toHaveLength(0);
+  });
+
+  it('shows the server’s refusal of both names empty under First name, and stays', async () => {
+    serve(local, names.user_detail, { user: names.names_empty_400 });
+    open(local);
+    const first = (await screen.findByLabelText('First name')) as HTMLInputElement;
+    await waitFor(() => expect(first.value).toBe(login.first_name));
+    fireEvent.change(first, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText(names.names_empty_400.body.first_name[0])).toBeTruthy();
+    expect(screen.queryByText('person page')).toBeNull();
+  });
+
+  it('a directory login: Name and Email read-only, from the directory, nothing sent for them', async () => {
+    const { calls } = serve(directoryPerson, names.directory_user_detail);
+    open(directoryPerson);
+    const name = (await screen.findByLabelText(/^Name/)) as HTMLInputElement;
+    await waitFor(() => expect(name.value).toBe(directoryPerson.name));
+    expect(name.disabled).toBe(true);
+    expect((screen.getByLabelText('Email') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('First name')).toBeNull();
+    expect(screen.getAllByText(FROM_DIRECTORY.name)).toHaveLength(2);
+
+    fireEvent.change(name, { target: { value: 'Someone Else' } }); // behind the disabled input: still not sent
+    fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'MA0124' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(sent(calls, 'PATCH', '/api/v1/identity/users/')).toHaveLength(0);
+    expect(sent(calls, 'PATCH', '/api/v1/people/').map((c) => c.body)).toEqual([{ employee_code: 'MA0124' }]);
+  });
+
+  it('without identity.user.update, or when the login cannot be read: read-only, and where to change them', async () => {
+    serve(local, names.user_detail);
+    open(local, { ...superuser, is_superuser: false, permissions: (superuser.permissions ?? []).filter((c) => c !== 'identity.user.update') } as User);
+    expect(((await screen.findByLabelText(/^Name/)) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(FROM_LOGIN.name)).toBeTruthy();
+    expect(screen.queryByLabelText('First name')).toBeNull();
+    cleanup();
+
+    serve(local, { status: 404, body: { detail: 'No User matches the given query.' } });
+    open(local);
+    expect(((await screen.findByLabelText(/^Name/)) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('First name')).toBeNull();
+    expect(screen.getByText(FROM_LOGIN.name)).toBeTruthy();
+    expect((screen.getByLabelText('Email') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(FROM_LOGIN.email)).toBeTruthy();
+  });
+
+  it('a person without a login keeps one Name, and its e-mail stays the person’s', async () => {
+    expect(withoutLogin.user).toBeNull();
+    const { calls } = serve(withoutLogin, names.user_detail);
+    open(withoutLogin);
+    const email = (await screen.findByLabelText('Email')) as HTMLInputElement;
+    await waitFor(() => expect(email.value).toBe(withoutLogin.email ?? ''));
+    expect((screen.getByLabelText(/^Name/) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.queryByLabelText('First name')).toBeNull();
+    fireEvent.change(email, { target: { value: 'asha.rao@studio.test' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(sent(calls, 'PATCH', '/api/v1/people/').map((c) => c.body)).toEqual([{ email: 'asha.rao@studio.test' }]);
+    expect(sent(calls, 'GET', '/api/v1/identity/users/')).toHaveLength(0);
+  });
+
+  it('the captures say what the form relies on', () => {
+    expect(names.person_after.body.name).toBe(`${names.names_patch.body.first_name} ${names.names_patch.body.last_name}`);
+    expect(names.directory_names_400.body.error.code).toBe('name_managed_by_directory');
+    expect(names.directory_user_detail.body.auth_source).toBe('ldap');
+    expect(emailFlow.person_email_refused.body.email).toEqual(['Owned by the linked user account; change it there.']);
   });
 });
