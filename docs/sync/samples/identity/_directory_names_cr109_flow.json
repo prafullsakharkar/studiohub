@@ -1,0 +1,255 @@
+{
+ "back": {
+  "body": {
+   "auth_source": "ldap",
+   "created_at": "2026-12-24T10:15:38.866437Z",
+   "display_name": "Jon Doe-Rao",
+   "email": "jdoe@example.test",
+   "first_name": "Jon",
+   "full_name": "Jon Doe-Rao",
+   "id": "d7afb319-9f84-478f-812c-c426fcb88eeb",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Doe-Rao",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": false,
+   "updated_at": "2026-12-24T10:15:39.404234Z",
+   "uuid": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": {
+    "name_from_directory": true
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "back_with_name_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "<request-id>"
+   },
+   "name_from_directory": [
+    "Either set a name or use the directory's, not both."
+   ]
+  },
+  "request": {
+   "body": {
+    "first_name": "Jon",
+    "name_from_directory": true
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 400
+ },
+ "local_back_400": {
+  "body": {
+   "error": {
+    "code": "validation_error",
+    "request_id": "<request-id>"
+   },
+   "name_from_directory": [
+    "Only a directory login takes its name from the directory."
+   ]
+  },
+  "request": {
+   "body": {
+    "name_from_directory": true
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 400
+ },
+ "names_patch": {
+  "body": {
+   "auth_source": "ldap",
+   "created_at": "2026-12-24T10:15:38.866437Z",
+   "display_name": "Jon Doe-Rao",
+   "email": "jdoe@example.test",
+   "first_name": "Jon",
+   "full_name": "Jon Doe-Rao",
+   "id": "d7afb319-9f84-478f-812c-c426fcb88eeb",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Doe-Rao",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": true,
+   "updated_at": "2026-12-24T10:15:39.308255Z",
+   "uuid": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": {
+    "first_name": "Jon",
+    "last_name": "Doe-Rao"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "person_after_back": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T10:15:38.887637Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "jdoe@example.test",
+   "employee_code": "",
+   "full_name": "Johnny Doe",
+   "id": "9b072676-6397-4dd8-a85f-553227c8610f",
+   "name": "Johnny Doe",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T10:15:38.897881Z",
+   "user": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "person_after_sign_in": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T10:15:38.887637Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "jdoe@example.test",
+   "employee_code": "",
+   "full_name": "Jon Doe-Rao",
+   "id": "9b072676-6397-4dd8-a85f-553227c8610f",
+   "name": "Jon Doe-Rao",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T10:15:38.897881Z",
+   "user": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "person_detail": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T10:15:38.887637Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "jdoe@example.test",
+   "employee_code": "",
+   "full_name": "John Doe",
+   "id": "9b072676-6397-4dd8-a85f-553227c8610f",
+   "name": "John Doe",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T10:15:38.897881Z",
+   "user": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "user_after_sign_in": {
+  "body": {
+   "auth_source": "ldap",
+   "created_at": "2026-12-24T10:15:38.866437Z",
+   "display_name": "Jon Doe-Rao",
+   "email": "jdoe@example.test",
+   "first_name": "Jon",
+   "full_name": "Jon Doe-Rao",
+   "id": "d7afb319-9f84-478f-812c-c426fcb88eeb",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Doe-Rao",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": true,
+   "updated_at": "2026-12-24T10:15:39.308255Z",
+   "uuid": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "user_detail": {
+  "body": {
+   "auth_source": "ldap",
+   "created_at": "2026-12-24T10:15:38.866437Z",
+   "display_name": "John Doe",
+   "email": "jdoe@example.test",
+   "first_name": "John",
+   "full_name": "John Doe",
+   "id": "d7afb319-9f84-478f-812c-c426fcb88eeb",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Doe",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": false,
+   "updated_at": "2026-12-24T10:15:38.866444Z",
+   "uuid": "d7afb319-9f84-478f-812c-c426fcb88eeb"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ }
+}

@@ -3506,3 +3506,58 @@ needs a migration).
   - **A (recommended):** the person form's **Email** is editable too for a local login, saved to the login, so a
     person is corrected in one place; Change e-mail stays on the Account tab.
   - **B:** Email stays read-only on the form; Change e-mail on the Account tab only.
+
+---
+
+### CR-109: an administrator changes a directory login's name (**APPLIED** on `feature/directory-names`)
+
+Asked for on 2026-12-24 ("cant change name it's readonly"), for a directory person after CR-108.
+**Approved 2026-12-24 with A for Q-109-1 to Q-109-3.**
+
+**Problem.** A directory login's first and last name are copied from the directory at every sign-in
+(`DirectorySignIn.refresh` → `_write_profile`) and by the directory sync (`services/directory/accounts.py`), so CR-108
+refuses them (`name_managed_by_directory`, Q-108-2 = A) and the person form shows them read-only. On dev, 481 of
+the 490 active logins are directory logins, so for nearly everyone a wrong or unwanted name (spelling, a
+preferred name, a name the directory holds in another form) cannot be corrected in StudioHub.
+
+**Evidence.** `apps/identity/services/directory/sign_in.py:259-300` (`refresh`, `_write_profile`: every non-empty
+directory value replaces the profile's); `accounts.py:291` (the sync's copy); CR-108's refusal in
+`UserService._set_profile_names`.
+
+**Why no frontend workaround.** Any name written to the profile is replaced at the next sign-in.
+
+**Change.**
+- `Profile.name_set_here` (boolean, default false; migration `identity.0008`): set when an administrator changes the
+  first or last name through `PATCH identity/users/{id}/` (CR-108), cleared by `"name_from_directory": true`
+  on the same route (Q-109-2).
+- The sign-in refresh and the directory sync leave `first_name`, `last_name` and `display_name` alone while
+  `name_set_here` is true; the e-mail is still copied from the directory (Q-109-3).
+- CR-108's refusal of a directory login's names is lifted; the e-mail of a directory login stays refused on the
+  person form (read-only, "from the studio directory").
+- Every users answer carries `name_set_here`.
+- Frontend: a directory person's Edit form shows **First name** and **Last name**, editable for holders of
+  `identity.user.update`, with "Kept here: the directory's name no longer replaces it at sign-in"; a person whose
+  name was set here gets **Use the directory's name again** (Q-109-2). Email stays read-only for a directory login.
+- Docs: ADR-0039 decision 7 (what sign-in copies) amended; `docs/identity/CONTRACTS.md` SEC-LOGIN-07 and API-ID-01;
+  `docs/masterdata/CONTRACTS.md` DOM-MD-PER-03.
+
+**Not included.** A directory login's e-mail (it ties the account to its directory entry and is refreshed at sign-in;
+changing it in StudioHub would be undone); changing the directory itself.
+
+**Questions for the owner:**
+- **Q-109-1, what the directory does afterwards.**
+  - **A (recommended):** once an administrator sets a name, sign-in and the sync stop copying the name for that
+    login (a flag on the profile; one migration); every other directory login is copied as now.
+  - **B:** sign-in and the sync copy a name only into an empty profile, for everyone (no migration), so a name
+    changed later in the directory never reaches StudioHub.
+- **Q-109-2, going back.**
+  - **A (recommended):** **Use the directory's name again** on the form clears the flag; the next sign-in or sync copies
+    the directory's name.
+  - **B:** no way back in the web application.
+- **Q-109-3, the e-mail.**
+  - **A (recommended):** still copied from the directory and read-only here.
+  - **B:** editable and kept like the name.
+
+**As applied** (`docs/sync/backend-cr-109-verification.md`): as written. `NameManagedByDirectory` is removed; the
+box is **Use the studio directory's name again**, sent alone; `name_from_directory` is refused with a name and for a
+local login; the directory login's e-mail is unchanged (the person form does not offer it).

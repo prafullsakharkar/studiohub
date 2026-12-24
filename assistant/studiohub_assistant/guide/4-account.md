@@ -49,7 +49,7 @@ open: /people People
 
 Every session of theirs ends. A login that signs in with the studio directory (LDAP) has no **Set password**: its password is changed in the directory. Your own password is changed under **My account**, with your current one.
 
-**Change e-mail** beside it changes the address a local login signs in with; their person's e-mail follows it. On their person's **Edit** form, a local login has **First name** and **Last name** in place of Name: those and the **Email** are saved to the login. A directory login's name and e-mail come from the directory.
+**Change e-mail** beside it changes the address a local login signs in with; their person's e-mail follows it. On their person's **Edit** form, a login has **First name** and **Last name** in place of Name, saved to the login; a local login's **Email** too. A directory login's e-mail comes from the directory, and so does its name until you save one here: from then on the directory no longer replaces it at sign-in, until you tick **Use the studio directory's name again** on the same form.
 
 ## two-factor | Use two-factor authentication
 also: 2fa, mfa, authenticator app, lost my phone, recovery code, security code, trusted device

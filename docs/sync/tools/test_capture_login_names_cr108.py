@@ -2,9 +2,9 @@
 CR-108 evidence (real responses): an administrator changes a login's first and last name.
 
 A superuser reads a local login (its ``first_name``/``last_name``) and its person, changes the names
-(``PATCH identity/users/{id}/``) and reads the person again (its name follows), is refused both names empty and a
-directory login's name (``name_managed_by_directory``); the directory login's detail (``auth_source: ldap``) is kept
-for the person form. E-mail addresses are all ``@example.test``. Pytest test database only, inside a rolled-back
+(``PATCH identity/users/{id}/``) and reads the person again (its name follows), and is refused both names empty; a
+directory login's detail (``auth_source: ldap``) and person are kept for the person form. A directory login's name
+(refused here until CR-109) is in ``test_capture_directory_names_cr109.py``. E-mail addresses are all ``@example.test``. Pytest test database only, inside a rolled-back
 transaction.
 
     cd backend
@@ -67,7 +67,6 @@ def test_capture_login_names_cr108(django_user_model, django_capture_on_commit_c
         "names_empty_400": call(a, "PATCH", user_url, {"first_name": "", "last_name": " "}),
         "directory_user_detail": call(a, "GET", f"/api/v1/identity/users/{directory.pk}/"),
         "directory_person_detail": call(a, "GET", f"/api/v1/people/{directory_person.pk}/"),
-        "directory_names_400": call(a, "PATCH", f"/api/v1/identity/users/{directory.pk}/", {"first_name": "Jon"}),
     }
     with django_capture_on_commit_callbacks(execute=True):
         flow["names_patch"] = call(a, "PATCH", user_url, {"first_name": "Sara", "last_name": "Jenkins-Rao"})

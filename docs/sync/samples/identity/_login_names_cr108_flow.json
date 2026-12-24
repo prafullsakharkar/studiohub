@@ -1,25 +1,8 @@
 {
- "directory_names_400": {
-  "body": {
-   "detail": "This account signs in through the directory; its name comes from there.",
-   "error": {
-    "code": "name_managed_by_directory",
-    "request_id": "<request-id>"
-   }
-  },
-  "request": {
-   "body": {
-    "first_name": "Jon"
-   },
-   "method": "PATCH",
-   "path": "/api/v1/identity/users/<id>/"
-  },
-  "status": 400
- },
  "directory_person_detail": {
   "body": {
    "availability_status": "",
-   "created_at": "2026-12-24T09:35:20.437933Z",
+   "created_at": "2026-12-24T10:15:28.295256Z",
    "date_of_birth": null,
    "department": null,
    "department_name": "",
@@ -27,7 +10,7 @@
    "email": "jdoe@example.test",
    "employee_code": "",
    "full_name": "John Doe",
-   "id": "fe946cdf-2469-4547-b660-395d7e987eac",
+   "id": "584a1b91-4da8-4a9a-86be-04ed12354afe",
    "name": "John Doe",
    "nationality": "",
    "office": null,
@@ -41,8 +24,8 @@
    "team": null,
    "team_name": "",
    "timezone": "",
-   "updated_at": "2026-12-24T09:35:20.449238Z",
-   "user": "4bc4f1fa-76df-44bf-a64a-12738a77e12a"
+   "updated_at": "2026-12-24T10:15:28.306336Z",
+   "user": "5f58ea16-a168-495f-a7e0-a5d8463f4fe8"
   },
   "request": {
    "body": null,
@@ -54,20 +37,21 @@
  "directory_user_detail": {
   "body": {
    "auth_source": "ldap",
-   "created_at": "2026-12-24T09:35:20.394507Z",
+   "created_at": "2026-12-24T10:15:28.253548Z",
    "display_name": "John Doe",
    "email": "jdoe@example.test",
    "first_name": "John",
    "full_name": "John Doe",
-   "id": "4bc4f1fa-76df-44bf-a64a-12738a77e12a",
+   "id": "5f58ea16-a168-495f-a7e0-a5d8463f4fe8",
    "is_active": true,
    "is_email_verified": false,
    "is_staff": false,
    "last_name": "Doe",
    "last_seen": null,
    "mfa_required": false,
-   "updated_at": "2026-12-24T09:35:20.394514Z",
-   "uuid": "4bc4f1fa-76df-44bf-a64a-12738a77e12a"
+   "name_set_here": false,
+   "updated_at": "2026-12-24T10:15:28.253555Z",
+   "uuid": "5f58ea16-a168-495f-a7e0-a5d8463f4fe8"
   },
   "request": {
    "body": null,
@@ -99,20 +83,21 @@
  "names_patch": {
   "body": {
    "auth_source": "local",
-   "created_at": "2026-12-24T09:35:20.385010Z",
+   "created_at": "2026-12-24T10:15:28.244878Z",
    "display_name": "Sara Jenkins-Rao",
    "email": "sarah.jenkins@example.test",
    "first_name": "Sara",
    "full_name": "Sara Jenkins-Rao",
-   "id": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634",
+   "id": "67587baf-28e1-4991-8171-fba400739884",
    "is_active": true,
    "is_email_verified": false,
    "is_staff": false,
    "last_name": "Jenkins-Rao",
    "last_seen": null,
    "mfa_required": false,
-   "updated_at": "2026-12-24T09:35:20.956321Z",
-   "uuid": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+   "name_set_here": true,
+   "updated_at": "2026-12-24T10:15:28.754646Z",
+   "uuid": "67587baf-28e1-4991-8171-fba400739884"
   },
   "request": {
    "body": {
@@ -127,7 +112,7 @@
  "person_after": {
   "body": {
    "availability_status": "",
-   "created_at": "2026-12-24T09:35:20.411160Z",
+   "created_at": "2026-12-24T10:15:28.268650Z",
    "date_of_birth": null,
    "department": null,
    "department_name": "",
@@ -135,7 +120,7 @@
    "email": "sarah.jenkins@example.test",
    "employee_code": "",
    "full_name": "Sara Jenkins-Rao",
-   "id": "77fea437-12de-4433-a0e9-0b869d922deb",
+   "id": "d9d03c5a-ee2b-4c3c-b06d-f05eb0a6c335",
    "name": "Sara Jenkins-Rao",
    "nationality": "",
    "office": null,
@@ -149,8 +134,8 @@
    "team": null,
    "team_name": "",
    "timezone": "",
-   "updated_at": "2026-12-24T09:35:20.423998Z",
-   "user": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+   "updated_at": "2026-12-24T10:15:28.282089Z",
+   "user": "67587baf-28e1-4991-8171-fba400739884"
   },
   "request": {
    "body": null,
@@ -162,7 +147,7 @@
  "person_detail": {
   "body": {
    "availability_status": "",
-   "created_at": "2026-12-24T09:35:20.411160Z",
+   "created_at": "2026-12-24T10:15:28.268650Z",
    "date_of_birth": null,
    "department": null,
    "department_name": "",
@@ -170,7 +155,7 @@
    "email": "sarah.jenkins@example.test",
    "employee_code": "",
    "full_name": "Sarah Jenkins",
-   "id": "77fea437-12de-4433-a0e9-0b869d922deb",
+   "id": "d9d03c5a-ee2b-4c3c-b06d-f05eb0a6c335",
    "name": "Sarah Jenkins",
    "nationality": "",
    "office": null,
@@ -184,8 +169,8 @@
    "team": null,
    "team_name": "",
    "timezone": "",
-   "updated_at": "2026-12-24T09:35:20.423998Z",
-   "user": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+   "updated_at": "2026-12-24T10:15:28.282089Z",
+   "user": "67587baf-28e1-4991-8171-fba400739884"
   },
   "request": {
    "body": null,
@@ -197,20 +182,21 @@
  "user_detail": {
   "body": {
    "auth_source": "local",
-   "created_at": "2026-12-24T09:35:20.385010Z",
+   "created_at": "2026-12-24T10:15:28.244878Z",
    "display_name": "Sarah Jenkins",
    "email": "sarah.jenkins@example.test",
    "first_name": "Sarah",
    "full_name": "Sarah Jenkins",
-   "id": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634",
+   "id": "67587baf-28e1-4991-8171-fba400739884",
    "is_active": true,
    "is_email_verified": false,
    "is_staff": false,
    "last_name": "Jenkins",
    "last_seen": null,
    "mfa_required": false,
-   "updated_at": "2026-12-24T09:35:20.385017Z",
-   "uuid": "e8d3e5f0-d233-4e3c-ad3e-c8edb274c634"
+   "name_set_here": false,
+   "updated_at": "2026-12-24T10:15:28.244885Z",
+   "uuid": "67587baf-28e1-4991-8171-fba400739884"
   },
   "request": {
    "body": null,

@@ -2,8 +2,8 @@
 CR-108: an administrator changes a login's first and last name.
 
 ``PATCH /api/v1/identity/users/{id}/`` takes ``first_name``/``last_name`` under its rules (``identity.user.update``,
-SEC-AUTHZ-06); they go to the profile with ``display_name`` "First Last", so the linked person's name follows. A
-directory login's name is refused (``name_managed_by_directory``); both empty is a 400. Every users response carries
+SEC-AUTHZ-06); they go to the profile with ``display_name`` "First Last", so the linked person's name follows; both
+empty is a 400. A directory login's name was refused here until CR-109 (``test_cr109_directory_names.py``). Every users response carries
 them. The actors hold real role grants and are not staff (CR-107: an ADMIN-priority role opens the directory).
 """
 
@@ -14,7 +14,7 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from apps.identity.choices.rbac import RolePriority
-from apps.identity.models import ExternalIdentity, Profile, Role, UserRole
+from apps.identity.models import Profile, Role, UserRole
 from apps.identity.tests.factories import UserFactory
 from apps.identity.tests.rbac_helpers import grant_permissions
 from apps.masterdata.models import Person
@@ -164,27 +164,6 @@ class TestWhatIsRefused:
 
         assert response.status_code == 400
         assert "first_name" in response.json()
-
-    def test_a_directory_login(self, django_capture_on_commit_callbacks):
-        client = _admin()
-        user = _login(django_capture_on_commit_callbacks)
-        ExternalIdentity.objects.create(
-            user=user, provider="ldap", subject="uuid-x", username="x", dn="uid=x"
-        )
-
-        response = _patch(
-            client,
-            user,
-            django_capture_on_commit_callbacks,
-            first_name="Asha",
-            email="a@studio.test",
-        )
-
-        assert response.status_code == 400
-        assert response.json()["error"]["code"] == "name_managed_by_directory"
-        user.refresh_from_db()
-        assert Profile.objects.get(user=user).display_name == "Old Name"
-        assert user.email != "a@studio.test"
 
     def test_without_identity_user_update(self, django_capture_on_commit_callbacks):
         client = _admin("identity.user.view")

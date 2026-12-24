@@ -14,7 +14,7 @@ import { DirectoryListPage } from '../DirectoryListPage';
 import { officesFormConfig, officesListConfig } from '../entities/offices';
 import { positionsFormConfig } from '../entities/positions';
 import { clientsFormConfig } from '../entities/clients';
-import { FROM_DIRECTORY, FROM_LOGIN, peopleFormConfig, peopleListConfig } from '../entities/people';
+import { DIRECTORY_NAME_HINT, FROM_DIRECTORY, FROM_LOGIN, peopleFormConfig, peopleListConfig } from '../entities/people';
 import { teamsFormConfig, teamsListConfig } from '../entities/teams';
 import { vendorsFormConfig } from '../entities/vendors';
 import { pickEntity } from '@/test/picker';
@@ -627,7 +627,7 @@ describe('a person’s employee code (CR-105)', () => {
   });
 });
 
-describe('a person with a login: its first and last name, and e-mail, are the login’s (CR-108)', () => {
+describe('a person with a login: its first and last name, and e-mail, are the login’s (CR-108, CR-109)', () => {
   const people = loadSample<Record<string, Captured>>('masterdata/people.json');
   const names = loadSample<Record<string, Captured>>('identity/_login_names_cr108_flow.json');
   const emailFlow = loadSample<Record<string, Captured>>('identity/_login_email_flow.json');
@@ -666,6 +666,7 @@ describe('a person with a login: its first and last name, and e-mail, are the lo
     expect(screen.queryByLabelText(/^Name/)).toBeNull();
     expect((screen.getByLabelText('Email') as HTMLInputElement).disabled).toBe(false);
     expect(screen.getByText('Their login’s: also the address they sign in with from now on.')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull(); // only a directory login goes back to the directory's name
 
     fireEvent.change(first, { target: { value: 'Sara' } });
     fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Jenkins-Rao' } });
@@ -700,15 +701,19 @@ describe('a person with a login: its first and last name, and e-mail, are the lo
     expect(screen.queryByText('person page')).toBeNull();
   });
 
-  it('a directory login: Name and Email read-only, from the directory, nothing sent for them', async () => {
+  const noUpdate = { ...superuser, is_superuser: false, permissions: (superuser.permissions ?? []).filter((c) => c !== 'identity.user.update') } as User;
+  const dirNames = loadSample<Record<string, Captured>>('identity/_directory_names_cr109_flow.json');
+
+  it('a directory login without identity.user.update: Name and Email read-only, from the directory, nothing sent for them', async () => {
     const { calls } = serve(directoryPerson, names.directory_user_detail);
-    open(directoryPerson);
+    open(directoryPerson, noUpdate);
     const name = (await screen.findByLabelText(/^Name/)) as HTMLInputElement;
     await waitFor(() => expect(name.value).toBe(directoryPerson.name));
     expect(name.disabled).toBe(true);
-    expect((screen.getByLabelText('Email') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('Email')).toBeNull(); // a sensitive field: this caller does not see it
     expect(screen.queryByLabelText('First name')).toBeNull();
-    expect(screen.getAllByText(FROM_DIRECTORY.name)).toHaveLength(2);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText(FROM_DIRECTORY.name)).toBeTruthy();
 
     fireEvent.change(name, { target: { value: 'Someone Else' } }); // behind the disabled input: still not sent
     fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'MA0124' } });
@@ -718,9 +723,45 @@ describe('a person with a login: its first and last name, and e-mail, are the lo
     expect(sent(calls, 'PATCH', '/api/v1/people/').map((c) => c.body)).toEqual([{ employee_code: 'MA0124' }]);
   });
 
+  it('a directory login (CR-109): First and Last name saved to the login and kept; Email stays the directory’s', async () => {
+    const person = dirNames.person_detail.body as Record<string, any>;
+    const { calls } = serve(person, dirNames.user_detail, { user: dirNames.names_patch });
+    open(person);
+    const first = (await screen.findByLabelText('First name')) as HTMLInputElement;
+    await waitFor(() => expect(first.value).toBe(dirNames.user_detail.body.first_name));
+    expect(screen.queryByLabelText(/^Name/)).toBeNull();
+    expect(screen.getByText(DIRECTORY_NAME_HINT.copied)).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull(); // nothing to go back from yet
+    const email = screen.getByLabelText('Email') as HTMLInputElement;
+    expect(email.disabled).toBe(true);
+    expect(screen.getByText(FROM_DIRECTORY.email)).toBeTruthy();
+
+    fireEvent.change(first, { target: { value: 'Jon' } });
+    fireEvent.change(email, { target: { value: 'elsewhere@example.test' } }); // behind the disabled input: not sent
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(sent(calls, 'PATCH', '/api/v1/identity/users/').map((c) => c.body)).toEqual([{ first_name: 'Jon' }]);
+    expect(sent(calls, 'PATCH', '/api/v1/people/')).toHaveLength(0);
+  });
+
+  it('a name set here says so, and the box sends only “use the directory’s name again”', async () => {
+    const person = dirNames.person_after_sign_in.body as Record<string, any>;
+    const { calls } = serve(person, dirNames.user_after_sign_in, { user: dirNames.back });
+    open(person);
+    const first = (await screen.findByLabelText('First name')) as HTMLInputElement;
+    await waitFor(() => expect(first.value).toBe(dirNames.user_after_sign_in.body.first_name));
+    expect(screen.getByText(DIRECTORY_NAME_HINT.kept)).toBeTruthy();
+
+    fireEvent.change(first, { target: { value: 'Typed' } }); // not saved: the box wins
+    fireEvent.click(screen.getByRole('checkbox', { name: /directory’s name again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(sent(calls, 'PATCH', '/api/v1/identity/users/').map((c) => c.body)).toEqual([{ name_from_directory: true }]);
+  });
+
   it('without identity.user.update, or when the login cannot be read: read-only, and where to change them', async () => {
     serve(local, names.user_detail);
-    open(local, { ...superuser, is_superuser: false, permissions: (superuser.permissions ?? []).filter((c) => c !== 'identity.user.update') } as User);
+    open(local, noUpdate);
     expect(((await screen.findByLabelText(/^Name/)) as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(FROM_LOGIN.name)).toBeTruthy();
     expect(screen.queryByLabelText('First name')).toBeNull();
@@ -752,7 +793,11 @@ describe('a person with a login: its first and last name, and e-mail, are the lo
 
   it('the captures say what the form relies on', () => {
     expect(names.person_after.body.name).toBe(`${names.names_patch.body.first_name} ${names.names_patch.body.last_name}`);
-    expect(names.directory_names_400.body.error.code).toBe('name_managed_by_directory');
+    expect(dirNames.user_detail.body.name_set_here).toBe(false);
+    expect(dirNames.user_after_sign_in.body.name_set_here).toBe(true);
+    expect(dirNames.person_after_sign_in.body.name).toBe('Jon Doe-Rao'); // a sign-in left the name set here
+    expect(dirNames.back.body.name_set_here).toBe(false);
+    expect(dirNames.person_after_back.body.name).toBe('Johnny Doe'); // the next one copied the directory's
     expect(names.directory_user_detail.body.auth_source).toBe('ldap');
     expect(emailFlow.person_email_refused.body.email).toEqual(['Owned by the linked user account; change it there.']);
   });
