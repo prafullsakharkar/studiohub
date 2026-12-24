@@ -34,6 +34,18 @@ export const USER_ACTIONS = {
 } as const;
 export type UserAction = keyof typeof USER_ACTIONS;
 
+/**
+ * `POST /identity/users/{id}/set-password/` (CR-106, `identity.user.reset_password`): an administrator gives a local login a
+ * new password. Never one's own (400 `own_account`) or a directory login (400 `password_managed_by_directory`); the policy
+ * and the last 5 passwords apply (400 on `new_password`), every session of the person ends, and with `must_change` (the
+ * server's default) the person chooses their own at the next sign-in.
+ */
+export interface UserSetPasswordInput {
+  new_password: string;
+  confirm_password: string;
+  must_change: boolean;
+}
+
 export const usersApi = {
   list: listFetcher<UserSummary>('/api/v1/identity/users/'),
   get: (id: string, signal?: AbortSignal) => apiClient.get<UserDetail>(`/api/v1/identity/users/${id}/`, { signal }),
@@ -41,6 +53,8 @@ export const usersApi = {
   update: (id: string, patch: { is_staff?: boolean; is_active?: boolean }) => apiClient.patch<UserDetail>(`/api/v1/identity/users/${id}/`, patch),
   act: (id: string, action: UserAction) =>
     apiClient.post<{ detail?: string; sessions?: number }>(`/api/v1/identity/users/${id}/${USER_ACTIONS[action].path}/`, {}),
+  setPassword: (id: string, input: UserSetPasswordInput) =>
+    apiClient.post<{ detail: string; must_change: boolean }>(`/api/v1/identity/users/${id}/set-password/`, input),
   /** `POST …/require-mfa/` (`identity.user.require_mfa`, CR-40): two-factor sign-in for this account whatever the policy says. */
   requireMfa: (id: string, required: boolean) => apiClient.post<{ mfa_required: boolean }>(`/api/v1/identity/users/${id}/require-mfa/`, { required }),
 };

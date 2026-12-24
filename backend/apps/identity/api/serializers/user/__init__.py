@@ -13,6 +13,7 @@ from .me import (
 )
 from .password import (
     UserChangePasswordSerializer,
+    UserSetPasswordSerializer,
 )
 from .update import (
     UserUpdateSerializer,
@@ -26,4 +27,5 @@ __all__ = (
     "UserMeSerializer",
     "UserUpdateSerializer",
     "UserChangePasswordSerializer",
+    "UserSetPasswordSerializer",
 )

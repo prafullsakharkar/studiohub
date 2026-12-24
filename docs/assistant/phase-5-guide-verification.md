@@ -5,7 +5,7 @@ Built 2026-12-18 on `feature/assistant-how-to`. Plan: [PLAN.md](PLAN.md). Releas
 ## What a person gets
 
 - Ask "how do I submit an image sequence?" and the answer is a page of a short user guide: its steps, with the names on screen in bold, and a link to where it starts.
-- **48 pages** (46 when built; "Create or update many records at once" and "Create an episode or a sequence" added 2026-12-19): an artist's work, submitting and reviewing, leading and coordinating, and a person's own account.
+- **49 pages** (46 when built; "Create or update many records at once" and "Create an episode or a sequence" added 2026-12-19, "Set someone else's password" 2026-12-24, CR-106): an artist's work, submitting and reviewing, leading and coordinating, and a person's own account.
 - A page that needs rights the person's roles don't have says so first, and has no link.
 - When the guide has nothing on a question, the assistant says that, rather than guessing.
 - **The panel's width can be changed:** drag its left edge, or use the arrow keys on it, from 340 px to half of the screen. The browser remembers it. On a phone the panel fills the screen as before.

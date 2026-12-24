@@ -24,6 +24,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/Button';
 import { Field, FormBanner, formatDate, inputClass } from './ui';
 import { errorText } from '../errorText';
+import { SetPasswordDialog } from './SetPasswordDialog';
 import { useAfterAccessChange, useUsersIndex } from '../hooks/useIdentityData';
 
 export interface AccountSectionProps {
@@ -363,6 +364,7 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
   const user = useQuery({ queryKey: userKeys.detail(userId), queryFn: ({ signal }) => usersApi.get(userId, signal) });
   const [pending, setPending] = useState<UserAction | null>(null);
   const [unlinking, setUnlinking] = useState(false);
+  const [settingPassword, setSettingPassword] = useState(false);
   const isSelf = me?.id === userId;
 
   // One hook call per known action, in a fixed order, so the number of hooks never changes.
@@ -380,6 +382,8 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
   const isDirectory = user.data?.auth_source === 'ldap';
   // A directory account's password lives in the directory: the API refuses both (password_managed_by_directory).
   const actions = ACTION_ORDER.filter((a) => allowed[a] && !(isDirectory && DIRECTORY_REFUSED.has(a)));
+  // Set password (CR-106) needs the reset grant, a local login and someone else's: one's own is changed with the current one.
+  const canSetPassword = allowed.resetPassword && !isDirectory && !isSelf;
   const canRequireMfa = useCan('identity.user.require_mfa');
   const requireMfa = useMutation({
     mutationFn: (required: boolean) => usersApi.requireMfa(userId, required),
@@ -429,8 +433,13 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
               </label>
             )}
 
-            {actions.length > 0 && (
+            {(actions.length > 0 || canSetPassword) && (
               <div className="flex flex-wrap gap-2 pt-1">
+                {canSetPassword && (
+                  <Button size="sm" variant="secondary" onClick={() => setSettingPassword(true)}>
+                    Set password
+                  </Button>
+                )}
                 {actions.map((action) => {
                   const locked = isSelf && SELF_LOCKED.has(action);
                   return (
@@ -478,6 +487,7 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
           notify.success(result.detail ?? (result.sessions !== undefined ? `${result.sessions} session(s) ended.` : `${ACTION_COPY[pending].label}: done.`));
         }}
       />
+      {settingPassword && user.data && <SetPasswordDialog userId={userId} email={user.data.email} onClose={() => setSettingPassword(false)} onDone={refresh} />}
       <ConfirmDialog
         isOpen={unlinking}
         title="Unlink login"
