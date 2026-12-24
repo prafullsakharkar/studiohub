@@ -1,0 +1,418 @@
+{
+ "create": {
+  "body": {
+   "availability_status": "Available",
+   "created_at": "2026-12-24T05:20:06.860422Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "",
+   "employee_code": "MA0123",
+   "full_name": "Asha Rao",
+   "id": "6551b746-beba-43a4-807f-10a8e2d4c343",
+   "name": "Asha Rao",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "Senior",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "Asia/Kolkata",
+   "updated_at": "2026-12-24T05:20:06.860437Z",
+   "user": null
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "875543f4-3792-494e-aff2-a58a6b04e102"
+  },
+  "request": {
+   "body": {
+    "availability_status": "Available",
+    "employee_code": "MA0123",
+    "name": "Asha Rao",
+    "seniority": "Senior",
+    "timezone": "Asia/Kolkata"
+   },
+   "method": "POST",
+   "path": "/api/v1/people/"
+  },
+  "status": 201
+ },
+ "create_duplicate_400": {
+  "body": {
+   "employee_code": [
+    "A person with this employee_code already exists."
+   ],
+   "error": {
+    "code": "validation_error",
+    "request_id": "f91c5f68-a630-4723-8e23-d1fb3784708d"
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "f91c5f68-a630-4723-8e23-d1fb3784708d"
+  },
+  "request": {
+   "body": {
+    "employee_code": "ma0123",
+    "name": "Dup"
+   },
+   "method": "POST",
+   "path": "/api/v1/people/"
+  },
+  "status": 400
+ },
+ "create_space_400": {
+  "body": {
+   "employee_code": [
+    "Use letters, digits, -, _, / and . only, with no spaces."
+   ],
+   "error": {
+    "code": "validation_error",
+    "request_id": "3bbbd89e-b5e9-49a7-969e-9ee412f2ed9b"
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "3bbbd89e-b5e9-49a7-969e-9ee412f2ed9b"
+  },
+  "request": {
+   "body": {
+    "employee_code": "MA 0124",
+    "name": "Spaced"
+   },
+   "method": "POST",
+   "path": "/api/v1/people/"
+  },
+  "status": 400
+ },
+ "detail_reader": {
+  "body": {
+   "availability_status": "Available",
+   "created_at": "2026-12-24T05:20:06.860422Z",
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "employee_code": "MA0200",
+   "full_name": "Asha Rao",
+   "id": "6551b746-beba-43a4-807f-10a8e2d4c343",
+   "name": "Asha Rao",
+   "office": null,
+   "office_name": "",
+   "role": null,
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "Asia/Kolkata",
+   "updated_at": "2026-12-24T05:20:07.012459Z",
+   "user": null
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "7019e048-641e-447d-9c19-f70359da9bc5"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/6551b746-beba-43a4-807f-10a8e2d4c343/"
+  },
+  "status": 200
+ },
+ "list_filter": {
+  "body": {
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "availability_status": "",
+     "created_at": "2026-12-24T05:20:06.894375Z",
+     "date_of_birth": null,
+     "department": null,
+     "department_name": "",
+     "description": "",
+     "email": "",
+     "employee_code": "MA0007",
+     "full_name": "Ben Ito",
+     "id": "0ff15413-7011-4ba2-83a3-95c8c3960392",
+     "name": "Ben Ito",
+     "nationality": "",
+     "office": null,
+     "office_name": "",
+     "phone": "",
+     "role": null,
+     "security_clearance": "",
+     "seniority": "",
+     "skills": [],
+     "status": "active",
+     "team": null,
+     "team_name": "",
+     "timezone": "",
+     "updated_at": "2026-12-24T05:20:06.894387Z",
+     "user": null
+    }
+   ]
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "d5bb1ec0-d594-44e2-9396-28edb0772029"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/?employee_code=ma0007"
+  },
+  "status": 200
+ },
+ "list_ordering": {
+  "body": {
+   "count": 3,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "availability_status": "",
+     "created_at": "2026-12-24T05:20:06.917250Z",
+     "date_of_birth": null,
+     "department": null,
+     "department_name": "",
+     "description": "",
+     "email": "",
+     "employee_code": "",
+     "full_name": "Cara Noor",
+     "id": "42eed37f-0d06-44b7-92fa-02646ae2b72b",
+     "name": "Cara Noor",
+     "nationality": "",
+     "office": null,
+     "office_name": "",
+     "phone": "",
+     "role": null,
+     "security_clearance": "",
+     "seniority": "",
+     "skills": [],
+     "status": "active",
+     "team": null,
+     "team_name": "",
+     "timezone": "",
+     "updated_at": "2026-12-24T05:20:06.917263Z",
+     "user": null
+    },
+    {
+     "availability_status": "",
+     "created_at": "2026-12-24T05:20:06.894375Z",
+     "date_of_birth": null,
+     "department": null,
+     "department_name": "",
+     "description": "",
+     "email": "",
+     "employee_code": "MA0007",
+     "full_name": "Ben Ito",
+     "id": "0ff15413-7011-4ba2-83a3-95c8c3960392",
+     "name": "Ben Ito",
+     "nationality": "",
+     "office": null,
+     "office_name": "",
+     "phone": "",
+     "role": null,
+     "security_clearance": "",
+     "seniority": "",
+     "skills": [],
+     "status": "active",
+     "team": null,
+     "team_name": "",
+     "timezone": "",
+     "updated_at": "2026-12-24T05:20:06.894387Z",
+     "user": null
+    },
+    {
+     "availability_status": "Available",
+     "created_at": "2026-12-24T05:20:06.860422Z",
+     "date_of_birth": null,
+     "department": null,
+     "department_name": "",
+     "description": "",
+     "email": "",
+     "employee_code": "MA0200",
+     "full_name": "Asha Rao",
+     "id": "6551b746-beba-43a4-807f-10a8e2d4c343",
+     "name": "Asha Rao",
+     "nationality": "",
+     "office": null,
+     "office_name": "",
+     "phone": "",
+     "role": null,
+     "security_clearance": "",
+     "seniority": "",
+     "skills": [],
+     "status": "active",
+     "team": null,
+     "team_name": "",
+     "timezone": "Asia/Kolkata",
+     "updated_at": "2026-12-24T05:20:07.012459Z",
+     "user": null
+    }
+   ]
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "e742268d-935a-4969-bf20-b29d5245c073"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/?ordering=employee_code"
+  },
+  "status": 200
+ },
+ "list_search": {
+  "body": {
+   "count": 1,
+   "next": null,
+   "previous": null,
+   "results": [
+    {
+     "availability_status": "Available",
+     "created_at": "2026-12-24T05:20:06.860422Z",
+     "date_of_birth": null,
+     "department": null,
+     "department_name": "",
+     "description": "",
+     "email": "",
+     "employee_code": "MA0200",
+     "full_name": "Asha Rao",
+     "id": "6551b746-beba-43a4-807f-10a8e2d4c343",
+     "name": "Asha Rao",
+     "nationality": "",
+     "office": null,
+     "office_name": "",
+     "phone": "",
+     "role": null,
+     "security_clearance": "",
+     "seniority": "",
+     "skills": [],
+     "status": "active",
+     "team": null,
+     "team_name": "",
+     "timezone": "Asia/Kolkata",
+     "updated_at": "2026-12-24T05:20:07.012459Z",
+     "user": null
+    }
+   ]
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "8e8abae0-a92f-443d-b434-4376c2eabe4b"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/?search=ma0200"
+  },
+  "status": 200
+ },
+ "patch_clear_seniority": {
+  "body": {
+   "availability_status": "Available",
+   "created_at": "2026-12-24T05:20:06.860422Z",
+   "date_of_birth": null,
+   "department": null,
+   "description": "",
+   "email": "",
+   "employee_code": "MA0200",
+   "full_name": "Asha Rao",
+   "id": "6551b746-beba-43a4-807f-10a8e2d4c343",
+   "name": "Asha Rao",
+   "nationality": "",
+   "office": null,
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "timezone": "Asia/Kolkata",
+   "updated_at": "2026-12-24T05:20:07.012459Z",
+   "user": null
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "3351dd70-810a-4f2b-b254-ac7373e51597"
+  },
+  "request": {
+   "body": {
+    "seniority": ""
+   },
+   "method": "PATCH",
+   "path": "/api/v1/people/6551b746-beba-43a4-807f-10a8e2d4c343/"
+  },
+  "status": 200
+ },
+ "patch_code": {
+  "body": {
+   "availability_status": "Available",
+   "created_at": "2026-12-24T05:20:06.860422Z",
+   "date_of_birth": null,
+   "department": null,
+   "description": "",
+   "email": "",
+   "employee_code": "MA0200",
+   "full_name": "Asha Rao",
+   "id": "6551b746-beba-43a4-807f-10a8e2d4c343",
+   "name": "Asha Rao",
+   "nationality": "",
+   "office": null,
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "Senior",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "timezone": "Asia/Kolkata",
+   "updated_at": "2026-12-24T05:20:06.975546Z",
+   "user": null
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "70a3b5ad-ced1-45f2-abea-7b3dcb684683"
+  },
+  "request": {
+   "body": {
+    "employee_code": "MA0200"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/people/6551b746-beba-43a4-807f-10a8e2d4c343/"
+  },
+  "status": 200
+ },
+ "patch_reader_403": {
+  "body": {
+   "detail": "You do not have permission to perform this action.",
+   "error": {
+    "code": "permission_denied",
+    "request_id": "d80da87e-d570-474b-8990-931303c0bcea"
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "X-Request-ID": "d80da87e-d570-474b-8990-931303c0bcea"
+  },
+  "request": {
+   "body": {
+    "employee_code": "MA9999"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/people/6551b746-beba-43a4-807f-10a8e2d4c343/"
+  },
+  "status": 403
+ }
+}
