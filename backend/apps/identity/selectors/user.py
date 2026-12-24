@@ -33,9 +33,11 @@ class UserSelector(
         self-service carve-out preserved: a caller may always retrieve
         their own user record (equivalent to ``me``).
 
-        Superusers and staff see everyone; other callers see only
-        themselves. Permission gates (``identity.user.view`` etc.) run
-        before this queryset is consulted.
+        Superusers, staff and holders of an ADMIN-priority role (CR-107:
+        a platform-admin need not be staff) see everyone; other callers see
+        only themselves. Permission gates (``identity.user.view`` etc.) run
+        before this queryset is consulted, and SEC-AUTHZ-06 decides on whom
+        an action may be taken.
         """
         qs = User.objects.get_queryset().select_related("profile").annotate(
             # Read by the serializers' auth_source without one query per row (ADR-0039).
@@ -47,6 +49,10 @@ class UserSelector(
         if user is None or not user.is_authenticated:
             return qs.none()
         if user.is_superuser or user.is_staff:
+            return qs
+        from apps.identity.selectors.rbac import RoleSelector
+
+        if RoleSelector.holds_admin_role(user):
             return qs
         return qs.filter(pk=user.pk)
 

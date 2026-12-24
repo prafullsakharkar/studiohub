@@ -3412,3 +3412,48 @@ view; the contract is API-ID-10. The assistant's guide has a page for it.
 - **Q-106-3, who may do it.**
   - **A (recommended):** holders of `identity.user.reset_password` (platform-admin, org-admin), under SEC-AUTHZ-06.
   - **B:** superusers only.
+
+---
+
+### CR-107: a platform administrator sees every user (**APPLIED** on `fix/platform-admin-sees-users`)
+
+Asked for on 2026-12-24 ("proper fix"), after CR-106's **Set password** did not show for a platform-admin on dev.
+**Approved 2026-12-24 with A for Q-107-1.**
+
+**Problem.** `UserSelector.get_queryset` shows every user only to superusers and staff (`is_staff`); anyone else
+sees only themselves, whatever their roles (ADR-0034, org-removal B7). A platform-admin who is not staff, as on dev
+(`platform-admin` + `artist`, `is_staff` false), holds `identity.user.reset_password`, `.update`, `.deactivate` and
+the rest, yet `GET identity/users/{id}/` of anyone else is 404, so a person's **Account** tab loads nothing and
+offers none of its buttons (Set password, Reset password, Deactivate, Sign out everywhere…), and every
+`POST identity/users/{id}/<action>/` is 404 too. The role grants what the directory then hides.
+
+**Evidence.** `apps/identity/selectors/user.py:49` (`if user.is_superuser or user.is_staff: return qs`). The dev
+account: `identity.user.reset_password` true, `is_staff` false. CR-101 already treats a holder of an ADMIN-priority
+role as reaching every project (`ProductionBaseSelector.is_platform_admin`, `/auth/me` `all_projects`). CR-106's tests
+made the administrator staff, which is why they did not show it.
+
+**Why no frontend workaround.** The record is not returned.
+
+**Change.** No migration, no permission code, no setting.
+- `UserSelector.get_queryset`: superusers, staff **and holders of an active, live ADMIN-priority role** (Q-107-1)
+  see every user; anyone else still only themselves. Permission codes still decide what they may do
+  (`identity.user.view` to read, each action its own), and SEC-AUTHZ-06 still decides on whom: nobody acts on a
+  superuser unless a superuser, nor on someone holding permissions they lack.
+- The ADMIN-priority check moves into identity (`RoleSelector.holds_admin_role(user)`, direct role assignments, the
+  same rule as CR-101), and `ProductionBaseSelector._has_global_admin_role` calls it, so the two cannot drift.
+- `is_staff` keeps its other meanings (the admin site, DOM-MFA-08); SEC-AUTHZ-07 is unchanged.
+- Docs: ADR-0034 (the directory is platform-global for staff, superusers and ADMIN-priority role holders),
+  `docs/identity/CONTRACTS.md` (API-ID users list/retrieve), CR-106's verification (the gap).
+- Tests: a non-staff platform-admin lists and reads another user and sets their password; a non-staff org-admin,
+  lead or artist with `identity.user.view` still sees only themselves; a deleted or inactive ADMIN role, or one on a
+  deleted assignment, does not count; SEC-AUTHZ-06 still refuses a superuser target.
+
+**Not included.** Roles given through a group (CR-101 does not count them either); the frontend, which needs nothing.
+
+**As applied** (`docs/sync/backend-cr-107-verification.md`): as written; no deviation.
+
+**Questions for the owner:**
+- **Q-107-1, who sees every user.**
+  - **A (recommended):** holders of an ADMIN-priority role (today `platform-admin`), as CR-101.
+  - **B:** also anyone holding an administrative identity code (CR-62's definition: an `identity.*` code other than
+    `.view`), which adds `org-admin`.

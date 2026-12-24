@@ -35,22 +35,11 @@ class ProductionBaseSelector(BaseSelector):
 
     @classmethod
     def _has_global_admin_role(cls, user) -> bool:
-        """Platform-wide visibility for global ADMIN-priority role holders."""
+        """Platform-wide visibility for global ADMIN-priority role holders (identity's one rule, CR-107)."""
         try:
-            from apps.identity.choices.rbac import RolePriority
-            from apps.identity.models import UserRole
-        except Exception:  # noqa: BLE001
-            return False
-        try:
-            return (
-                UserRole.objects.filter(
-                    user=user,
-                    role__priority=RolePriority.ADMIN,
-                    role__is_active=True,
-                    role__is_deleted=False,
-                    is_deleted=False,
-                ).exists()
-            )
+            from apps.identity.selectors.rbac import RoleSelector
+
+            return RoleSelector.holds_admin_role(user)
         except Exception:  # noqa: BLE001
             return False
 
