@@ -193,6 +193,10 @@ class Settings(BaseSettings):
     # Origin of the web client; the password-reset email links to ``<this>/reset-password?token=``.
     frontend_base_url: str = Field(default="", alias="FRONTEND_BASE_URL")
 
+    # Local settings print mail to the console; true sends it through the EMAIL_* server instead. The dev stack
+    # turns it on with Mailpit, which keeps every message and delivers none (compose.dev.yml).
+    local_mail_smtp: bool = Field(default=False, alias="LOCAL_MAIL_SMTP")
+
     ####################################################################
     # Logging
     ####################################################################

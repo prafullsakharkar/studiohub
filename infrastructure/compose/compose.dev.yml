@@ -38,6 +38,17 @@ x-dev-backend: &dev-backend
     # Behind nginx the peer is the nginx container; trust Docker's bridge range so logs, throttles and
     # IP blocks use the client address it sends in X-Forwarded-For (dev.conf overwrites that header).
     TRUSTED_PROXY_IPS: ${DEV_TRUSTED_PROXY_IPS:-172.16.0.0/12}
+    # Mail goes to Mailpit, which keeps it and delivers none: read it on http://localhost:8025 on this machine.
+    LOCAL_MAIL_SMTP: "true"
+    EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    EMAIL_USE_TLS: "false"
+    EMAIL_USE_SSL: "false"
+    EMAIL_HOST_USER: ""
+    EMAIL_HOST_PASSWORD: ""
+    # The password-reset link's origin: the site as opened on this machine.
+    FRONTEND_BASE_URL: ${DEV_FRONTEND_BASE_URL:-http://localhost}
   user: "${HOST_UID:-10001}:${HOST_GID:-10001}"
   volumes:
     - ../../backend:/app
@@ -56,6 +67,9 @@ services:
     image: axllent/mailpit:latest@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     networks:
       - backend
+    # Its web page, on this machine only: it holds password-reset links for the dev database's accounts.
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
 
   django:
     <<: *dev-backend
