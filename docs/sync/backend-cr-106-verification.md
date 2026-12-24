@@ -80,6 +80,12 @@ Captured from the backend on the pytest test database (`docs/sync/tools/test_cap
 - Frontend (7): the button shown for a directory login; for one's own; without the grant; the box unticked by
   default; no mismatch check; the dialog left open after success; a wrong `confirm_password` sent.
 
+## Found after the merge
+
+On dev, **Set password** did not show for a platform-admin who is not staff: the user directory showed other users
+only to superusers and staff, so the Account tab loaded nothing (404). The tests here made the administrator staff.
+Fixed by CR-107 (`docs/sync/backend-cr-107-verification.md`).
+
 ## Not included
 
 Sending the password anywhere; several people at once; directory accounts.

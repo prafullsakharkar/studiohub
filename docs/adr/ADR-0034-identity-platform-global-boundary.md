@@ -22,7 +22,8 @@ However, the Identity module as it runs today is **platform-global**:
 - `apps/organization` is not registered in `INSTALLED_APPS` and has no tracked
   source in the runtime tree.
 - The user directory selector is explicitly platform-global for staff, with a
-  self-service carve-out (`apps/identity/selectors/user.py`).
+  self-service carve-out (`apps/identity/selectors/user.py`). Amended
+  2026-12-24 (CR-107): also for holders of an ADMIN-priority role (see D3).
 - RBAC is flat and platform-global: `Role`, `Permission`, `Group`, `UserRole`,
   `GroupMember`, `GroupRole` carry no tenant column.
 - The authentication chain (`SessionBoundJWTAuthentication` →
@@ -69,6 +70,12 @@ Every global Identity read/write surface must make its scoping explicit:
   scope to `request.user`.
 - Platform-wide endpoints (user directory, roles, groups, permissions) require
   an explicit permission code and are deny-by-default.
+- The user directory shows every user to superusers, staff and, since CR-107
+  (2026-12-24), holders of an active, live ADMIN-priority role assigned directly
+  (`RoleSelector.holds_admin_role`, the rule CR-101 uses for every project);
+  anyone else sees only themselves. Permission codes decide what may be done
+  and SEC-AUTHZ-06 on whom. A platform-admin need not be staff to administer
+  users.
 - A future organization tier must be introduced as an additive decision
   (new ADR) that updates `ADR-0033`'s flow, not by silently adding tenant
   columns to Identity.
