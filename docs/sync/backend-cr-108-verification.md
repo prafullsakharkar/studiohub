@@ -60,3 +60,8 @@ equal in effect, it writes only what changed.
 
 Gates: backend `ruff check`, `manage.py check` clean; `ruff format` on the files that were formatted before and on
 `update.py`, rewritten here (`serializers/user/base.py` was not formatted before and is left so); basedpyright 0 errors.
+
+## Changed after
+
+CR-109 (`docs/sync/backend-cr-109-verification.md`, same day) lifts the refusal of a directory login's name: it is
+saved and kept from the directory's copy; `name_managed_by_directory` is gone.

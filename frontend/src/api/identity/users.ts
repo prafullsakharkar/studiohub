@@ -10,6 +10,8 @@ type Schemas = components['schemas'];
 interface LoginNames {
   first_name: string;
   last_name: string;
+  /** CR-109: the name was set in StudioHub, so the directory no longer replaces it at sign-in. */
+  name_set_here: boolean;
 }
 export type UserSummary = Schemas['UserList'] & LoginNames;
 export type UserDetail = Schemas['UserDetail'] & LoginNames;
@@ -57,10 +59,11 @@ export const usersApi = {
   create: (input: UserCreateInput) => apiClient.post<UserDetail>('/api/v1/identity/users/', input),
   /**
    * `PATCH /identity/users/{id}/` (`identity.user.update`). `email` is the login's sign-in address: another login's is a 400
-   * on `email`. `first_name`/`last_name` (CR-108) are its profile's: both empty is a 400 on `first_name`, a directory login's
-   * a 400 `name_managed_by_directory`. The linked person's name and e-mail follow (DOM-MD-PER-10).
+   * on `email`. `first_name`/`last_name` (CR-108) are its profile's: both empty is a 400 on `first_name`; a directory login's
+   * are then kept from the directory (`name_set_here`) until `name_from_directory: true` (CR-109). The linked person's name
+   * and e-mail follow (DOM-MD-PER-10).
    */
-  update: (id: string, patch: { is_staff?: boolean; is_active?: boolean; email?: string; first_name?: string; last_name?: string }) => apiClient.patch<UserDetail>(`/api/v1/identity/users/${id}/`, patch),
+  update: (id: string, patch: { is_staff?: boolean; is_active?: boolean; email?: string; first_name?: string; last_name?: string; name_from_directory?: boolean }) => apiClient.patch<UserDetail>(`/api/v1/identity/users/${id}/`, patch),
   act: (id: string, action: UserAction) =>
     apiClient.post<{ detail?: string; sessions?: number }>(`/api/v1/identity/users/${id}/${USER_ACTIONS[action].path}/`, {}),
   setPassword: (id: string, input: UserSetPasswordInput) =>

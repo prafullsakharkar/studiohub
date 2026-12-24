@@ -143,6 +143,10 @@ settings, including on/off, are managed **from the frontend**.
 7. **Later sign-ins refresh the account.** Name and e-mail are copied from the directory on each
    successful sign-in (an e-mail already used by another account is kept as it was and logged); the
    People record follows through the existing sync (DOM-MD-PER-03).
+   *Amended 2026-12-24 (CR-109):* a name an administrator sets in StudioHub (`PATCH identity/users/{id}/`
+   `first_name`/`last_name`) marks the profile `name_set_here`, and from then on sign-in and the directory
+   sync copy the e-mail only, leaving the first, last and display name alone, until `name_from_directory:
+   true` clears the mark. The e-mail is always the directory's.
 
 8. **Passwords stay in the directory.** Change-password and password-reset refuse a directory user
    with a stable code (`password_managed_by_directory`); `auth/me` reports `auth_source`

@@ -282,6 +282,8 @@ class DirectorySignIn:
         from apps.identity.models import Profile
 
         profile, _ = Profile.objects.get_or_create(user=user)
+        if profile.name_set_here:
+            return  # CR-109: an administrator set the name here; the directory no longer replaces it
         wanted = {
             "first_name": entry.first_name[:100],
             "last_name": entry.last_name[:100],

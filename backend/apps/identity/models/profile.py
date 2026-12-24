@@ -38,6 +38,12 @@ class Profile(EntityModel):
         default="",
     )
 
+    #: CR-109: an administrator set the first and last name in StudioHub, so the directory's sign-in refresh and
+    #: sync leave the names alone until "Use the directory's name again" clears it.
+    name_set_here = models.BooleanField(
+        default=False,
+    )
+
     avatar = models.ImageField(
         upload_to="avatars/",
         blank=True,

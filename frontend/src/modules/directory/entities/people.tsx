@@ -67,49 +67,87 @@ export const TIME_ZONE_OPTIONS = choices(TIME_ZONES);
  * The person form's record: the person, and for one with a login what the form needs of it (CR-108). `login` is `local`
  * or `ldap` as the login says, `none` without a login, `unknown` when the caller cannot read the login.
  */
-export type PersonFormRecord = Person & { first_name: string; last_name: string; login: 'local' | 'ldap' | 'none' | 'unknown' };
+export type PersonFormRecord = Person & {
+  first_name: string;
+  last_name: string;
+  login: 'local' | 'ldap' | 'none' | 'unknown';
+  /** CR-109: a directory login's name was set here, so the directory no longer replaces it. */
+  name_set_here: boolean;
+  /** The form's "use the directory's name again" box, always false when read. */
+  name_from_directory: boolean;
+};
 
 /** Where a name and e-mail the person form cannot change are changed instead. */
 export const FROM_DIRECTORY: Readonly<Record<string, string>> = {
-  name: 'Comes from the studio directory: change it there.',
+  name: 'Comes from the studio directory: change it there, or someone who manages logins changes it here.',
   email: 'Comes from the studio directory: change it there.',
 };
 export const FROM_LOGIN: Readonly<Record<string, string>> = {
   name: 'Comes from their login: someone who manages logins changes it here, or they change it under My account → Profile.',
   email: 'Comes from their login: someone who manages logins changes it here.',
 };
-const LOGIN_NAME_FIELDS = ['first_name', 'last_name'];
+/** What a directory login's First name says (CR-109): a name saved here is kept from the directory's copy. */
+export const DIRECTORY_NAME_HINT = {
+  kept: 'Set here: the studio directory’s name no longer replaces it at sign-in. The box below brings it back at their next sign-in; a name typed with it is not saved.',
+  copied: 'From the studio directory. A name saved here is kept: the directory’s no longer replaces it at sign-in.',
+} as const;
+const LOGIN_NAME_FIELDS = ['first_name', 'last_name', 'name_from_directory'];
 
 /**
  * A person with a login takes its name and e-mail from it, and the API refuses them on the person ("Owned by the linked
- * user account"). For a local login and a holder of `identity.user.update`, First name, Last name and Email are the
- * login's and saved to it (Q-108-1, Q-108-3); anyone else, and a directory login (Q-108-2), sees Name and Email read-only.
+ * user account"). A holder of `identity.user.update` gets First name and Last name, saved to the login: a local
+ * login's Email too (Q-108-1, Q-108-3); a directory login's name is then kept from the directory, which can be undone
+ * with the "use the directory's name again" box, and its Email stays the directory's (CR-109). Anyone else sees Name and
+ * Email read-only.
  */
 export function personEditShape(person: PersonFormRecord, can: (code: string) => boolean): EditShape {
   if (person.login === 'none') return { hidden: LOGIN_NAME_FIELDS };
-  if (person.login === 'local' && can('identity.user.update')) return { hidden: ['name'], hints: { email: 'Their login’s: also the address they sign in with from now on.' } };
+  const manages = can('identity.user.update');
+  if (person.login === 'local' && manages) return { hidden: ['name', 'name_from_directory'], hints: { email: 'Their login’s: also the address they sign in with from now on.' } };
+  if (person.login === 'ldap' && manages) {
+    return {
+      hidden: person.name_set_here ? ['name'] : ['name', 'name_from_directory'],
+      locked: { email: FROM_DIRECTORY.email },
+      hints: { first_name: person.name_set_here ? DIRECTORY_NAME_HINT.kept : DIRECTORY_NAME_HINT.copied },
+    };
+  }
   return { hidden: LOGIN_NAME_FIELDS, locked: person.login === 'ldap' ? FROM_DIRECTORY : FROM_LOGIN };
 }
 
+const NO_LOGIN = { first_name: '', last_name: '', name_set_here: false, name_from_directory: false } as const;
+
 async function getPersonForForm(id: string, signal?: AbortSignal): Promise<PersonFormRecord> {
   const person = await peopleApi.get(id, signal);
-  if (!person.user) return { ...person, first_name: '', last_name: '', login: 'none' };
+  if (!person.user) return { ...person, ...NO_LOGIN, login: 'none' };
   try {
     const login = await usersApi.get(person.user, signal);
-    return { ...person, first_name: login.first_name ?? '', last_name: login.last_name ?? '', login: login.auth_source === 'ldap' ? 'ldap' : 'local' };
+    return {
+      ...person,
+      first_name: login.first_name ?? '',
+      last_name: login.last_name ?? '',
+      login: login.auth_source === 'ldap' ? 'ldap' : 'local',
+      name_set_here: Boolean(login.name_set_here),
+      name_from_directory: false,
+    };
   } catch (error) {
     if (signal?.aborted) throw error;
-    return { ...person, first_name: '', last_name: '', login: 'unknown' }; // the login is not the caller's to read
+    return { ...person, ...NO_LOGIN, login: 'unknown' }; // the login is not the caller's to read
   }
 }
 
-/** The names and the e-mail of a person with a login go to the login (its person follows on the server), the rest to the person. */
+/**
+ * The names and the e-mail of a person with a login go to the login (its person follows on the server), the rest to the
+ * person. A ticked "use the directory's name again" box goes instead of the names (CR-109: the API takes one or the other).
+ */
 async function updatePersonFromForm(id: string, patch: Record<string, unknown>): Promise<PersonFormRecord> {
-  const { first_name, last_name, email, ...rest } = patch;
+  const { first_name, last_name, email, name_from_directory, ...rest } = patch;
   const person = await peopleApi.get(id);
-  const toLogin: { first_name?: string; last_name?: string; email?: string } = {};
-  if (first_name !== undefined) toLogin.first_name = String(first_name);
-  if (last_name !== undefined) toLogin.last_name = String(last_name);
+  const toLogin: { first_name?: string; last_name?: string; email?: string; name_from_directory?: boolean } = {};
+  if (name_from_directory === true) toLogin.name_from_directory = true;
+  else {
+    if (first_name !== undefined) toLogin.first_name = String(first_name);
+    if (last_name !== undefined) toLogin.last_name = String(last_name);
+  }
   if (email !== undefined) {
     if (person.user) toLogin.email = String(email);
     else rest.email = email;
@@ -125,13 +163,15 @@ export const peopleFormConfig: DirectoryFormConfig<PersonFormRecord> = {
   basePath: '/people',
   queryKey: peopleApi.keys.all,
   get: getPersonForForm,
-  create: async (input) => ({ ...(await peopleApi.create(input as never)), first_name: '', last_name: '', login: 'none' }),
+  create: async (input) => ({ ...(await peopleApi.create(input as never)), ...NO_LOGIN, login: 'none' }),
   update: updatePersonFromForm,
   onEdit: personEditShape,
   fields: [
     { kind: 'text', name: 'name', label: 'Name', required: true },
     { kind: 'text', name: 'first_name', label: 'First name', onlyOnEdit: true, maxLength: 100, hint: 'Their login’s; the person’s name follows.' },
     { kind: 'text', name: 'last_name', label: 'Last name', onlyOnEdit: true, maxLength: 100 },
+    // CR-109: shown only for a directory login whose name was set here.
+    { kind: 'checkbox', name: 'name_from_directory', label: 'Use the studio directory’s name again', onlyOnEdit: true },
     // CR-105: optional, as HR gives it; the API refuses one already in use (case ignored) or with a space.
     { kind: 'text', name: 'employee_code', label: 'Employee code', hint: 'As HR gives it, for example MA0123. Letters, digits, - _ / . only.' },
     { kind: 'email', name: 'email', label: 'Email', permission: SENSITIVE },
