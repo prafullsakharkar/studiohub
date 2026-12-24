@@ -29,6 +29,15 @@ class Person(PlatformScopedModel, LifecycleModel, NamedEntityModel):
         help_text="Linked auth identity.",
     )
 
+    #: The code HR gives the employee (CR-105); optional, unique ignoring case among live people.
+    employee_code = models.CharField(
+        _("Employee code"),
+        max_length=30,
+        blank=True,
+        default="",
+        db_index=True,
+    )
+
     role = models.ForeignKey(
         "masterdata.Position",
         on_delete=models.SET_NULL,
@@ -133,6 +142,11 @@ class Person(PlatformScopedModel, LifecycleModel, NamedEntityModel):
                 Lower("email"),
                 condition=models.Q(is_deleted=False) & ~models.Q(email=""),
                 name="masterdata_person_uq_email_ci",
+            ),
+            models.UniqueConstraint(
+                Lower("employee_code"),
+                condition=models.Q(is_deleted=False) & ~models.Q(employee_code=""),
+                name="masterdata_person_uq_employee_code_ci",
             ),
         ]
 

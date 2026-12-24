@@ -3,6 +3,7 @@ import type { Person } from '@/api/masterdata/directory';
 import { departmentKeys, departmentsApi } from '@/api/masterdata/departments';
 import { officesApi, teamsApi } from '@/api/masterdata/directory';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { TIME_ZONES } from '@/shared/utils/timeZones';
 import type { DirectoryFormConfig, DirectoryListConfig } from '../types';
 import { DepartmentPicker, OfficePicker, PositionPicker, TeamPicker } from '../pickers';
 
@@ -16,7 +17,7 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
   remove: peopleApi.remove,
   rowName: (p) => p.full_name || p.name,
   defaultOrdering: 'name',
-  searchPlaceholder: 'Search name or email…',
+  searchPlaceholder: 'Search name, employee code or email…',
   basePath: '/people',
   managePermission: 'masterdata.directory.manage',
   filters: [
@@ -27,6 +28,7 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
   ],
   columns: [
     { header: 'Name', cell: (p) => p.full_name || p.name, sortField: 'name' },
+    { header: 'Employee code', cell: (p) => p.employee_code || '—', sortField: 'employee_code' },
     // Email and phone are absent for callers without masterdata.person.view_sensitive (observed on the wire).
     { header: 'Email', cell: (p) => p.email || '—' },
     { header: 'Department', cell: (p) => p.department_name || '—' },
@@ -42,6 +44,7 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
   },
   exportColumns: [
     { header: 'Name', value: (p) => p.full_name || p.name },
+    { header: 'Employee code', value: (p) => p.employee_code },
     { header: 'Email', value: (p) => p.email },
     { header: 'Department', value: (p) => p.department_name },
     { header: 'Team', value: (p) => p.team_name },
@@ -51,6 +54,13 @@ export const peopleListConfig: DirectoryListConfig<Person> = {
 };
 
 const SENSITIVE = 'masterdata.person.view_sensitive';
+
+// Seniority and availability are free text to the API (at most 32 characters each), so these lists are the form's
+// choice, sent as shown; a person saved with another value keeps it, offered as "(current)" until changed.
+const choices = (values: ReadonlyArray<string>) => values.map((value) => ({ value, label: value }));
+export const SENIORITY_OPTIONS = choices(['Trainee', 'Junior', 'Mid-level', 'Senior', 'Lead', 'Principal']);
+export const AVAILABILITY_OPTIONS = choices(['Available', 'Partially available', 'Busy', 'On leave', 'Unavailable']);
+export const TIME_ZONE_OPTIONS = choices(TIME_ZONES);
 
 export const peopleFormConfig: DirectoryFormConfig<Person> = {
   noun: 'person',
@@ -62,6 +72,8 @@ export const peopleFormConfig: DirectoryFormConfig<Person> = {
   update: (id, patch) => peopleApi.update(id, patch as never),
   fields: [
     { kind: 'text', name: 'name', label: 'Name', required: true },
+    // CR-105: optional, as HR gives it; the API refuses one already in use (case ignored) or with a space.
+    { kind: 'text', name: 'employee_code', label: 'Employee code', hint: 'As HR gives it, for example MA0123. Letters, digits, - _ / . only.' },
     { kind: 'email', name: 'email', label: 'Email', permission: SENSITIVE },
     { kind: 'tel', name: 'phone', label: 'Phone', permission: SENSITIVE },
     { kind: 'textarea', name: 'description', label: 'Description' },
@@ -69,9 +81,9 @@ export const peopleFormConfig: DirectoryFormConfig<Person> = {
     { kind: 'entity', name: 'team', label: 'Team', render: (p) => <TeamPicker {...p} value={p.value || null} onChange={(id) => p.onChange(id ?? '')} /> },
     { kind: 'entity', name: 'office', label: 'Office', render: (p) => <OfficePicker {...p} value={p.value || null} onChange={(id) => p.onChange(id ?? '')} /> },
     { kind: 'entity', name: 'role', label: 'Position', render: (p) => <PositionPicker label="Position" {...p} value={p.value || null} onChange={(id) => p.onChange(id ?? '')} /> },
-    { kind: 'text', name: 'seniority', label: 'Seniority' },
-    { kind: 'text', name: 'timezone', label: 'Timezone', hint: 'IANA name, for example Asia/Kolkata.' },
-    { kind: 'text', name: 'availability_status', label: 'Availability' },
+    { kind: 'select', name: 'seniority', label: 'Seniority', options: SENIORITY_OPTIONS },
+    { kind: 'select', name: 'timezone', label: 'Timezone', options: TIME_ZONE_OPTIONS, hint: 'Type to search, for example Kolkata.' },
+    { kind: 'select', name: 'availability_status', label: 'Availability', options: AVAILABILITY_OPTIONS },
     { kind: 'text', name: 'security_clearance', label: 'Security clearance', permission: SENSITIVE },
     { kind: 'date', name: 'date_of_birth', label: 'Date of birth', permission: SENSITIVE },
     { kind: 'text', name: 'nationality', label: 'Nationality', permission: SENSITIVE },

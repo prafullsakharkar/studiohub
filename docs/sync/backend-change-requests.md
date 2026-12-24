@@ -3304,3 +3304,52 @@ Phase 3 of the assistant ([`PLAN.md`](../assistant/PLAN.md), section 8). The own
 - **Q-104-3, who may compare people.**
   - **A (recommended):** the existing permissions decide. Anybody who can open the tasks can also have retakes and completed tasks added up per person, artists included; they can count them by hand today.
   - **B:** figures per person need `timelog.view_all` for every measure, so artists get only their own.
+
+---
+
+### CR-105: a person's employee code (**APPLIED**)
+
+Asked for on 2026-12-24: "In person add employee code". **Approved 2026-12-24 with A for Q-105-1 to Q-105-3**, applied on
+`feature/person-form-dropdowns` (`docs/sync/backend-cr-105-verification.md`). The other half of that request, Seniority, Availability and
+Timezone chosen from lists on the person form, needs no backend change and is on `feature/person-form-dropdowns`.
+
+**Problem.** A person in the directory (`masterdata.Person`) has no employee code: no field holds the number HR gives
+an employee, so people with the same name can only be told apart by e-mail, which is hidden without
+`masterdata.person.view_sensitive`. The person's `role` is their position (`masterdata.Position`), not an id of the person.
+
+**Evidence.** `apps/masterdata/models/person.py` has no such field; `PersonService.writable` and `PersonSerializer.Meta.fields`
+list none; `migrations/0002_team_membership.py` is the newest masterdata migration. The dev database holds 2,176 person rows (deleted ones included), every one with an empty seniority, availability and time zone.
+
+**Why no frontend workaround.** There is nowhere to keep it: `description` is free text that other people edit, and a
+code must be unique and searchable.
+
+**Change.**
+- `Person.employee_code`: `CharField(max_length=30, blank=True, default="", db_index=True)`. Migration `masterdata.0003`
+  adds it, with a unique constraint on `Lower("employee_code")` among live people when it is not empty, as `email` has
+  (`masterdata_person_uq_employee_code_ci`). Every existing person starts with none.
+- `PersonService`: `employee_code` in `writable` and `unique_ci`; `clean_field` strips it and takes 1 to 30 letters, digits,
+  `-`, `_`, `/` and `.` (no spaces), or nothing. A code already in use (case ignored) is a 400 on `employee_code`, as an
+  e-mail in use is today.
+- `PersonSerializer`: `employee_code` in `fields`, writable.
+- `PersonViewSet`: `employee_code` in `search_fields` and `ordering_fields`; `PersonFilter`: `?employee_code=` (exact, case
+  ignored).
+- Docs: `docs/masterdata/CONTRACTS.md` §5.5 (DOM-MD-PER-12); `apps/core/tests/test_bootstrap.py`'s masterdata migration
+  count raised. As applied: the committed OpenAPI snapshot is far behind the backend (1,879 lines differ), so it was not
+  regenerated; `employee_code` is added to the frontend's `Person` type by hand and pinned against a new capture,
+  `samples/masterdata/_person_employee_code_cr105_flow.json`, as CR-33 did for teams.
+- Frontend, after the route: an Employee code input on the person form, a column, sort and search on the People list,
+  and the code on the person page and in the CSV export.
+
+**Not included.** Filling the code from the directory (LDAP `employeeNumber`) on sign-in or sync; it can follow once the
+owner says which attribute the studio's directory uses.
+
+**Questions for the owner:**
+- **Q-105-1, the code's form.**
+  - **A (recommended):** as HR gives it (e.g. `MA0123`), 1 to 30 characters as above, unique with case ignored.
+  - **B:** it starts with `EMP-`, added by the create form as CR-56 does for departments and teams.
+- **Q-105-2, required or not.**
+  - **A (recommended):** optional. The 2,176 person rows there today have none.
+  - **B:** required on a new person only; existing people keep none until edited.
+- **Q-105-3, who sees it.**
+  - **A (recommended):** whoever can open the person, as their name and department.
+  - **B:** only holders of `masterdata.person.view_sensitive`, as e-mail and phone.

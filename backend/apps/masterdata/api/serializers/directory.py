@@ -155,6 +155,7 @@ class PersonSerializer(GatedFieldsMixin, serializers.ModelSerializer[Person]):
             "id",
             "name",
             "full_name",
+            "employee_code",
             "description",
             "status",
             "user",
