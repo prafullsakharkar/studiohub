@@ -3,7 +3,8 @@
 ## `make up`: the dev stack against the live development database
 
 What `make up` starts today (`infrastructure/compose/compose.yml` + `compose.dev.yml`; the sections
-further down describe an older layout and older file names):
+further down describe an older layout and older file names). On the development machine a push to `develop` deploys
+this stack by itself, from the deploy checkout `../studiohub-dev`: [`dev-auto-deploy.md`](dev-auto-deploy.md).
 
 - `django` (runserver, reloads on every change to the mounted `backend/`) on
   `http://127.0.0.1:8000`; set `DJANGO_DEV_PORT` for another port. 8001 is left to a runserver

@@ -22,6 +22,8 @@ from apps.masterdata.validators.catalog import clean_text
 _URL = URLValidator(schemes=["http", "https"])
 _PHONE_RE = re.compile(r"^[+0-9 ().-]{3,50}$")
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+#: An employee code as HR gives it (CR-105): letters, digits, ``-``, ``_``, ``/`` and ``.``; no spaces.
+_EMPLOYEE_CODE_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
 
 #: ISO 4217 codes accepted on contracts. Extend here when a studio bills in another one.
 CURRENCIES = frozenset(
@@ -79,6 +81,14 @@ def clean_timezone(value: Any, field: str = "timezone", *, required: bool = Fals
     value = clean_text(value, field, required=required, max_length=50)
     if value and value not in available_timezones():
         raise _fail(field, "Enter an IANA time zone name such as Europe/London.")
+    return value
+
+
+def clean_employee_code(value: Any, field: str = "employee_code") -> str:
+    """A person's employee code (CR-105): blank, or 1 to 30 of letters, digits, ``-``, ``_``, ``/``, ``.``."""
+    value = clean_text(value, field, required=False, max_length=30)
+    if value and not _EMPLOYEE_CODE_RE.match(value):
+        raise _fail(field, "Use letters, digits, -, _, / and . only, with no spaces.")
     return value
 
 

@@ -103,8 +103,8 @@ class PersonViewSet(ServiceRecordViewSet):
     extra_write_actions = ("link_user", "unlink_user", "deactivate", "reactivate")
     filterset_class = PersonFilter
     # Without masterdata.person.view_sensitive the search runs over ``name`` only.
-    search_fields = ["name", "email"]
-    ordering_fields = ["name", "created_at"]
+    search_fields = ["name", "employee_code", "email"]
+    ordering_fields = ["name", "employee_code", "created_at"]
     gated_query_fields = {
         MasterdataPermissions.PERSON_VIEW_SENSITIVE: (
             "email",

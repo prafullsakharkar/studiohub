@@ -20,6 +20,8 @@ import { vendorsFormConfig } from '../entities/vendors';
 import { pickEntity } from '@/test/picker';
 import { chooseValue, optionLabels, optionValues, selectedValue } from '@/test/select';
 import { clientContactsConfig, vendorContactsConfig } from '../entities/partners';
+import { AVAILABILITY_OPTIONS, SENIORITY_OPTIONS } from '../entities/people';
+import { TIME_ZONES } from '@/shared/utils/timeZones';
 
 type Captured = { status: number; body: any };
 const teams = loadSample<Record<string, Captured>>('masterdata/teams.json');
@@ -487,5 +489,140 @@ describe('client and vendor status (Active or Inactive) and phone (digits only, 
 
   it('the contacts of clients and vendors take the same phone rule', () => {
     for (const config of [clientContactsConfig, vendorContactsConfig]) expect(config.fields.find((f) => f.name === 'phone')).toMatchObject({ kind: 'tel', digits: 10 });
+  });
+});
+
+describe('a person’s seniority, availability and time zone are chosen from lists', () => {
+  const people = loadSample<Record<string, Captured>>('masterdata/people.json');
+  const person = people.detail_admin.body as Record<string, any>;
+
+  const newPerson = () => {
+    const sent = mockFetch((c) => ({ body: c.method === 'POST' ? person : {} }));
+    renderAt(
+      '/people/new',
+      superuser,
+      <>
+        <Route path="/people/new" element={<DirectoryFormPage config={peopleFormConfig} />} />
+        <Route path="/people/:id" element={<div>person page</div>} />
+      </>
+    );
+    return sent;
+  };
+  const editPerson = (record: Record<string, any>) => {
+    const sent = mockFetch(() => ({ body: record }));
+    renderAt(
+      `/people/${record.id}/edit`,
+      superuser,
+      <>
+        <Route path="/people/:id/edit" element={<DirectoryFormPage config={peopleFormConfig} />} />
+        <Route path="/people/:id" element={<div>person page</div>} />
+      </>
+    );
+    return sent;
+  };
+
+  it('a new person offers the lists, starts with nothing chosen and sends what is chosen', async () => {
+    const { calls } = newPerson();
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Asha Rao' } });
+    const seniority = screen.getByLabelText('Seniority');
+    const availability = screen.getByLabelText('Availability');
+    const timezone = screen.getByLabelText('Timezone');
+    for (const field of [seniority, availability, timezone]) expect(selectedValue(field)).toBe('');
+    expect(optionValues(seniority).filter(Boolean)).toEqual(['Trainee', 'Junior', 'Mid-level', 'Senior', 'Lead', 'Principal']);
+    expect(optionValues(availability).filter(Boolean)).toEqual(['Available', 'Partially available', 'Busy', 'On leave', 'Unavailable']);
+    expect(optionValues(timezone).filter(Boolean)).toEqual([...TIME_ZONES]);
+    chooseValue(seniority, 'Senior');
+    chooseValue(availability, 'On leave');
+    chooseValue(timezone, 'Asia/Kolkata');
+    fireEvent.click(screen.getByRole('button', { name: /create person/i }));
+    await screen.findByText('person page');
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ name: 'Asha Rao', seniority: 'Senior', availability_status: 'On leave', timezone: 'Asia/Kolkata' });
+  });
+
+  it('a person saved with values the lists do not hold keeps them until others are chosen', async () => {
+    // The API keeps any text for seniority and availability, and older time zone names (Asia/Calcutta).
+    const saved = { ...person, seniority: 'lead', availability_status: 'Remote', timezone: 'Asia/Calcutta' };
+    const { calls } = editPerson(saved);
+    const seniority = await screen.findByLabelText('Seniority');
+    await waitFor(() => expect(selectedValue(seniority)).toBe('lead'));
+    expect(optionLabels(seniority)).toContain('lead (current)');
+    expect(selectedValue(screen.getByLabelText('Availability'))).toBe('Remote');
+    expect(optionLabels(screen.getByLabelText('Timezone'))).toContain('Asia/Calcutta (current)');
+    chooseValue(screen.getByLabelText('Timezone'), 'Asia/Kolkata');
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ timezone: 'Asia/Kolkata' });
+  });
+
+  it('a chosen value can be cleared again, and the empty value is sent', async () => {
+    const { calls } = editPerson({ ...person, seniority: 'Senior' });
+    const seniority = await screen.findByLabelText('Seniority');
+    await waitFor(() => expect(selectedValue(seniority)).toBe('Senior'));
+    chooseValue(seniority, '');
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByText('person page');
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ seniority: '' });
+  });
+
+  it('the option lists are the ones the form shows', () => {
+    expect(SENIORITY_OPTIONS.every((o) => o.value === o.label && o.value.length <= 32)).toBe(true);
+    expect(AVAILABILITY_OPTIONS.every((o) => o.value === o.label && o.value.length <= 32)).toBe(true);
+  });
+});
+
+describe('TIME_ZONES', () => {
+  it('starts with UTC, uses current names, holds each zone once and fits the API’s 50 characters', () => {
+    expect(TIME_ZONES[0]).toBe('UTC');
+    expect(TIME_ZONES.length).toBe(419);
+    expect(new Set(TIME_ZONES).size).toBe(TIME_ZONES.length);
+    for (const name of ['Asia/Kolkata', 'Europe/Kyiv', 'Europe/Amsterdam', 'Asia/Dubai', 'America/Los_Angeles']) expect(TIME_ZONES).toContain(name);
+    for (const old of ['Asia/Calcutta', 'Europe/Kiev', 'Asia/Saigon']) expect(TIME_ZONES).not.toContain(old);
+    expect(TIME_ZONES.every((z) => z.length <= 50)).toBe(true);
+    expect([...TIME_ZONES.slice(1)].sort()).toEqual(TIME_ZONES.slice(1));
+  });
+});
+
+describe('a person’s employee code (CR-105)', () => {
+  const flow = loadSample<Record<string, Captured>>('masterdata/_person_employee_code_cr105_flow.json');
+
+  const newPerson = (answer: (c: MockCall) => MockReply) => {
+    const sent = mockFetch((c) => (c.method === 'POST' ? answer(c) : { body: {} }));
+    renderAt(
+      '/people/new',
+      superuser,
+      <>
+        <Route path="/people/new" element={<DirectoryFormPage config={peopleFormConfig} />} />
+        <Route path="/people/:id" element={<div>person page</div>} />
+      </>
+    );
+    return sent;
+  };
+
+  it('the form sends it with the name', async () => {
+    const { calls } = newPerson(() => reply(flow.create));
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'MA0123' } });
+    fireEvent.click(screen.getByRole('button', { name: /create person/i }));
+    await screen.findByText('person page');
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ name: 'Asha Rao', employee_code: 'MA0123' });
+  });
+
+  it('a code already in use is shown on the field, and the form stays open', async () => {
+    newPerson(() => reply(flow.create_duplicate_400));
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Dup' } });
+    fireEvent.change(screen.getByLabelText('Employee code'), { target: { value: 'ma0123' } });
+    fireEvent.click(screen.getByRole('button', { name: /create person/i }));
+    expect(await screen.findByText(flow.create_duplicate_400.body.employee_code[0])).toBeTruthy();
+    expect(screen.queryByText('person page')).toBeNull();
+  });
+
+  it('the list shows it in its own column and sorts by it', async () => {
+    const { calls } = mockFetch(() => reply(flow.list_ordering));
+    renderAt('/people', superuser, <Route path="/people" element={<DirectoryListPage config={peopleListConfig} />} />);
+    const row = (await screen.findByRole('link', { name: 'Ben Ito' })).closest('tr') as HTMLElement;
+    expect(within(row).getByText('MA0007')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Search name, employee code or email…')).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('columnheader', { name: /Employee code/ })).getByRole('button'));
+    await waitFor(() => expect(calls.some((c) => q(c).ordering === 'employee_code')).toBe(true));
   });
 });

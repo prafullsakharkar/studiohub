@@ -387,11 +387,13 @@ class TestFreshInitialMigrations:
             # time approved and Dailies notes kinds (CR-88, CR-90); its 0008 the kind for a submit with no
             # reviewer (CR-94). core's 0003 adds the record a
             # file belongs to, on an attachments table deployed databases already hold (CR-52).
+            # masterdata's 0003 a person's employee code, a blank column with its constraint (CR-105).
             limit = {
                 "audit": 4,
                 "core": 3,
                 "deliveries": 3,
                 "identity": 7,
+                "masterdata": 3,
                 "notifications": 8,
                 "production": 28,
             }.get(app, 2)

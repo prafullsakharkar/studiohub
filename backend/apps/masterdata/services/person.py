@@ -43,11 +43,12 @@ class PersonService(DirectoryService[Person]):
     model = Person
     label = "Person"
     required = ("name",)
-    unique_ci = ("email",)
+    unique_ci = ("email", "employee_code")
     event_name_field = None  # a person's name is personal data
     event_code_field = None
     writable = (
         "name",
+        "employee_code",
         "description",
         "email",
         "phone",
@@ -73,6 +74,8 @@ class PersonService(DirectoryService[Person]):
             return v.clean_text(value, name, required=True, max_length=255)
         if name == "description":
             return v.clean_text(value, name, required=False, max_length=10_000)
+        if name == "employee_code":
+            return d.clean_employee_code(value)
         if name == "email":
             return d.clean_email(value)
         if name == "phone":

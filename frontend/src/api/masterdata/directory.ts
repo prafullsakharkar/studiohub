@@ -52,7 +52,8 @@ export const positionsApi = resourceApi<Position, PositionInput>('positions', '/
 export const POSITION_ORDERING = ['level', 'name', 'created_at'] as const;
 
 // ---------------------------------------------------------------- people
-export type Person = Schemas['Person'];
+/** `employee_code` (CR-105) is newer than the generated schema snapshot, so it is added here and pinned in `directoryRowKeys.ts`. */
+export type Person = Schemas['Person'] & { employee_code: string };
 export type PersonStatus = NonNullable<Person['status']>;
 export const PERSON_STATUSES: ReadonlyArray<{ value: PersonStatus; label: string }> = [
   { value: 'draft', label: 'Draft' },
@@ -61,11 +62,11 @@ export const PERSON_STATUSES: ReadonlyArray<{ value: PersonStatus; label: string
   { value: 'archived', label: 'Archived' },
 ];
 export type PersonInput = Pick<Person, 'name'> &
-  Partial<Pick<Person, 'description' | 'role' | 'department' | 'team' | 'office' | 'seniority' | 'skills' | 'timezone' | 'availability_status' | 'email' | 'phone'>>;
+  Partial<Pick<Person, 'employee_code' | 'description' | 'role' | 'department' | 'team' | 'office' | 'seniority' | 'skills' | 'timezone' | 'availability_status' | 'email' | 'phone'>>;
 /** Sensitive fields: only sent for callers holding `masterdata.person.view_sensitive`. */
 export type PersonSensitiveInput = Partial<Pick<Person, 'security_clearance' | 'date_of_birth' | 'nationality'>>;
 export const peopleApi = resourceApi<Person, PersonInput & PersonSensitiveInput>('people', '/api/v1/people/');
-export const PERSON_ORDERING = ['name', 'created_at'] as const;
+export const PERSON_ORDERING = ['name', 'employee_code', 'created_at'] as const;
 /** Lifecycle routes on `/people/{id}/`: deactivate / reactivate / restore (link-user lives in api/identity/users). */
 export type PersonAction = 'deactivate' | 'reactivate' | 'restore';
 
