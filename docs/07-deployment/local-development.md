@@ -12,6 +12,14 @@ this stack by itself, from the deploy checkout `../studiohub-dev`: [`dev-auto-de
   `pnpm dev` in `frontend/`.
 - `celery`, `celery-media` (ffmpeg), `celery-beat`, this stack's `redis` (Celery's broker), `mailpit`.
   Flower: `--profile monitoring`.
+- Mail: every message the stack sends (password resets, notices, daily summaries) goes to `mailpit`, which keeps
+  it and delivers none; read it on `http://localhost:8025` (`MAILPIT_UI_PORT`), on this machine only, because it
+  holds working reset links for the development database's accounts. The compose file sets `LOCAL_MAIL_SMTP=true`
+  and `EMAIL_HOST=mailpit` over `backend/.env.local`, and `FRONTEND_BASE_URL` (`DEV_FRONTEND_BASE_URL`, default
+  `http://localhost`) so a reset link opens the site. A runserver on the host without `LOCAL_MAIL_SMTP` prints mail
+  to its console, as before. The dev deploy restarts `django`, the Celery services and `nginx` only: after a change
+  to the `mailpit` service, run `docker compose -p vfx-platform -f compose.yml -f compose.dev.yml up -d --no-deps
+  mailpit` from `infrastructure/compose/` in the deploy checkout.
 - `nginx` on `http://localhost` (`NGINX_DEV_PORT`, default 80; also your LAN address): the web
   application built into its image, with `/api/`, `/admin/` and `/static/` passed to runserver over
   plain HTTP (`infrastructure/docker/nginx/dev.conf`, mounted over the image's production site, which
