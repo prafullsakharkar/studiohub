@@ -20,6 +20,9 @@ import { useToolbarProject } from '@/core/production/useActiveProjectScope';
 import type { DirectoryFormConfig, FieldDef } from './types';
 
 /** One create/edit screen for every directory entity; field errors from a 400 land on the matching input. */
+const NOTHING_LOCKED: Readonly<Record<string, string>> = {};
+const NOTHING_HIDDEN: ReadonlyArray<string> = [];
+
 export function DirectoryFormPage<T extends { id: string }>({ config }: { config: DirectoryFormConfig<T> }): React.ReactElement {
   const { id } = useParams();
   const editing = Boolean(id);
@@ -38,6 +41,11 @@ export function DirectoryFormPage<T extends { id: string }>({ config }: { config
   const startOf = (f: FieldDef) =>
     !editing && searchParams.get(f.name) !== null ? (searchParams.get(f.name) as string) : !editing && isRecordProject(f) ? (toolbarProject ?? '') : blank(f);
   const row = useQuery({ queryKey: [...config.queryKey, 'detail', id], queryFn: ({ signal }) => config.get(id as string, signal), enabled: editing });
+  const shape = editing && row.data ? config.onEdit?.(row.data, (code) => evaluateAccess(user, code, {})) : undefined;
+  const locked = shape?.locked ?? NOTHING_LOCKED;
+  // Hidden fields keep their place in the schema (filled from the record) but are not shown, so never touched or sent.
+  const hidden = shape?.hidden ?? NOTHING_HIDDEN;
+  const shownFields = useMemo(() => fields.filter((f) => !hidden.includes(f.name)), [fields, hidden]);
 
   const {
     register,
@@ -91,6 +99,7 @@ export function DirectoryFormPage<T extends { id: string }>({ config }: { config
       if (!editing && field.onlyOnEdit) continue; // never registered on a new record: it holds no value to send
       if (!editing && values[field.name] === '' && field.kind !== 'checkbox') continue; // leave optional blanks to the server defaults
       if (editing && config.immutableOnEdit?.includes(field.name)) continue;
+      if (locked[field.name] !== undefined) continue; // the record does not own it (onEdit); a hidden field is never touched
       const wire = wireValue(field, values[field.name]);
       payload[field.name] = editing || field.kind !== 'text' ? wire : field.projectPrefix ? withProjectPrefix(await codeOfChosenProject(), wire) : field.codePrefix ? withCodePrefix(field.codePrefix, wire) : wire;
     }
@@ -123,7 +132,7 @@ export function DirectoryFormPage<T extends { id: string }>({ config }: { config
       submitLabel={copy.submitLabel}
       loading={{ isLoading: editing && row.isLoading, error: editing ? row.error : null, onRetry: () => void row.refetch(), entityName: config.noun }}
     >
-      <FieldInputs grid projectCode={projectCode} fields={fields} recordId={id} editing={editing} immutableOnEdit={config.immutableOnEdit} register={register} control={control} errors={errors} clearServerError={clearServerError} />
+      <FieldInputs grid projectCode={projectCode} fields={shownFields} recordId={id} editing={editing} immutableOnEdit={config.immutableOnEdit} locked={locked} hints={shape?.hints} register={register} control={control} errors={errors} clearServerError={clearServerError} />
     </FormPage>
   );
 }

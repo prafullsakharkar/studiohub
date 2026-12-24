@@ -208,6 +208,14 @@ export interface RowAction {
   run: (date?: string, text?: string) => Promise<unknown>;
 }
 
+/** What `DirectoryFormConfig.onEdit` answers for one record. */
+export interface EditShape {
+  locked?: Readonly<Record<string, string>>;
+  hidden?: ReadonlyArray<string>;
+  /** A hint in place of the field's own, for this record (where an edited value goes). */
+  hints?: Readonly<Record<string, string>>;
+}
+
 export interface DirectoryFormConfig<T extends { id: string }> {
   noun: string;
   /** The list's name, for the back button: "Clients". */
@@ -222,6 +230,12 @@ export interface DirectoryFormConfig<T extends { id: string }> {
   afterSavePath?: (saved: T) => string;
   /** Fields that cannot change after creation (the backend rejects them), shown read-only on edit. */
   immutableOnEdit?: ReadonlyArray<string>;
+  /**
+   * How this record's edit form differs, decided by the record and what the caller may do (`can`, a permission check):
+   * `locked` fields are read-only with the hint given (where they are changed instead) and never sent; `hidden` fields are
+   * not shown or sent. A person with a local login edits its first and last name in place of Name (CR-108).
+   */
+  onEdit?: (record: T, can: (code: string) => boolean) => EditShape | undefined;
   /**
    * Creating this record gives the caller a membership on the server (a project's creator becomes a member).
    * The session is reloaded after a create so the detail page's membership check sees it.

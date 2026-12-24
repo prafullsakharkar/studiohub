@@ -8,11 +8,25 @@ from apps.identity.models import User
 from ..base import IdentitySerializer
 
 
+class ProfileNameField(serializers.CharField):
+    """A login's ``first_name`` or ``last_name``, kept on its profile (CR-108); "" without a profile."""
+
+    def get_attribute(self, instance):
+        profile = getattr(instance, "profile", None) if instance is not None else None
+        if profile is None:
+            return ""
+        return getattr(profile, self.field_name or "", "") or ""
+
+
 class UserBaseSerializer(
     IdentitySerializer,
 ):
     # ADR-0039: "ldap" for an account made from the directory (its password lives there).
     auth_source = serializers.SerializerMethodField()
+
+    # CR-108: read everywhere; only ``UserUpdateSerializer`` writes them.
+    first_name = ProfileNameField(read_only=True)
+    last_name = ProfileNameField(read_only=True)
 
     class Meta(
         IdentitySerializer.Meta,
@@ -29,6 +43,8 @@ class UserBaseSerializer(
             "last_seen",
             "display_name",
             "full_name",
+            "first_name",
+            "last_name",
             "mfa_required",
             "auth_source",
             "created_at",

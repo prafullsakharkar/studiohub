@@ -1,0 +1,100 @@
+{
+ "person_after": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-24T09:17:40.146690Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "new.name@example.test",
+   "employee_code": "",
+   "full_name": "old.name",
+   "id": "c9073527-2a82-4e4c-a254-74b6088016de",
+   "name": "old.name",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-24T09:17:40.157651Z",
+   "user": "10dcf835-e65b-4b2b-b3a8-5b90b2118e9f"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "person_email_refused": {
+  "body": {
+   "email": [
+    "Owned by the linked user account; change it there."
+   ],
+   "error": {
+    "code": "validation_error",
+    "request_id": "<request-id>"
+   }
+  },
+  "request": {
+   "body": {
+    "email": "new.name@example.test"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 400
+ },
+ "user_email": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-24T09:17:40.135281Z",
+   "display_name": "new.name@example.test",
+   "email": "new.name@example.test",
+   "full_name": "new.name@example.test",
+   "id": "10dcf835-e65b-4b2b-b3a8-5b90b2118e9f",
+   "is_active": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_seen": null,
+   "mfa_required": false,
+   "updated_at": "2026-12-24T09:17:40.532479Z",
+   "uuid": "10dcf835-e65b-4b2b-b3a8-5b90b2118e9f"
+  },
+  "request": {
+   "body": {
+    "email": "new.name@example.test"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "user_email_taken": {
+  "body": {
+   "email": [
+    "user with this email already exists."
+   ],
+   "error": {
+    "code": "validation_error",
+    "request_id": "<request-id>"
+   }
+  },
+  "request": {
+   "body": {
+    "email": "root@example.test"
+   },
+   "method": "PATCH",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 400
+ }
+}

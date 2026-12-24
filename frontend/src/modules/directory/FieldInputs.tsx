@@ -15,6 +15,10 @@ export interface FieldInputsProps {
   recordId?: string;
   editing: boolean;
   immutableOnEdit?: ReadonlyArray<string>;
+  /** Fields read-only on this record, with the hint that says where they are changed (`onEdit`). */
+  locked?: Readonly<Record<string, string>>;
+  /** Hints in place of the fields' own for this record (`onEdit`). */
+  hints?: Readonly<Record<string, string>>;
   register: UseFormRegister<Values>;
   control: Control<Values>;
   errors: FieldErrors<Values>;
@@ -58,13 +62,14 @@ const DigitsInput: React.FC<{ id: string; max: number; disabled?: boolean; class
 );
 
 /** Renders the inputs of a directory form from its field definitions. */
-export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, recordId, editing, immutableOnEdit, register, control, errors, clearServerError, projectCode, grid = false }) => {
+export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, recordId, editing, immutableOnEdit, locked, hints, register, control, errors, clearServerError, projectCode, grid = false }) => {
   const err = (name: string) => (errors[name]?.message as string | undefined) ?? undefined;
   const values = useWatch({ control }) as Values;
   const saved = (useFormState({ control }).defaultValues ?? {}) as Partial<Values>;
   const shown = fields.filter((field) => isVisible(field, values) && !(editing && field.onlyOnCreate) && !(!editing && field.onlyOnEdit));
   const nodes = shown.map((field) => {
-    const readOnly = editing && immutableOnEdit?.includes(field.name);
+    const lockedHint = editing ? locked?.[field.name] : undefined;
+    const readOnly = (editing && immutableOnEdit?.includes(field.name)) || lockedHint !== undefined;
     const id = `f-${field.name}`;
     if (field.kind === 'checkbox') {
       return (
@@ -105,8 +110,9 @@ export const FieldInputs: React.FC<FieldInputsProps> = ({ fields, parentId, reco
       );
     }
     const prefix = field.kind !== 'text' || editing ? '' : field.projectPrefix ? projectCodePrefix(projectCode) : (field.codePrefix ?? '');
+    const hint = lockedHint ?? (readOnly ? 'Cannot be changed after creation.' : prefix ? `${prefix} is added in front of what you type. ${field.hint ?? ''}`.trim() : ((editing ? hints?.[field.name] : undefined) ?? field.hint));
     return (
-      <Field key={field.name} id={id} label={`${field.label}${field.required ? ' *' : ''}`} error={err(field.name)} hint={readOnly ? 'Cannot be changed after creation.' : prefix ? `${prefix} is added in front of what you type. ${field.hint ?? ''}`.trim() : field.hint}>
+      <Field key={field.name} id={id} label={`${field.label}${field.required ? ' *' : ''}`} error={err(field.name)} hint={hint}>
         {field.kind === 'json' ? (
           <textarea id={id} rows={10} spellCheck={false} disabled={readOnly} className={`${inputClass(Boolean(err(field.name)))} font-mono`} {...register(field.name, { onChange: clearServerError })} />
         ) : field.kind === 'textarea' ? (

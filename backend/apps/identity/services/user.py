@@ -123,7 +123,18 @@ class UserService(
         """
         Update a user, refusing to turn off the last administrator's ``is_active`` or
         ``is_superuser`` (DOM-RBAC-05, CR-62).
+
+        ``first_name``/``last_name`` (CR-108) go to the profile, with ``display_name`` "First Last" so the
+        linked person's name follows; a directory account's name is refused (``name_managed_by_directory``).
         """
+        names = {
+            key: validated_data.pop(key)
+            for key in ("first_name", "last_name")
+            if key in validated_data
+        }
+        if names:
+            cls._set_profile_names(instance, names)
+
         turns_off = any(
             field in validated_data and getattr(instance, field) and not validated_data[field]
             for field in ("is_active", "is_superuser")
@@ -208,6 +219,24 @@ class UserService(
         )
 
         return instance
+
+    @classmethod
+    def _set_profile_names(cls, instance, names) -> None:
+        from apps.identity.exceptions.directory import NameManagedByDirectory
+        from apps.identity.selectors.external_identity import ExternalIdentitySelector
+
+        if ExternalIdentitySelector.is_directory_user(instance):
+            raise NameManagedByDirectory()
+
+        # The user's own cached profile (creating one fills that cache too), so the answer shows what was written.
+        profile = (
+            getattr(instance, "profile", None) or Profile.objects.get_or_create(user=instance)[0]
+        )
+        for key, value in names.items():
+            setattr(profile, key, value)  # trimmed by the serializer
+        # The person's name is the display name first (identity_values): keep it in step.
+        profile.display_name = f"{profile.first_name} {profile.last_name}".strip()[:255]
+        profile.save(update_fields=["first_name", "last_name", "display_name", "updated_at"])
 
     @classmethod
     @transaction.atomic

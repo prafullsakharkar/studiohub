@@ -24,6 +24,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/Button';
 import { Field, FormBanner, formatDate, inputClass } from './ui';
 import { errorText } from '../errorText';
+import { ChangeEmailDialog } from './ChangeEmailDialog';
 import { SetPasswordDialog } from './SetPasswordDialog';
 import { useAfterAccessChange, useUsersIndex } from '../hooks/useIdentityData';
 
@@ -365,6 +366,8 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
   const [pending, setPending] = useState<UserAction | null>(null);
   const [unlinking, setUnlinking] = useState(false);
   const [settingPassword, setSettingPassword] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
+  const canUpdateUser = useCan('identity.user.update');
   const isSelf = me?.id === userId;
 
   // One hook call per known action, in a fixed order, so the number of hooks never changes.
@@ -384,6 +387,8 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
   const actions = ACTION_ORDER.filter((a) => allowed[a] && !(isDirectory && DIRECTORY_REFUSED.has(a)));
   // Set password (CR-106) needs the reset grant, a local login and someone else's: one's own is changed with the current one.
   const canSetPassword = allowed.resetPassword && !isDirectory && !isSelf;
+  // A directory login's e-mail is copied from the directory at every sign-in: changing it here would not last.
+  const canChangeEmail = canUpdateUser && !isDirectory;
   const canRequireMfa = useCan('identity.user.require_mfa');
   const requireMfa = useMutation({
     mutationFn: (required: boolean) => usersApi.requireMfa(userId, required),
@@ -433,8 +438,13 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
               </label>
             )}
 
-            {(actions.length > 0 || canSetPassword) && (
+            {(actions.length > 0 || canSetPassword || canChangeEmail) && (
               <div className="flex flex-wrap gap-2 pt-1">
+                {canChangeEmail && (
+                  <Button size="sm" variant="secondary" onClick={() => setChangingEmail(true)}>
+                    Change e-mail
+                  </Button>
+                )}
                 {canSetPassword && (
                   <Button size="sm" variant="secondary" onClick={() => setSettingPassword(true)}>
                     Set password
@@ -487,6 +497,7 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
           notify.success(result.detail ?? (result.sessions !== undefined ? `${result.sessions} session(s) ended.` : `${ACTION_COPY[pending].label}: done.`));
         }}
       />
+      {changingEmail && user.data && <ChangeEmailDialog userId={userId} email={user.data.email} onClose={() => setChangingEmail(false)} onDone={refresh} />}
       {settingPassword && user.data && <SetPasswordDialog userId={userId} email={user.data.email} onClose={() => setSettingPassword(false)} onDone={refresh} />}
       <ConfirmDialog
         isOpen={unlinking}

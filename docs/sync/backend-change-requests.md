@@ -3457,3 +3457,52 @@ made the administrator staff, which is why they did not show it.
   - **A (recommended):** holders of an ADMIN-priority role (today `platform-admin`), as CR-101.
   - **B:** also anyone holding an administrative identity code (CR-62's definition: an `identity.*` code other than
     `.view`), which adds `org-admin`.
+
+---
+
+### CR-108: an administrator changes a login's first and last name (**APPLIED** on `feature/login-email`)
+
+Asked for on 2026-12-24: "Also it happened with name field add firstname lastname instade so that we can change".
+**Approved 2026-12-24 with A for Q-108-1 to Q-108-3.**
+
+**Problem.** A person with a login takes their name from it, so the person form refuses a new name
+(`Owned by the linked user account; change it there.`). The name is the login's profile (`first_name`, `last_name`,
+`display_name`), and only the person themselves (`PATCH /auth/me` profile, My account → Profile) or a superuser
+(`/identity/profiles/{id}/`, `ProfileSelector`: superusers and oneself) can change it. A platform-admin or org-admin
+who is not a superuser cannot correct anyone's name.
+
+**Evidence.** `apps/identity/selectors/profile.py` (`user.is_superuser` or the caller's own profile);
+`UserBaseSerializer` has no name fields; the person's name is `display_name`, else `first_name last_name`
+(`masterdata/services/identity_link.identity_values`), so changing first and last alone would not move it.
+A directory login's names are rewritten from the directory at each sign-in (`DirectorySignIn._write_profile`).
+
+**Why no frontend workaround.** No route lets an administrator write another person's profile.
+
+**Change.** No migration, no permission code.
+- `PATCH /api/v1/identity/users/{id}/` also takes `first_name` and `last_name` (each up to 100, trimmed), under its
+  rules today: `identity.user.update` and SEC-AUTHZ-06. They are written to the login's profile, and
+  `display_name` becomes "First Last", in the same transaction, so the linked person's name follows (the
+  existing sync, after commit). Both empty is a 400 (a person needs a name).
+- The users list, detail and `PATCH` answers carry `first_name` and `last_name`.
+- A directory login: `first_name`/`last_name` are a 400 `name_managed_by_directory`, nothing changed (Q-108-2).
+- Frontend (Q-108-1, Q-108-3): see the questions.
+- Docs: `docs/identity/CONTRACTS.md` API-ID-01; DOM-MD-PER-10's note in `docs/masterdata/CONTRACTS.md`.
+
+**Not included.** A person without a login keeps one **Name** (`Person` has no first and last name; splitting it
+needs a migration).
+
+**As applied** (`docs/sync/backend-cr-108-verification.md`): as written; `POST identity/users/` ignores the names.
+
+**Questions for the owner:**
+- **Q-108-1, where.**
+  - **A (recommended):** the person form shows **First name** and **Last name** in place of Name for a person with a
+    local login, loaded from and saved to the login, to holders of `identity.user.update`; anyone else sees them
+    read-only with where to change them.
+  - **B:** a **Change name** dialog on the Account tab, beside Change e-mail; the person form keeps Name read-only.
+- **Q-108-2, a directory login.**
+  - **A (recommended):** refused (`name_managed_by_directory`): the next sign-in would put the directory's name back.
+  - **B:** allowed, and overwritten at the next sign-in.
+- **Q-108-3, the e-mail on the same form.**
+  - **A (recommended):** the person form's **Email** is editable too for a local login, saved to the login, so a
+    person is corrected in one place; Change e-mail stays on the Account tab.
+  - **B:** Email stays read-only on the form; Change e-mail on the Account tab only.

@@ -21,6 +21,7 @@ const superuser = auth.me_admin.body as unknown as User;
 const artist = auth.me_artist.body as unknown as User;
 
 const setFlow = loadSample<Record<string, Captured>>('identity/_user_set_password_cr106_flow.json');
+const emailFlow = loadSample<Record<string, Captured>>('identity/_login_email_flow.json');
 const reply = (c: Captured): MockReply => ({ status: c.status, body: c.body });
 const bare = (c: Captured): MockReply => ({ status: c.status, body: c.body.items ?? c.body });
 const path = (c: MockCall) => new URL(c.url).pathname;
@@ -77,6 +78,7 @@ const server = (call: MockCall): MockReply => {
     return reply(flow.users_create);
   }
   if (p === '/api/v1/identity/users/') return { body: logins };
+  if (p === `/api/v1/identity/users/${target.id}/` && call.method === 'PATCH') return reply(emailReply.next);
   if (p === `/api/v1/identity/users/${target.id}/`) return reply(flow.users_detail);
   if (p.endsWith('/activate/')) return reply(flow.users_activate);
   if (p.endsWith('/reset-password/')) return reply(flow.users_reset_password);
@@ -95,9 +97,12 @@ const server = (call: MockCall): MockReply => {
 
 /** What `set-password/` answers next (captured, CR-106). */
 const setPasswordReply = { next: setFlow.set };
+/** What a login `PATCH` answers next (captured). */
+const emailReply = { next: emailFlow.user_email };
 
 beforeEach(() => {
   setPasswordReply.next = setFlow.set;
+  emailReply.next = emailFlow.user_email;
   Object.assign(people, { adopts: true, created: false, email: 'linda@studio.test', owners: [], strangers: [], blankEmails: false });
   localStorage.clear();
   tokenStorage.setTokens({ access: 'a1', refresh: 'r1' });
@@ -437,5 +442,74 @@ describe('person account: Set password (CR-106)', () => {
     await screen.findByText(target.email);
     expect(screen.queryByRole('button', { name: 'Set password' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset password' })).toBeNull();
+  });
+});
+
+describe('person account: Change e-mail', () => {
+  const open = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Change e-mail' }));
+    return screen.findByRole('dialog');
+  };
+  const patches = (calls: MockCall[]) => calls.filter((c) => c.method === 'PATCH' && path(c) === `/api/v1/identity/users/${target.id}/`);
+
+  it('starts from the login’s e-mail, sends only the new one, and refreshes the person', async () => {
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => undefined);
+    const { calls } = mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+    const field = within(dialog).getByLabelText('New e-mail') as HTMLInputElement;
+    expect(field.value).toBe(target.email);
+
+    fireEvent.change(field, { target: { value: 'new.name@example.test' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change e-mail' }));
+
+    await waitFor(() => expect(patches(calls)).toHaveLength(1));
+    expect(patches(calls)[0].body).toEqual({ email: 'new.name@example.test' });
+    await waitFor(() => expect(success).toHaveBeenCalledWith(`The login now signs in as ${emailFlow.user_email.body.email}.`));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // the person (whose e-mail follows the login's) is read again
+    expect(calls.filter((c) => c.method === 'GET' && path(c) === `/api/v1/identity/users/${target.id}/`).length).toBeGreaterThan(1);
+    success.mockRestore();
+  });
+
+  it('shows the server’s message under the field for an address another login has', async () => {
+    emailReply.next = emailFlow.user_email_taken;
+    mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+
+    fireEvent.change(within(dialog).getByLabelText('New e-mail'), { target: { value: 'root@example.test' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change e-mail' }));
+
+    expect(await within(dialog).findByText(emailFlow.user_email_taken.body.email[0])).toBeTruthy();
+  });
+
+  it('sends nothing when the address is unchanged, or not an address', async () => {
+    const { calls } = mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+    const dialog = await open();
+    fireEvent.change(within(dialog).getByLabelText('New e-mail'), { target: { value: 'not an address' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change e-mail' }));
+    expect(await within(dialog).findByText('Enter a valid email address')).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText('New e-mail'), { target: { value: target.email.toUpperCase() } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change e-mail' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(patches(calls)).toHaveLength(0);
+  });
+
+  it('is not offered for a directory login, or without identity.user.update', async () => {
+    const directory = (call: MockCall): MockReply =>
+      path(call) === `/api/v1/identity/users/${target.id}/` ? { body: { ...flow.users_detail.body, auth_source: 'ldap' } } : server(call);
+    mockFetch(directory);
+    renderSection(superuser, { userId: target.id });
+    expect(await screen.findByText('Directory (LDAP)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change e-mail' })).toBeNull();
+    cleanup();
+
+    mockFetch(server);
+    renderSection({ ...superuser, is_superuser: false, permissions: (superuser.permissions ?? []).filter((c) => c !== 'identity.user.update') } as User, { userId: target.id });
+    await screen.findByText(target.email);
+    expect(screen.queryByRole('button', { name: 'Change e-mail' })).toBeNull();
   });
 });
