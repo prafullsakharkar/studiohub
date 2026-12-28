@@ -97,6 +97,10 @@ DELIVERY_SECRET_KEYS = settings.delivery_secret_keys
 # decrypt). Read only by apps.identity.services.directory.secret; an empty tuple fails closed.
 DIRECTORY_ENCRYPTION_KEYS = settings.directory_encryption_keys
 
+# Fernet keys protecting the render farm (Muster) service password at rest (first encrypts, all
+# decrypt; docs/sync CR-111). Read only by apps.rendering.services.secret; empty fails closed.
+RENDER_FARM_ENCRYPTION_KEYS = settings.render_farm_encryption_keys
+
 # True turns directory sign-in off whatever the settings screen says (ADR-0039).
 DIRECTORY_LOGIN_FORCE_OFF = settings.directory_login_force_off
 

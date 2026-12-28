@@ -156,6 +156,10 @@ PERMISSION_SPECS: list[tuple[str, str, str]] = [
     # (LDAP) connection with its service password (platform-admin only: full catalog).
     ("identity.user.require_mfa", "user", "require_mfa"),
     ("identity.directory.manage", "directory", "manage"),
+    # The render farm (docs/sync CR-111): the project's farm (RENDER_VIEW below) and the Muster connection with the
+    # jobs that belong to no project (platform-admin only: full catalog).
+    ("render.view", "renders", "read"),
+    ("render.farm.manage", "render_farm", "manage"),
 ]
 
 # Account lifecycle and read-only security ledgers: an organization administrator can activate,
@@ -221,6 +225,11 @@ ASSISTANT_USE = "assistant.use"
 # production-admin and org-admin (platform-admin holds the full catalog); not in
 # PRODUCTION_FULL_PERMISSIONS, so the vfx-supervisor, who shares that set, does not.
 PUBLISHING_TEMPLATE_MANAGE = "publishing.template.manage"
+
+# The project's Farm page, every linked render job of the tasks one can open (docs/sync CR-111, Q-111-5): org-admin,
+# production-admin, vfx-supervisor and lead-artist (platform-admin holds the full catalog). Artists see their own
+# renders without it.
+RENDER_VIEW = "render.view"
 
 # ---------------------------------------------------------------------------
 # Production role matrix (docs/production/DECISIONS.md D-07). Least privilege: a role
@@ -344,6 +353,7 @@ WITHDRAWN_GRANTS: dict[str, tuple[str, ...]] = {
 # Production admins track contract and budget figures; supervisors, leads and
 # artists share PRODUCTION_FULL_PERMISSIONS or less and do not see them.
 PRODUCTION_ADMIN_PERMISSIONS = PRODUCTION_FULL_PERMISSIONS + [
+    RENDER_VIEW,
     "masterdata.client.view_financial",
     PARTNER_VIEW,
     PROJECT_VIEW_BUDGET,
@@ -373,7 +383,7 @@ PRODUCTION_LEAD_PERMISSIONS = _production_codes(
     show="view",
     delivery="view",
     publishing="view create",
-) + ["audit.view", "note.create", "note.update"]
+) + ["audit.view", "note.create", "note.update", RENDER_VIEW]
 
 # An artist reads what the work needs, logs their own time and publishes their own versions. No
 # deliveries: they are the studio's dealings with the client (docs/sync CR-53).
@@ -418,7 +428,7 @@ ROLE_SPECS: list[dict[str, Any]] = [
         "permissions": (
             DIRECTORY_CRUD_PERMISSIONS
             + PRODUCTION_FULL_PERMISSIONS
-            + [PROJECT_VIEW_BUDGET, PUBLISHING_TEMPLATE_MANAGE]
+            + [PROJECT_VIEW_BUDGET, PUBLISHING_TEMPLATE_MANAGE, RENDER_VIEW]
             + ["settings.manage", "settings.update", "user.manage", "publishing.storage.manage"]
             + IDENTITY_ADMIN_PERMISSIONS
         ),
@@ -447,7 +457,7 @@ ROLE_SPECS: list[dict[str, Any]] = [
         "permissions": [
             c for c in PRODUCTION_FULL_PERMISSIONS if c not in VFX_SUPERVISOR_WITHHELD
         ]
-        + [PARTNER_VIEW],
+        + [PARTNER_VIEW, RENDER_VIEW],
     },
     {
         "code": "lead-artist",

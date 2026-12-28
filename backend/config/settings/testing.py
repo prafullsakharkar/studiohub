@@ -49,6 +49,9 @@ MFA_ENCRYPTION_ENABLED = True  # pyright: ignore[reportConstantRedefinition]
 # Test-only Fernet key for the directory service password; protects nothing real.
 DIRECTORY_ENCRYPTION_KEYS = ("q6WgVZ1zK0sYp8nJm3tR5uX7bD9fH2kL4cE6aG8iO0M=",)  # pyright: ignore[reportConstantRedefinition]
 
+# Test-only Fernet key for the render farm service password; protects nothing real.
+RENDER_FARM_ENCRYPTION_KEYS = ("uj-s7jXaYkqA2tw49A7MY_KTF8NGyIabNk8UtypE-Nk=",)  # pyright: ignore[reportConstantRedefinition]
+
 # Test-only pepper for credential digests; protects nothing real.
 API_KEY_PEPPER = "test-only-api-key-pepper-0123456789abcdef"  # pyright: ignore[reportConstantRedefinition]
 

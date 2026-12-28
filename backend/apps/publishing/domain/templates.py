@@ -114,12 +114,39 @@ def matches(rendered: str, path: str) -> bool:
     return re.fullmatch(regex, path) is not None
 
 
+def read(pattern: str, path: str) -> dict[str, str] | None:
+    """
+    The codes ``path`` gives ``pattern``'s tokens, or ``None`` when it does not fit (CR-111).
+
+    ``pattern`` uses code tokens only (a work or render folder); ``path`` is relative and ``/``-separated, and may go
+    on below the pattern's folders, as a scene file lies below its task's folder. A token used twice must have the
+    same value both times. Case is ignored: the folders were made on studio storage, the codes are looked up later.
+    Raises ``TemplateError`` for a malformed pattern or a token that is not a code.
+    """
+    tokens(pattern)
+    seen: set[str] = set()
+    regex: list[str] = []
+    position = 0
+    for match in _TOKEN.finditer(pattern):
+        name = match.group(1)
+        if name not in CODE_TOKENS:
+            raise TemplateError(f"{{{name}}} is not a code.")
+        regex.append(re.escape(pattern[position : match.start()]))
+        regex.append(f"(?P={name})" if name in seen else f"(?P<{name}>[^/]+)")
+        seen.add(name)
+        position = match.end()
+    regex.append(re.escape(pattern[position:].rstrip("/")))
+    found = re.match("".join(regex) + "(?:/|$)", path, re.IGNORECASE)
+    return {name: value for name, value in found.groupdict().items()} if found else None
+
+
 __all__ = [
     "NAME",
     "TOKENS",
     "TemplateError",
     "check_pattern",
     "matches",
+    "read",
     "render",
     "tokens",
 ]

@@ -3617,3 +3617,96 @@ nothing.
 **As applied** (`docs/sync/backend-cr-110-verification.md`): as written. `UserAdministrationGuard` now asks
 `PermissionResolver` directly so the RBAC service can use it without an import cycle. In CR-96's add, an existing
 account that holds more than the caller makes the whole add 403 with nothing made.
+
+---
+
+### CR-111: StudioHub reads the Muster render farm (**APPROVED**, phase R1, read only; **part built** on `feature/muster-farm`)
+
+Asked for on 2026-12-28 ("we have muster server and cloud render servers, how would we integrate in studio hub";
+then "lets first focus on local muster server"). The studio runs **Muster 9** with its web server on; artists
+submit renders **from Maya** with Muster's own submitter. Cloud rendering is left for later.
+**Approved 2026-12-28 with A for Q-111-1 to Q-111-5.** Building waits for the samples below.
+
+**Problem.** StudioHub knows nothing about renders. A lead cannot see which shots are rendering, failed or done
+without opening the Muster Console, an artist cannot see their render beside their task, and nothing links a
+Muster job to the task, shot and project it belongs to. That link is what phase R2 (a finished render becomes a
+version for review through CR-77's image-sequence submit) needs.
+
+**Evidence.**
+- No render job model or route exists. The only farm reference is the unused `PublishDestination.TYPE_RENDER_FARM`
+  (`apps/publishing/models/__init__.py:344`).
+- Muster 9's documentation ([RESTful HTTP API](https://www.vvertex.com/wiki900/doku.php?id=muster:9.0:restful_http_api)):
+  the Dispatcher's web server answers JSON on port 9890 (HTTPS 9891) under `/api/`. `GET /api/login?username=&password=`
+  gives an `authToken` that every later call carries in the query string. `GET /api/queue/list` lists jobs with
+  `$filter`, `$select`, `$top`, `$skip`, `$orderby`. `/api/chunks/list` gives a job's chunks. Job fields include
+  name, owner, status, progress, project, department, output folder and the template's attributes (the Maya
+  template's `job_file` is the scene, plus `start_frame`/`end_frame`). Muster's Python library is not needed.
+- **Not yet captured:** a real response from the studio's Dispatcher. The documentation gives no list of job status
+  values and nothing for Muster 10. Before any code, a read-only Muster account is used to save `queue/list`,
+  `chunks/list` and `templates/list` answers to `docs/sync/samples/rendering/`, and the status mapping and the
+  matching below are checked against them.
+
+**Why no frontend workaround.** The browser cannot reach the Dispatcher, and must not hold a farm password.
+
+**Change** (a new app `apps/rendering`, the `identity` layout):
+- **Connection.** `MusterConfiguration`, one row like `DirectoryConfiguration`: enabled (off by default), address,
+  HTTPS and the certificate check, a service account, the password encrypted under a new
+  `RENDER_FARM_ENCRYPTION_KEY` (fail closed without it, Q-111-4). Read and edited on a Settings screen with
+  `render.farm.manage` (platform-admin), with **Test connection** answering a fixed sentence per cause as CR-63
+  does. The password and the token are never logged and never returned.
+- **Sync.** A Celery beat task `rendering.sync_muster` every minute (Q-111-3): signs in, reads the queue, writes one
+  `RenderJob` per Muster job (Muster's id, name, owner, template, status, progress, frame range, scene file, output
+  folder, submitted/started/finished times, last seen). A job gone from Muster is marked removed, not deleted. A
+  Dispatcher that does not answer leaves the rows as they were, with the time of the last good sync shown. It talks
+  to Muster through a small client on Python's standard library: no new dependency. Each run is a Background Job
+  row (CR-97).
+- **Link to StudioHub** (Q-111-1), in this order, the first that matches wins:
+  1. the scene file lies under a project's work root and fits its work-folder pattern (CR-82), which gives the
+     task;
+  2. the output folder fits the project's render folder (CR-84);
+  3. otherwise the job is **unlinked**: listed for farm managers only, never guessed.
+
+  The owner is matched to an active StudioHub user by username, case ignored (Q-111-2). A job is linked again only
+  while it has no task.
+- **Who sees what** (Q-111-5). A linked job is seen by whoever may open its task (`scope_by_project_membership`,
+  vendors and clients left out). The project's Farm page needs `render.view` (platform-admin, org-admin,
+  production-admin, vfx-supervisor, lead-artist). Unlinked jobs need `render.farm.manage`.
+- **Routes**, read only: `GET rendering/jobs/` (`?project=`, `?task=`, `?shot=`, `?status=`, `?owner=me`,
+  `?linked=`), `GET rendering/jobs/{id}/`, `GET rendering/jobs/{id}/chunks/` (asked from Muster on demand), and
+  `GET`/`PUT rendering/settings/` and `POST rendering/settings/test/`. Nothing is sent to Muster beyond reads.
+- **Frontend.** A Farm page for the toolbar's project (running, queued, failed, done, with progress); a Renders
+  block on the task and shot pages; a render chip on My Work; the Settings → Render farm screen; a user guide page.
+- **Docs.** `docs/apps/rendering.md`, an ADR (an outside system's data in StudioHub, synced and never trusted for
+  access), the deploy checklist (the key, the beat entry, network reach from the server to the Dispatcher).
+
+**Not included.** Anything that changes Muster (submit, pause, retry, priority): phase R3. A finished render made
+into a version for review: phase R2. Cloud rendering. Farm costs.
+
+**Questions for the owner:**
+- **Q-111-1, linking a job to a task.**
+  - **A (recommended):** by the scene file's place under the project's work folder (CR-82), then the output folder
+    under the render folder (CR-84); otherwise unlinked. Needs those patterns set on each project.
+  - **B:** by a code the artist types into Muster's job name or project field, e.g. the task code.
+- **Q-111-2, owners.**
+  - **A (recommended):** Muster's owner username equals the StudioHub username (Muster signs in through the same
+    directory).
+  - **B:** a mapping table edited by a farm manager.
+- **Q-111-3, how often.** **A (recommended):** every minute. **B:** every 15 seconds while a job is running.
+- **Q-111-4, the password's key.** **A (recommended):** a new `RENDER_FARM_ENCRYPTION_KEY`. **B:** reuse
+  `DIRECTORY_ENCRYPTION_KEY`.
+- **Q-111-5, the Farm page.** **A (recommended):** `render.view` for the roles above; artists see their own jobs
+  on My Work and their task. **B:** everyone internal sees the whole project's farm.
+
+**As built so far** (2026-12-28, [`docs/apps/rendering.md`](../apps/rendering.md), ADR-0045): the app, its two
+models and migration `rendering.0001`; the linking rules; `RenderJobService.apply`, which writes one complete read of
+the queue given as `FarmJob` records, so nothing past the client knows Muster's field names; `GET rendering/jobs/`,
+`GET rendering/jobs/{id}/`, `GET`/`PATCH rendering/settings/`; `render.view` and `render.farm.manage` (renamed from
+`rendering.farm.manage` to sit beside `render.view`) seeded by `init_platform`; `RENDER_FARM_ENCRYPTION_KEY`. Publishing's
+pattern language gained `read` (a path back into codes), offered through `publishing.work_paths`. Tests: 63 new, every
+rule mutation-checked. **Waiting for the samples:** the Muster client, its status mapping, `POST rendering/settings/test/`,
+`GET rendering/jobs/{id}/chunks/` and the beat task. **Not started:** the frontend.
+
+**Still needed from the studio:** the Dispatcher's address and whether the production server (192.168.1.238) and
+the dev stack reach it on 9891; whether Muster signs in through the studio directory; a read-only Muster account
+for the samples; one real job's scene path and output folder, to check them against a project's work and render
+folder patterns.

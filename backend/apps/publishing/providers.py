@@ -3,7 +3,7 @@ What Publishing offers to apps that must not import it (see ``apps.core.provider
 
 * ``publishing.work_paths`` (docs/sync CR-82, D-58): Production keeps a project's work folder (a storage root's
   code and a pattern) and asks Publishing, which owns the roots and the pattern language, to check it on a write and
-  to turn it into a task's folder on each OS.
+  to turn it into a task's folder on each OS. Rendering reads a farm job's path back into codes with it (CR-111).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from apps.publishing.domain.templates import (
     CODE_TOKENS,
     SAMPLE_VALUES,
     TemplateError,
+    read,
     render,
     tokens,
 )
@@ -67,6 +68,13 @@ class WorkPaths:
         try:
             return normalize_relative_path(render(pattern, dict(values)))
         except (PathRuleError, TemplateError):
+            return None
+
+    def read(self, pattern: str, folder: str) -> dict[str, str] | None:
+        """The codes ``folder`` (relative, ``/``-separated) gives ``pattern``, or ``None`` when it does not fit."""
+        try:
+            return read(pattern, folder)
+        except TemplateError:
             return None
 
 
