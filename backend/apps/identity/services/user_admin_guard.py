@@ -18,7 +18,7 @@ from typing import Any
 from rest_framework.exceptions import PermissionDenied
 
 from apps.core.logging.logger import get_logger
-from apps.identity.services.rbac import RbacGuardMixin
+from apps.identity.resolvers.permission import PermissionResolver
 
 logger = get_logger("authorization")
 
@@ -36,9 +36,8 @@ class UserAdministrationGuard:
         if getattr(target, "is_superuser", False):
             cls._deny(actor, target, "superuser")
 
-        missing = RbacGuardMixin._resolve_permissions(target) - RbacGuardMixin._resolve_permissions(
-            actor
-        )
+        # Not RbacGuardMixin._resolve_permissions: the RBAC services use this guard (CR-110).
+        missing = PermissionResolver.resolve(user=target) - PermissionResolver.resolve(user=actor)
 
         if missing:
             cls._deny(actor, target, "more_permissions")

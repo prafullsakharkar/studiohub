@@ -90,15 +90,17 @@ class TestWhoMayAdd:
         assert _add(as_user(_person(role)), ["jdoe"]).status_code == 403
         assert not ExternalIdentity.objects.exists()
 
-    def test_a_system_role_needs_a_superuser_and_nothing_is_made(self, platform_admin, directory):
+    def test_a_platform_admin_gives_a_system_role(self, platform_admin, directory):
+        # CR-110: a system role no longer needs a superuser; DOM-RBAC-04 and SEC-AUTHZ-06 still apply.
         configure()
         directory.add("jdoe")
         lead = Role.objects.get(code="lead-artist")
 
         response = _add(platform_admin, ["jdoe"], role_id=str(lead.pk))
 
-        assert response.status_code == 403
-        assert not User.objects.filter(email="jdoe@studio.test").exists()
+        assert response.status_code == 200, response.content
+        assert _statuses(response) == {"jdoe": "added"}
+        assert _roles("jdoe@studio.test") == ["lead-artist"]
 
     def test_a_role_the_caller_does_not_fully_hold_is_refused(self, directory, team_role):
         from apps.identity.models import Permission, RolePermission
