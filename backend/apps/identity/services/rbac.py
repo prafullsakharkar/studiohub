@@ -35,6 +35,7 @@ from apps.identity.models import (
 )
 from apps.identity.resolvers.permission import PermissionResolver
 from apps.identity.services.security_event import SecurityEventService
+from apps.identity.services.user_admin_guard import UserAdministrationGuard
 
 # Codes that can mutate RBAC or user state. Used by the last-administrator
 # guard: an operation may never reduce the number of usable administrative
@@ -133,6 +134,11 @@ class RbacGuardMixin:
                 "Actor does not hold every permission granted by this group's roles: "
                 + ", ".join(sorted(missing))
             )
+
+    @classmethod
+    def _require_may_administer(cls, actor: User | None, user: User) -> None:
+        """SEC-AUTHZ-06: the person must not outrank the actor (CR-110)."""
+        UserAdministrationGuard.require_may_administer(actor, user)
 
     @classmethod
     def _guard_usable_role(cls, role):
@@ -457,12 +463,14 @@ class RoleService(RbacGuardMixin, BusinessService):
     @classmethod
     @transaction.atomic
     def assign_user(cls, *, role, user, actor):
+        # A system role may be given by anyone allowed to give roles (CR-110): the system flag
+        # protects the role's definition, not who holds it. DOM-RBAC-04 and SEC-AUTHZ-06 decide.
         cls._guard_usable_role(role)
-        cls._guard_system_mutation(role, actor)
         cls._require_holds_role(actor, role)
 
         if actor is not None and actor.pk == user.pk:
             raise ValidationError("You cannot modify your own role assignments.")
+        cls._require_may_administer(actor, user)
 
         user_role = cls._activate_link(
             UserRole,
@@ -512,11 +520,14 @@ class RoleService(RbacGuardMixin, BusinessService):
     @classmethod
     @transaction.atomic
     def unassign_user(cls, *, role, user, actor):
+        # Removing needs what giving needs (CR-110): hold everything the role grants, and the
+        # person must not hold more than you (only a superuser changes a superuser's roles).
         cls._guard_usable_role(role)
-        cls._guard_system_mutation(role, actor)
+        cls._require_holds_role(actor, role)
 
         if actor is not None and actor.pk == user.pk:
             raise ValidationError("You cannot modify your own role assignments.")
+        cls._require_may_administer(actor, user)
 
         user_role = UserRole.objects.filter(
             user=user,

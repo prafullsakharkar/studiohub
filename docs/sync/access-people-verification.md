@@ -28,7 +28,7 @@ Branch `feature/access-screen` (from develop `85f8884f`). Asked by the owner on 
   - **Remove** offers only the roles at least one ticked person holds directly, and skips anyone who doesn't. A role that comes from a group is removed on the group, and the dialog says so.
   - **The caller's own row is skipped:** the server refuses a change of your own roles, and the dialog says someone else must change them.
   - **The server's rules hold for every call:**
-    - a system role needs a superuser (every seeded role is a system role);
+    - a system role needs a superuser (every seeded role is a system role); since CR-110 it no longer does, and the person must not hold more than the caller;
     - the caller must hold what the role grants;
     - the last administrator stays.
 

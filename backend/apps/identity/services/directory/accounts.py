@@ -249,7 +249,6 @@ class DirectoryAccountService:
             # The checks of a single assignment (``POST /roles/{id}/users/``), made once up front.
             if not RoleService._actor_holds(actor, RolePermissions.UPDATE):
                 raise PermissionDenied("Giving a role needs the identity.role.update permission.")
-            RoleService._guard_system_mutation(role, actor)
             RoleService._require_holds_role(actor, role)
 
         names: list[str] = []

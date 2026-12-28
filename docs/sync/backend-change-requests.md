@@ -3561,3 +3561,59 @@ changing it in StudioHub would be undone); changing the directory itself.
 **As applied** (`docs/sync/backend-cr-109-verification.md`): as written. `NameManagedByDirectory` is removed; the
 box is **Use the studio directory's name again**, sent alone; `name_from_directory` is refused with a name and for a
 local login; the directory login's e-mail is unchanged (the person form does not offer it).
+
+---
+
+### CR-110: a platform administrator gives and removes roles (**APPLIED** on `fix/platform-admin-gives-roles`)
+
+Asked for on 2026-12-28 ("Platform admin also can change user role").
+**Approved 2026-12-28 with A for Q-110-1 and Q-110-2.**
+
+**Problem.** Every role `init_platform` seeds (`artist`, `lead-artist`, `vfx-supervisor`, `platform-admin`, …) is
+`is_system=True`, and `RoleService.assign_user` and `unassign_user` call `_guard_system_mutation`, which lets only a
+superuser touch a system role. So a platform-admin who is not a superuser holds `identity.role.update` and every
+permission of those roles, yet **Give role** and **Remove role** on Access → People, the role page's Users and
+CR-96's **Add from directory** with a role all answer 403 "System records may only be modified by a superuser."
+Only the custom roles an administrator made can be given.
+
+**Evidence.** `apps/identity/services/rbac.py:461` and `:516` (`_guard_system_mutation(role, actor)` in assign and
+unassign); `apps/core/management/commands/init_platform.py:659` (`"is_system": True` for every seeded role).
+`apps/identity/tests/security/test_cr96_directory_add.py::TestWhoMayAdd::test_a_system_role_needs_a_superuser_and_nothing_is_made`
+passes on the test database today: a platform-admin giving `lead-artist` gets 403.
+
+**Why no frontend workaround.** The backend refuses the write.
+
+**Change.** No migration, no permission code, no setting.
+- `assign_user` and `unassign_user` no longer call `_guard_system_mutation`. The system flag still protects the
+  role itself: only a superuser renames it, edits its permissions, attaches it to a group or detaches it, and nobody deletes it
+  (DOM-RBAC-03 unchanged).
+- What still decides who may give or remove a role: the route's `identity.role.update` (among seeded roles, only
+  platform-admin); DOM-RBAC-04, the actor holds every permission the role grants (assign today, **remove too**,
+  Q-110-2); SEC-AUTHZ-06, `UserAdministrationGuard.require_may_administer(actor, user)` on both: only a superuser
+  changes a superuser's roles, nobody changes the roles of someone holding permissions they lack (Q-110-2); not
+  your own roles; DOM-RBAC-05, the last administrator keeps theirs; the security event and cache invalidation as now.
+- CR-96's directory add gives the role through `assign_user`, so a platform-admin may give a system role there too;
+  its up-front check follows.
+- Docs: `docs/identity/CONTRACTS.md` (API-RBAC-03, API-ID-09's "a system role a superuser", DOM-RBAC-04,
+  SEC-AUTHZ-06), the user guide page on giving roles if it says superuser.
+- Tests: a non-superuser platform-admin gives and removes `lead-artist` (API and service) and adds a directory
+  person with it; an org-admin is still 403 (no `identity.role.update`); a platform-admin cannot remove a role from
+  a superuser or give/remove one on someone who holds more; editing a system role's permissions still needs a
+  superuser; the CR-96 test above turns into "a platform-admin may give a system role".
+
+**Not included.** System groups (membership and roles stay superuser-only: Q-110-1); the frontend, which needs
+nothing.
+
+**Questions for the owner:**
+- **Q-110-1, what opens.**
+  - **A (recommended):** giving and removing a role to a person only.
+  - **B:** also adding people to and removing them from system groups (`GroupService.add_member`/`remove_member`).
+- **Q-110-2, removing.**
+  - **A (recommended):** removing a role needs what giving it needs: you hold everything the role grants, and the
+    person does not hold more than you (so a platform-admin may remove `platform-admin` from another platform-admin,
+    never from a superuser).
+  - **B:** removing keeps today's rules (no check on the role or the person) apart from the system guard.
+
+**As applied** (`docs/sync/backend-cr-110-verification.md`): as written. `UserAdministrationGuard` now asks
+`PermissionResolver` directly so the RBAC service can use it without an import cycle. In CR-96's add, an existing
+account that holds more than the caller makes the whole add 403 with nothing made.
