@@ -10,7 +10,12 @@ Time-based one-time passwords (TOTP) with recovery codes. Source: `backend/apps/
 | Staff | `MFA_REQUIRE_STAFF` | required |
 | Superusers | `MFA_REQUIRE_SUPERUSER` | required |
 | Vendor and client project members | `MFA_REQUIRE_EXTERNAL` | required |
-| Every account | `MFA_REQUIRE_ALL` (environment) | off; the production templates turn it on |
+| An account an administrator ticks | **Require two-factor sign-in for this login** on the person's Account tab (`User.mfa_required`, ADR-0039) | off |
+| Every local account | `MFA_REQUIRE_ALL` (environment) | on in production when unset, off elsewhere (ADR-0038); the templates and the studio's server set it to `false` (2026-12-28) |
+
+Unticking an account's box removes only that rule: the others in the table still apply. An account that
+already enrolled keeps being asked for its code until the factor is removed (the person on their Security
+page, or an administrator with **Reset two-factor authentication** on the Account tab).
 
 A required user who has not enrolled gets a restricted session (`403 mfa_enrollment_required`) until they
 do; see `jwt.md`.

@@ -104,6 +104,8 @@ settings, including on/off, are managed **from the frontend**.
      configuration says otherwise. That is a weaker default than today's for those users and is a
      decision for the owner; the TPN/MPA reviews asked for MFA on remote access to pre-release content.
      The external-member rule is kept for directory users for that reason.
+     (ADR-0038's amendment of 2026-12-28: the studio's production now turns the blanket rule off for
+     local accounts too.)
 
 6. **First sign-in creates the account and the People record.**
    - A `User` through `UserService`, e-mail from `mail`, an unusable local password,
