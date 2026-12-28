@@ -57,3 +57,17 @@ covers the compromise case.
   accepted and a warning is logged, unless `PASSWORD_BREACH_CHECK_FAIL_CLOSED` is set. Enabling it adds one
   outbound HTTPS destination (`api.pwnedpasswords.com`) to the deployment's egress rules.
 - Periodic expiry stays out, as before.
+
+## Amendment (2026-12-28, owner)
+
+- **The studio's production runs with `MFA_REQUIRE_ALL=false`.** The owner asked that a new account not have
+  to enrol in MFA until an administrator turns it on for that account, and that turning it off on People
+  takes effect. Under the blanket rule neither held: every local account was required, and the per-account
+  switch (ADR-0039 decision 5) could add a requirement but not remove that one.
+- MFA is still required of superusers, staff, vendor and client project members (TM-007) and every account
+  an administrator ticks. Other internal accounts rely on the password policy, the lockout and the session
+  controls of this ADR. Directory accounts were already outside the blanket rule (ADR-0039).
+- The code's default is unchanged: left unset, production still turns it on, so a new deployment that drops
+  the line fails safe. The `.env.example` templates now set it to `false` and say why.
+- Set on the production server on 2026-12-28 (Django and Celery restarted); after it, only the superuser
+  among the six active accounts still owed MFA.
