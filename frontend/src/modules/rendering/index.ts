@@ -2,3 +2,4 @@
 export { RenderFarmSettingsPage } from './pages/RenderFarmSettingsPage';
 export { FarmPage } from './pages/FarmPage';
 export { ShotRenders, TaskRenders } from './components/RenderJobs';
+export { RenderChip, showsChip, useMyRenders } from './components/MyRenders';

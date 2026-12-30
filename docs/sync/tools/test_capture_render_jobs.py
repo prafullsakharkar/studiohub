@@ -306,6 +306,20 @@ def test_capture_render_jobs(monkeypatch):
     flow["shot_jobs_none"] = call(lead, "GET", f"{JOBS}?shot={quiet_shot.pk}")
     flow["shot_jobs_page_1_of_2"] = call(lead, "GET", shot_jobs + "&page_size=4")
 
+    # My Work's render chips: the caller's own renders still on the farm, on the toolbar's project, newest first.
+    mine = (
+        f"{JOBS}?project={project.pk}&owner=me&removed=false&ordering=-submitted_at&page_size=500"
+    )
+    flow["my_work_renders_artist"] = call(as_user(artist_user), "GET", mine)
+    flow["my_work_renders_other_artist"] = call(as_user(other_user), "GET", mine)
+    flow["my_work_renders_lead"] = call(lead, "GET", mine)
+    # ... and the tasks My Work lists beside them, as it asks for them (one status at a time).
+    for name, user in (("artist", artist_user), ("other_artist", other_user)):
+        task_list = f"/api/v1/tasks/?assignee_id={user.pk}&project_id={project.pk}&ordering=due_date&page_size=50"
+        flow[f"my_work_tasks_{name}"] = call(
+            as_user(user), "GET", task_list + "&status=Not%20Started"
+        )
+
     out = OUT / "rendering" / "_render_jobs_flow.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(flow, indent=2, sort_keys=True, default=str) + "\n")

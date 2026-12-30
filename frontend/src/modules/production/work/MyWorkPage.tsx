@@ -20,6 +20,8 @@ import { RecordCard } from '@/modules/directory/RecordCard';
 import { Button } from '@/shared/components/Button';
 import { SearchInput } from '@/shared/components/SearchInput';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import type { RenderJob } from '@/api/rendering/jobs';
+import { RenderChip, showsChip, useMyRenders } from '@/modules/rendering';
 import { frameHref, loadFeedback } from './feedback';
 import { TodaySummary } from './TodaySummary';
 import { isUnfinished, newestVersionQuery } from './newestVersion';
@@ -135,7 +137,7 @@ const WhatYouNeed: React.FC<{ task: Task }> = ({ task }) => (
 );
 
 /** The Card view's card: the Tasks page's card, with My Work's notes and Submit for review. */
-const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
+const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null; render?: RenderJob }> = ({ task, kind, version, render }) => {
   const { user } = useCurrentUser();
   const access = useTaskAccess();
   const [open, setOpen] = useState(kind === 'fix');
@@ -160,6 +162,8 @@ const Row: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ t
         { label: 'Hours', value: `${formatHours(task.logged_hours)} / ${formatHours(task.estimated_hours)}` },
         { label: 'Status', value: <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} /> },
         kind === 'waiting' ? { label: 'Version', value: version ? <Submitted version={version} me={user?.id} /> : '—' } : { label: 'Time', value: <TaskTimeCell task={task} /> },
+        // Only when the chip shows: no empty Render line once a done render's day is over.
+        ...(render && showsChip(render, Date.now()) ? [{ label: 'Render', value: <RenderChip job={render} /> }] : []),
       ]}
       footer={
         <>
@@ -235,20 +239,20 @@ const Heading: React.FC<{ group: Group }> = ({ group }) => (
 );
 
 /** The Card view: the Tasks page's cards, in a grid under each section, the notes at hand. */
-const Section: React.FC<{ group: Group }> = ({ group }) =>
+const Section: React.FC<{ group: Group; renders: Map<string, RenderJob> }> = ({ group, renders }) =>
   group.tasks.length === 0 ? null : (
     <section aria-label={group.title} className="space-y-2">
       <Heading group={group} />
       <ul aria-label={group.title} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {group.tasks.map((task) => (
-          <Row key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} />
+          <Row key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} render={renders.get(task.id)} />
         ))}
       </ul>
       <More more={group.more} />
     </section>
   );
 
-const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> = ({ task, kind, version }) => {
+const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null; render?: RenderJob }> = ({ task, kind, version, render }) => {
   const { user } = useCurrentUser();
   const access = useTaskAccess();
   return (
@@ -269,6 +273,9 @@ const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> =
         <StatusMenu entity="task" status={task.status} name={task.code} canChange={access.canChangeStatus(task)} change={(next) => tasksApi.update(task.id, { status: next })} invalidate={[tasksApi.keys.all]} />
       </td>
       <td className="px-4 py-2">{kind === 'waiting' ? version && <Submitted version={version} me={user?.id} /> : <TaskTimeCell task={task} />}</td>
+      <td className="px-4 py-2 whitespace-nowrap">
+        <RenderChip job={render} />
+      </td>
       <td className="px-4 py-2 text-right">
         <span className="inline-flex items-center gap-3">
           <WhatYouNeed task={task} />
@@ -280,7 +287,7 @@ const TableRow: React.FC<{ task: Task; kind: Kind; version?: Version | null }> =
 };
 
 /** The Table view: the same groups, one row per task. */
-const SectionTable: React.FC<{ group: Group; sorting: Sorting }> = ({ group, sorting }) =>
+const SectionTable: React.FC<{ group: Group; sorting: Sorting; renders: Map<string, RenderJob> }> = ({ group, sorting, renders }) =>
   group.tasks.length === 0 ? null : (
     <section aria-label={group.title} className="space-y-2">
       <Heading group={group} />
@@ -288,7 +295,7 @@ const SectionTable: React.FC<{ group: Group; sorting: Sorting }> = ({ group, sor
         <table aria-label={group.title} className="w-full text-xs">
           <thead className="bg-slate-900 text-left text-slate-400">
             <tr>
-              {['Task', 'For', 'Priority', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time'].map((header) => {
+              {['Task', 'For', 'Priority', 'Due', 'Status', group.kind === 'waiting' ? 'Version' : 'Time', 'Render'].map((header) => {
                 const field = SORTS.find((s) => s.label === header)?.field;
                 const active = field && sorting.sort?.field === field ? sorting.sort : null;
                 return (
@@ -311,7 +318,7 @@ const SectionTable: React.FC<{ group: Group; sorting: Sorting }> = ({ group, sor
           </thead>
           <tbody className="divide-y divide-slate-800">
             {group.tasks.map((task) => (
-              <TableRow key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} />
+              <TableRow key={task.id} task={task} kind={group.kind} version={group.versions?.get(task.id)} render={renders.get(task.id)} />
             ))}
           </tbody>
         </table>
@@ -367,6 +374,8 @@ export const MyWorkPage: React.FC = () => {
   const shown = [...retake, ...working, ...next, ...waiting];
   const kindOf = new Map(groups.flatMap((group) => group.tasks.map((task) => [task.id, group.kind] as const)));
   const hidden = moreRetake + moreWorking + moreNext + moreWaiting;
+  // CR-111: the newest of the caller's renders on each task, from one request.
+  const renders = useMyRenders(project);
 
   return (
     <div className="w-full space-y-6 p-4 sm:p-6">
@@ -398,14 +407,19 @@ export const MyWorkPage: React.FC = () => {
             <>
               <TaskBoardLanes
                 lanes={groups.map((group) => ({ title: group.title, tasks: group.tasks, ...LANE[group.kind] }))}
-                footer={(task) => <BoardSubmit task={task} kind={kindOf.get(task.id) ?? 'next'} version={versions.get(task.id)} />}
+                footer={(task) => (
+                  <>
+                    <RenderChip job={renders.get(task.id)} />
+                    <BoardSubmit task={task} kind={kindOf.get(task.id) ?? 'next'} version={versions.get(task.id)} />
+                  </>
+                )}
                 takeOver={submitOnWaiting}
               />
               {submitting && <SubmitReviewDialog task={submitting} onClose={() => setSubmitting(null)} />}
             </>
           </div>
         ) : (
-          groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} sorting={{ sort, toggle }} /> : <Section key={group.kind} group={group} />))
+          groups.map((group) => (view === 'table' ? <SectionTable key={group.kind} group={group} sorting={{ sort, toggle }} renders={renders} /> : <Section key={group.kind} group={group} renders={renders} />))
         )}
       </QueryBoundary>
     </div>

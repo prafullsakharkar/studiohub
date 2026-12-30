@@ -11,7 +11,7 @@ const keys = (o: object) => Object.keys(o).sort();
 const ids = (name: string) => flow[name].body.results.map((r) => r.external_id);
 
 describe('render job type matches the captured responses', () => {
-  it.each(['task_jobs_first_sync', 'task_jobs_assignee', 'task_jobs_lead', 'task_jobs_on_farm', 'farm_lead', 'farm_running', 'farm_not_linked', 'farm_other_artist', 'shot_jobs_lead', 'shot_jobs_artist'])('every row of %s has exactly the typed fields', (name) => {
+  it.each(['task_jobs_first_sync', 'task_jobs_assignee', 'task_jobs_lead', 'task_jobs_on_farm', 'farm_lead', 'farm_running', 'farm_not_linked', 'farm_other_artist', 'shot_jobs_lead', 'shot_jobs_artist', 'my_work_renders_artist', 'my_work_renders_other_artist'])('every row of %s has exactly the typed fields', (name) => {
     expect(flow[name].status).toBe(200);
     expect(flow[name].body.results.length).toBeGreaterThan(0);
     for (const row of flow[name].body.results) expect(keys(row)).toEqual(keys(RENDER_JOB_KEYS));
@@ -40,6 +40,17 @@ describe('the rules the Farm page relies on', () => {
   it('shows an artist without render.view only their own renders and their tasks’', () => {
     expect(ids('farm_other_artist')).toEqual(['2666310']);
     expect(ids('farm_other_artist_mine')).toEqual(['2666310']);
+  });
+});
+
+describe('the rules My Work’s render chip relies on', () => {
+  it('owner=me with removed=false gives the caller’s own renders still on the farm, newest submitted first', () => {
+    expect(ids('my_work_renders_artist')).toEqual(['2666300', '2666230', '2666180', '2666150']);
+    expect(ids('my_work_renders_other_artist')).toEqual(['2666400', '2666310']);
+    // Not the lead's: render.view shows them the project, owner=me only their own.
+    expect(flow.my_work_renders_lead.body).toMatchObject({ count: 0, results: [] });
+    const submitted = flow.my_work_renders_artist.body.results.map((r) => r.submitted_at as string);
+    expect([...submitted].sort().reverse()).toEqual(submitted);
   });
 });
 
