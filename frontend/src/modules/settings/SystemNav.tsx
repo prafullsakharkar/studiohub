@@ -19,14 +19,23 @@ const DIRECTORY_SECTION = { to: '/settings/system/directory', label: 'Directory 
 /** Every project's archived records, restore and permanent delete: platform admins (production.purge, CR-68). */
 const ARCHIVE_SECTION = { to: '/settings/system/archive', label: 'Archived items' } as const;
 
+/** The Muster connection and the projects followed: platform admins (render.farm.manage, CR-111). */
+const RENDER_FARM_SECTION = { to: '/settings/system/render-farm', label: 'Render farm' } as const;
+
 /** The system-settings sections, above every system screen. Reading needs settings.view; changing needs settings.manage. */
 export const SystemNav: React.FC = () => {
   const canView = useCan('settings.view');
   const canManage = useCan('settings.manage');
   const canDirectory = useCan('identity.directory.manage');
   const canArchive = useCan('production.purge');
-  if (!canView && !canDirectory && !canArchive) return null;
-  const sections = [...(canView ? SYSTEM_SECTIONS : []), ...(canDirectory ? [DIRECTORY_SECTION] : []), ...(canArchive ? [ARCHIVE_SECTION] : [])];
+  const canRenderFarm = useCan('render.farm.manage');
+  if (!canView && !canDirectory && !canArchive && !canRenderFarm) return null;
+  const sections = [
+    ...(canView ? SYSTEM_SECTIONS : []),
+    ...(canDirectory ? [DIRECTORY_SECTION] : []),
+    ...(canArchive ? [ARCHIVE_SECTION] : []),
+    ...(canRenderFarm ? [RENDER_FARM_SECTION] : []),
+  ];
   return (
     <nav aria-label="System settings sections" className="border-b border-slate-800 px-4 sm:px-6 pt-4">
       <div className="flex flex-wrap gap-1">

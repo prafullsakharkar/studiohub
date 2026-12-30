@@ -3737,8 +3737,10 @@ rule mutation-checked. **Waiting for the samples:** the Muster client, its statu
 have; a failure writes nothing and leaves `last_sync_error`; an empty queue is not taken as every job removed), the
 beat task `rendering.sync_muster` with a lock, `POST rendering/settings/test/` (`ok`, `reason`, `detail`), the farm-shot
 linking rule, `projects`, `farm_sequence`/`farm_shot`. Checked against the real Dispatcher read only: 1,554 GRO render
-jobs, every status mapped, an artist on 1,544. **Not built:** chunks, the frontend. A run is a Background Jobs row only when it
-fails (CR-112).
+jobs, every status mapped, an artist on 1,544. **Not built:** chunks, the Farm page, Renders blocks, the My Work chip. A run is
+a Background Jobs row only when it fails (CR-112). **Frontend 2026-12-30:** Settings → Render farm
+(`frontend/src/modules/rendering`, `src/api/rendering/farmSettings.ts`, pinned to
+`samples/rendering/_render_farm_settings_flow.json` from `docs/sync/tools/test_capture_render_farm.py`).
 
 ### CR-112: a frequent task's quiet runs stay off Background Jobs (**APPLIED** on `feature/muster-farm`)
 

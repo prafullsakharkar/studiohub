@@ -1,0 +1,374 @@
+{
+  "jobs_after_sync": {
+    "body": [
+      {
+        "asset_code": null,
+        "asset_id": null,
+        "external_id": "2666209",
+        "farm": "muster",
+        "farm_department": "Lighting",
+        "farm_project": "GRO",
+        "farm_sequence": "100",
+        "farm_shot": "0230",
+        "farm_status": "in progress",
+        "finished_at": null,
+        "first_frame": 1001,
+        "id": "dbf6c51c-cc04-42e2-83ee-19496384ad8b",
+        "last_frame": 1052,
+        "last_seen_at": "2026-12-30T06:33:32.285656Z",
+        "link_rule": "farm_shot",
+        "name": "gro_100_0230_lit_scene_chars_ch_source_v002_1001_1052_first.last_left_char01_bty",
+        "output_folder": "",
+        "owner_display_name": "first.last@example.test",
+        "owner_id": "48f3dd76-002b-4282-a566-7391ba4bec91",
+        "owner_name": "first.last",
+        "progress": 62,
+        "project_code": "GRO",
+        "project_id": "3d471e8c-ee4d-4e80-a216-fb7a4ddbc714",
+        "removed_at": null,
+        "scene_file": "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_v002.ma",
+        "shot_code": "GRO_100_0230",
+        "shot_id": "7fb6c587-05c0-4f48-926b-d9fe723dd71e",
+        "started_at": "2026-12-30T04:54:08Z",
+        "status": "running",
+        "submitted_at": "2026-12-30T04:53:58Z",
+        "task_code": "GRO_100_0230_LGT",
+        "task_id": "142e0f18-162f-4392-8953-dae82e497532",
+        "template": "MayaRenderTestEnvFrames"
+      }
+    ],
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/rendering/jobs/"
+    },
+    "status": 200
+  },
+  "jobs_artist_own": {
+    "body": [
+      {
+        "asset_code": null,
+        "asset_id": null,
+        "external_id": "2666209",
+        "farm": "muster",
+        "farm_department": "Lighting",
+        "farm_project": "GRO",
+        "farm_sequence": "100",
+        "farm_shot": "0230",
+        "farm_status": "in progress",
+        "finished_at": null,
+        "first_frame": 1001,
+        "id": "dbf6c51c-cc04-42e2-83ee-19496384ad8b",
+        "last_frame": 1052,
+        "last_seen_at": "2026-12-30T06:33:32.285656Z",
+        "link_rule": "farm_shot",
+        "name": "gro_100_0230_lit_scene_chars_ch_source_v002_1001_1052_first.last_left_char01_bty",
+        "output_folder": "",
+        "owner_display_name": "first.last@example.test",
+        "owner_id": "48f3dd76-002b-4282-a566-7391ba4bec91",
+        "owner_name": "first.last",
+        "progress": 62,
+        "project_code": "GRO",
+        "project_id": "3d471e8c-ee4d-4e80-a216-fb7a4ddbc714",
+        "removed_at": null,
+        "scene_file": "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_v002.ma",
+        "shot_code": "GRO_100_0230",
+        "shot_id": "7fb6c587-05c0-4f48-926b-d9fe723dd71e",
+        "started_at": "2026-12-30T04:54:08Z",
+        "status": "running",
+        "submitted_at": "2026-12-30T04:53:58Z",
+        "task_code": "GRO_100_0230_LGT",
+        "task_id": "142e0f18-162f-4392-8953-dae82e497532",
+        "template": "MayaRenderTestEnvFrames"
+      }
+    ],
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/rendering/jobs/?owner=me"
+    },
+    "status": 200
+  },
+  "settings_after_sync": {
+    "body": {
+      "base_url": "http://192.168.1.33:9890",
+      "ca_certificate": "",
+      "enabled": true,
+      "encryption_key_set": true,
+      "has_password": true,
+      "last_sync_error": "",
+      "last_synced_at": "2026-12-30T06:33:32.285656Z",
+      "last_tested_at": "2026-12-30T06:33:32.254492Z",
+      "projects": [
+        "GRO"
+      ],
+      "timeout_seconds": 15,
+      "updated_at": "2026-12-30T06:33:32.262916Z",
+      "username": "studiohub"
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 200
+  },
+  "settings_artist_403": {
+    "body": {
+      "detail": "You do not have permission to perform this action.",
+      "error": {
+        "code": "permission_denied",
+        "request_id": "4053dbb4-9791-4df1-8133-a6e05d0b586f"
+      }
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 403
+  },
+  "settings_bad_project_400": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "ad283138-0de3-4b56-a74d-c32c29bbcff7"
+      },
+      "projects": [
+        "'GR O' is not a project code."
+      ]
+    },
+    "request": {
+      "body": {
+        "projects": [
+          "GR O"
+        ]
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 400
+  },
+  "settings_connection_while_on_400": {
+    "body": {
+      "enabled": [
+        "Run a successful connection test first. To change the connection while the sync is on, turn it off, save, test, then turn it on."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "63a9e57b-ac06-4d3c-89ab-0ed3d1e0cf31"
+      }
+    },
+    "request": {
+      "body": {
+        "base_url": "http://192.168.1.34:9890"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 400
+  },
+  "settings_enable": {
+    "body": {
+      "base_url": "http://192.168.1.33:9890",
+      "ca_certificate": "",
+      "enabled": true,
+      "encryption_key_set": true,
+      "has_password": true,
+      "last_sync_error": "",
+      "last_synced_at": null,
+      "last_tested_at": "2026-12-30T06:33:32.254492Z",
+      "projects": [
+        "GRO"
+      ],
+      "timeout_seconds": 15,
+      "updated_at": "2026-12-30T06:33:32.262916Z",
+      "username": "studiohub"
+    },
+    "request": {
+      "body": {
+        "enabled": true
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 200
+  },
+  "settings_enable_untested_400": {
+    "body": {
+      "enabled": [
+        "Run a successful connection test first. To change the connection while the sync is on, turn it off, save, test, then turn it on."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "d1b1e815-8f53-49e1-ba23-fafad7b62ff9"
+      }
+    },
+    "request": {
+      "body": {
+        "enabled": true
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 400
+  },
+  "settings_http_name_400": {
+    "body": {
+      "base_url": [
+        "Plain HTTP only to a private IP address, such as http://192.168.1.33:9890: Muster's sign-in sends the password in the address. Use HTTPS for a name."
+      ],
+      "error": {
+        "code": "validation_error",
+        "request_id": "c080cc7a-416c-435d-94c8-4c1bac279d46"
+      }
+    },
+    "request": {
+      "body": {
+        "base_url": "http://muster.studio.lan:9890"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 400
+  },
+  "settings_initial": {
+    "body": {
+      "base_url": "",
+      "ca_certificate": "",
+      "enabled": false,
+      "encryption_key_set": true,
+      "has_password": false,
+      "last_sync_error": "",
+      "last_synced_at": null,
+      "last_tested_at": null,
+      "projects": [],
+      "timeout_seconds": 10,
+      "updated_at": "2026-12-30T06:33:32.181098Z",
+      "username": ""
+    },
+    "request": {
+      "body": null,
+      "method": "GET",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 200
+  },
+  "settings_no_projects_while_on_400": {
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "request_id": "f45124db-b910-46f9-8998-599f85aea79d"
+      },
+      "projects": [
+        "Name at least one farm project to follow."
+      ]
+    },
+    "request": {
+      "body": {
+        "projects": []
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 400
+  },
+  "settings_password_cleared": {
+    "body": {
+      "base_url": "http://192.168.1.33:9890",
+      "ca_certificate": "",
+      "enabled": false,
+      "encryption_key_set": true,
+      "has_password": false,
+      "last_sync_error": "",
+      "last_synced_at": "2026-12-30T06:33:32.285656Z",
+      "last_tested_at": null,
+      "projects": [
+        "GRO"
+      ],
+      "timeout_seconds": 15,
+      "updated_at": "2026-12-30T06:33:32.359120Z",
+      "username": "studiohub"
+    },
+    "request": {
+      "body": {
+        "enabled": false,
+        "password": "<redacted>"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 200
+  },
+  "settings_save": {
+    "body": {
+      "base_url": "http://192.168.1.33:9890",
+      "ca_certificate": "",
+      "enabled": false,
+      "encryption_key_set": true,
+      "has_password": true,
+      "last_sync_error": "",
+      "last_synced_at": null,
+      "last_tested_at": null,
+      "projects": [
+        "GRO"
+      ],
+      "timeout_seconds": 15,
+      "updated_at": "2026-12-30T06:33:32.219151Z",
+      "username": "studiohub"
+    },
+    "request": {
+      "body": {
+        "base_url": "http://192.168.1.33:9890/",
+        "password": "<redacted>",
+        "projects": [
+          "gro",
+          " GRO "
+        ],
+        "timeout_seconds": 15,
+        "username": "studiohub"
+      },
+      "method": "PATCH",
+      "path": "/api/v1/rendering/settings/"
+    },
+    "status": 200
+  },
+  "test_before_saving": {
+    "body": {
+      "detail": "Save the address, the username and the password first.",
+      "ok": false
+    },
+    "request": {
+      "body": null,
+      "method": "POST",
+      "path": "/api/v1/rendering/settings/test/"
+    },
+    "status": 200
+  },
+  "test_passed": {
+    "body": {
+      "detail": "Signed in and read the queue.",
+      "ok": true,
+      "tested_at": "2026-12-30T06:33:32.254492+00:00"
+    },
+    "request": {
+      "body": null,
+      "method": "POST",
+      "path": "/api/v1/rendering/settings/test/"
+    },
+    "status": 200
+  },
+  "test_refused": {
+    "body": {
+      "detail": "Muster refused the username or password.",
+      "ok": false,
+      "reason": "sign_in_refused"
+    },
+    "request": {
+      "body": null,
+      "method": "POST",
+      "path": "/api/v1/rendering/settings/test/"
+    },
+    "status": 200
+  }
+}

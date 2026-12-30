@@ -189,13 +189,14 @@ describe('Sidebar settings section', () => {
 
   // Every system settings screen (a /settings/system/<screen> route, not its new or edit form).
   const screens = Object.keys(ROUTE_PERMISSIONS_REGISTRY)
-    .filter((path) => /^\/settings\/system\/[a-z]+$/.test(path))
+    .filter((path) => /^\/settings\/system\/[a-z]+(?:-[a-z]+)*$/.test(path))
     .sort();
 
   it('links every system settings screen for a superuser', () => {
     expect(screens).toContain('/settings/system/directory');
     expect(screens).toContain('/settings/system/archive');
-    expect(screens.length).toBe(9);
+    expect(screens).toContain('/settings/system/render-farm');
+    expect(screens.length).toBe(10);
     expect(settingsLinks([], true)).toEqual(screens);
   });
 
@@ -205,14 +206,19 @@ describe('Sidebar settings section', () => {
     }
   });
 
-  it('gives settings.view the settings screens, not the directory or the archived items', () => {
+  it('gives settings.view the settings screens, not the directory, the archived items or the render farm', () => {
     const links = settingsLinks(['settings.view']);
-    expect(links).toEqual(screens.filter((path) => path !== '/settings/system/directory' && path !== '/settings/system/archive'));
+    const ownCode = ['/settings/system/directory', '/settings/system/archive', '/settings/system/render-farm'];
+    expect(links).toEqual(screens.filter((path) => !ownCode.includes(path)));
     expect(screen.queryByRole('link', { name: 'Directory (LDAP)' })).toBeNull();
   });
 
   it('gives production.purge the archived items screen only (CR-68)', () => {
     expect(settingsLinks(['production.purge'])).toEqual(['/settings/system/archive']);
+  });
+
+  it('gives render.farm.manage the render farm screen only (CR-111)', () => {
+    expect(settingsLinks(['render.farm.manage'])).toEqual(['/settings/system/render-farm']);
   });
 
   it('gives identity.directory.manage the directory screen only', () => {

@@ -15,7 +15,8 @@ Phase R1 reads the studio's Muster 9 farm; nothing is sent to it.
 | `GET rendering/jobs/`, `GET rendering/jobs/{id}/`, `GET`/`PATCH rendering/settings/`, `POST rendering/settings/test/` | built |
 | `render.view`, `render.farm.manage` (seeded by `init_platform`) | built |
 | A job's chunks | not built: the Dispatcher's `chunks/list` ignored `jobId` |
-| Farm page, Renders block on task and shot pages, My Work chip, Settings → Render farm | not started |
+| Settings → Render farm (`/settings/system/render-farm`, `render.farm.manage`) | built (frontend `modules/rendering`) |
+| Farm page, Renders block on task and shot pages, My Work chip | not started |
 
 ## The studio's Dispatcher
 
@@ -115,6 +116,14 @@ the settings are not saved yet). A pass allows turning the sync on.
 A job row also carries `farm_sequence` and `farm_shot`.
 
 ## Settings
+
+**Settings → Render farm** (`/settings/system/render-farm`, a tab of the system settings and a SETTINGS link in the
+sidebar, for holders of `render.farm.manage`): the Dispatcher's web server address, its certificate for HTTPS, the
+Muster username and password (write-only: the page says whether one is saved, typing replaces it, "Remove the saved
+password" clears it), the timeout and the farm project codes to follow (comma-separated; the backend upper-cases them).
+Beside it: the sync's state (on or off, the last passing test, the last sync and why it failed), Test connection, and
+Turn the farm sync on/off. The order to set it up: save, test, turn on. To change the connection while it is on, turn it
+off first; the save is otherwise refused with that sentence.
 
 `RENDER_FARM_ENCRYPTION_KEY`: Fernet key(s), comma-separated for rotation. Without it the password cannot be saved
 (503 `render_farm_secret_unavailable`) and StudioHub never reaches the farm.

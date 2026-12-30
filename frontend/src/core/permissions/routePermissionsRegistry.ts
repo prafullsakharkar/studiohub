@@ -615,6 +615,8 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
   '/settings/system/directory': { path: '/settings/system/directory', name: 'Directory (LDAP)', permissions: ['identity.directory.manage'] },
   // CR-68: every project's archived records, restore and permanent delete; platform-admin only.
   '/settings/system/archive': { path: '/settings/system/archive', name: 'Archived items', permissions: ['production.purge'] },
+  // CR-111: the Muster connection and the projects followed; rendering's own permission.
+  '/settings/system/render-farm': { path: '/settings/system/render-farm', name: 'Render farm', permissions: ['render.farm.manage'] },
   '/settings': {
     path: '/settings',
     name: 'Settings',

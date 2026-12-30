@@ -100,6 +100,8 @@ export const BACKEND_PERMISSION_CODES = [
   'publishing.template.manage',
   'publishing.update',
   'publishing.view',
+  'render.farm.manage',
+  'render.view',
   'review.approve',
   'review.create',
   'review.delete',
