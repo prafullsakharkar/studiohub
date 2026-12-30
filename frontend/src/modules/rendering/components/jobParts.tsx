@@ -1,4 +1,5 @@
 import type React from 'react';
+import { Link } from 'react-router-dom';
 import type { RenderJob, RenderJobStatus } from '@/api/rendering/jobs';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -32,5 +33,17 @@ export const JobState: React.FC<{ job: RenderJob }> = ({ job }) =>
   ) : (
     <span title={job.farm_status}>
       <StatusBadge status={job.status} label={LABELS[job.status]} />
+    </span>
+  );
+
+/** The task a job is linked to, or the farm's own sequence and shot when StudioHub has no such task (yet). */
+export const JobTaskCell: React.FC<{ job: RenderJob }> = ({ job }) =>
+  job.task_id ? (
+    <Link to={`/tasks/${job.task_id}?tab=renders`} className="text-cyan-300 hover:underline">
+      {job.task_code}
+    </Link>
+  ) : (
+    <span className="text-slate-400" title="No StudioHub task matches this job's shot and step">
+      {[job.farm_sequence, job.farm_shot].filter(Boolean).join('/') || '—'} · not linked
     </span>
   );
