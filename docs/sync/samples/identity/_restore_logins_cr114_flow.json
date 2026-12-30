@@ -1,0 +1,280 @@
+{
+ "archive": {
+  "body": {
+   "detail": "User archived successfully."
+  },
+  "request": {
+   "body": null,
+   "method": "POST",
+   "path": "/api/v1/identity/users/<id>/archive/"
+  },
+  "status": 200
+ },
+ "archived_detail": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-30T11:43:37.762562Z",
+   "display_name": "kiran.rao@example.test",
+   "email": "kiran.rao@example.test",
+   "first_name": "",
+   "full_name": "kiran.rao@example.test",
+   "id": "76362217-bb43-4dfc-b574-e2d82256e7bf",
+   "is_active": false,
+   "is_deleted": false,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": false,
+   "updated_at": "2026-12-30T11:43:38.509182Z",
+   "uuid": "76362217-bb43-4dfc-b574-e2d82256e7bf"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "create_refused": {
+  "body": {
+   "email": [
+    "A deleted login has this e-mail. Restore that login instead of making a new one."
+   ],
+   "error": {
+    "code": "email_taken_deleted",
+    "request_id": "<request-id>"
+   }
+  },
+  "request": {
+   "body": {
+    "email": "Swati.Wagh@example.test",
+    "password": "<redacted>"
+   },
+   "method": "POST",
+   "path": "/api/v1/identity/users/"
+  },
+  "status": 400
+ },
+ "delete": {
+  "body": null,
+  "request": {
+   "body": null,
+   "method": "DELETE",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 204
+ },
+ "deleted_detail": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-30T11:43:37.753952Z",
+   "display_name": "Swati Wagh",
+   "email": "swati.wagh@example.test",
+   "first_name": "Swati",
+   "full_name": "Swati Wagh",
+   "id": "465eb5ea-9673-4e8a-8f6b-752a86516d62",
+   "is_active": false,
+   "is_deleted": true,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Wagh",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": false,
+   "updated_at": "2026-12-30T11:43:38.294122Z",
+   "uuid": "465eb5ea-9673-4e8a-8f6b-752a86516d62"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "deleted_list": {
+  "body": [
+   {
+    "auth_source": "local",
+    "created_at": "2026-12-30T11:43:37.753952Z",
+    "display_name": "Swati Wagh",
+    "email": "swati.wagh@example.test",
+    "first_name": "Swati",
+    "full_name": "Swati Wagh",
+    "id": "465eb5ea-9673-4e8a-8f6b-752a86516d62",
+    "is_active": false,
+    "is_deleted": true,
+    "is_email_verified": false,
+    "is_staff": false,
+    "last_name": "Wagh",
+    "last_seen": null,
+    "mfa_required": false,
+    "name_set_here": false,
+    "updated_at": "2026-12-30T11:43:38.294122Z",
+    "uuid": "465eb5ea-9673-4e8a-8f6b-752a86516d62"
+   }
+  ],
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/?deleted=true&email=swati.wagh@example.test"
+  },
+  "status": 200
+ },
+ "deleted_list_as_lead": {
+  "body": [],
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/?deleted=true"
+  },
+  "status": 200
+ },
+ "deleted_person": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-30T11:43:37.779712Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "swati.wagh@example.test",
+   "employee_code": "",
+   "full_name": "Swati Wagh",
+   "id": "aa847cb0-70bc-4c40-9a22-fc151677f583",
+   "name": "Swati Wagh",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-30T11:43:37.794600Z",
+   "user": "465eb5ea-9673-4e8a-8f6b-752a86516d62"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ },
+ "restore": {
+  "body": {
+   "detail": "User restored successfully."
+  },
+  "request": {
+   "body": null,
+   "method": "POST",
+   "path": "/api/v1/identity/users/<id>/restore/"
+  },
+  "status": 200
+ },
+ "restore_archived": {
+  "body": {
+   "detail": "User restored successfully."
+  },
+  "request": {
+   "body": null,
+   "method": "POST",
+   "path": "/api/v1/identity/users/<id>/restore/"
+  },
+  "status": 200
+ },
+ "restored_archived_detail": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-30T11:43:37.762562Z",
+   "display_name": "kiran.rao@example.test",
+   "email": "kiran.rao@example.test",
+   "first_name": "",
+   "full_name": "kiran.rao@example.test",
+   "id": "76362217-bb43-4dfc-b574-e2d82256e7bf",
+   "is_active": true,
+   "is_deleted": false,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": false,
+   "updated_at": "2026-12-30T11:43:38.564968Z",
+   "uuid": "76362217-bb43-4dfc-b574-e2d82256e7bf"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "restored_detail": {
+  "body": {
+   "auth_source": "local",
+   "created_at": "2026-12-30T11:43:37.753952Z",
+   "display_name": "Swati Wagh",
+   "email": "swati.wagh@example.test",
+   "first_name": "Swati",
+   "full_name": "Swati Wagh",
+   "id": "465eb5ea-9673-4e8a-8f6b-752a86516d62",
+   "is_active": true,
+   "is_deleted": false,
+   "is_email_verified": false,
+   "is_staff": false,
+   "last_name": "Wagh",
+   "last_seen": null,
+   "mfa_required": false,
+   "name_set_here": false,
+   "updated_at": "2026-12-30T11:43:38.465443Z",
+   "uuid": "465eb5ea-9673-4e8a-8f6b-752a86516d62"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/identity/users/<id>/"
+  },
+  "status": 200
+ },
+ "restored_person": {
+  "body": {
+   "availability_status": "",
+   "created_at": "2026-12-30T11:43:37.779712Z",
+   "date_of_birth": null,
+   "department": null,
+   "department_name": "",
+   "description": "",
+   "email": "swati.wagh@example.test",
+   "employee_code": "",
+   "full_name": "Swati Wagh",
+   "id": "aa847cb0-70bc-4c40-9a22-fc151677f583",
+   "name": "Swati Wagh",
+   "nationality": "",
+   "office": null,
+   "office_name": "",
+   "phone": "",
+   "role": null,
+   "security_clearance": "",
+   "seniority": "",
+   "skills": [],
+   "status": "active",
+   "team": null,
+   "team_name": "",
+   "timezone": "",
+   "updated_at": "2026-12-30T11:43:37.794600Z",
+   "user": "465eb5ea-9673-4e8a-8f6b-752a86516d62"
+  },
+  "request": {
+   "body": null,
+   "method": "GET",
+   "path": "/api/v1/people/<id>/"
+  },
+  "status": 200
+ }
+}

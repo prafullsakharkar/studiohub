@@ -38,23 +38,45 @@ class UserSelector(
         only themselves. Permission gates (``identity.user.view`` etc.) run
         before this queryset is consulted, and SEC-AUTHZ-06 decides on whom
         an action may be taken.
+
+        CR-114: for those who see everyone, ``retrieve`` and ``restore`` also find a deleted login, and
+        ``?deleted=true`` lists deleted logins only; anyone else gets nothing for ``?deleted=true``.
         """
-        qs = User.objects.get_queryset().select_related("profile").annotate(
-            # Read by the serializers' auth_source without one query per row (ADR-0039).
-            is_directory_account=Exists(ExternalIdentity.objects.filter(user=OuterRef("pk"))),
-        )
         if request is None:
-            return qs
+            return cls._annotated(User.objects.get_queryset())
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
-            return qs.none()
+            return User.objects.get_queryset().none()
+        action = getattr(view, "action", None)
+        wants_deleted = action == "list" and request.query_params.get("deleted") == "true"
+        if not cls.sees_everyone(user):
+            # Only themselves, and never as a deleted login (one cannot sign in).
+            return User.objects.get_queryset().none() if wants_deleted else cls._annotated(User.objects.filter(pk=user.pk))
+        # CR-114: who sees everyone also finds a deleted login, to read it and restore it, and lists them on asking.
+        if wants_deleted:
+            return cls._annotated(User.objects.deleted())
+        if action in cls.DELETED_REACHED_BY:
+            return cls._annotated(User.objects.with_deleted())
+        return cls._annotated(User.objects.get_queryset())
+
+    #: The detail actions that also find a deleted login (CR-114): reading it and restoring it, nothing else.
+    DELETED_REACHED_BY = frozenset({"retrieve", "restore"})
+
+    @classmethod
+    def sees_everyone(cls, user) -> bool:
+        """Superusers, staff and holders of an ADMIN-priority role (CR-107)."""
         if user.is_superuser or user.is_staff:
-            return qs
+            return True
         from apps.identity.selectors.rbac import RoleSelector
 
-        if RoleSelector.holds_admin_role(user):
-            return qs
-        return qs.filter(pk=user.pk)
+        return RoleSelector.holds_admin_role(user)
+
+    @classmethod
+    def _annotated(cls, qs) -> UserQuerySet:
+        # Read by the serializers' auth_source without one query per row (ADR-0039).
+        return qs.select_related("profile").annotate(
+            is_directory_account=Exists(ExternalIdentity.objects.filter(user=OuterRef("pk"))),
+        )
 
     @classmethod
     def get_by_email(

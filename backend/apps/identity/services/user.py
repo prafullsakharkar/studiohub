@@ -163,10 +163,17 @@ class UserService(
         *,
         user=None,
     ):
-        """Soft-delete a user, refusing to remove the last administrator."""
+        """Soft-delete a user, refusing to remove the last administrator.
+
+        CR-114: the account is closed first, as archive does (inactive; sessions, tokens and keys ended), so a
+        deleted login is never left "active".
+        """
         from apps.identity.services.rbac import RbacGuardMixin
 
         before = RbacGuardMixin._admin_holder_ids()
+
+        if instance.is_active:
+            cls._close_account(instance)
 
         result = super().delete(
             instance,
@@ -176,6 +183,36 @@ class UserService(
         RbacGuardMixin._ensure_admins_remain(before)
 
         return result
+
+    @classmethod
+    @transaction.atomic
+    def restore(
+        cls,
+        instance,
+        *,
+        user=None,
+    ):
+        """Bring a deleted or archived login back, able to sign in (CR-114, Q-114-1 A).
+
+        A deleted login is undeleted (its e-mail is still its own: ``uniq_identity_user_email_lower`` covers deleted
+        logins too); an inactive one is then activated, so the tokens suspended with the account come back and a
+        deliberately revoked one does not. A live, active login is left as it is.
+        """
+        if not instance.is_deleted and instance.is_active:
+            return instance
+
+        instance = super().restore(
+            instance,
+            user=user,
+        )
+
+        if not instance.is_active:
+            cls.activate(
+                instance,
+                user=user,
+            )
+
+        return instance
 
     @classmethod
     @transaction.atomic

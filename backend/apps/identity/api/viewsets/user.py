@@ -278,8 +278,10 @@ class UserViewSet(
     ):
         user = self.get_object()
 
+        # CR-114: finds a deleted login too (UserSelector), and brings it back able to sign in.
         self.service_class.restore(
             user,
+            user=request.user,
         )
 
         return Response(

@@ -513,3 +513,107 @@ describe('person account: Change e-mail', () => {
     expect(screen.queryByRole('button', { name: 'Change e-mail' })).toBeNull();
   });
 });
+
+describe('person account: deleted and archived logins (CR-114)', () => {
+  const cr114 = loadSample<Record<string, Captured>>('identity/_restore_logins_cr114_flow.json');
+  const gone = cr114.deleted_detail.body as { id: string; email: string };
+  const shelved = cr114.archived_detail.body as { id: string; email: string };
+  const serve =
+    (extra: (c: MockCall) => MockReply | undefined) =>
+    (c: MockCall): MockReply =>
+      extra(c) ?? server(c);
+
+  it('shows a deleted login as deleted and offers only Restore, which brings it back', async () => {
+    let restored = false;
+    const { calls } = mockFetch(
+      serve((c) => {
+        if (path(c) === `/api/v1/identity/users/${gone.id}/restore/`) {
+          restored = true;
+          return reply(cr114.restore);
+        }
+        if (path(c) === `/api/v1/identity/users/${gone.id}/`) return reply(restored ? cr114.restored_detail : cr114.deleted_detail);
+        return undefined;
+      })
+    );
+    renderSection(superuser, { userId: gone.id });
+
+    expect(await screen.findByText('Deleted')).toBeTruthy();
+    expect(screen.getByText(/This login was deleted/)).toBeTruthy();
+    for (const name of ['Activate', 'Deactivate', 'Archive', 'Suspend', 'Reset password', 'Set password', 'Change e-mail', 'Sign out everywhere']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.queryByLabelText('Require two-factor sign-in for this login')).toBeNull();
+    expect(screen.queryByLabelText('Assign role')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Restore this login so the person can sign in again?')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+
+    await waitFor(() => expect(screen.queryByText('Deleted')).toBeNull());
+    expect(calls.filter((c) => c.method === 'POST').map(path)).toEqual([`/api/v1/identity/users/${gone.id}/restore/`]);
+    expect(await screen.findByRole('button', { name: 'Deactivate' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+  });
+
+  it('offers Restore for an archived login, not Deactivate or Archive', async () => {
+    mockFetch(serve((c) => (path(c) === `/api/v1/identity/users/${shelved.id}/` ? reply(cr114.archived_detail) : undefined)));
+    renderSection(superuser, { userId: shelved.id });
+
+    expect(await screen.findByText(shelved.email)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
+    expect(screen.queryByText('Deleted')).toBeNull();
+  });
+
+  it('offers no Restore for an active login', async () => {
+    mockFetch(server);
+    renderSection(superuser, { userId: target.id });
+
+    expect(await screen.findByRole('button', { name: 'Deactivate' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+  });
+
+  it('when a deleted login holds the e-mail, offers to restore that login and links it to this person', async () => {
+    // The list matches part of an address: a longer one comes back too and must not be the one restored.
+    const near = { ...cr114.deleted_list.body[0], id: 'aaaaaaaa-0000-4000-8000-000000000000', email: `old.${gone.email}` };
+    const { calls } = mockFetch(
+      serve((c) => {
+        if (c.method === 'POST' && path(c) === '/api/v1/identity/users/') return reply(cr114.create_refused);
+        if (path(c) === '/api/v1/identity/users/' && new URL(c.url).searchParams.get('deleted') === 'true') return { body: [near, ...cr114.deleted_list.body] };
+        if (path(c) === `/api/v1/identity/users/${gone.id}/restore/`) return reply(cr114.restore);
+        return undefined;
+      })
+    );
+    renderSection(superuser, { userId: null });
+
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: gone.email.toUpperCase() } });
+    fireEvent.change(screen.getByLabelText('Initial password'), { target: { value: 'correct-horse-battery' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create login' }));
+
+    expect(await screen.findByText(/Restore that login instead of making a new one/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore that login' }));
+
+    await waitFor(() => expect(calls.some((c) => path(c).endsWith('/link-user/'))).toBe(true));
+    const lookup = calls.find((c) => new URL(c.url).searchParams.get('deleted') === 'true')!;
+    expect(new URL(lookup.url).searchParams.get('email')).toBe(gone.email.toUpperCase());
+    expect(calls.filter((c) => c.method === 'POST').map(path)).toEqual([
+      '/api/v1/identity/users/',
+      `/api/v1/identity/users/${gone.id}/restore/`,
+      `/api/v1/people/${PERSON}/link-user/`,
+    ]);
+    expect(calls.find((c) => path(c).endsWith('/link-user/'))!.body).toMatchObject({ user: gone.id });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Restore that login' })).toBeNull());
+  });
+
+  it('does not offer it for any other refusal', async () => {
+    mockFetch((c) => (c.method === 'POST' && path(c) === '/api/v1/identity/users/' ? reply(flow.users_create_weak) : server(c)));
+    renderSection(superuser, { userId: null });
+
+    fireEvent.change(await screen.findByLabelText('Initial password'), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create login' }));
+    expect(await screen.findByText(/at least 12 characters/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Restore that login' })).toBeNull();
+  });
+});

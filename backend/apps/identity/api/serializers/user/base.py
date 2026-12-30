@@ -50,12 +50,14 @@ class UserBaseSerializer(
             "name_set_here",
             "mfa_required",
             "auth_source",
+            "is_deleted",
             "created_at",
             "updated_at",
         )
 
         read_only_fields = (
             "id",
+            "is_deleted",
             "uuid",
             "is_email_verified",
             "last_seen",
