@@ -10,6 +10,7 @@ import { sessionKeys, sessionsApi } from '@/api/identity/account';
 import { mfaApi } from '@/api/identity/mfa';
 import { peopleApi } from '@/api/masterdata/directory';
 import { USER_ACTIONS, personLinkApi, userKeys, usersApi } from '@/api/identity/users';
+import { mapHttpError } from '@/api/errors/errorMapper';
 import type { UserAction } from '@/api/identity/users';
 import { ConfirmDialog } from '@/components/system/ConfirmDialog';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
@@ -43,7 +44,7 @@ const ACTION_COPY: Record<UserAction, { label: string; confirm: string; destruct
   suspend: { label: 'Suspend', confirm: 'Suspend this login? Access is blocked until it is unsuspended.', destructive: true },
   unsuspend: { label: 'Unsuspend', confirm: 'Lift the suspension on this login?' },
   archive: { label: 'Archive', confirm: 'Archive this login? It is hidden and cannot sign in until restored.', destructive: true },
-  restore: { label: 'Restore', confirm: 'Restore this archived login?' },
+  restore: { label: 'Restore', confirm: 'Restore this login so the person can sign in again?' },
   resetPassword: { label: 'Reset password', confirm: 'Reset the password? The person must set a new one before doing anything else.', destructive: true },
   forcePasswordChange: { label: 'Require password change', confirm: 'Require a password change at the next sign-in?' },
   revokeSessions: { label: 'Sign out everywhere', confirm: 'End every active session of this login?', destructive: true },
@@ -88,6 +89,24 @@ const NoLogin: React.FC<{ personId: string; personEmail?: string; onLinked: () =
   const [orphan, setOrphan] = useState<{ id: string; email: string } | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [existingId, setExistingId] = useState('');
+  // CR-114: the e-mail a deleted login holds, when creating a login with it was refused (400 email_taken_deleted).
+  const [deletedEmail, setDeletedEmail] = useState<string | null>(null);
+  const canRestore = useCan('identity.user.restore');
+  const bringBack = useMutation({
+    mutationFn: async (email: string) => {
+      const deleted = await usersApi.deletedByEmail(email);
+      if (!deleted) throw new Error('No deleted login has this e-mail any more. Try creating the login again.');
+      await usersApi.act(deleted.id, 'restore');
+      if ((await peopleApi.get(personId)).user !== deleted.id) await personLinkApi.link(personId, deleted.id);
+      return deleted.email;
+    },
+    onSuccess: async (email) => {
+      setDeletedEmail(null);
+      reset();
+      notify.success(`Login ${email} was restored and linked to this person.`);
+      await onLinked();
+    },
+  });
 
   const link = useMutation({
     mutationFn: (userId: string) => personLinkApi.link(personId, userId),
@@ -121,6 +140,7 @@ const NoLogin: React.FC<{ personId: string; personEmail?: string; onLinked: () =
       created = await usersApi.create({ email: values.email, password: values.password });
     } catch (error) {
       if (changeEmail) await peopleApi.update(personId, { email: previousEmail }).catch(() => undefined);
+      setDeletedEmail(mapHttpError(error).code === 'email_taken_deleted' ? values.email : null);
       throw error;
     }
     reset();
@@ -162,6 +182,17 @@ const NoLogin: React.FC<{ personId: string; personEmail?: string; onLinked: () =
           <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting || link.isPending} disabled={!canLink} title={canLink ? undefined : 'Linking needs the people.update permission'}>
             Create login
           </Button>
+          {deletedEmail && canRestore && canLink && (
+            <div role="alert" className="rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-xs text-amber-200 space-y-2">
+              <p>
+                The login <span className="font-mono">{deletedEmail}</span> was deleted. Restore it and link it to this person instead?
+              </p>
+              {bringBack.error && <p className="text-rose-300">{errorText(bringBack.error)}</p>}
+              <Button type="button" size="sm" variant="warning" isLoading={bringBack.isPending} onClick={() => bringBack.mutate(deletedEmail)}>
+                Restore that login
+              </Button>
+            </div>
+          )}
         </form>
       )}
 
@@ -383,12 +414,17 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
     revokeSessions: useCan(USER_ACTIONS.revokeSessions.permission),
   } satisfies Record<UserAction, boolean>;
   const isDirectory = user.data?.auth_source === 'ldap';
+  // CR-114: a deleted login is only read and restored (every other route answers 404 for it).
+  const isDeleted = Boolean(user.data?.is_deleted);
+  const isActive = Boolean(user.data?.is_active);
+  const fits = (a: UserAction) =>
+    isDeleted ? a === 'restore' : a === 'restore' ? !isActive : a === 'deactivate' || a === 'archive' ? isActive : true;
   // A directory account's password lives in the directory: the API refuses both (password_managed_by_directory).
-  const actions = ACTION_ORDER.filter((a) => allowed[a] && !(isDirectory && DIRECTORY_REFUSED.has(a)));
+  const actions = ACTION_ORDER.filter((a) => allowed[a] && fits(a) && !(isDirectory && DIRECTORY_REFUSED.has(a)));
   // Set password (CR-106) needs the reset grant, a local login and someone else's: one's own is changed with the current one.
-  const canSetPassword = allowed.resetPassword && !isDirectory && !isSelf;
+  const canSetPassword = allowed.resetPassword && !isDirectory && !isSelf && !isDeleted;
   // A directory login's e-mail is copied from the directory at every sign-in: changing it here would not last.
-  const canChangeEmail = canUpdateUser && !isDirectory;
+  const canChangeEmail = canUpdateUser && !isDirectory && !isDeleted;
   const canRequireMfa = useCan('identity.user.require_mfa');
   const requireMfa = useMutation({
     mutationFn: (required: boolean) => usersApi.requireMfa(userId, required),
@@ -418,13 +454,16 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
               <div className="flex gap-2">
                 <StatusBadge status={user.data.is_active ? 'Active' : 'Inactive'} />
                 <Badge variant={user.data.is_email_verified ? 'info' : 'neutral'}>{user.data.is_email_verified ? 'Email verified' : 'Email unverified'}</Badge>
+                {isDeleted && <Badge variant="error">Deleted</Badge>}
                 {isDirectory && <Badge variant="purple">Directory (LDAP)</Badge>}
                 {user.data.mfa_required && <Badge variant="cyan">Two-factor required</Badge>}
               </div>
             </div>
             {isDirectory && <p className="text-[11px] text-slate-500">Signs in with the studio directory; its password is changed there, not here.</p>}
 
-            {canRequireMfa && (
+            {isDeleted && <p className="text-[11px] text-rose-300">This login was deleted, so the person cannot sign in. Restore it to let them sign in again.</p>}
+
+            {canRequireMfa && !isDeleted && (
               <label htmlFor="account-require-mfa" className="flex items-center gap-2 text-xs text-slate-300">
                 <input
                   id="account-require-mfa"
@@ -471,9 +510,10 @@ const Linked: React.FC<{ personId: string; userId: string; onChanged: () => Prom
         )}
       </QueryBoundary>
 
-      {canAssignRoles && <RolesCard userId={userId} />}
+      {/* A deleted login keeps its roles for when it is restored; until then it is only read and restored (CR-114). */}
+      {canAssignRoles && !isDeleted && <RolesCard userId={userId} />}
 
-      {me?.is_superuser && <AdminSecurityCard userId={userId} />}
+      {me?.is_superuser && !isDeleted && <AdminSecurityCard userId={userId} />}
 
       {canUnlink && (
         <div>

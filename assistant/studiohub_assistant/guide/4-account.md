@@ -51,6 +51,16 @@ Every session of theirs ends. A login that signs in with the studio directory (L
 
 **Change e-mail** beside it changes the address a local login signs in with; their person's e-mail follows it. On their person's **Edit** form, a login has **First name** and **Last name** in place of Name, saved to the login; a local login's **Email** too. A directory login's e-mail comes from the directory, and so does its name until you save one here: from then on the directory no longer replaces it at sign-in, until you tick **Use the studio directory's name again** on the same form.
 
+## restore-login | Bring back a deleted or archived login
+also: restore a login, undelete a user, deleted account, archived account, someone cannot sign in after they came back, e-mail already used by a deleted login, reactivate a user
+needs: identity.user.restore
+open: /people People
+
+1. Open **People** under **STUDIO** in the sidebar, open the person and go to their **Account** tab.
+2. A deleted login says **Deleted**. Press **Restore** and confirm.
+
+The login can sign in again with its old password, roles and tokens; a token that was revoked stays revoked. An archived login is restored the same way. If you make a new login with an e-mail a deleted login still has, StudioHub refuses it and offers **Restore that login**, which brings the old one back and links it to this person.
+
 ## two-factor | Use two-factor authentication
 also: 2fa, mfa, authenticator app, lost my phone, recovery code, security code, trusted device
 open: /settings/account/security Security

@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client/ApiClient';
 import type { components } from '@/core/api/generated/openapi';
-import { listFetcher } from '@/shared/data/listing';
+import { fetchAllRows, listFetcher } from '@/shared/data/listing';
 import { createQueryKeys } from '@/shared/data/queryKeys';
 
 type Schemas = components['schemas'];
@@ -12,6 +12,8 @@ interface LoginNames {
   last_name: string;
   /** CR-109: the name was set in StudioHub, so the directory no longer replaces it at sign-in. */
   name_set_here: boolean;
+  /** CR-114: a deleted login, which those who see every user can read and restore. */
+  is_deleted: boolean;
 }
 export type UserSummary = Schemas['UserList'] & LoginNames;
 export type UserDetail = Schemas['UserDetail'] & LoginNames;
@@ -64,6 +66,14 @@ export const usersApi = {
    * and e-mail follow (DOM-MD-PER-10).
    */
   update: (id: string, patch: { is_staff?: boolean; is_active?: boolean; email?: string; first_name?: string; last_name?: string; name_from_directory?: boolean }) => apiClient.patch<UserDetail>(`/api/v1/identity/users/${id}/`, patch),
+  /**
+   * CR-114: the deleted login with this e-mail, if any (`?deleted=true&email=`, which matches part of an address, so the
+   * exact one is picked). Only those who see every user get deleted logins.
+   */
+  deletedByEmail: async (email: string, signal?: AbortSignal) => {
+    const rows = await fetchAllRows(usersApi.list, { deleted: 'true', email }, { signal });
+    return rows.find((u) => u.email.toLowerCase() === email.trim().toLowerCase()) ?? null;
+  },
   act: (id: string, action: UserAction) =>
     apiClient.post<{ detail?: string; sessions?: number }>(`/api/v1/identity/users/${id}/${USER_ACTIONS[action].path}/`, {}),
   setPassword: (id: string, input: UserSetPasswordInput) =>
