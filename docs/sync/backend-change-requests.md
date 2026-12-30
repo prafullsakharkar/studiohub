@@ -3740,7 +3740,9 @@ linking rule, `projects`, `farm_sequence`/`farm_shot`. Checked against the real 
 jobs, every status mapped, an artist on 1,544. **Not built:** chunks, the Farm page, Renders blocks, the My Work chip. A run is
 a Background Jobs row only when it fails (CR-112). **Frontend 2026-12-30:** Settings → Render farm
 (`frontend/src/modules/rendering`, `src/api/rendering/farmSettings.ts`, pinned to
-`samples/rendering/_render_farm_settings_flow.json` from `docs/sync/tools/test_capture_render_farm.py`).
+`samples/rendering/_render_farm_settings_flow.json` from `docs/sync/tools/test_capture_render_farm.py`); the task page's
+Renders tab (`modules/rendering/components/TaskRenders.tsx`, `src/api/rendering/jobs.ts`, pinned to
+`samples/rendering/_render_jobs_flow.json` from `docs/sync/tools/test_capture_render_jobs.py`).
 
 ### CR-112: a frequent task's quiet runs stay off Background Jobs (**APPLIED** on `feature/muster-farm`)
 

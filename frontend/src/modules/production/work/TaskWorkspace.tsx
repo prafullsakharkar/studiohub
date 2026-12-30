@@ -10,6 +10,7 @@ import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { EntityHistory } from '@/components/history/EntityHistory';
 import { formatDateTime } from '@/core/locale/studioLocale';
 import { useCan } from '@/core/permissions/useCan';
+import { TaskRenders } from '@/modules/rendering';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/Button';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
@@ -22,13 +23,15 @@ import { ReopenTaskDialog, SplitTaskDialog } from './TaskDialogs';
 import { TaskLink, TaskTimeCell } from './tasks';
 import { formatHours } from './format';
 
-type TabId = 'context' | 'time' | 'versions' | 'attachments' | 'status' | 'history';
+type TabId = 'context' | 'time' | 'versions' | 'renders' | 'attachments' | 'status' | 'history';
 const TABS: ReadonlyArray<{ id: TabId; label: string; permission?: string }> = [
   // A3: what the shot or asset already holds for the work
   { id: 'context', label: 'What you need' },
   { id: 'time', label: 'Time' },
   // RP-26 (C-RP-61): this task's versions, through versions/?task_id=
   { id: 'versions', label: 'Versions', permission: 'version.view' },
+  // CR-111: its jobs on the render farm; the backend decides which the caller sees, so no code gates the tab
+  { id: 'renders', label: 'Renders' },
   { id: 'attachments', label: 'Attachments' },
   { id: 'status', label: 'Status history' },
   { id: 'history', label: 'Changes' },
@@ -248,6 +251,7 @@ export const TaskWorkspace: React.FC = () => {
             {tab === 'context' && <TaskContextPanel task={row} />}
             {tab === 'time' && <TaskTime taskId={row.id} />}
             {tab === 'versions' && canViewVersions && <TaskVersions taskId={row.id} />}
+            {tab === 'renders' && <TaskRenders taskId={row.id} />}
             {tab === 'attachments' && <RecordAttachments target={{ type: 'Task', id: row.id }} />}
             {tab === 'status' && <StatusHistory queryKey={[...tasksApi.keys.detail(row.id), 'status-history']} fetch={(signal) => tasksApi.statusHistory(row.id, signal)} />}
             {tab === 'history' && <EntityHistory targetType="Task" targetId={row.id} />}

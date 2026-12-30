@@ -16,7 +16,8 @@ Phase R1 reads the studio's Muster 9 farm; nothing is sent to it.
 | `render.view`, `render.farm.manage` (seeded by `init_platform`) | built |
 | A job's chunks | not built: the Dispatcher's `chunks/list` ignored `jobId` |
 | Settings → Render farm (`/settings/system/render-farm`, `render.farm.manage`) | built (frontend `modules/rendering`) |
-| Farm page, Renders block on task and shot pages, My Work chip | not started |
+| The task page's **Renders** tab (`modules/rendering/components/TaskRenders.tsx`, `GET rendering/jobs/?task=`) | built |
+| Farm page, Renders on the shot page, My Work chip | not started |
 
 ## The studio's Dispatcher
 
@@ -115,7 +116,7 @@ the settings are not saved yet). A pass allows turning the sync on.
 
 A job row also carries `farm_sequence` and `farm_shot`.
 
-## Settings
+## Screens
 
 **Settings → Render farm** (`/settings/system/render-farm`, a tab of the system settings and a SETTINGS link in the
 sidebar, for holders of `render.farm.manage`): the Dispatcher's web server address, its certificate for HTTPS, the
@@ -124,6 +125,15 @@ password" clears it), the timeout and the farm project codes to follow (comma-se
 Beside it: the sync's state (on or off, the last passing test, the last sync and why it failed), Test connection, and
 Turn the farm sync on/off. The order to set it up: save, test, turn on. To change the connection while it is on, turn it
 off first; the save is otherwise refused with that sentence.
+
+**The task page's Renders tab** (after Versions, for everyone: the backend shows a task's jobs to its assignee, the
+job's artist and holders of `render.view`): the task's jobs newest first, with their state (Queued, Rendering, Paused,
+Done, Failed; the farm's own words as the tooltip), progress, frames, the artist, when submitted and finished, the scene
+file and the farm's job id. A job the farm no longer lists is **Gone from the farm**, never still rendering. The tab
+asks again every minute while a job can still change. `GET rendering/jobs/` does not page (`BaseViewSet`): fine for
+one task's jobs, but the Farm page will need paging first.
+
+## Settings
 
 `RENDER_FARM_ENCRYPTION_KEY`: Fernet key(s), comma-separated for rotation. Without it the password cannot be saved
 (503 `render_farm_secret_unavailable`) and StudioHub never reaches the farm.
