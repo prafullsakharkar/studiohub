@@ -2,7 +2,7 @@
 Rendering API (docs/sync CR-111), mounted at ``rendering/``. Read only: nothing here writes to the farm.
 
 * ``GET jobs/``, ``GET jobs/{id}/``: open to everyone signed in; ``RenderJobSelector`` decides which rows
-  (Q-111-5).
+  (Q-111-5). The list pages (CR-113): ``{count, next, previous, results}``, 25 a page by default.
 * ``GET``/``PATCH settings/``: the Muster connection, ``render.farm.manage``.
 * ``POST settings/test/``: sign in with the saved settings and read one queue entry, ``render.farm.manage``; always
   200, with ``ok``, ``detail`` and, on a failure, ``reason`` (``muster_client.REASONS``).
@@ -16,6 +16,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 
+from apps.core.api.pagination import StandardPagination
 from apps.core.api.viewsets.base import BaseViewSet
 from apps.core.api.viewsets.platform_crud import PlatformReadViewSet
 from apps.core.permissions.base import IsAuthenticatedPermission
@@ -35,6 +36,8 @@ class RenderJobViewSet(PlatformReadViewSet):  # pyright: ignore[reportMissingTyp
     # Open to everyone signed in: the selector narrows the rows.
     permission_map: dict[str, tuple[str, ...]] = {"list": (), "retrieve": ()}
     filterset_class = RenderJobFilterSet
+    # CR-113: thousands of jobs per project, so the list pages like the other lists (Q-113-1: 25 by default).
+    pagination_class = StandardPagination
     search_fields = ("name", "external_id", "owner_name", "task__code", "task__shot__code")
     ordering_fields = ("submitted_at", "started_at", "finished_at", "status", "progress", "name")
     ordering = ("-submitted_at",)

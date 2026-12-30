@@ -187,6 +187,11 @@ def test_capture_render_jobs(monkeypatch):
     flow["task_jobs_lead"] = call(as_user(lead_user), "GET", task_jobs)
     flow["task_jobs_other_artist"] = call(as_user(other_user), "GET", task_jobs)
     flow["task_jobs_on_farm"] = call(as_user(artist_user), "GET", task_jobs + "&removed=false")
+    # CR-113: the list pages; two a page shows the second page and its links.
+    flow["task_jobs_page_1_of_2"] = call(as_user(artist_user), "GET", task_jobs + "&page_size=2")
+    flow["task_jobs_page_2_of_2"] = call(
+        as_user(artist_user), "GET", task_jobs + "&page_size=2&page=2"
+    )
 
     out = OUT / "rendering" / "_render_jobs_flow.json"
     out.parent.mkdir(parents=True, exist_ok=True)

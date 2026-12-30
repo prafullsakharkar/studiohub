@@ -5,6 +5,8 @@ CR-111, Q-111-5: who sees which render jobs (``GET rendering/jobs/``), and the M
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -162,6 +164,34 @@ class TestFilters:
 
     def test_an_id_that_is_not_one_is_a_400(self, lead, jobs):
         assert _api(lead).get(JOBS + "?project=nope").status_code == 400
+
+
+class TestPaging:
+    """CR-113: the list pages, 25 by default (Q-113-1), newest submitted first across pages."""
+
+    def test_pages_of_25_by_default(self, project):
+        manager = UserFactory.create(is_superuser=True)
+        for n in range(30):
+            _render(f"job-{n:02d}", project=project, submitted_at=SEEN - timedelta(minutes=n))
+
+        first = _api(manager).get(JOBS).json()
+        assert (first["count"], len(first["results"])) == (30, 25)
+        assert first["next"] and first["previous"] is None
+        assert first["results"][0]["external_id"] == "job-00"
+
+        second = _api(manager).get(JOBS + "?page=2").json()
+        assert [row["external_id"] for row in second["results"]] == [
+            f"job-{n}" for n in range(25, 30)
+        ]
+        assert second["next"] is None
+
+    def test_page_size_is_asked_and_capped(self, project):
+        manager = UserFactory.create(is_superuser=True)
+        for n in range(3):
+            _render(f"job-{n}", project=project)
+
+        assert len(_api(manager).get(JOBS + "?page_size=2").json()["results"]) == 2
+        assert _api(manager).get(JOBS + "?page_size=9999").json()["count"] == 3
 
 
 @pytest.fixture

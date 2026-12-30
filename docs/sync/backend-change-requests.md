@@ -3783,3 +3783,39 @@ answer is not a task failure: `MusterSyncService.run` catches it and writes `las
 **Approved 2026-12-30 with A for Q-112-1 and Q-112-2. Applied** the same day: `BACKGROUND_JOB_QUIET_TASKS`
 (`config/settings/components/audit.py`, imported in `base.py`), the check in `celery_jobs._record`; 5 tests in
 `apps/audit/tests/test_cr97_task_jobs.py` (`TestQuietTasks`), both rules mutation-checked.
+
+### CR-113: the render jobs list pages (**APPLIED** on `feature/muster-farm`)
+
+Asked for on 2026-12-30 ("next"), before CR-111's Farm page.
+
+**Problem.** `GET rendering/jobs/` answers every job the caller may see in one bare array: the rendering viewsets
+are `BaseViewSet`s, whose `PaginationMixin` sets `pagination_class = None`. GRO alone holds 1,554 jobs and gains
+about 50 a day; a holder of `render.farm.manage` would get every one on every visit, and the Farm page would ask
+again every minute while a job is running.
+
+**Evidence.** `apps/core/api/mixins/pagination.py` (`pagination_class = None`); `apps/rendering/api/viewsets.py`
+sets none; `samples/rendering/_render_jobs_flow.json` is a bare array. The routes that page set
+`pagination_class = StandardPagination` (tasks, assets, deliveries, notifications, the audit lists).
+
+**Change.**
+- `RenderJobViewSet.pagination_class = StandardPagination`: `{count, next, previous, results}`, `page`, `page_size`
+  (default 25, at most 500), as every paged list. Filters, search and ordering unchanged; `retrieve` unchanged.
+- Backend tests: the list answers pages; `_ids` in `test_api.py` already reads `results`.
+- Frontend (same branch): `renderJobsApi.list` returns a page; the task page's Renders tab uses `usePaginatedList` with
+  `Pagination` and its every-minute refresh; the samples are captured again.
+
+**Why no frontend workaround.** The browser cannot ask for less than the whole list.
+
+**Nobody else reads it yet:** the route is new (CR-111) and only the Renders tab on this branch calls it.
+
+**Question for the owner:**
+- **Q-113-1, the default page size.**
+  - **A (recommended):** the standard 25, like the other lists; the Renders tab and the Farm page offer the usual page
+    sizes.
+  - **B:** 100 for this route only.
+
+**Approved 2026-12-30 with A. Applied** the same day: `RenderJobViewSet.pagination_class = StandardPagination`;
+`TestPaging` in `apps/rendering/tests/test_api.py` (pages of 25, the second page, `page_size` asked and capped; both
+fail without the change); the samples captured again, with two pages of two
+(`samples/rendering/_render_jobs_flow.json`); `renderJobsApi.list` is a `listFetcher`, the Renders tab uses
+`usePaginatedList` and `Pagination`, and a test checks it asks again after a minute only while a job can change.

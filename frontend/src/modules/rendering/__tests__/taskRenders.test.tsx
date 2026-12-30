@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RenderJob } from '@/api/rendering/jobs';
+import type { Page } from '@/shared/data/listing';
 import type { Task } from '@/api/production/work';
 import { AuthContext } from '@/core/auth/AuthContext';
 import type { AuthContextValue } from '@/core/auth/AuthContext';
@@ -17,9 +18,9 @@ import { RENDER_REFRESH_MS, TaskRenders, isLive, refreshEvery } from '../compone
 
 // CR-111: one task's render jobs, captured from the backend (docs/sync/tools/test_capture_render_jobs.py).
 type Captured<T = unknown> = { status: number; body: T };
-const flow = loadSample<Record<string, Captured<RenderJob[]>>>('rendering/_render_jobs_flow.json');
-const first = flow.task_jobs_first_sync.body;
-const after = flow.task_jobs_assignee.body;
+const flow = loadSample<Record<string, Captured<Page<RenderJob>>>>('rendering/_render_jobs_flow.json');
+const first = flow.task_jobs_first_sync.body.results;
+const after = flow.task_jobs_assignee.body.results;
 // A task and a user from RP-26's capture, to open the task page.
 const versions = loadSample<Record<string, Captured>>('production/_version_task_list_flow.json');
 const supervisor = versions.me_supervisor.body as User;
@@ -58,11 +59,11 @@ const rowOf = (id: string) => screen.getByText(`job ${id}`, { exact: false }).cl
 
 describe('the Renders tab', () => {
   it('asks for the task’s jobs and lists them newest first, with state, progress, frames and artist', async () => {
-    const { calls } = mockFetch(() => ({ body: first }));
+    const { calls } = mockFetch(() => ({ body: flow.task_jobs_first_sync.body }));
     mount(<TaskRenders taskId="task-1" />);
     await screen.findByRole('table', { name: 'Renders of this task' });
-    const asked = calls.find((c) => path(c) === JOBS) as MockCall;
-    expect(new URL(asked.url).searchParams.get('task')).toBe('task-1');
+    const asked = new URL((calls.find((c) => path(c) === JOBS) as MockCall).url).searchParams;
+    expect([asked.get('task'), asked.get('page'), asked.get('page_size')]).toEqual(['task-1', '1', '25']);
     const names = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent);
     expect(names.map((n) => n?.match(/job (\d+)/)?.[1])).toEqual(['2666230', '2666209', '2666180', '2666150']);
     expect(within(rowOf('2666209')).getByText('Rendering')).toBeTruthy();
@@ -78,7 +79,7 @@ describe('the Renders tab', () => {
   });
 
   it('shows a job the farm dropped as gone, never as still rendering', async () => {
-    mockFetch(() => ({ body: after }));
+    mockFetch(() => ({ body: flow.task_jobs_assignee.body }));
     mount(<TaskRenders taskId="task-1" />);
     await screen.findByRole('table', { name: 'Renders of this task' });
     const dropped = rowOf('2666209');
@@ -92,20 +93,36 @@ describe('the Renders tab', () => {
     expect(await screen.findByText('No renders')).toBeTruthy();
   });
 
+  it.each([
+    ['a render is still going', 'task_jobs_first_sync', 2],
+    ['none can change any more', 'task_jobs_other_artist', 1],
+  ])('asks the farm list again after a minute only while %s', async (_, sample, times) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { calls } = mockFetch(() => ({ body: flow[sample].body }));
+      mount(<TaskRenders taskId="task-1" />);
+      await waitFor(() => expect(calls.filter((c) => path(c) === JOBS)).toHaveLength(1));
+      await vi.advanceTimersByTimeAsync(RENDER_REFRESH_MS + 1000);
+      expect(calls.filter((c) => path(c) === JOBS)).toHaveLength(times);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('asks again every minute while a job can still change, and stops once none can', () => {
     expect(first.filter(isLive).map((r) => r.external_id)).toEqual(['2666230', '2666209']);
     expect(refreshEvery(first)).toBe(RENDER_REFRESH_MS);
     expect(after.filter(isLive).map((r) => r.external_id)).toEqual(['2666230']);
     const settled = after.filter((r) => r.external_id !== '2666230');
     expect(refreshEvery(settled)).toBe(false);
-    expect(refreshEvery(undefined)).toBe(false);
+    expect(refreshEvery([])).toBe(false);
   });
 });
 
 describe('the task page', () => {
   it('has a Renders tab, after Versions, that lists the task’s jobs', async () => {
     const { calls } = mockFetch((c): MockReply => {
-      if (path(c) === JOBS) return { body: first };
+      if (path(c) === JOBS) return { body: flow.task_jobs_first_sync.body };
       if (path(c) === `/api/v1/tasks/${task.id}/`) return { body: task };
       return { body: { count: 0, next: null, previous: null, results: [] } };
     });

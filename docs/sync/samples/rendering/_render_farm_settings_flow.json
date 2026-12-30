@@ -1,42 +1,47 @@
 {
   "jobs_after_sync": {
-    "body": [
-      {
-        "asset_code": null,
-        "asset_id": null,
-        "external_id": "2666209",
-        "farm": "muster",
-        "farm_department": "Lighting",
-        "farm_project": "GRO",
-        "farm_sequence": "100",
-        "farm_shot": "0230",
-        "farm_status": "in progress",
-        "finished_at": null,
-        "first_frame": 1001,
-        "id": "dbf6c51c-cc04-42e2-83ee-19496384ad8b",
-        "last_frame": 1052,
-        "last_seen_at": "2026-12-30T06:33:32.285656Z",
-        "link_rule": "farm_shot",
-        "name": "gro_100_0230_lit_scene_chars_ch_source_v002_1001_1052_first.last_left_char01_bty",
-        "output_folder": "",
-        "owner_display_name": "first.last@example.test",
-        "owner_id": "48f3dd76-002b-4282-a566-7391ba4bec91",
-        "owner_name": "first.last",
-        "progress": 62,
-        "project_code": "GRO",
-        "project_id": "3d471e8c-ee4d-4e80-a216-fb7a4ddbc714",
-        "removed_at": null,
-        "scene_file": "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_v002.ma",
-        "shot_code": "GRO_100_0230",
-        "shot_id": "7fb6c587-05c0-4f48-926b-d9fe723dd71e",
-        "started_at": "2026-12-30T04:54:08Z",
-        "status": "running",
-        "submitted_at": "2026-12-30T04:53:58Z",
-        "task_code": "GRO_100_0230_LGT",
-        "task_id": "142e0f18-162f-4392-8953-dae82e497532",
-        "template": "MayaRenderTestEnvFrames"
-      }
-    ],
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_code": null,
+          "asset_id": null,
+          "external_id": "2666209",
+          "farm": "muster",
+          "farm_department": "Lighting",
+          "farm_project": "GRO",
+          "farm_sequence": "100",
+          "farm_shot": "0230",
+          "farm_status": "in progress",
+          "finished_at": null,
+          "first_frame": 1001,
+          "id": "c1f8360f-cd58-4527-9034-560037b7bb5f",
+          "last_frame": 1052,
+          "last_seen_at": "2026-12-30T07:19:11.051718Z",
+          "link_rule": "farm_shot",
+          "name": "gro_100_0230_lit_scene_chars_ch_source_v002_1001_1052_first.last_left_char01_bty",
+          "output_folder": "",
+          "owner_display_name": "first.last@example.test",
+          "owner_id": "15543d26-f507-471f-8adc-15d69a60dcb6",
+          "owner_name": "first.last",
+          "progress": 62,
+          "project_code": "GRO",
+          "project_id": "e7115b0b-d46d-4d61-97ed-acf94a86c0c9",
+          "removed_at": null,
+          "scene_file": "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_v002.ma",
+          "shot_code": "GRO_100_0230",
+          "shot_id": "78be6433-c8b0-4ca8-93b3-a2d6e9a8c323",
+          "started_at": "2026-12-30T04:54:08Z",
+          "status": "running",
+          "submitted_at": "2026-12-30T04:53:58Z",
+          "task_code": "GRO_100_0230_LGT",
+          "task_id": "1a1be489-f755-4911-a58e-1ca2904810c9",
+          "template": "MayaRenderTestEnvFrames"
+        }
+      ]
+    },
     "request": {
       "body": null,
       "method": "GET",
@@ -45,43 +50,48 @@
     "status": 200
   },
   "jobs_artist_own": {
-    "body": [
-      {
-        "asset_code": null,
-        "asset_id": null,
-        "external_id": "2666209",
-        "farm": "muster",
-        "farm_department": "Lighting",
-        "farm_project": "GRO",
-        "farm_sequence": "100",
-        "farm_shot": "0230",
-        "farm_status": "in progress",
-        "finished_at": null,
-        "first_frame": 1001,
-        "id": "dbf6c51c-cc04-42e2-83ee-19496384ad8b",
-        "last_frame": 1052,
-        "last_seen_at": "2026-12-30T06:33:32.285656Z",
-        "link_rule": "farm_shot",
-        "name": "gro_100_0230_lit_scene_chars_ch_source_v002_1001_1052_first.last_left_char01_bty",
-        "output_folder": "",
-        "owner_display_name": "first.last@example.test",
-        "owner_id": "48f3dd76-002b-4282-a566-7391ba4bec91",
-        "owner_name": "first.last",
-        "progress": 62,
-        "project_code": "GRO",
-        "project_id": "3d471e8c-ee4d-4e80-a216-fb7a4ddbc714",
-        "removed_at": null,
-        "scene_file": "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_v002.ma",
-        "shot_code": "GRO_100_0230",
-        "shot_id": "7fb6c587-05c0-4f48-926b-d9fe723dd71e",
-        "started_at": "2026-12-30T04:54:08Z",
-        "status": "running",
-        "submitted_at": "2026-12-30T04:53:58Z",
-        "task_code": "GRO_100_0230_LGT",
-        "task_id": "142e0f18-162f-4392-8953-dae82e497532",
-        "template": "MayaRenderTestEnvFrames"
-      }
-    ],
+    "body": {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "asset_code": null,
+          "asset_id": null,
+          "external_id": "2666209",
+          "farm": "muster",
+          "farm_department": "Lighting",
+          "farm_project": "GRO",
+          "farm_sequence": "100",
+          "farm_shot": "0230",
+          "farm_status": "in progress",
+          "finished_at": null,
+          "first_frame": 1001,
+          "id": "c1f8360f-cd58-4527-9034-560037b7bb5f",
+          "last_frame": 1052,
+          "last_seen_at": "2026-12-30T07:19:11.051718Z",
+          "link_rule": "farm_shot",
+          "name": "gro_100_0230_lit_scene_chars_ch_source_v002_1001_1052_first.last_left_char01_bty",
+          "output_folder": "",
+          "owner_display_name": "first.last@example.test",
+          "owner_id": "15543d26-f507-471f-8adc-15d69a60dcb6",
+          "owner_name": "first.last",
+          "progress": 62,
+          "project_code": "GRO",
+          "project_id": "e7115b0b-d46d-4d61-97ed-acf94a86c0c9",
+          "removed_at": null,
+          "scene_file": "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_v002.ma",
+          "shot_code": "GRO_100_0230",
+          "shot_id": "78be6433-c8b0-4ca8-93b3-a2d6e9a8c323",
+          "started_at": "2026-12-30T04:54:08Z",
+          "status": "running",
+          "submitted_at": "2026-12-30T04:53:58Z",
+          "task_code": "GRO_100_0230_LGT",
+          "task_id": "1a1be489-f755-4911-a58e-1ca2904810c9",
+          "template": "MayaRenderTestEnvFrames"
+        }
+      ]
+    },
     "request": {
       "body": null,
       "method": "GET",
@@ -97,13 +107,13 @@
       "encryption_key_set": true,
       "has_password": true,
       "last_sync_error": "",
-      "last_synced_at": "2026-12-30T06:33:32.285656Z",
-      "last_tested_at": "2026-12-30T06:33:32.254492Z",
+      "last_synced_at": "2026-12-30T07:19:11.051718Z",
+      "last_tested_at": "2026-12-30T07:19:11.021611Z",
       "projects": [
         "GRO"
       ],
       "timeout_seconds": 15,
-      "updated_at": "2026-12-30T06:33:32.262916Z",
+      "updated_at": "2026-12-30T07:19:11.030206Z",
       "username": "studiohub"
     },
     "request": {
@@ -118,7 +128,7 @@
       "detail": "You do not have permission to perform this action.",
       "error": {
         "code": "permission_denied",
-        "request_id": "4053dbb4-9791-4df1-8133-a6e05d0b586f"
+        "request_id": "4d69aa35-3c01-43e6-8d0b-d64dc1c6f254"
       }
     },
     "request": {
@@ -132,7 +142,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "ad283138-0de3-4b56-a74d-c32c29bbcff7"
+        "request_id": "5a53e358-d389-4c88-b1c5-06a35e59089e"
       },
       "projects": [
         "'GR O' is not a project code."
@@ -156,7 +166,7 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "63a9e57b-ac06-4d3c-89ab-0ed3d1e0cf31"
+        "request_id": "5d363917-801d-487b-b6d6-c5569fa1fe57"
       }
     },
     "request": {
@@ -177,12 +187,12 @@
       "has_password": true,
       "last_sync_error": "",
       "last_synced_at": null,
-      "last_tested_at": "2026-12-30T06:33:32.254492Z",
+      "last_tested_at": "2026-12-30T07:19:11.021611Z",
       "projects": [
         "GRO"
       ],
       "timeout_seconds": 15,
-      "updated_at": "2026-12-30T06:33:32.262916Z",
+      "updated_at": "2026-12-30T07:19:11.030206Z",
       "username": "studiohub"
     },
     "request": {
@@ -201,7 +211,7 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "d1b1e815-8f53-49e1-ba23-fafad7b62ff9"
+        "request_id": "5eb77067-e53f-434c-b76b-14aaff4ebacd"
       }
     },
     "request": {
@@ -220,7 +230,7 @@
       ],
       "error": {
         "code": "validation_error",
-        "request_id": "c080cc7a-416c-435d-94c8-4c1bac279d46"
+        "request_id": "270d065e-dca6-42ad-971c-9f9ac5f58d10"
       }
     },
     "request": {
@@ -244,7 +254,7 @@
       "last_tested_at": null,
       "projects": [],
       "timeout_seconds": 10,
-      "updated_at": "2026-12-30T06:33:32.181098Z",
+      "updated_at": "2026-12-30T07:19:10.949132Z",
       "username": ""
     },
     "request": {
@@ -258,7 +268,7 @@
     "body": {
       "error": {
         "code": "validation_error",
-        "request_id": "f45124db-b910-46f9-8998-599f85aea79d"
+        "request_id": "ec0ff7fe-5202-4cfe-af3c-e4b83618d764"
       },
       "projects": [
         "Name at least one farm project to follow."
@@ -281,13 +291,13 @@
       "encryption_key_set": true,
       "has_password": false,
       "last_sync_error": "",
-      "last_synced_at": "2026-12-30T06:33:32.285656Z",
+      "last_synced_at": "2026-12-30T07:19:11.051718Z",
       "last_tested_at": null,
       "projects": [
         "GRO"
       ],
       "timeout_seconds": 15,
-      "updated_at": "2026-12-30T06:33:32.359120Z",
+      "updated_at": "2026-12-30T07:19:11.134752Z",
       "username": "studiohub"
     },
     "request": {
@@ -314,7 +324,7 @@
         "GRO"
       ],
       "timeout_seconds": 15,
-      "updated_at": "2026-12-30T06:33:32.219151Z",
+      "updated_at": "2026-12-30T07:19:10.986350Z",
       "username": "studiohub"
     },
     "request": {
@@ -349,7 +359,7 @@
     "body": {
       "detail": "Signed in and read the queue.",
       "ok": true,
-      "tested_at": "2026-12-30T06:33:32.254492+00:00"
+      "tested_at": "2026-12-30T07:19:11.021611+00:00"
     },
     "request": {
       "body": null,

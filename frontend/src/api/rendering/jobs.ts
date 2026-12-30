@@ -1,4 +1,4 @@
-import { apiClient } from '@/api/client/ApiClient';
+import { listFetcher } from '@/shared/data/listing';
 import { createQueryKeys } from '@/shared/data/queryKeys';
 
 /** StudioHub's reading of a farm job's state (`RenderJobStatus`); `farm_status` keeps the farm's own words. */
@@ -47,18 +47,13 @@ export interface RenderJob {
   removed_at: string | null;
 }
 
-/** Filters of `GET rendering/jobs/`; the backend narrows the rows to what the caller may see (Q-111-5). */
-export interface RenderJobFilters {
-  task?: string;
-  shot?: string;
-  project?: string;
-  /** `false`: only the jobs the farm still lists. */
-  removed?: boolean;
-}
-
 export const renderJobKeys = createQueryKeys('rendering-jobs');
 
-/** `GET rendering/jobs/`: a bare array, newest submitted first (the route does not page). */
+/**
+ * `GET rendering/jobs/`, newest submitted first, in pages of 25 by default (CR-113, Q-113-1). Filters: `task`, `shot`,
+ * `asset`, `project`, `status`, `owner=me`, `linked`, `removed` (`false`: only what the farm still lists); the backend
+ * narrows the rows to what the caller may see (Q-111-5).
+ */
 export const renderJobsApi = {
-  list: (filters: RenderJobFilters, signal?: AbortSignal) => apiClient.get<RenderJob[]>('/api/v1/rendering/jobs/', { params: { ...filters }, signal }),
+  list: listFetcher<RenderJob>('/api/v1/rendering/jobs/'),
 };

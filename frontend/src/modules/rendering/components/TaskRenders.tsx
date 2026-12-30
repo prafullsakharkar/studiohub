@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import type React from 'react';
 import { renderJobKeys, renderJobsApi } from '@/api/rendering/jobs';
 import type { RenderJob, RenderJobStatus } from '@/api/rendering/jobs';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { formatDateTime } from '@/core/locale/studioLocale';
+import { Pagination } from '@/shared/components/Pagination';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { usePaginatedList } from '@/shared/data/usePaginatedList';
 
 /** The farm reads the queue every minute (CR-111, Q-111-3): while a render is still going, ask as often. */
 export const RENDER_REFRESH_MS = 60_000;
@@ -21,8 +22,8 @@ const LABELS: Record<RenderJobStatus, string> = {
 /** Still on the farm and not finished, so its state can still change. */
 export const isLive = (job: RenderJob) => !job.removed_at && (job.status === 'queued' || job.status === 'running' || job.status === 'paused');
 
-/** How often to ask again: every minute while one of the jobs can still change, else never. */
-export const refreshEvery = (rows: RenderJob[] | undefined) => (rows?.some(isLive) ? RENDER_REFRESH_MS : false);
+/** How often to ask again: every minute while one of the jobs on screen can still change, else never. */
+export const refreshEvery = (rows: RenderJob[]) => (rows.some(isLive) ? RENDER_REFRESH_MS : false);
 
 const frames = (job: RenderJob) => (job.first_frame !== null && job.last_frame !== null ? `${job.first_frame}–${job.last_frame}` : '—');
 const when = (iso: string | null) => (iso ? formatDateTime(iso) : '—');
@@ -43,18 +44,19 @@ const JobState: React.FC<{ job: RenderJob }> = ({ job }) =>
  * them to the task's assignee, the job's artist and holders of `render.view` (Q-111-5).
  */
 export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => {
-  const jobs = useQuery({
+  const list = usePaginatedList({
     queryKey: [...renderJobKeys.lists(), 'task', taskId],
-    queryFn: ({ signal }) => renderJobsApi.list({ task: taskId }, signal),
-    refetchInterval: (query) => refreshEvery(query.state.data),
+    fetchPage: renderJobsApi.list,
+    filters: { task: taskId },
+    refetchInterval: refreshEvery,
   });
-  const rows = jobs.data ?? [];
+  const rows = list.rows;
 
   return (
     <QueryBoundary
-      isLoading={jobs.isLoading}
-      error={jobs.error}
-      onRetry={() => void jobs.refetch()}
+      isLoading={list.isLoading}
+      error={rows.length === 0 ? list.error : null}
+      onRetry={() => void list.refetch()}
       entityName="renders"
       isEmpty={rows.length === 0}
       empty={{ title: 'No renders', description: 'Render jobs of this task on the farm show here about a minute after they are submitted.' }}
@@ -95,6 +97,7 @@ export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => {
           </tbody>
         </table>
       </div>
+      <Pagination currentPage={list.page} totalCount={list.count} pageSize={list.pageSize} totalPages={list.pageCount} onPageChange={list.setPage} onPageSizeChange={list.setPageSize} itemLabel="renders" />
     </QueryBoundary>
   );
 };

@@ -92,7 +92,8 @@ Nobody sees the jobs of a deleted project.
 
 ## API
 
-`GET /api/v1/rendering/jobs/` (paginated), filters: `project`, `task`, `shot`, `asset` (ids), `status` (repeatable:
+`GET /api/v1/rendering/jobs/`, in pages (CR-113: `{count, next, previous, results}`, `page`, `page_size`, 25 by
+default, at most 500), filters: `project`, `task`, `shot`, `asset` (ids), `status` (repeatable:
 `queued`, `running`, `paused`, `completed`, `failed`, `other`), `owner=me`, `linked=true|false`,
 `removed=true|false`, `search`, `ordering` (`submitted_at`, `started_at`, `finished_at`, `status`, `progress`,
 `name`; newest submitted first by default). A row: `id`, `farm`, `external_id`, `name`, `owner_name`, `owner_id`,
@@ -130,8 +131,7 @@ off first; the save is otherwise refused with that sentence.
 job's artist and holders of `render.view`): the task's jobs newest first, with their state (Queued, Rendering, Paused,
 Done, Failed; the farm's own words as the tooltip), progress, frames, the artist, when submitted and finished, the scene
 file and the farm's job id. A job the farm no longer lists is **Gone from the farm**, never still rendering. The tab
-asks again every minute while a job can still change. `GET rendering/jobs/` does not page (`BaseViewSet`): fine for
-one task's jobs, but the Farm page will need paging first.
+asks again every minute while a job on screen can still change, and pages like the other lists (CR-113).
 
 ## Settings
 
