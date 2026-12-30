@@ -42,6 +42,8 @@ class RenderJobSerializer(serializers.ModelSerializer):  # pyright: ignore[repor
             "output_folder",
             "farm_project",
             "farm_department",
+            "farm_sequence",
+            "farm_shot",
             "project_id",
             "project_code",
             "task_id",
@@ -71,6 +73,10 @@ class MusterConfigurationSerializer(serializers.ModelSerializer):  # pyright: ig
     )
     has_password = serializers.SerializerMethodField()
     encryption_key_set = serializers.SerializerMethodField()
+    # The farm's project codes to follow; checked and upper-cased by MusterConfigurationService.
+    projects = serializers.ListField(
+        child=serializers.CharField(max_length=50, allow_blank=True), required=False, max_length=200
+    )
 
     class Meta:
         model = MusterConfiguration
@@ -83,6 +89,7 @@ class MusterConfigurationSerializer(serializers.ModelSerializer):  # pyright: ig
             "has_password",
             "encryption_key_set",
             "timeout_seconds",
+            "projects",
             "last_tested_at",
             "last_synced_at",
             "last_sync_error",

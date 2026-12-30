@@ -1,0 +1,43 @@
+{
+  "_note": "Captured 2026-12-30 from the studio's Muster 9 Dispatcher (GET only), trimmed to these entries; artists renamed, no token. Only the templates used above and a few of their fields.",
+  "request": "GET /api/templates/list?authToken=<token>",
+  "answer": {
+    "ResponseData": {
+      "templates": [
+        {
+          "id": 85,
+          "name": "MayaRenderTestEnv",
+          "description": "Maya Arnold render",
+          "templateLogic": 1,
+          "templateTasksMask": 1
+        },
+        {
+          "id": 103,
+          "name": "BashCommand",
+          "description": "Prj Environment bash command",
+          "templateLogic": 8,
+          "templateTasksMask": 8
+        },
+        {
+          "id": 104,
+          "name": "MayaRenderTestEnvFrames",
+          "description": "Maya Arnold render",
+          "templateLogic": 1,
+          "templateTasksMask": 1
+        },
+        {
+          "id": 108,
+          "name": "HoudiniRenderNew",
+          "description": "Houdini render with custom frames",
+          "templateLogic": 1,
+          "templateTasksMask": 1
+        }
+      ]
+    },
+    "ResponseStatus": {
+      "Code": 200,
+      "Time": 1798608935,
+      "Description": "OK"
+    }
+  }
+}

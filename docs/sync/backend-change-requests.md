@@ -3620,7 +3620,7 @@ account that holds more than the caller makes the whole add 403 with nothing mad
 
 ---
 
-### CR-111: StudioHub reads the Muster render farm (**APPROVED**, phase R1, read only; **part built** on `feature/muster-farm`)
+### CR-111: StudioHub reads the Muster render farm (**APPROVED**, amended 2026-12-30, phase R1, read only; **backend built** on `feature/muster-farm`)
 
 Asked for on 2026-12-28 ("we have muster server and cloud render servers, how would we integrate in studio hub";
 then "lets first focus on local muster server"). The studio runs **Muster 9** with its web server on; artists
@@ -3706,7 +3706,36 @@ pattern language gained `read` (a path back into codes), offered through `publis
 rule mutation-checked. **Waiting for the samples:** the Muster client, its status mapping, `POST rendering/settings/test/`,
 `GET rendering/jobs/{id}/chunks/` and the beat task. **Not started:** the frontend.
 
-**Still needed from the studio:** the Dispatcher's address and whether the production server (192.168.1.238) and
-the dev stack reach it on 9891; whether Muster signs in through the studio directory; a read-only Muster account
-for the samples; one real job's scene path and output folder, to check them against a project's work and render
-folder patterns.
+**Amended 2026-12-30, by the owner, after reading the studio's Dispatcher** (`http://192.168.1.33:9890`, Muster
+9, GET only; samples in [`docs/sync/samples/rendering/`](samples/rendering/), artists renamed):
+- **Q-111-2 becomes "the artist in the job's name".** Jobs are submitted under shared logins (`admin` 5,795 jobs,
+  `lite` 1,674); the artist is only in the name, `..._v003_1001_1067_haidar.ali_left_fog03_bty`. The owner is the
+  last `first.last` part of the name, matched to the directory login of that username; without one, the farm login
+  as before. Owner's words: "yes" to taking the owner from the job name.
+- **Q-111-1 gains a first rule, the farm's own codes.** Muster's Shot field reads `gro/100/0230/Lighting`
+  (project, sequence, shot, step) on 5,259 jobs, and previz jobs name them, `gro_shot_210_0920_previz_lyt_...`. The
+  task is the shot's one live task whose department or task type is the step; the folder rules follow as before
+  and need nothing set for this. Owner's words: "yes" to linking by Muster's Shot field.
+- **Only the projects named, render jobs only.** The whole queue is 7,472 jobs (63 MB). Owner: "we just want the GRO
+  project jobs not others", "only render jobs". `MusterConfiguration.projects` names the farm projects to follow
+  (at least one before the sync is on); a job with an empty project follows by its name's prefix. A render job is a
+  frame-based one (`packetType` 1); the command template's copy and movie jobs (8) are left out. Nothing else is
+  stored.
+- **Plain HTTP to a private IP address.** The Dispatcher serves HTTP only; HTTPS stays required for a name or a
+  public address, since the sign-in carries the password in the address.
+- **What the Dispatcher really does:** `$select`, and `$skip` with `$top`, work; `$filter` and `$orderby` are
+  ignored; the queue comes oldest first; there is no `queue/get`; `chunks/list` ignored `jobId` (chunks stay
+  unbuilt). Job status numbers, read from the queue and its chunks: 1 idle, 2 in progress, 4 with warnings, 8 with
+  errors, 1024 completed, 2048 completed with warnings, 4096 completed with errors; `isPaused` apart. A wrong
+  password answers `sign_in_refused`.
+- On production, GRO was made to receive the jobs: 37 sequences, 399 shots, 414 tasks (Lighting, Scout, Previz),
+  each assigned to its newest render's artist, the 28 artists added from the directory (CR-96).
+
+**As built 2026-12-30** (on top of the part above; migration `rendering.0002`): the client
+(`services/muster_client.py`, GET only, `MusterFault` reasons), the mapping (`services/muster_mapping.py`), the sync
+(`services/sync.py`: the job fields every minute, about 5 MB; `attributes` only from the first job StudioHub does not
+have; a failure writes nothing and leaves `last_sync_error`; an empty queue is not taken as every job removed), the
+beat task `rendering.sync_muster` with a lock, `POST rendering/settings/test/` (`ok`, `reason`, `detail`), the farm-shot
+linking rule, `projects`, `farm_sequence`/`farm_shot`. Checked against the real Dispatcher read only: 1,554 GRO render
+jobs, every status mapped, an artist on 1,544. **Not built:** chunks, the frontend. **Open:** every run is a Background
+Jobs row (CR-97), 1,440 a day kept 30 days.

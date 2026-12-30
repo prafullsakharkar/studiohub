@@ -65,6 +65,11 @@ class RenderJob(UUIDModel, TimeStampedModel):
 
     farm_department = models.CharField(max_length=255, blank=True, default="")
 
+    # The sequence and shot the farm names the job for (Muster's Shot field, or the job's name), its own spelling.
+    farm_sequence = models.CharField(max_length=255, blank=True, default="")
+
+    farm_shot = models.CharField(max_length=255, blank=True, default="")
+
     project = models.ForeignKey(
         "production.Project",
         on_delete=models.SET_NULL,

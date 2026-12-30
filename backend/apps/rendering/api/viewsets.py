@@ -4,12 +4,15 @@ Rendering API (docs/sync CR-111), mounted at ``rendering/``. Read only: nothing 
 * ``GET jobs/``, ``GET jobs/{id}/``: open to everyone signed in; ``RenderJobSelector`` decides which rows
   (Q-111-5).
 * ``GET``/``PATCH settings/``: the Muster connection, ``render.farm.manage``.
+* ``POST settings/test/``: sign in with the saved settings and read one queue entry, ``render.farm.manage``; always
+  200, with ``ok``, ``detail`` and, on a failure, ``reason`` (``muster_client.REASONS``).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 
@@ -22,6 +25,7 @@ from apps.rendering.api.serializers import MusterConfigurationSerializer, Render
 from apps.rendering.constants.permissions import RenderPermissions
 from apps.rendering.selectors import RenderJobSelector
 from apps.rendering.services.configuration import MusterConfigurationService
+from apps.rendering.services.sync import MusterSyncService
 
 
 class RenderJobViewSet(PlatformReadViewSet):  # pyright: ignore[reportMissingTypeArgument]
@@ -42,6 +46,7 @@ class MusterConfigurationViewSet(BaseViewSet):  # pyright: ignore[reportMissingT
     permission_map: dict[str, tuple[str, ...]] = {
         "retrieve": (RenderPermissions.FARM_MANAGE,),
         "partial_update": (RenderPermissions.FARM_MANAGE,),
+        "test": (RenderPermissions.FARM_MANAGE,),
     }
 
     @extend_schema(responses=MusterConfigurationSerializer)
@@ -58,3 +63,7 @@ class MusterConfigurationViewSet(BaseViewSet):  # pyright: ignore[reportMissingT
             actor=request.user, data=dict(serializer.validated_data)
         )
         return Response(MusterConfigurationSerializer(config).data)
+
+    @extend_schema(request=None, responses=OpenApiTypes.OBJECT)
+    def test(self, request, *args: Any, **kwargs: Any):
+        return Response(MusterSyncService.test_connection())

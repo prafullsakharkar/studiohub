@@ -1,10 +1,15 @@
 """
-Which project and task a farm job belongs to, read from its paths (docs/sync CR-111, Q-111-1).
+Which project and task a farm job belongs to (docs/sync CR-111, Q-111-1 as amended 2026-12-30).
 
-Two rules, in this order; the first that names one task wins, else the first that names a project:
+Three rules, in this order; the first that names one task wins, else the first that names a project:
 
-1. ``work_folder``: the scene file lies under the project's work root and fits its work-folder pattern (CR-82);
-2. ``render_folder``: the output folder lies under the project's review folder and fits its render-folder pattern
+1. ``farm_shot``: the farm's own project, sequence, shot and step (Muster's Shot field ``gro/100/0230/Lighting``, or
+   the job's name). The project is the live one with that code; the shot is its one live shot whose code is the
+   shot, or ``<PROJECT>_<sequence>_<shot>``, or whose name is the shot, in the sequence whose code is the sequence,
+   or ``<PROJECT>_<sequence>``, or whose name is it; the task is that shot's one live task whose department, task
+   type code or task type name is the step. Case is ignored throughout;
+2. ``work_folder``: the scene file lies under the project's work root and fits its work-folder pattern (CR-82);
+3. ``render_folder``: the output folder lies under the project's review folder and fits its render-folder pattern
    (CR-84).
 
 A rule reads the codes the path gives the pattern's tokens (Publishing's ``publishing.work_paths``, which owns the
@@ -22,7 +27,7 @@ from typing import Any
 
 from django.db.models import Q
 
-from apps.production.models import Project, Task
+from apps.production.models import Project, Shot, Task
 from apps.production.validators.work_folder import work_paths
 from apps.rendering.constants.status import LinkRule
 
@@ -91,10 +96,39 @@ def _find_task(project_id: Any, values: dict[str, str]) -> Any | None:
     return found[0] if len(found) == 1 else None
 
 
+def _find_shot(project_id: Any, project_code: str, sequence: str, shot: str) -> Any | None:
+    """The one live shot of the project the farm's sequence and shot name, or ``None``."""
+    named = Q(code__iexact=shot) | Q(name__iexact=shot)
+    if sequence:
+        named |= Q(code__iexact=f"{project_code}_{sequence}_{shot}")
+    shots = Shot.objects.filter(named, project_id=project_id, is_deleted=False)
+    if sequence:
+        shots = shots.filter(
+            Q(sequence__code__iexact=sequence)
+            | Q(sequence__code__iexact=f"{project_code}_{sequence}")
+            | Q(sequence__name__iexact=sequence)
+        )
+    found = list(shots.values_list("id", flat=True).distinct()[:2])
+    return found[0] if len(found) == 1 else None
+
+
+def _find_step_task(shot_id: Any, step: str) -> Any | None:
+    """The one live task of the shot whose department, task type code or task type name is ``step``."""
+    tasks = Task.objects.filter(shot_id=shot_id, is_deleted=False).filter(
+        Q(department__iexact=step)
+        | Q(task_type__code__iexact=step)
+        | Q(task_type__name__iexact=step)
+    )
+    found = list(tasks.values_list("id", flat=True).distinct()[:2])
+    return found[0] if len(found) == 1 else None
+
+
 class RenderJobLinker:
     def __init__(self) -> None:
         self._paths = work_paths()
         self._rules: list[_Rule] = []
+        #: live projects by upper-case code: (id, code)
+        self._projects: dict[str, tuple[Any, str]] = {}
         projects = (
             Project.objects.filter(is_deleted=False)
             .only(
@@ -109,6 +143,7 @@ class RenderJobLinker:
             .order_by("code", "id")
         )
         for project in projects:
+            self._projects.setdefault(project.code.upper(), (project.id, project.code))
             self._add(project.id, LinkRule.WORK_FOLDER, project.work_root, "", project.work_folder)
             self._add(
                 project.id,
@@ -140,9 +175,35 @@ class RenderJobLinker:
                     )
                 )
 
-    def link(self, *, scene_file: str, output_folder: str) -> Link | None:
+    def _by_farm_shot(self, project: str, sequence: str, shot: str, step: str) -> Link | None:
+        found = self._projects.get((project or "").strip().upper())
+        if found is None:
+            return None
+        project_id, project_code = found
+        sequence, shot, step = (sequence or "").strip(), (shot or "").strip(), (step or "").strip()
+        task_id = None
+        if (
+            shot
+            and step
+            and (shot_id := _find_shot(project_id, project_code, sequence, shot)) is not None
+        ):
+            task_id = _find_step_task(shot_id, step)
+        return Link(project_id, task_id, LinkRule.FARM_SHOT)
+
+    def link(
+        self,
+        *,
+        scene_file: str,
+        output_folder: str,
+        farm_project: str = "",
+        farm_sequence: str = "",
+        farm_shot: str = "",
+        farm_department: str = "",
+    ) -> Link | None:
         """The job's project and task (see the module), or ``None`` when no rule fits."""
-        project_only: Link | None = None
+        project_only = self._by_farm_shot(farm_project, farm_sequence, farm_shot, farm_department)
+        if project_only is not None and project_only.task_id is not None:
+            return project_only
         for rule in self._rules:
             path = scene_file if rule.kind == LinkRule.WORK_FOLDER else output_folder
             if not path:

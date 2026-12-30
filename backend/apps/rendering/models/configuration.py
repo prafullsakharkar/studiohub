@@ -17,8 +17,8 @@ class MusterConfiguration(models.Model):
     # Off by default; turning it on needs a successful connection test (as the directory's does).
     enabled = models.BooleanField(default=False)
 
-    # The Dispatcher's web server, such as https://muster.studio.lan:9891 (HTTPS only: Muster's sign-in sends the
-    # password in the address).
+    # The Dispatcher's web server, such as https://muster.studio.lan:9891. Muster's sign-in sends the password in the
+    # address, so plain HTTP is accepted only for a private IP address on the studio network.
     base_url = models.CharField(max_length=512, blank=True, default="")
 
     # PEM of the certificate (or its CA) the web server presents, when it is not one the system trusts.
@@ -29,6 +29,9 @@ class MusterConfiguration(models.Model):
     password = models.TextField(blank=True, default="")
 
     timeout_seconds = models.PositiveSmallIntegerField(default=10)
+
+    # The farm's project codes whose render jobs StudioHub keeps, such as ["GRO"]; every other job is left out.
+    projects = models.JSONField(default=list, blank=True)
 
     last_tested_at = models.DateTimeField(blank=True, null=True)
 

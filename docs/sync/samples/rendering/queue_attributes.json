@@ -1,0 +1,344 @@
+{
+  "_note": "Captured 2026-12-30 from the studio's Muster 9 Dispatcher (GET only), trimmed to these entries; artists renamed, no token.",
+  "request": "GET /api/queue/list?authToken=<token>&$select=jobId,attributes&$skip=<n>&$top=<n>",
+  "answer": {
+    "ResponseData": {
+      "queue": [
+        {
+          "jobId": 2567897,
+          "attributes": {
+            "job_file": {
+              "value": "/ASEX/share/artist.aa/RSM/Bull_render/new/rsm_bullA_cfx_shinLight_withBG_NormalRun_Grey_Render_V04.ma",
+              "state": true,
+              "subst": true
+            },
+            "job_project": {
+              "value": "/ASE/01prj/RSM/prod/shotdev/data/test_render/images/Test/images/July/23_july/v003",
+              "state": true,
+              "subst": true
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1183",
+              "state": true,
+              "subst": false
+            },
+            "MAYADESTINATION": {
+              "value": "",
+              "state": false,
+              "subst": true
+            },
+            "frames_mask": {
+              "value": "RGVmYXVsdAovQVNFLzAxcHJqL1JTTS9wcm9kL3Nob3RkZXYvZGF0YS90ZXN0X3JlbmRlci9pbWFnZXMvVGVzdC9pbWFnZXMvSnVseS8yM19qdWx5L3YwMDMvZGF0YS9saXQwMl9jYW1lcmFfMzYwX2JhY2ttYXN0ZXJMYXllci4jIyMjLmV4cgo=",
+              "state": true,
+              "subst": true
+            }
+          }
+        },
+        {
+          "jobId": 2658456,
+          "attributes": {}
+        },
+        {
+          "jobId": 2664122,
+          "attributes": {
+            "job_file": {
+              "value": "/ASEX/share/artist.cc/hairpinbend_for_render/hairpinbend.ma",
+              "state": true,
+              "subst": true
+            },
+            "job_project": {
+              "value": "/ASE/01prj/G63/prod/shotdev/data/test_render/images/Offline_submissions/2026/Dec/23DEC/V001",
+              "state": true,
+              "subst": true
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1240",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001,1010,1020,1030,1040,1050,1060,1070,1080,1090,1100,1101,1110,1120,1130,1140,1150,1160,1170,1180,1190,1200,1210,1220,1230,1240",
+              "state": true,
+              "subst": true
+            },
+            "MAYADESTINATION": {
+              "value": "/ASE/01prj/G63/prod/shotdev/data/test_render/images/Offline_submissions/2026/Dec/21DEC/V003",
+              "state": false,
+              "subst": true
+            },
+            "frames_mask": {
+              "value": "RGVmYXVsdAovQVNFLzAxcHJqL0c2My9wcm9kL3Nob3RkZXYvZGF0YS90ZXN0X3JlbmRlci9pbWFnZXMvT2ZmbGluZV9zdWJtaXNzaW9ucy8yMDI2L0RlYy8yM0RFQy9WMDAxL2RhdGEvU2V0L1NldF9jYW1fU0FEQV8yNjUwX3N0ZXJlb0NhbWVyYUxlZnQuIyMjIy5leHIK",
+              "state": true,
+              "subst": true
+            }
+          }
+        },
+        {
+          "jobId": 2664515,
+          "attributes": {
+            "job_file": {
+              "value": "/ASE/01prj/NXP/code/ase_pipeline/python_3/prod/ase_tools/Pipeline3/PublishShot/mods/export/export_previz/dummy_render_scene.ma",
+              "state": true,
+              "subst": true
+            },
+            "job_project": {
+              "value": "/ASE/01prj/GRO/prod/shotdev/data/render",
+              "state": true,
+              "subst": true
+            },
+            "start_frame": {
+              "value": "1",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1",
+              "state": true,
+              "subst": false
+            }
+          }
+        },
+        {
+          "jobId": 2665616,
+          "attributes": {
+            "COMMAND": {
+              "value": "/ASE/01prj/NXP/code/ase_pipeline/python_3/prod/ase_tools/scout_render/bin/scout_review --frame_range 1001-1038 --task_uid gro:253:0230:Scout:swapnil_wani:Task_v1 --user_name artist.ee --settings_template pkg-default",
+              "state": true,
+              "subst": false
+            }
+          }
+        },
+        {
+          "jobId": 2665645,
+          "attributes": {
+            "job_file": {
+              "value": "/ASE/01prj/GRO/prod/shotpub/130/0050/lit_scene/chars_ch/source/gro_130_0050_lit_scene_chars_ch_source_v003.ma",
+              "state": true,
+              "subst": false
+            },
+            "job_project": {
+              "value": "/ASE/01prj/GRO/prod/shotdev/data/render",
+              "state": true,
+              "subst": false
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1074",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001-1074",
+              "state": true,
+              "subst": false
+            },
+            "frames_mask": {
+              "value": "RGVmYXVsdAovQVNFLzAxcHJqL0dSTy9wcm9kL3Nob3RkZXYvZGF0YS9yZW5kZXIvaW1hZ2VzL2NoYXJzLzEzMC8wMDUwL2NoYXIxMl9idHkvY2FtXzEzMF8wMDUwX3N0ZXJlb0NhbWVyYUxlZnQvMTMwXzAwNTBfY2hhcnNfY2hhcjEyX2J0eS4jIyMjLmV4cgo=",
+              "state": true,
+              "subst": true
+            }
+          }
+        },
+        {
+          "jobId": 2665710,
+          "attributes": {
+            "job_file": {
+              "value": "/ASE/01prj/GRO/prod/shotpub/130/0010/lit_scene/chars_ch/source/gro_130_0010_lit_scene_chars_ch_source_v017.ma",
+              "state": true,
+              "subst": false
+            },
+            "job_project": {
+              "value": "/ASE/01prj/GRO/prod/shotdev/data/render",
+              "state": true,
+              "subst": false
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001-1001",
+              "state": true,
+              "subst": false
+            }
+          }
+        },
+        {
+          "jobId": 2666128,
+          "attributes": {
+            "COMMAND": {
+              "value": "/ASE/01prj/NXP/code/ase_pipeline/python_3/prod/ase_tools/scout_render/bin/scout_review --frame_range 1001-1210 --task_uid gro:253:0020:Scout:akshay_hanchate:Task_v1 --user_name artist.gg --settings_template pkg-default",
+              "state": true,
+              "subst": false
+            }
+          }
+        },
+        {
+          "jobId": 2666205,
+          "attributes": {
+            "job_file": {
+              "value": "/ASEX/01prj/G63/prod/shotdev/SADA/0240/fx/artist.hh/houdini/For_Lighting/G63_SADA_0240_FX_v06_r01_LGT.hip",
+              "state": true,
+              "subst": false
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1183",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001-1183",
+              "state": true,
+              "subst": false
+            },
+            "ROPSNAME": {
+              "value": "/stage/fxocean_nonTex1",
+              "state": true,
+              "subst": false
+            }
+          }
+        },
+        {
+          "jobId": 2666206,
+          "attributes": {
+            "COMMAND": {
+              "value": "python /ASE/01prj/NXP/code/ase_pipeline/python_3/prod/ase_tools/renderManager/mods/render_transfer.py -f 242412633_gro_130_0230_lit_scene_chars_ch_source_v007 242412635_gro_130_0230_lit_scene_chars_ch_source_v007 242412637_gro_130_0230_lit_scene_chars_ch_source_v007 242412639_gro_130_0230_lit_scene_chars_ch_source_v007 242412641_gro_130_0230_lit_scene_chars_ch_source_v007 242412643_gro_130_0230_lit_scene_chars_ch_source_v007 242412645_gro_130_0230_lit_scene_chars_ch_source_v007 242412647_gro_130_0230_lit_scene_chars_ch_source_v007 242412649_gro_130_0230_lit_scene_chars_ch_source_v007 242412651",
+              "state": true,
+              "subst": false
+            }
+          }
+        },
+        {
+          "jobId": 2666209,
+          "attributes": {
+            "job_file": {
+              "value": "/ASE/01prj/GRO/prod/shotpub/231/0020/lit_scene/chars_ch/source/gro_231_0020_lit_scene_chars_ch_source_v002.ma",
+              "state": true,
+              "subst": false
+            },
+            "job_project": {
+              "value": "/ASE/01prj/GRO/prod/shotdev/data/render",
+              "state": true,
+              "subst": false
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1052",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001,1052",
+              "state": true,
+              "subst": false
+            },
+            "frames_mask": {
+              "value": "RGVmYXVsdAovQVNFLzAxcHJqL0dSTy9wcm9kL3Nob3RkZXYvZGF0YS9yZW5kZXIvaW1hZ2VzL2NoYXJzLzIzMS8wMDIwL2NoYXIwMV9zaGR3QnR5L2NhbV8yMzFfMDAyMF9zdGVyZW9DYW1lcmFMZWZ0LzIzMV8wMDIwX2NoYXJzX2NoYXIwMV9zaGR3QnR5LiMjIyMuZXhyCg==",
+              "state": true,
+              "subst": true
+            }
+          }
+        },
+        {
+          "jobId": 2666216,
+          "attributes": {
+            "job_file": {
+              "value": "/ASE/01prj/G63/prod/shotpub/SADA/0210/lit_scene/chars_spec/source/g63_SADA_0210_lit_scene_chars_spec_source_v003.ma",
+              "state": true,
+              "subst": false
+            },
+            "job_project": {
+              "value": "/ASE/01prj/G63/prod/shotdev/data/render",
+              "state": true,
+              "subst": false
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1067",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001-1067",
+              "state": true,
+              "subst": false
+            },
+            "frames_mask": {
+              "value": "RGVmYXVsdAovQVNFLzAxcHJqL0c2My9wcm9kL3Nob3RkZXYvZGF0YS9yZW5kZXIvaW1hZ2VzL2NoYXJzL1NBREEvMDIxMC9iZzAyX25vblRleC9jYW1fU0FEQV8wMjEwX3N0ZXJlb0NhbWVyYUxlZnQvU0FEQV8wMjEwX2NoYXJzX2JnMDJfbm9uVGV4LiMjIyMuZXhyCg==",
+              "state": true,
+              "subst": true
+            }
+          }
+        },
+        {
+          "jobId": 2666219,
+          "attributes": {
+            "job_file": {
+              "value": "/ASE/01prj/G63/prod/shotpub/SADA/0210/lit_scene/chars_spec/source/g63_SADA_0210_lit_scene_chars_spec_source_v003.ma",
+              "state": true,
+              "subst": false
+            },
+            "job_project": {
+              "value": "/ASE/01prj/G63/prod/shotdev/data/render",
+              "state": true,
+              "subst": false
+            },
+            "start_frame": {
+              "value": "1001",
+              "state": true,
+              "subst": false
+            },
+            "end_frame": {
+              "value": "1067",
+              "state": true,
+              "subst": false
+            },
+            "frames_range": {
+              "value": "1001-1067",
+              "state": true,
+              "subst": false
+            }
+          }
+        }
+      ]
+    },
+    "ResponseStatus": {
+      "Code": 200,
+      "Time": 1798608935,
+      "Description": "OK"
+    }
+  }
+}

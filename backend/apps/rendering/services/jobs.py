@@ -4,7 +4,8 @@ Writing what the farm said into ``RenderJob`` rows (docs/sync CR-111).
 ``RenderJobService.apply`` takes one complete read of the farm's queue (every job it lists, as ``FarmJob``): each job
 is created or brought up to date, and a row the read no longer lists is marked removed, not deleted. A job is linked
 to its project and task while it has no task (``RenderJobLinker``), and to its owner's account while it has none
-(Q-111-2). Only fields that changed are written.
+(Q-111-2: the artist the client read from the job's name, else the farm's login). Only fields that changed are
+written; a job read without its details (``FarmJob.has_details``) keeps the ones it has.
 """
 
 from __future__ import annotations
@@ -17,12 +18,14 @@ from typing import Any
 from django.db import transaction
 
 from apps.rendering.constants.status import FarmKind, LinkRule
-from apps.rendering.domain.farm_job import FarmJob
+from apps.rendering.domain.farm_job import DETAIL_FIELDS, FarmJob
 from apps.rendering.models import RenderJob
 from apps.rendering.services.linking import RenderJobLinker
 
 #: the ``FarmJob`` fields copied as they are onto the row
-_COPIED = tuple(field.name for field in fields(FarmJob) if field.name != "external_id")
+_COPIED = tuple(
+    field.name for field in fields(FarmJob) if field.name not in ("external_id", "has_details")
+)
 
 
 @dataclass
@@ -84,6 +87,8 @@ class RenderJobService:
                 row = RenderJob(farm=farm, external_id=external_id)
             changed: list[str] = []
             for name in _COPIED:
+                if not job.has_details and name in DETAIL_FIELDS:
+                    continue
                 value = getattr(job, name)
                 if name == "progress":
                     value = max(0, min(100, int(value or 0)))
@@ -101,7 +106,14 @@ class RenderJobService:
                     row.owner = owner
                     changed.append("owner")
             if row.task_id is None:
-                link = linker.link(scene_file=row.scene_file, output_folder=row.output_folder)
+                link = linker.link(
+                    scene_file=row.scene_file,
+                    output_folder=row.output_folder,
+                    farm_project=row.farm_project,
+                    farm_sequence=row.farm_sequence,
+                    farm_shot=row.farm_shot,
+                    farm_department=row.farm_department,
+                )
                 project_id = link.project_id if link else None
                 task_id = link.task_id if link else None
                 rule = link.rule if link else LinkRule.NONE

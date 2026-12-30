@@ -17,5 +17,10 @@ urlpatterns = [
         MusterConfigurationViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
         name="render-farm-settings",
     ),
+    path(
+        "settings/test/",
+        MusterConfigurationViewSet.as_view({"post": "test"}),
+        name="render-farm-settings-test",
+    ),
     path("", include(router.urls)),
 ]

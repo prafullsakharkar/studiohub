@@ -1,16 +1,23 @@
 """
-CR-111, Q-111-1: a farm job is tied to its task by its scene file under the project's work folder, then by its
-output under the render folder; codes that fit no task, or several, tie it to the project only; nothing is guessed.
+CR-111, Q-111-1 (amended 2026-12-30): a farm job is tied to its task by the farm's own project, sequence, shot and
+step, then by its scene file under the project's work folder, then by its output under the render folder; codes that
+fit no task, or several, tie it to the project only; nothing is guessed.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from apps.production.models import Project
-from apps.production.tests.factories import ProjectFactory, TaskFactory
+from apps.masterdata.tests.factories import MasterTaskTypeFactory
+from apps.production.models import Project, Shot
+from apps.production.tests.factories import (
+    ProjectFactory,
+    SequenceFactory,
+    ShotFactory,
+    TaskFactory,
+)
 from apps.rendering.constants.status import LinkRule
-from apps.rendering.services.linking import RenderJobLinker, relative_to
+from apps.rendering.services.linking import Link, RenderJobLinker, relative_to
 
 pytestmark = pytest.mark.django_db
 
@@ -165,3 +172,150 @@ class TestTwoProjects:
 
         assert mine is not None and mine.task_id == lighting.pk
         assert their is not None and their.task_id == theirs.pk
+
+
+def _farm(project="RND1", sequence="SQ010", shot="SH0100", step="Lighting", **paths) -> Link:
+    link = _farm_or_none(project, sequence, shot, step, **paths)
+    assert link is not None
+    return link
+
+
+def _farm_or_none(project, sequence, shot, step, **paths) -> Link | None:
+    return RenderJobLinker().link(
+        scene_file=paths.get("scene_file", ""),
+        output_folder=paths.get("output_folder", ""),
+        farm_project=project,
+        farm_sequence=sequence,
+        farm_shot=shot,
+        farm_department=step,
+    )
+
+
+@pytest.fixture
+def gro():
+    """As made on production 2026-12-30: GRO_<seq> sequences named <seq>, GRO_<seq>_<shot> shots named <shot>."""
+    project = ProjectFactory.create(code="GRO")
+    sequence = SequenceFactory.create(project=project, code="GRO_100", name="100")
+    shot = ShotFactory.create(project=project, code="GRO_100_0230", name="0230", sequence=sequence)
+    other = ShotFactory.create(
+        project=project,
+        code="GRO_130_0230",
+        name="0230",
+        sequence=SequenceFactory.create(project=project, code="GRO_130", name="130"),
+    )
+    scout = MasterTaskTypeFactory.create(code="scout", name="Scout", status="active")
+
+    def task(code, on=shot, **extra):
+        return TaskFactory.create(
+            project=project, code=code, shot=on, entity_type="Shot", entity_id=str(on.pk), **extra
+        )
+
+    return {
+        "project": project,
+        "shot": shot,
+        "lighting": task("GRO_100_0230_LGT", department="Lighting"),
+        "scout": task("GRO_100_0230_SCT", task_type=scout),
+        "other_lighting": task("GRO_130_0230_LGT", on=other, department="Lighting"),
+    }
+
+
+class TestFarmShot:
+    def test_the_shot_field_names_the_task_by_the_project_s_codes(self, gro):
+        link = _farm("gro", "100", "0230", "Lighting")
+
+        assert (link.project_id, link.task_id, link.rule) == (
+            gro["project"].pk,
+            gro["lighting"].pk,
+            LinkRule.FARM_SHOT,
+        )
+
+    def test_the_same_shot_number_in_another_sequence_is_another_task(self, gro):
+        assert _farm("GRO", "130", "0230", "lighting").task_id == gro["other_lighting"].pk
+
+    def test_the_step_is_a_task_type_when_it_is_no_department(self, gro):
+        assert _farm("GRO", "100", "0230", "Scout").task_id == gro["scout"].pk
+
+    def test_a_shot_whose_code_differs_is_found_by_its_name(self, gro):
+        odd = ShotFactory.create(
+            project=gro["project"], code="GRO_ODD_77", name="0777", sequence=gro["shot"].sequence
+        )
+        task = TaskFactory.create(
+            project=gro["project"],
+            code="GRO_ODD_77_LGT",
+            shot=odd,
+            entity_type="Shot",
+            entity_id=str(odd.pk),
+            department="Lighting",
+        )
+
+        assert _farm("GRO", "100", "0777", "Lighting").task_id == task.pk
+
+    def test_codes_written_as_studiohub_s_own_are_found_too(self, project, shot, lighting):
+        assert _farm("RND1", "SQ010", "SH0100", "Lighting").task_id == lighting.pk
+
+    def test_without_a_sequence_the_shot_alone_must_be_one(self, gro, project, shot, lighting):
+        assert _farm("RND1", "", "SH0100", "Lighting").task_id == lighting.pk
+        # GRO's 0230 is a shot of two sequences: nothing is guessed.
+        link = _farm("GRO", "", "0230", "Lighting")
+        assert (link.project_id, link.task_id) == (gro["project"].pk, None)
+
+    def test_a_step_no_task_has_or_two_tasks_share_ties_the_project_only(self, gro):
+        assert _farm("GRO", "100", "0230", "Compositing").task_id is None
+        TaskFactory.create(
+            project=gro["project"],
+            code="GRO_100_0230_LGT2",
+            shot=gro["shot"],
+            entity_type="Shot",
+            entity_id=str(gro["shot"].pk),
+            department="Lighting",
+        )
+
+        link = _farm("GRO", "100", "0230", "Lighting")
+        assert (link.project_id, link.task_id, link.rule) == (
+            gro["project"].pk,
+            None,
+            LinkRule.FARM_SHOT,
+        )
+
+    def test_a_deleted_shot_or_task_is_not_found(self, gro):
+        type(gro["lighting"]).objects.filter(pk=gro["lighting"].pk).update(is_deleted=True)
+        assert _farm("GRO", "100", "0230", "Lighting").task_id is None
+
+        Shot.objects.filter(pk=gro["shot"].pk).update(is_deleted=True)
+        assert _farm("GRO", "100", "0230", "Scout").task_id is None
+
+    def test_a_project_studiohub_does_not_have_falls_back_to_the_folders(self, project, lighting):
+        link = _farm("G63", "SADA", "0210", "Lighting", scene_file=SCENE)
+
+        assert (link.task_id, link.rule) == (lighting.pk, LinkRule.WORK_FOLDER)
+
+    def test_no_codes_and_no_folders_is_no_link(self, gro):
+        assert _farm_or_none("XYZ", "", "", "") is None
+
+    def test_a_folder_that_names_the_task_wins_over_a_shot_field_that_does_not(
+        self, project, lighting
+    ):
+        link = _farm("RND1", "SQ010", "SH9999", "Lighting", scene_file=SCENE)
+
+        assert (link.task_id, link.rule) == (lighting.pk, LinkRule.WORK_FOLDER)
+
+    def test_the_shot_field_wins_over_the_folders_when_both_name_a_task(
+        self, project, shot, lighting
+    ):
+        comp = TaskFactory.create(
+            project=project,
+            code="SH0100_CMP",
+            shot=shot,
+            entity_type="Shot",
+            entity_id=str(shot.pk),
+            department="Compositing",
+        )
+
+        link = _farm("RND1", "SQ010", "SH0100", "Compositing", scene_file=SCENE)
+
+        assert (link.task_id, link.rule) == (comp.pk, LinkRule.FARM_SHOT)
+
+    def test_a_deleted_project_is_not_linked(self, gro):
+        Project.objects.filter(pk=gro["project"].pk).update(is_deleted=True)
+
+        assert _farm_or_none("GRO", "100", "0230", "Lighting") is None

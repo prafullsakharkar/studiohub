@@ -211,16 +211,63 @@ class TestSettings:
         "url",
         [
             "http://muster:9890",
+            "http://muster.studio.lan:9890",
+            "http://8.8.8.8:9890",
+            "ftp://192.168.1.33",
             "muster:9891",
             "https://muster:9891/api/login",
             "https://u:p@muster:9891",
         ],
     )
-    def test_only_an_https_address_of_the_server_is_taken(self, manager, url):
+    def test_only_https_or_plain_http_to_a_private_address_is_taken(self, manager, url):
         response = _api(manager).patch(SETTINGS, {"base_url": url}, format="json")
 
         assert response.status_code == 400
         assert "base_url" in response.json().get("errors", response.json())
+
+    @pytest.mark.parametrize(
+        "url", ["http://192.168.1.33:9890", "http://10.0.0.5:9890", "https://muster:9891"]
+    )
+    def test_https_or_a_private_ip_over_http_is_taken(self, manager, url):
+        response = _api(manager).patch(SETTINGS, {"base_url": url + "/"}, format="json")
+
+        assert response.status_code == 200, response.content
+        assert response.json()["base_url"] == url
+
+    def test_the_projects_to_follow_are_upper_cased_without_repeats(self, manager):
+        response = _api(manager).patch(
+            SETTINGS, {"projects": ["gro", " GRO ", "", "g63"]}, format="json"
+        )
+
+        assert response.status_code == 200, response.content
+        assert response.json()["projects"] == ["GRO", "G63"]
+
+    @pytest.mark.parametrize("projects", [["GR O"], ["a/b"], "GRO"])
+    def test_a_project_that_is_not_a_code_is_refused(self, manager, projects):
+        assert (
+            _api(manager).patch(SETTINGS, {"projects": projects}, format="json").status_code == 400
+        )
+
+    def test_turning_the_sync_on_needs_a_project_to_follow(self, manager):
+        MusterConfiguration.objects.update_or_create(
+            pk=1,
+            defaults={
+                "base_url": "http://192.168.1.33:9890",
+                "username": "studiohub",
+                "password": secret.encrypt("x"),
+                "last_tested_at": SEEN,
+            },
+        )
+
+        response = _api(manager).patch(SETTINGS, {"enabled": True}, format="json")
+        assert response.status_code == 400
+        assert "projects" in str(response.json())
+
+        response = _api(manager).patch(
+            SETTINGS, {"enabled": True, "projects": ["GRO"]}, format="json"
+        )
+        assert response.status_code == 200, response.content
+        assert MusterConfiguration.objects.get().enabled is True
 
     def test_turning_the_sync_on_needs_a_passed_test(self, manager):
         response = _api(manager).patch(
@@ -255,3 +302,25 @@ class TestSettings:
             assert "password" not in (row.after_values or {})
             assert "password" not in (row.before_values or {})
             assert "s3cret!" not in str(row.after_values)
+
+
+SETTINGS_TEST = "/api/v1/rendering/settings/test/"
+
+
+class TestConnectionTestRoute:
+    def test_only_a_farm_manager_runs_it(self, lead):
+        assert _api(lead).post(SETTINGS_TEST).status_code == 403
+
+    def test_it_answers_what_the_test_found(self, manager, monkeypatch):
+        from apps.rendering.services import sync
+
+        monkeypatch.setattr(
+            sync.MusterSyncService,
+            "test_connection",
+            classmethod(lambda cls: {"ok": False, "reason": "timeout", "detail": "slow"}),
+        )
+
+        response = _api(manager).post(SETTINGS_TEST)
+
+        assert response.status_code == 200
+        assert response.json() == {"ok": False, "reason": "timeout", "detail": "slow"}

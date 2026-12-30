@@ -18,8 +18,9 @@ class RenderJobStatus(models.TextChoices):
 
 
 class LinkRule(models.TextChoices):
-    """How a job was tied to its project and task (Q-111-1)."""
+    """How a job was tied to its project and task (Q-111-1, amended 2026-12-30)."""
 
     NONE = "", "Not linked"
+    FARM_SHOT = "farm_shot", "The farm's project, sequence, shot and step"
     WORK_FOLDER = "work_folder", "Scene in the task's work folder"
     RENDER_FOLDER = "render_folder", "Output in the task's render folder"

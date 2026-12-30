@@ -38,3 +38,21 @@ folders; it knows nothing of StudioHub's projects, tasks or permissions.
   knows them, and a second farm needs only a second client.
 - The status mapping and the client are written from responses captured from the studio's own Dispatcher
   (`docs/sync/samples/rendering/`), not from Muster's documentation, which lists no job status values.
+
+## Amendment 2026-12-30: what the studio's Dispatcher showed
+
+Read from the studio's Dispatcher (read only; [`docs/sync/samples/rendering/`](../sync/samples/rendering/)) and decided
+by the owner (CR-111, "Amended 2026-12-30"):
+
+- **Decision 1:** not the whole queue. Only the render jobs of the farm projects named in the settings (`projects`,
+  the owner: "we just want the GRO project jobs not others", "only render jobs") are kept; nothing else is stored.
+  Each minute the sync reads the queue's job fields only (about 5 MB); a job's scene file, frames and output are read
+  once, when StudioHub does not have it yet, from that job to the end of the queue, which lists the oldest first.
+- **Decision 2:** the farm's own codes come first. Muster's Shot field (`gro/100/0230/Lighting`) or the job's name
+  names the project, sequence, shot and step; the task is that shot's one live task whose department or task type
+  is the step. The folder rules follow. The owner is the artist in the job's name (the farm logins are shared),
+  matched to the directory login of that username. As before, nothing is guessed and no farm field grants access.
+- **Decision 4:** plain HTTP is accepted to a private IP address only (the studio's Dispatcher serves no HTTPS); a
+  name or a public address still needs HTTPS.
+- Muster's status numbers are read from the studio's queue and its chunks, not from documentation; a number not in
+  the table is `other`, with the number kept.

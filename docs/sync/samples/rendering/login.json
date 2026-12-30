@@ -1,0 +1,25 @@
+{
+  "_note": "Captured 2026-12-30 from the studio's Muster 9 Dispatcher (GET only), trimmed to these entries; artists renamed, no token.",
+  "request": "GET /api/login?username=<username>&password=<password>",
+  "answer": {
+    "ResponseData": {
+      "account": "studiohub",
+      "authToken": "<token>",
+      "allowedRights": "18446744073709551615",
+      "forbiddenRights": "0",
+      "isDirectoryServer": false,
+      "isConstrainToHomeFolder": false,
+      "enableHomeFolder": false,
+      "homeFolderId": -1,
+      "allowedPools": "",
+      "forbiddenPools": "",
+      "allowedTemplates": "",
+      "forbiddenTemplates": ""
+    },
+    "ResponseStatus": {
+      "Code": 200,
+      "Time": 1798610498,
+      "Description": "OK"
+    }
+  }
+}
