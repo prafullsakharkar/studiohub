@@ -214,7 +214,7 @@ services:
   assistant-model:
     logging: *default-logging
     profiles: ["assistant"]
-    image: ollama/ollama:0.34.4@sha256:8262851b2846b87c649eddf3e76beb270c52f4d1bc94559f47efde16b0841551
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     restart: always
     user: "10003:10003"
     environment:
