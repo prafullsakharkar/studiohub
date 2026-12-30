@@ -25,6 +25,7 @@ import {
   Activity,
   Network,
   Cpu,
+  Server,
   Users,
   MapPin,
   Layers,
@@ -302,6 +303,14 @@ export const Sidebar: React.FC = () => {
           label: 'Needs attention',
           icon: Siren,
           permissions: ['project.view', 'task.view', 'version.view'],
+        },
+        {
+          // CR-111: the toolbar project's render jobs on the Muster farm, read only
+          id: 'farm',
+          to: '/farm',
+          label: 'Render farm',
+          icon: Server,
+          permissions: ['render.view'],
         },
         {
           id: 'reviews',

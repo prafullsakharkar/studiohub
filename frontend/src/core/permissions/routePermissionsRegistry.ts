@@ -44,6 +44,12 @@ export const ROUTE_PERMISSIONS_REGISTRY: Record<string, RoutePermissionMetadata>
     name: 'Needs attention',
     permissions: ['project.view', 'task.view', 'version.view'],
   },
+  // CR-111 (Q-111-5): the project's render jobs, for whoever holds render.view (leads, supervisors, production)
+  '/farm': {
+    path: '/farm',
+    name: 'Render farm',
+    permissions: ['render.view'],
+  },
   '/workspace': {
     path: '/workspace',
     name: 'Workspace',

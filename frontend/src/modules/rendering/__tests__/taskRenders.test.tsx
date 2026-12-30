@@ -14,7 +14,8 @@ import { mockFetch } from '@/test/fetchMock';
 import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
-import { RENDER_REFRESH_MS, TaskRenders, isLive, refreshEvery } from '../components/TaskRenders';
+import { RENDER_REFRESH_MS, isLive, refreshEvery } from '../components/jobParts';
+import { TaskRenders } from '../components/TaskRenders';
 
 // CR-111: one task's render jobs, captured from the backend (docs/sync/tools/test_capture_render_jobs.py).
 type Captured<T = unknown> = { status: number; body: T };

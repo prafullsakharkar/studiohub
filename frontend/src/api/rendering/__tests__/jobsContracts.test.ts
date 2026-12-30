@@ -11,10 +11,35 @@ const keys = (o: object) => Object.keys(o).sort();
 const ids = (name: string) => flow[name].body.results.map((r) => r.external_id);
 
 describe('render job type matches the captured responses', () => {
-  it.each(['task_jobs_first_sync', 'task_jobs_assignee', 'task_jobs_lead', 'task_jobs_on_farm'])('every row of %s has exactly the typed fields', (name) => {
+  it.each(['task_jobs_first_sync', 'task_jobs_assignee', 'task_jobs_lead', 'task_jobs_on_farm', 'farm_lead', 'farm_running', 'farm_not_linked', 'farm_other_artist'])('every row of %s has exactly the typed fields', (name) => {
     expect(flow[name].status).toBe(200);
     expect(flow[name].body.results.length).toBeGreaterThan(0);
     for (const row of flow[name].body.results) expect(keys(row)).toEqual(keys(RENDER_JOB_KEYS));
+  });
+});
+
+describe('the rules the Farm page relies on', () => {
+  it('lists the project’s jobs to a lead, newest submitted first, with a job not linked to any task', () => {
+    expect(ids('farm_lead')).toEqual(['2666300', '2666230', '2666209', '2666310', '2666180', '2666150']);
+    expect(flow.farm_not_linked.body.results.map((r) => [r.task_id, r.project_code, r.farm_sequence, r.farm_shot])).toEqual([[null, 'GRO', '130', '1040']]);
+  });
+
+  it('filters by state, which keeps a job the farm dropped; removed=false leaves it out, as the strip counts', () => {
+    expect(ids('farm_running')).toEqual(['2666300', '2666209']);
+    expect(ids('farm_on_farm')).not.toContain('2666209');
+    expect(flow.farm_count_running.body).toMatchObject({ count: 1 });
+    expect(flow.farm_count_running.body.results).toHaveLength(1);
+  });
+
+  it('searches the task’s shot and the artist, and sorts by progress', () => {
+    expect(ids('farm_search_shot')).toEqual(['2666310']);
+    expect(ids('farm_search_artist')).toEqual(['2666310']);
+    expect(flow.farm_by_progress.body.results.map((r) => r.progress)).toEqual([100, 100, 62, 37, 12, 0]);
+  });
+
+  it('shows an artist without render.view only their own renders and their tasks’', () => {
+    expect(ids('farm_other_artist')).toEqual(['2666310']);
+    expect(ids('farm_other_artist_mine')).toEqual(['2666310']);
   });
 });
 

@@ -17,7 +17,8 @@ Phase R1 reads the studio's Muster 9 farm; nothing is sent to it.
 | A job's chunks | not built: the Dispatcher's `chunks/list` ignored `jobId` |
 | Settings → Render farm (`/settings/system/render-farm`, `render.farm.manage`) | built (frontend `modules/rendering`) |
 | The task page's **Renders** tab (`modules/rendering/components/TaskRenders.tsx`, `GET rendering/jobs/?task=`) | built |
-| Farm page, Renders on the shot page, My Work chip | not started |
+| The Farm page (`/farm`, `render.view`; `modules/rendering/farm.tsx`) | built |
+| Renders on the shot page, My Work chip | not started |
 
 ## The studio's Dispatcher
 
@@ -132,6 +133,17 @@ job's artist and holders of `render.view`): the task's jobs newest first, with t
 Done, Failed; the farm's own words as the tooltip), progress, frames, the artist, when submitted and finished, the scene
 file and the farm's job id. A job the farm no longer lists is **Gone from the farm**, never still rendering. The tab
 asks again every minute while a job on screen can still change, and pages like the other lists (CR-113).
+
+**The Farm page** (`/farm`, Render farm in the sidebar after Needs attention, for holders of `render.view`: leads,
+supervisors, production and administrators): every render job of the project chosen in the toolbar, and of that
+project only (no project chosen: "Choose a project in the toolbar.", nothing asked). A strip counts the jobs the farm
+still lists by state (Rendering, Queued, Paused, Failed, Done), asked again every minute while something renders or
+waits. The list: the job, its task (linking to the task's Renders tab; a job whose shot and step match no StudioHub
+task shows the farm's sequence and shot and "not linked"), state, progress, frames, artist, submitted, finished;
+search (job, artist, task or shot), filters by state, still on the farm or gone, linked to a task or not, and Mine;
+sorting; CSV export; pages; asked again every minute while a job on screen can change. Read only: no New, edit or
+delete (`render.create` is an `unbacked` rule, so not even a superuser is offered New). A state filter alone still
+lists a job the farm dropped in its last state; the strip and "Still on the farm" leave it out.
 
 ## Settings
 

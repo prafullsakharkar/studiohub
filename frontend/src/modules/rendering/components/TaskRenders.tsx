@@ -1,43 +1,9 @@
 import type React from 'react';
 import { renderJobKeys, renderJobsApi } from '@/api/rendering/jobs';
-import type { RenderJob, RenderJobStatus } from '@/api/rendering/jobs';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
-import { formatDateTime } from '@/core/locale/studioLocale';
 import { Pagination } from '@/shared/components/Pagination';
-import { StatusBadge } from '@/shared/components/StatusBadge';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
-
-/** The farm reads the queue every minute (CR-111, Q-111-3): while a render is still going, ask as often. */
-export const RENDER_REFRESH_MS = 60_000;
-
-const LABELS: Record<RenderJobStatus, string> = {
-  queued: 'Queued',
-  running: 'Rendering',
-  paused: 'Paused',
-  completed: 'Done',
-  failed: 'Failed',
-  other: 'Other',
-};
-
-/** Still on the farm and not finished, so its state can still change. */
-export const isLive = (job: RenderJob) => !job.removed_at && (job.status === 'queued' || job.status === 'running' || job.status === 'paused');
-
-/** How often to ask again: every minute while one of the jobs on screen can still change, else never. */
-export const refreshEvery = (rows: RenderJob[]) => (rows.some(isLive) ? RENDER_REFRESH_MS : false);
-
-const frames = (job: RenderJob) => (job.first_frame !== null && job.last_frame !== null ? `${job.first_frame}–${job.last_frame}` : '—');
-const when = (iso: string | null) => (iso ? formatDateTime(iso) : '—');
-
-const JobState: React.FC<{ job: RenderJob }> = ({ job }) =>
-  job.removed_at ? (
-    <span title={`Last seen ${LABELS[job.status].toLowerCase()} (${job.farm_status}), ${formatDateTime(job.removed_at)}`}>
-      <StatusBadge status="archived" label="Gone from the farm" />
-    </span>
-  ) : (
-    <span title={job.farm_status}>
-      <StatusBadge status={job.status} label={LABELS[job.status]} />
-    </span>
-  );
+import { JobState, frames, refreshEvery, when } from './jobParts';
 
 /**
  * A task's render jobs on the farm (CR-111), newest first: the task page's Renders tab. Read only; the backend shows

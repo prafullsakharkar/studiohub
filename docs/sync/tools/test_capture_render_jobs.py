@@ -23,7 +23,7 @@ import pytest
 OUT = Path(os.environ["SYNC_SAMPLES_OUT"])
 SETTINGS = "/api/v1/rendering/settings/"
 JOBS = "/api/v1/rendering/jobs/"
-SCENE = "/ASE/01prj/GRO/prod/shotpub/100/0230/lit_scene/chars_ch/source/gro_100_0230_lit_scene_chars_ch_source_{v}.ma"
+SCENE = "/ASE/01prj/GRO/prod/shotpub/{seq}/{shot}/lit_scene/chars_ch/source/gro_{seq}_{shot}_lit_scene_chars_ch_source_{v}.ma"
 
 
 def call(client, method, path, data=None):
@@ -42,15 +42,29 @@ def call(client, method, path, data=None):
     }
 
 
-def _job(job_id, version, layer, status, progress, created, *, started=0, ended=0, paused=False):
+def _job(
+    job_id,
+    version,
+    layer,
+    status,
+    progress,
+    created,
+    *,
+    started=0,
+    ended=0,
+    paused=False,
+    seq="100",
+    shot="0230",
+    artist="first.last",
+):
     return {
         "jobId": job_id,
-        "jobName": f"gro_100_0230_lit_scene_chars_ch_source_{version}_1001_1052_first.last_{layer}",
+        "jobName": f"gro_{seq}_{shot}_lit_scene_chars_ch_source_{version}_1001_1052_{artist}_{layer}",
         "templateId": 104,
         "objectType": 0,
         "packetType": 1,
         "project": "GRO",
-        "shot": "gro/100/0230/Lighting",
+        "shot": f"gro/{seq}/{shot}/Lighting",
         "owner": "admin",
         "status": status,
         "progress": progress,
@@ -81,6 +95,30 @@ FIRST = [
 ]
 
 
+# Two more at the second sync, for the Farm page: one on a shot StudioHub does not have yet (linked to the project
+# only), one on another artist's task.
+FARM = [
+    _job(2666300, "v001", "bty", 2, 12.0, 1798607000, started=1798607010, seq="130", shot="1040"),
+    _job(
+        2666310,
+        "v003",
+        "bty",
+        1024,
+        100.0,
+        1798604000,
+        started=1798604010,
+        ended=1798605000,
+        shot="0240",
+        artist="other.artist",
+    ),
+]
+
+
+def _codes(name):
+    parts = name.split("_")
+    return {"seq": parts[1], "shot": parts[2], "v": parts[8]}
+
+
 class StandIn:
     """The Dispatcher, answering with ``jobs``."""
 
@@ -99,7 +137,7 @@ class StandIn:
     def attributes(self, *, skip, top):
         return {
             str(job["jobId"]): {
-                "job_file": {"value": SCENE.format(v=job["jobName"].split("_")[8]), "state": True},
+                "job_file": {"value": SCENE.format(**_codes(job["jobName"])), "state": True},
                 "start_frame": {"value": "1001", "state": True},
                 "end_frame": {"value": "1052", "state": True},
             }
@@ -143,6 +181,9 @@ def test_capture_render_jobs(monkeypatch):
     )
     lead_user = person("lead@example.test", "lead-artist")
     other_user = person("other.artist@example.test", "artist")
+    ExternalIdentity.objects.create(
+        user=other_user, subject="uid-other.artist", username="other.artist"
+    )
 
     project = ProjectFactory.create(code="GRO", name="GRO")
     for user in (artist_user, lead_user, other_user):
@@ -158,6 +199,19 @@ def test_capture_render_jobs(monkeypatch):
         entity_id=str(shot.pk),
         department="Lighting",
         assignee=artist_user,
+    )
+    other_shot = ShotFactory.create(
+        project=project, code="GRO_100_0240", name="0240", sequence=sequence
+    )
+    TaskFactory.create(
+        project=project,
+        code="GRO_100_0240_LGT",
+        title="Lighting",
+        shot=other_shot,
+        entity_type="Shot",
+        entity_id=str(other_shot.pk),
+        department="Lighting",
+        assignee=other_user,
     )
 
     stand_in = {"client": StandIn(FIRST)}
@@ -181,7 +235,7 @@ def test_capture_render_jobs(monkeypatch):
     flow = {"task_jobs_first_sync": call(as_user(artist_user), "GET", task_jobs)}
 
     # The farm dropped the running job: StudioHub keeps it, with removed_at.
-    stand_in["client"] = StandIn([job for job in FIRST if job["jobId"] != 2666209])
+    stand_in["client"] = StandIn([job for job in FIRST if job["jobId"] != 2666209] + FARM)
     MusterSyncService.run()
     flow["task_jobs_assignee"] = call(as_user(artist_user), "GET", task_jobs)
     flow["task_jobs_lead"] = call(as_user(lead_user), "GET", task_jobs)
@@ -192,6 +246,23 @@ def test_capture_render_jobs(monkeypatch):
     flow["task_jobs_page_2_of_2"] = call(
         as_user(artist_user), "GET", task_jobs + "&page_size=2&page=2"
     )
+
+    # The Farm page: the toolbar's project, as a lead (render.view), with its filters, and the counts of its strip.
+    lead = as_user(lead_user)
+    farm = f"{JOBS}?project={project.pk}"
+    flow["farm_lead"] = call(lead, "GET", farm)
+    flow["farm_running"] = call(lead, "GET", farm + "&status=running")
+    flow["farm_not_linked"] = call(lead, "GET", farm + "&linked=false")
+    flow["farm_on_farm"] = call(lead, "GET", farm + "&removed=false")
+    flow["farm_search_shot"] = call(lead, "GET", farm + "&search=GRO_100_0240")
+    flow["farm_search_artist"] = call(lead, "GET", farm + "&search=other.artist")
+    flow["farm_by_progress"] = call(lead, "GET", farm + "&ordering=-progress")
+    flow["farm_count_running"] = call(
+        lead, "GET", farm + "&status=running&removed=false&page_size=1"
+    )
+    # Without render.view: their own renders and their tasks' only.
+    flow["farm_other_artist"] = call(as_user(other_user), "GET", farm)
+    flow["farm_other_artist_mine"] = call(as_user(other_user), "GET", farm + "&owner=me")
 
     out = OUT / "rendering" / "_render_jobs_flow.json"
     out.parent.mkdir(parents=True, exist_ok=True)
