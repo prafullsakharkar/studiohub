@@ -1,5 +1,5 @@
 {
- "_source": "docs/sync/tools/perm_catalog.py (Phase 0, backend @ sync/phase-0-discovery); + identity.directory.manage, identity.user.require_mfa (CR-40, from init_platform.PERMISSION_SPECS); + masterdata.partner.view, held by org-admin, production-admin, vfx-supervisor, and delivery.view withdrawn from artist (CR-53, from init_platform); + project.view_budget, held by platform-admin, org-admin, production-admin (CR-55, from init_platform); + note.update, held by org-admin, production-admin, vfx-supervisor, lead-artist, and note.delete, held by org-admin, production-admin, vfx-supervisor (review-pipeline RP-2, from init_platform; both checked in the notes views, not through a permission_map); + publishing.template.manage, held by org-admin, production-admin (platform-admin holds all), enforced by the path-template views (review-pipeline RP-4, Q-RP-23, from init_platform); + production.purge, held by platform-admin only (all codes), enforced by the Archived items views (CR-68, from init_platform); + file.delete, held by org-admin, production-admin, vfx-supervisor (platform-admin holds all), asked by core's attachment views, not through a permission_map (CR-52, from init_platform); + task.approve, held by org-admin, production-admin, vfx-supervisor (platform-admin holds all), enforced by tasks/{id}/reopen/ and the status workflow (CR-71, from init_platform); + assistant.use, held by org-admin, org-member, production-admin, vfx-supervisor, lead-artist, artist (platform-admin holds all), asked by the assistant service, not by the backend (CR-102, from init_platform)",
+ "_source": "docs/sync/tools/perm_catalog.py (Phase 0, backend @ sync/phase-0-discovery); + identity.directory.manage, identity.user.require_mfa (CR-40, from init_platform.PERMISSION_SPECS); + masterdata.partner.view, held by org-admin, production-admin, vfx-supervisor, and delivery.view withdrawn from artist (CR-53, from init_platform); + project.view_budget, held by platform-admin, org-admin, production-admin (CR-55, from init_platform); + note.update, held by org-admin, production-admin, vfx-supervisor, lead-artist, and note.delete, held by org-admin, production-admin, vfx-supervisor (review-pipeline RP-2, from init_platform; both checked in the notes views, not through a permission_map); + publishing.template.manage, held by org-admin, production-admin (platform-admin holds all), enforced by the path-template views (review-pipeline RP-4, Q-RP-23, from init_platform); + production.purge, held by platform-admin only (all codes), enforced by the Archived items views (CR-68, from init_platform); + file.delete, held by org-admin, production-admin, vfx-supervisor (platform-admin holds all), asked by core's attachment views, not through a permission_map (CR-52, from init_platform); + task.approve, held by org-admin, production-admin, vfx-supervisor (platform-admin holds all), enforced by tasks/{id}/reopen/ and the status workflow (CR-71, from init_platform); + assistant.use, held by org-admin, org-member, production-admin, vfx-supervisor, lead-artist, artist (platform-admin holds all), asked by the assistant service, not by the backend (CR-102, from init_platform); + render.view, held by org-admin, production-admin, vfx-supervisor, lead-artist, and render.farm.manage (platform-admin holds all), enforced by the rendering views (CR-111, from init_platform)",
  "catalog": [
   "asset.create",
   "asset.delete",
@@ -80,6 +80,8 @@
   "publishing.template.manage",
   "publishing.update",
   "publishing.view",
+  "render.farm.manage",
+  "render.view",
   "review.approve",
   "review.create",
   "review.delete",
@@ -285,7 +287,9 @@
  "role_permissions": {
   "platform-admin": [
    "<ALL>",
-   "project.view_budget"
+   "project.view_budget",
+   "render.farm.manage",
+   "render.view"
   ],
   "org-admin": [
    "asset.create",
@@ -341,6 +345,7 @@
    "publishing.template.manage",
    "publishing.update",
    "publishing.view",
+   "render.view",
    "review.approve",
    "review.create",
    "review.delete",
@@ -453,6 +458,7 @@
    "publishing.template.manage",
    "publishing.update",
    "publishing.view",
+   "render.view",
    "review.approve",
    "review.create",
    "review.delete",
@@ -550,6 +556,7 @@
    "publishing.revoke",
    "publishing.update",
    "publishing.view",
+   "render.view",
    "review.approve",
    "review.create",
    "review.delete",
@@ -625,6 +632,7 @@
    "project.view",
    "publishing.create",
    "publishing.view",
+   "render.view",
    "review.create",
    "review.update",
    "review.view",

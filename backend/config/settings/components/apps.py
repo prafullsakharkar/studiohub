@@ -34,6 +34,7 @@ LOCAL_APPS = [
     "apps.scheduling",
     "apps.masterdata",
     "apps.notifications",
+    "apps.rendering",
 ]
 
 INSTALLED_APPS = (

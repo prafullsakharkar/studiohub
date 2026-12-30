@@ -80,6 +80,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "production.send_session_notes",
         "schedule": crontab(minute="*/15"),
     },
+    # The Muster farm's jobs of the followed projects, every minute while the sync is on (CR-111, Q-111-3).
+    "rendering-sync-muster": {
+        "task": "rendering.sync_muster",
+        "schedule": crontab(minute="*"),
+    },
 }
 
 # Review media runs on its own queue, consumed only by the `celery-media` worker, which has ffmpeg.

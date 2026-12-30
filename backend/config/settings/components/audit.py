@@ -12,3 +12,7 @@ TRACK_RETENTION_DAYS = settings.track_retention_days
 
 # Background Jobs rows, one per Celery task run (CR-97).
 BACKGROUND_JOB_RETENTION_DAYS = settings.background_job_retention_days
+
+# Tasks run so often that only their failed runs are Background Jobs rows (CR-112): the farm sync runs every minute
+# and shows its own state on Settings -> Render farm.
+BACKGROUND_JOB_QUIET_TASKS = ("rendering.sync_muster",)

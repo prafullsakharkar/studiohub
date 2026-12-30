@@ -200,6 +200,10 @@ export const PERMISSION_MAP: Readonly<Record<string, PermissionRule>> = {
   'page.data_platform': unbacked(REMOVED),
   'testing.view': unbacked('In-app QA runner removed in Phase 1.'),
 
+  // --- Read only by design ---
+  // The render farm is only read (CR-111): no route creates or changes a render job, so the Farm list offers no New.
+  'render.create': unbacked('StudioHub only reads the render farm (CR-111); jobs are submitted from Maya.'),
+
   // --- Field-level gates ---
   'field.artist.rate.view': codes('Rates are gated by schedule.view_rates.', 'schedule.view_rates'),
   'field.people.compensation.view': codes('PersonSerializer gates sensitive fields.', 'masterdata.person.view_sensitive'),

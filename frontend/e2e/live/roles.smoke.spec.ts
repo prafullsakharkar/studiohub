@@ -6,7 +6,7 @@ import { expect, signIn, test, watch, type RoleKey } from './fixtures';
  * send a request that comes back 401 (the session must hold) or 5xx.
  */
 export const ROUTES = [
-  '/dashboard', '/my-work', '/my-team', '/dailies', '/sign-off', '/attention', '/workspace', '/clients', '/vendors', '/people', '/departments', '/teams', '/platform/catalog', '/positions',
+  '/dashboard', '/my-work', '/my-team', '/dailies', '/sign-off', '/attention', '/farm', '/workspace', '/clients', '/vendors', '/people', '/departments', '/teams', '/platform/catalog', '/positions',
   '/offices', '/settings/account/profile', '/settings/account/security', '/settings/account/sessions',
   '/settings/account/tokens', '/access/roles', '/projects', '/shots', '/assets', '/tasks', '/task-templates', '/timelogs',
   '/automations', '/media', '/playlists', '/versions', '/publishing', '/publishing/files', '/publishing/files/bulk',
@@ -15,7 +15,7 @@ export const ROUTES = [
   '/scheduling/leaves', '/scheduling/events', '/scheduling/milestones', '/scheduling/holidays', '/scheduling/calendars',
   '/calendar', '/settings/system/values', '/settings/system/flags', '/settings/system/themes',
   '/settings/system/localizations', '/settings/system/categories', '/settings/system/definitions',
-  '/settings/system/tags', '/platform/health', '/system-logs', '/platform/admin', '/audit', '/jobs', '/change-logs',
+  '/settings/system/tags', '/settings/system/render-farm', '/platform/health', '/system-logs', '/platform/admin', '/audit', '/jobs', '/change-logs',
   '/error-logs', '/login-history', '/tracks', '/activity',
 ];
 
@@ -27,11 +27,11 @@ const SETTINGS_SYSTEM = ['/settings/system/values', '/settings/system/flags', '/
  * Clients and vendors: production admin, supervisor and the platform administrator only; deliveries: not the artist (CR-53).
  */
 const ROLES: Array<{ role: RoleKey; label: string; shown: string[]; refused: string[] }> = [
-  { role: 'manager', label: 'platform administrator (superuser, MFA)', shown: ['/dashboard', '/my-work', '/attention', '/my-team', '/dailies', '/sign-off', '/projects', '/shots', '/deliveries', '/scheduling', '/access/roles', '/platform/health', '/system-logs', ...SETTINGS_SYSTEM], refused: [] },
-  { role: 'producer', label: 'production admin', shown: ['/dashboard', '/my-work', '/attention', '/my-team', '/dailies', '/sign-off', '/projects', '/shots', '/deliveries', '/clients', '/vendors', '/scheduling', '/publishing/storage-roots', '/audit', ...SETTINGS_SYSTEM], refused: ['/access/roles', '/platform/health', '/system-logs'] },
-  { role: 'supervisor', label: 'vfx supervisor', shown: ['/dashboard', '/my-work', '/attention', '/my-team', '/dailies', '/sign-off', '/projects', '/shots', '/deliveries', '/clients', '/vendors', '/scheduling', '/automations', '/audit'], refused: ['/access/roles', '/platform/health', ...SETTINGS_SYSTEM] },
-  { role: 'lead', label: 'lead artist', shown: ['/dashboard', '/my-work', '/attention', '/my-team', '/dailies', '/projects', '/shots', '/deliveries', '/scheduling', '/audit'], refused: ['/access/roles', '/platform/health', '/automations', '/clients', '/vendors', '/sign-off', ...SETTINGS_SYSTEM] },
-  { role: 'artist', label: 'seeded artist', shown: ['/dashboard', '/my-work', '/attention', '/projects', '/shots', '/scheduling'], refused: ['/my-team', '/access/roles', '/platform/health', '/automations', '/audit', '/jobs', '/publishing/files/bulk', '/dailies', '/sign-off', '/deliveries', '/clients', '/vendors', ...SETTINGS_SYSTEM] },
+  { role: 'manager', label: 'platform administrator (superuser, MFA)', shown: ['/dashboard', '/my-work', '/attention', '/farm', '/my-team', '/dailies', '/sign-off', '/projects', '/shots', '/deliveries', '/scheduling', '/access/roles', '/platform/health', '/system-logs', '/settings/system/render-farm', ...SETTINGS_SYSTEM], refused: [] },
+  { role: 'producer', label: 'production admin', shown: ['/dashboard', '/my-work', '/attention', '/farm', '/my-team', '/dailies', '/sign-off', '/projects', '/shots', '/deliveries', '/clients', '/vendors', '/scheduling', '/publishing/storage-roots', '/audit', ...SETTINGS_SYSTEM], refused: ['/access/roles', '/platform/health', '/system-logs', '/settings/system/render-farm'] },
+  { role: 'supervisor', label: 'vfx supervisor', shown: ['/dashboard', '/my-work', '/attention', '/farm', '/my-team', '/dailies', '/sign-off', '/projects', '/shots', '/deliveries', '/clients', '/vendors', '/scheduling', '/automations', '/audit'], refused: ['/access/roles', '/platform/health', '/settings/system/render-farm', ...SETTINGS_SYSTEM] },
+  { role: 'lead', label: 'lead artist', shown: ['/dashboard', '/my-work', '/attention', '/farm', '/my-team', '/dailies', '/projects', '/shots', '/deliveries', '/scheduling', '/audit'], refused: ['/access/roles', '/platform/health', '/automations', '/clients', '/vendors', '/sign-off', '/settings/system/render-farm', ...SETTINGS_SYSTEM] },
+  { role: 'artist', label: 'seeded artist', shown: ['/dashboard', '/my-work', '/attention', '/projects', '/shots', '/scheduling'], refused: ['/my-team', '/access/roles', '/platform/health', '/automations', '/audit', '/jobs', '/publishing/files/bulk', '/dailies', '/sign-off', '/deliveries', '/clients', '/vendors', '/farm', '/settings/system/render-farm', ...SETTINGS_SYSTEM] },
   // A user with no role sees only the "No access yet" page on every route of the app shell (NoRoleGuard, f37003e2).
   { role: 'selfmfa', label: 'user with no role', shown: [], refused: ROUTES },
 ];

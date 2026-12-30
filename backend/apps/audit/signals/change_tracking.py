@@ -255,6 +255,8 @@ _TRACKED_MODEL_PATHS = (
     "apps.identity.models.GroupMember",
     "apps.identity.models.GroupRole",
     "apps.identity.models.RolePermission",
+    # The render farm connection (CR-111); the password and certificate are excluded (audit_exclude_fields).
+    "apps.rendering.models.MusterConfiguration",
 )
 
 

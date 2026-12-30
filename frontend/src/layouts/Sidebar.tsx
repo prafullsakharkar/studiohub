@@ -25,6 +25,7 @@ import {
   Activity,
   Network,
   Cpu,
+  Server,
   Users,
   MapPin,
   Layers,
@@ -304,6 +305,14 @@ export const Sidebar: React.FC = () => {
           permissions: ['project.view', 'task.view', 'version.view'],
         },
         {
+          // CR-111: the toolbar project's render jobs on the Muster farm, read only
+          id: 'farm',
+          to: '/farm',
+          label: 'Render farm',
+          icon: Server,
+          permissions: ['render.view'],
+        },
+        {
           id: 'reviews',
           to: '/reviews',
           label: 'Reviews',
@@ -356,7 +365,7 @@ export const Sidebar: React.FC = () => {
     {
       // Every system settings screen, under the same codes as its route (routePermissionsRegistry):
       // settings.view for the settings app, identity.directory.manage for the directory (LDAP),
-      // production.purge for the archived items of every project (CR-68).
+      // production.purge for the archived items of every project (CR-68), render.farm.manage for the render farm (CR-111).
       title: 'SETTINGS',
       items: [
         { id: 'settings-values', to: '/settings/system/values', label: 'System settings', icon: Sliders, permissions: ['settings.view'] },
@@ -368,6 +377,7 @@ export const Sidebar: React.FC = () => {
         { id: 'settings-tags', to: '/settings/system/tags', label: 'Tags', icon: Tags, permissions: ['settings.view'] },
         { id: 'settings-directory', to: '/settings/system/directory', label: 'Directory (LDAP)', icon: KeyRound, permissions: ['identity.directory.manage'] },
         { id: 'settings-archive', to: '/settings/system/archive', label: 'Archived items', icon: ArchiveRestore, permissions: ['production.purge'] },
+        { id: 'settings-render-farm', to: '/settings/system/render-farm', label: 'Render farm', icon: Cpu, permissions: ['render.farm.manage'] },
       ],
     },
     {

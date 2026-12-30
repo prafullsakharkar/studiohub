@@ -50,6 +50,8 @@ urlpatterns = [
     # Scheduling (resources, events, leaves)
     path("scheduling/", include("apps.scheduling.api.urls")),
     path("notifications/", include("apps.notifications.api.urls")),
+    # Rendering (the render farm's jobs, read only; docs/sync CR-111)
+    path("rendering/", include("apps.rendering.api.urls")),
     # Masterdata (catalog, platform, organization config)
     path("", include(("apps.masterdata.api.urls", "masterdata"))),
 ]

@@ -342,6 +342,7 @@ class TestFreshInitialMigrations:
             "masterdata",
             "notifications",
             "production",
+            "rendering",
         ):
             names = sorted(name for label, name in loader.disk_migrations if label == app)
             assert names and names[0] == "0001_initial", (app, names)

@@ -272,6 +272,17 @@ class Settings(BaseSettings):
     directory_login_force_off: bool = Field(default=False, alias="DIRECTORY_LOGIN_FORCE_OFF")
 
     ####################################################################
+    # Render farm (Muster, docs/sync CR-111)
+    ####################################################################
+
+    # Fernet key(s) protecting the Muster service account's password at rest, a key of its own.
+    # Comma-separated for rotation: the first key encrypts, every key decrypts. Empty: the password
+    # cannot be saved or read, so StudioHub never reaches the farm (fails closed).
+    render_farm_encryption_key: SecretStr = Field(
+        default=SecretStr(""), alias="RENDER_FARM_ENCRYPTION_KEY"
+    )
+
+    ####################################################################
     # Published file storage roots
     ####################################################################
 
@@ -479,6 +490,15 @@ class Settings(BaseSettings):
         return tuple(
             entry.strip()
             for entry in self.directory_encryption_key.get_secret_value().split(",")
+            if entry.strip()
+        )
+
+    @property
+    def render_farm_encryption_keys(self) -> tuple[str, ...]:
+        # A plain property, like mfa_encryption_keys: never in a dump or repr.
+        return tuple(
+            entry.strip()
+            for entry in self.render_farm_encryption_key.get_secret_value().split(",")
             if entry.strip()
         )
 

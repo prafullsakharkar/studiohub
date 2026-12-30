@@ -98,6 +98,7 @@ PRODUCTION_AREAS = {
     "playlist",
     "workflow",
     "audit",
+    "render",  # the project's render farm (CR-111)
 }
 
 
