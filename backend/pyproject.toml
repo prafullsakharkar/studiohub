@@ -49,7 +49,6 @@ dependencies = [
     # Typing
     "typing-extensions>=4.15",
     # Background scheduling
-    "croniter",
     # File watching
     "watchfiles",
     # Retry logic
