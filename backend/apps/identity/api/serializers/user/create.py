@@ -36,6 +36,11 @@ class UserCreateSerializer(
         """
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("user with this email already exists.")
+        # CR-114: a deleted login's e-mail was an unhandled 500 (the service's check looks at every login).
+        if User.objects.deleted().filter(email__iexact=value).exists():
+            from apps.identity.exceptions.account import EmailTakenByDeletedLogin
+
+            raise EmailTakenByDeletedLogin()
 
         return value
 

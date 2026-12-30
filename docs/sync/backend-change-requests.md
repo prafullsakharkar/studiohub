@@ -3822,3 +3822,81 @@ sets none; `samples/rendering/_render_jobs_flow.json` is a bare array. The route
 fail without the change); the samples captured again, with two pages of two
 (`samples/rendering/_render_jobs_flow.json`); `renderJobsApi.list` is a `listFetcher`, the Renders tab uses
 `usePaginatedList` and `Pagination`, and a test checks it asks again after a minute only while a job can change.
+
+### CR-114: restore brings back a deleted or archived login (**APPROVED** 2026-12-30, A/A/A)
+
+Asked for on 2026-12-30, after swapnil.wani's login on the dev site could only be brought back from a shell.
+
+**Problem.** Four faults in one place, each checked through the API as a platform administrator on the test database
+(a throwaway probe, rolled back):
+
+| Request | Today |
+|---|---|
+| `DELETE identity/users/{id}/` | 204; `is_deleted` true, **`is_active` left true** |
+| `GET`, `POST …/restore/`, `POST …/activate/` on that login | **404** each; the list leaves it out |
+| `POST identity/users/` with the deleted login's e-mail (any case) | **500**: an unhandled `ValueError("User with this email already exists.")` (an active login's e-mail is a 400) |
+| `POST …/archive/`, then `POST …/restore/` | 200 "User restored successfully.", but the login **stays inactive** |
+
+So no route can bring back a deleted login (the restore route is the one route meant for it, and it cannot find it);
+its e-mail is taken for good, with a server error, and CR-96's **Add from directory** answers `email_taken` for that
+person; and the Account tab's **Restore** ("Restore this archived login?") does nothing to an archived login. On the
+dev site swapnil.wani was in the directory, his person record still pointed at his deleted login (so its Account
+tab could only fail), and the only way back was `UserService.restore`/`activate` from a shell.
+
+**Evidence.**
+- `UserViewSet.get_object` reads `UserSelector.get_queryset`, which starts from `User.objects`, and `UserManager`
+  answers `alive()` rows only (`apps/identity/managers/user.py`); `restore` is a detail action, so it looks among
+  live logins only.
+- `UserService.restore` is `SoftDeleteService.restore`: `is_deleted = False`, nothing else. `archive` is
+  `_close_account` (`is_active = False`, sessions, tokens and keys ended) and leaves `is_deleted` false, so restoring
+  an archived login changes nothing.
+- `UserValidator.validate_email_unique` looks in `User.all_objects` and raises a bare `ValueError`; the serializer's
+  own unique check looks at live logins only, so only a deleted login's e-mail reaches the `ValueError`.
+- `SoftDeleteService.delete` sets `is_deleted` only; such a login cannot sign in (authentication reads live logins),
+  but it stays "active".
+
+**Change.**
+1. **Find it.** For a caller who sees every user (a superuser, staff, or a holder of an ADMIN-priority role, CR-107's
+   rule; anyone else is unchanged), `retrieve` and `restore` also find a deleted login, and the list takes
+   `?deleted=true` (deleted logins only; the default stays live only). Every row carries `is_deleted`.
+2. **Restore brings it back, able to sign in.** `restore` clears `is_deleted` and, when the login is inactive (archived,
+   or deleted after being deactivated), activates it through `UserService.activate`: the tokens suspended with the
+   account come back, a deliberately revoked one does not (as today). It keeps `identity.user.restore` and
+   SEC-AUTHZ-06 (no login that outranks the caller). A live, active login answers 200 with nothing changed. (A 409
+   for "another login took its e-mail meanwhile" was proposed here and left out when applied: the database's
+   `uniq_identity_user_email_lower` covers deleted logins too, so it can never happen.)
+3. **Delete closes it.** `DELETE` also runs `_close_account` (inactive; sessions, tokens and keys ended), so a deleted
+   login is never "active".
+4. **No 500.** `POST identity/users/` with a deleted login's e-mail is a 400 on `email`, code `email_taken_deleted`,
+   so the screen can offer Restore. (Applied without the deleted login's `id` in the answer: the screen finds it with
+   `?deleted=true&email=`, which only those who may restore it are answered, so the refusal tells nobody more than
+   that the address is taken.)
+- Backend tests for each line of the table above (each fails without its change); `docs/identity/CONTRACTS.md`
+  API-ID-01 and SEC-AUTHZ-06's list unchanged in substance.
+- Frontend (same branch): the Account tab reads a deleted login (`is_deleted`) and offers **Restore** only for a
+  deleted or inactive login ("Restore this login so the person can sign in again?"), Deactivate/Archive only for an
+  active one; a new login refused with `email_taken_deleted` offers to restore that login instead. The samples are
+  captured again.
+
+**Why no frontend workaround.** The browser cannot read or restore a login the API does not find, and cannot turn a
+500 into a reason.
+
+**Questions for the owner:**
+- **Q-114-1, what restore does.**
+  - **A (recommended):** undelete and, when inactive, activate: the person can sign in again in one step, as the
+    screen promises.
+  - **B:** undelete only; **Activate** stays a second step.
+- **Q-114-2, where deleted logins show.**
+  - **A (recommended):** on the person's Account tab (their person still points at the login) and in
+    `?deleted=true` for scripts; no new screen.
+  - **B:** also a **Deleted** filter on Access → People.
+- **Q-114-3, `DELETE` closes the account (change 3).**
+  - **A (recommended):** yes, as archive does.
+  - **B:** leave `DELETE` as it is.
+
+**Applied** 2026-12-30 on `fix/restore-deleted-accounts` (`docs/sync/backend-cr-114-verification.md`), as approved
+(A/A/A) with the two corrections above. `UserSelector.get_queryset` (`retrieve` and `restore` reach deleted logins,
+`?deleted=true` lists them, both only for `sees_everyone`), `UserService.restore` and `delete`,
+`EmailTakenByDeletedLogin` (`apps/identity/exceptions/account.py`), `is_deleted` on every users answer; no migration.
+Tests: `apps/identity/tests/security/test_cr114_restore_logins.py`; samples: `identity/_restore_logins_cr114_flow.json`
+(`docs/sync/tools/test_capture_restore_logins_cr114.py`).
