@@ -46,7 +46,7 @@ Every minute while `enabled` (beat `rendering.sync_muster`; a lock in the cache 
    removed.
 
 A failure writes no job and leaves `last_sync_error`, a fixed sentence (`muster_client.REASONS`); a queue with no
-entries while StudioHub holds jobs is a bad answer, not every job removed. Each run is a Background Jobs row (CR-97).
+entries while StudioHub holds jobs is a bad answer, not every job removed. A run is a Background Jobs row only when it fails (CR-112).
 
 **Status** (Muster's numbers, read from the queue and its chunks): 1 idle → `queued`; 2 in progress, 4 in progress
 with warnings → `running`; 8 in progress with errors → `failed`; 1024 completed, 2048 completed with warnings →

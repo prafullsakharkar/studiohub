@@ -117,3 +117,6 @@ These are two commits, so the dead code is removed in its own:
 - **The workers and beat need the new code:** they record, since the receivers connect in each process's `AuditConfig.ready`. A web process that sends a task records it as queued.
 - **Nothing to set:** the default is 30 days.
 - **Rows start with the deploy:** there is no history before it.
+
+**Amended by CR-112 (2026-12-30):** a task named in `BACKGROUND_JOB_QUIET_TASKS` (by default `rendering.sync_muster`,
+every minute) is recorded only when a run fails; its runs that work, wait, retry or are revoked write no row.

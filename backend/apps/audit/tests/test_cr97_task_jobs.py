@@ -14,7 +14,9 @@ from typing import cast
 
 import pytest
 from celery import Task, signals
+from django.conf import settings
 from django.db import connection, transaction
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from kombu import pools
@@ -306,3 +308,45 @@ def test_a_real_worker_records_queued_then_started_then_completed():
         BackgroundJob.STATUS_FAILED,
         "ValueError: disk full writing plate",
     )
+
+
+QUIET = ("tests.cr97.ok", "tests.cr97.boom", "tests.cr97.queued", "tests.cr97.retry_once")
+
+
+class TestQuietTasks:
+    """CR-112: a task named in ``BACKGROUND_JOB_QUIET_TASKS`` is a row only when a run of it fails."""
+
+    def test_the_farm_sync_is_quiet_by_default(self):
+        assert settings.BACKGROUND_JOB_QUIET_TASKS == ("rendering.sync_muster",)
+
+    @override_settings(BACKGROUND_JOB_QUIET_TASKS=QUIET)
+    def test_a_quiet_run_that_works_leaves_no_row(self):
+        result = ok_task.apply(args=(PRIVATE,))
+
+        assert result.get() == {"who": PRIVATE}
+        assert not BackgroundJob.objects.filter(job_id=result.id).exists()
+
+    @override_settings(BACKGROUND_JOB_QUIET_TASKS=QUIET)
+    def test_a_quiet_run_that_fails_is_a_failed_row_with_its_error(self):
+        result = boom_task.apply(args=("plate",), throw=False)
+
+        row = _row(result.id)
+        assert (row.status, row.error_message, row.description) == (
+            BackgroundJob.STATUS_FAILED,
+            "ValueError: disk full writing plate",
+            "tests.cr97.boom",
+        )
+        assert row.completed_at is not None
+
+    @override_settings(BACKGROUND_JOB_QUIET_TASKS=QUIET)
+    def test_a_quiet_task_sent_or_retried_writes_nothing(self):
+        task_id = _send(queued_task, PRIVATE)
+        retried = retry_once_task.apply(throw=False)
+
+        assert not BackgroundJob.objects.filter(job_id__in=[task_id, retried.id]).exists()
+
+    @override_settings(BACKGROUND_JOB_QUIET_TASKS=("tests.cr97.boom",))
+    def test_other_tasks_are_recorded_as_before(self):
+        result = ok_task.apply(args=(PRIVATE,))
+
+        assert _row(result.id).status == BackgroundJob.STATUS_COMPLETED

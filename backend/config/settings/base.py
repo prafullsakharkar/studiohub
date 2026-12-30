@@ -18,6 +18,7 @@ from .components.apps import INSTALLED_APPS
 from .components.audit import (
     API_REQUEST_RETENTION_DAYS,
     AUDIT_RETENTION_DAYS,
+    BACKGROUND_JOB_QUIET_TASKS,
     BACKGROUND_JOB_RETENTION_DAYS,
     TRACK_RETENTION_DAYS,
 )

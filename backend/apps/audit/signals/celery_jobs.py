@@ -16,6 +16,9 @@ Celery state only.
 
 Recording never breaks a task or the code that sends it: each write runs in its own savepoint, and a
 failure is logged and dropped.
+
+A task named in ``BACKGROUND_JOB_QUIET_TASKS`` (CR-112) is recorded only when it fails: a run that worked,
+waited, was retried or was revoked writes nothing, so a task that runs every minute does not bury the page.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ import logging
 from typing import Any
 
 from celery import signals
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -58,6 +62,10 @@ def _record(
         return
     try:
         model = _model()
+        if name in getattr(settings, "BACKGROUND_JOB_QUIET_TASKS", ()) and (
+            fields.get("status") != model.STATUS_FAILED
+        ):
+            return  # CR-112: a quiet task's run is a row only when it fails
         with transaction.atomic():
             updated = model.objects.filter(job_id=task_id).update(
                 **fields, updated_at=timezone.now()

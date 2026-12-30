@@ -3737,5 +3737,45 @@ rule mutation-checked. **Waiting for the samples:** the Muster client, its statu
 have; a failure writes nothing and leaves `last_sync_error`; an empty queue is not taken as every job removed), the
 beat task `rendering.sync_muster` with a lock, `POST rendering/settings/test/` (`ok`, `reason`, `detail`), the farm-shot
 linking rule, `projects`, `farm_sequence`/`farm_shot`. Checked against the real Dispatcher read only: 1,554 GRO render
-jobs, every status mapped, an artist on 1,544. **Not built:** chunks, the frontend. **Open:** every run is a Background
-Jobs row (CR-97), 1,440 a day kept 30 days.
+jobs, every status mapped, an artist on 1,544. **Not built:** chunks, the frontend. A run is a Background Jobs row only when it
+fails (CR-112).
+
+### CR-112: a frequent task's quiet runs stay off Background Jobs (**APPLIED** on `feature/muster-farm`)
+
+Asked for on 2026-12-30 ("yes start with CR-112"), after CR-111's farm sync.
+
+**Problem.** CR-97 records every Celery task run as a `BackgroundJob` row. The farm sync `rendering.sync_muster`
+runs every minute (CR-111, Q-111-3): 1,440 rows a day, about 43,000 kept for `BACKGROUND_JOB_RETENTION_DAYS` (30).
+They would bury the Background Jobs page, whose other tasks run hourly at most (beat's most frequent is
+`production.sweep_review_media`, every 10 minutes), and the rows say nothing a person needs: the sync's own state
+(`last_synced_at`, `last_sync_error`) is on Settings → Render farm.
+
+**Evidence.** `apps/audit/signals/celery_jobs.py`: `on_publish`, `on_prerun`, `on_postrun`, `on_failure`,
+`on_retry` and `on_revoked` all call `_record(task_id, name, ...)`; nothing leaves a task out. A farm that does not
+answer is not a task failure: `MusterSyncService.run` catches it and writes `last_sync_error`, so the task completes.
+
+**Change.**
+- A setting `BACKGROUND_JOB_QUIET_TASKS` (`config/settings/components/audit.py`), a tuple of task names, default
+  `("rendering.sync_muster",)`; the audit app reads it and names no other app's task in its code.
+- In `_record`: for a task named there, nothing is written unless the write makes the row `failed` (`on_failure`,
+  `on_postrun` with `FAILURE`), which makes the row as today. So a run that crashes (a bug, the database gone) is on
+  the page with its error; a run that worked, waited or was retried is not. A quiet task's row that exists is left
+  as it is.
+- Tests in `apps/audit/tests/` (a quiet task's success leaves no row, its failure makes one with the error, another
+  task unchanged); `docs/apps/` and CR-97's note updated.
+
+**Why no frontend workaround.** A filter on the page would still keep 43,000 rows in the table and in the purge.
+
+**Not included.** Counting or sampling quiet runs; changing the retention.
+
+**Questions for the owner:**
+- **Q-112-1, which runs of a quiet task are kept.**
+  - **A (recommended):** only failed ones, as above.
+  - **B:** none at all.
+- **Q-112-2, where the list lives.**
+  - **A (recommended):** the setting, defaulting to the farm sync, changeable per server by settings only.
+  - **B:** a fixed list in the audit app.
+
+**Approved 2026-12-30 with A for Q-112-1 and Q-112-2. Applied** the same day: `BACKGROUND_JOB_QUIET_TASKS`
+(`config/settings/components/audit.py`, imported in `base.py`), the check in `celery_jobs._record`; 5 tests in
+`apps/audit/tests/test_cr97_task_jobs.py` (`TestQuietTasks`), both rules mutation-checked.
