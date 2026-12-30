@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, AlertCircle, Archive, CheckCircle2, CheckSquare, ChevronLeft, Clapperboard, Clock, Copy, Edit, FileText, GitBranch, HardDrive, Layers, LayoutGrid, Film, Paperclip, Plus, RotateCcw, UserCheck } from 'lucide-react';
+import { Activity, AlertCircle, Archive, CheckCircle2, CheckSquare, ChevronLeft, Clapperboard, Clock, Copy, Cpu, Edit, FileText, GitBranch, HardDrive, Layers, LayoutGrid, Film, Paperclip, Plus, RotateCcw, UserCheck } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -13,6 +13,7 @@ import { ReopenShotDialog } from '@/modules/production/work/ReopenShotDialog';
 import { EntityNotesTab } from '@/modules/production/work/EntityNotes';
 import { EntityTasksPanel, ShotAssetsPanel, WorkHistoryPanel } from '@/modules/production/work/panels';
 import { EntityMediaTab, EntityReviewsTab, EntityVersionsTab } from '@/modules/production/review/EntityRecords';
+import { ShotRenders } from '@/modules/rendering';
 import { Button } from '@/shared/components/Button';
 import { LoadingSpinner } from '@/shared/components/LoadingSpinner';
 import { ScrollableTabs, type TabItem } from '@/shared/components/tabs/ScrollableTabs';
@@ -25,6 +26,7 @@ const TABS: TabItem[] = [
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
   { id: 'assets', label: 'Assets', icon: Layers },
   { id: 'versions', label: 'Versions', icon: GitBranch },
+  { id: 'renders', label: 'Renders', icon: Cpu },
   { id: 'reviews', label: 'Reviews', icon: Film },
   { id: 'notes', label: 'Notes', icon: FileText },
   { id: 'media', label: 'Media & Files', icon: HardDrive },
@@ -178,6 +180,7 @@ export const ShotWorkspacePage: React.FC = () => {
       {tab === 'tasks' && <EntityTasksPanel target={{ ...entity, code: shot.code }} />}
       {tab === 'assets' && <ShotAssetsPanel shot={shot} />}
       {tab === 'versions' && <EntityVersionsTab entity={entity} />}
+      {tab === 'renders' && <ShotRenders shotId={shot.id} />}
       {tab === 'reviews' && <EntityReviewsTab entity={entity} />}
       {tab === 'notes' && <EntityNotesTab target={{ ...entity, code: shot.code, name: shot.name }} />}
       {tab === 'media' && <EntityMediaTab entity={entity} />}

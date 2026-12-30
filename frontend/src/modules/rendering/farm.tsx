@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type React from 'react';
-import { Link } from 'react-router-dom';
 import { renderJobKeys, renderJobsApi } from '@/api/rendering/jobs';
 import type { RenderJob } from '@/api/rendering/jobs';
 import { formatNumber } from '@/core/locale/studioLocale';
 import type { DirectoryListConfig } from '@/modules/directory/types';
 import { cn } from '@/shared/utils/cn';
-import { JobState, RENDER_REFRESH_MS, frames, refreshEvery, when } from './components/jobParts';
+import { JobState, JobTaskCell, RENDER_REFRESH_MS, frames, refreshEvery, when } from './components/jobParts';
 
 /** The tiles of the strip: jobs the farm still lists, by state (a job the farm dropped keeps its last state). */
 export const FARM_TILES = [
@@ -47,18 +46,6 @@ export const FarmStats: React.FC<{ projectId: string }> = ({ projectId }) => {
     </dl>
   );
 };
-
-/** The task a job is linked to, or the farm's own sequence and shot when StudioHub has no such task (yet). */
-export const JobTaskCell: React.FC<{ job: RenderJob }> = ({ job }) =>
-  job.task_id ? (
-    <Link to={`/tasks/${job.task_id}?tab=renders`} className="text-cyan-300 hover:underline">
-      {job.task_code}
-    </Link>
-  ) : (
-    <span className="text-slate-400" title="No StudioHub task matches this job's shot and step">
-      {[job.farm_sequence, job.farm_shot].filter(Boolean).join('/') || '—'} · not linked
-    </span>
-  );
 
 /**
  * `/farm`: every render job of the toolbar's project the caller may see (CR-111, Q-111-5: `render.view` sees the

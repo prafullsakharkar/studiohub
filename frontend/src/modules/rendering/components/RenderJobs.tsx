@@ -3,17 +3,23 @@ import { renderJobKeys, renderJobsApi } from '@/api/rendering/jobs';
 import { QueryBoundary } from '@/components/system/QueryBoundary';
 import { Pagination } from '@/shared/components/Pagination';
 import { usePaginatedList } from '@/shared/data/usePaginatedList';
-import { JobState, frames, refreshEvery, when } from './jobParts';
+import { JobState, JobTaskCell, frames, refreshEvery, when } from './jobParts';
 
 /**
- * A task's render jobs on the farm (CR-111), newest first: the task page's Renders tab. Read only; the backend shows
- * them to the task's assignee, the job's artist and holders of `render.view` (Q-111-5).
+ * Render jobs on the farm (CR-111), newest first, in pages (CR-113), asked again every minute while one on screen can
+ * still change. Read only; the backend shows a job to its task's assignee, the job's artist and holders of
+ * `render.view` (Q-111-5), so each person sees only those.
  */
-export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => {
+const RenderJobsTable: React.FC<{ filters: { task: string } | { shot: string }; label: string; empty: string; showTask?: boolean }> = ({
+  filters,
+  label,
+  empty,
+  showTask = false,
+}) => {
   const list = usePaginatedList({
-    queryKey: [...renderJobKeys.lists(), 'task', taskId],
+    queryKey: [...renderJobKeys.lists(), ...Object.entries(filters).flat()],
     fetchPage: renderJobsApi.list,
-    filters: { task: taskId },
+    filters,
     refetchInterval: refreshEvery,
   });
   const rows = list.rows;
@@ -25,13 +31,14 @@ export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => {
       onRetry={() => void list.refetch()}
       entityName="renders"
       isEmpty={rows.length === 0}
-      empty={{ title: 'No renders', description: 'Render jobs of this task on the farm show here about a minute after they are submitted.' }}
+      empty={{ title: 'No renders', description: empty }}
     >
       <div className="table-scroll">
-        <table aria-label="Renders of this task" className="w-full text-xs">
+        <table aria-label={label} className="w-full text-xs">
           <thead className="bg-slate-900 text-left text-slate-400">
             <tr>
               <th className="py-1 pr-3">Render</th>
+              {showTask && <th className="py-1 pr-3">Task</th>}
               <th className="py-1 pr-3">State</th>
               <th className="py-1 pr-3">Progress</th>
               <th className="py-1 pr-3">Frames</th>
@@ -50,6 +57,11 @@ export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => {
                     {job.template ? `${job.template} · ` : ''}job {job.external_id}
                   </div>
                 </td>
+                {showTask && (
+                  <td className="py-1.5 pr-3 whitespace-nowrap">
+                    <JobTaskCell job={job} />
+                  </td>
+                )}
                 <td className="py-1.5 pr-3">
                   <JobState job={job} />
                 </td>
@@ -67,3 +79,25 @@ export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => {
     </QueryBoundary>
   );
 };
+
+/** The task page's Renders tab: the task's render jobs. */
+export const TaskRenders: React.FC<{ taskId: string }> = ({ taskId }) => (
+  <RenderJobsTable
+    filters={{ task: taskId }}
+    label="Renders of this task"
+    empty="Render jobs of this task on the farm show here about a minute after they are submitted."
+  />
+);
+
+/**
+ * The shot page's Renders tab: the render jobs of every task of the shot (`?shot=` goes through the job's task, so a job
+ * no task matches is on the Farm page only), each with its task.
+ */
+export const ShotRenders: React.FC<{ shotId: string }> = ({ shotId }) => (
+  <RenderJobsTable
+    filters={{ shot: shotId }}
+    label="Renders of this shot"
+    empty="Render jobs of this shot’s tasks on the farm show here about a minute after they are submitted."
+    showTask
+  />
+);

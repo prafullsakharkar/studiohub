@@ -56,6 +56,7 @@ def _job(
     seq="100",
     shot="0230",
     artist="first.last",
+    step="Lighting",
 ):
     return {
         "jobId": job_id,
@@ -64,7 +65,7 @@ def _job(
         "objectType": 0,
         "packetType": 1,
         "project": "GRO",
-        "shot": f"gro/{seq}/{shot}/Lighting",
+        "shot": f"gro/{seq}/{shot}/{step}",
         "owner": "admin",
         "status": status,
         "progress": progress,
@@ -110,6 +111,24 @@ FARM = [
         ended=1798605000,
         shot="0240",
         artist="other.artist",
+    ),
+]
+
+
+# One more at a third sync, for the shot page: a compositing render of the same shot by another artist, so the shot's
+# Renders tab lists two tasks.
+SHOT = [
+    _job(
+        2666400,
+        "v001",
+        "comp",
+        1024,
+        100.0,
+        1798608000,
+        started=1798608010,
+        ended=1798608600,
+        artist="other.artist",
+        step="Compositing",
     ),
 ]
 
@@ -205,6 +224,19 @@ def test_capture_render_jobs(monkeypatch):
     )
     TaskFactory.create(
         project=project,
+        code="GRO_100_0230_CMP",
+        title="Compositing",
+        shot=shot,
+        entity_type="Shot",
+        entity_id=str(shot.pk),
+        department="Compositing",
+        assignee=other_user,
+    )
+    quiet_shot = ShotFactory.create(
+        project=project, code="GRO_100_0250", name="0250", sequence=sequence
+    )
+    TaskFactory.create(
+        project=project,
         code="GRO_100_0240_LGT",
         title="Lighting",
         shot=other_shot,
@@ -263,6 +295,16 @@ def test_capture_render_jobs(monkeypatch):
     # Without render.view: their own renders and their tasks' only.
     flow["farm_other_artist"] = call(as_user(other_user), "GET", farm)
     flow["farm_other_artist_mine"] = call(as_user(other_user), "GET", farm + "&owner=me")
+
+    # The shot page: a third sync adds the shot's compositing render; ?shot= goes through the job's task.
+    stand_in["client"] = StandIn([job for job in FIRST if job["jobId"] != 2666209] + FARM + SHOT)
+    MusterSyncService.run()
+    shot_jobs = f"{JOBS}?shot={shot.pk}"
+    flow["shot_jobs_lead"] = call(lead, "GET", shot_jobs)
+    flow["shot_jobs_artist"] = call(as_user(artist_user), "GET", shot_jobs)
+    flow["shot_jobs_other_artist"] = call(as_user(other_user), "GET", shot_jobs)
+    flow["shot_jobs_none"] = call(lead, "GET", f"{JOBS}?shot={quiet_shot.pk}")
+    flow["shot_jobs_page_1_of_2"] = call(lead, "GET", shot_jobs + "&page_size=4")
 
     out = OUT / "rendering" / "_render_jobs_flow.json"
     out.parent.mkdir(parents=True, exist_ok=True)

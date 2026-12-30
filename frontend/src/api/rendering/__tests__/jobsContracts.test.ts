@@ -11,7 +11,7 @@ const keys = (o: object) => Object.keys(o).sort();
 const ids = (name: string) => flow[name].body.results.map((r) => r.external_id);
 
 describe('render job type matches the captured responses', () => {
-  it.each(['task_jobs_first_sync', 'task_jobs_assignee', 'task_jobs_lead', 'task_jobs_on_farm', 'farm_lead', 'farm_running', 'farm_not_linked', 'farm_other_artist'])('every row of %s has exactly the typed fields', (name) => {
+  it.each(['task_jobs_first_sync', 'task_jobs_assignee', 'task_jobs_lead', 'task_jobs_on_farm', 'farm_lead', 'farm_running', 'farm_not_linked', 'farm_other_artist', 'shot_jobs_lead', 'shot_jobs_artist'])('every row of %s has exactly the typed fields', (name) => {
     expect(flow[name].status).toBe(200);
     expect(flow[name].body.results.length).toBeGreaterThan(0);
     for (const row of flow[name].body.results) expect(keys(row)).toEqual(keys(RENDER_JOB_KEYS));
@@ -40,6 +40,25 @@ describe('the rules the Farm page relies on', () => {
   it('shows an artist without render.view only their own renders and their tasks’', () => {
     expect(ids('farm_other_artist')).toEqual(['2666310']);
     expect(ids('farm_other_artist_mine')).toEqual(['2666310']);
+  });
+});
+
+describe('the rules the shot page relies on', () => {
+  it('lists every task’s renders of the shot to a lead, and only the jobs a person may see to an artist', () => {
+    expect(flow.shot_jobs_lead.body.results.map((r) => [r.external_id, r.task_code])).toEqual([
+      ['2666400', 'GRO_100_0230_CMP'],
+      ['2666230', 'GRO_100_0230_LGT'],
+      ['2666209', 'GRO_100_0230_LGT'],
+      ['2666180', 'GRO_100_0230_LGT'],
+      ['2666150', 'GRO_100_0230_LGT'],
+    ]);
+    expect(new Set(flow.shot_jobs_lead.body.results.map((r) => r.shot_code))).toEqual(new Set(['GRO_100_0230']));
+    expect(ids('shot_jobs_artist')).toEqual(['2666230', '2666209', '2666180', '2666150']);
+    expect(ids('shot_jobs_other_artist')).toEqual(['2666400']);
+    expect(flow.shot_jobs_none.body).toMatchObject({ count: 0, results: [] });
+    expect(flow.shot_jobs_page_1_of_2.body.count).toBe(5);
+    expect(flow.shot_jobs_page_1_of_2.body.results).toHaveLength(4);
+    expect(flow.shot_jobs_page_1_of_2.body.next).toContain('page=2');
   });
 });
 

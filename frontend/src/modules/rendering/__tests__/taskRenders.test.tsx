@@ -15,7 +15,7 @@ import type { MockCall, MockReply } from '@/test/fetchMock';
 import { loadSample } from '@/test/samples';
 import type { User } from '@/types/identity';
 import { RENDER_REFRESH_MS, isLive, refreshEvery } from '../components/jobParts';
-import { TaskRenders } from '../components/TaskRenders';
+import { TaskRenders } from '../components/RenderJobs';
 
 // CR-111: one task's render jobs, captured from the backend (docs/sync/tools/test_capture_render_jobs.py).
 type Captured<T = unknown> = { status: number; body: T };
@@ -64,6 +64,8 @@ describe('the Renders tab', () => {
     mount(<TaskRenders taskId="task-1" />);
     await screen.findByRole('table', { name: 'Renders of this task' });
     const asked = new URL((calls.find((c) => path(c) === JOBS) as MockCall).url).searchParams;
+    // Every row is this task's: no Task column (the shot page's tab has one).
+    expect(screen.queryByRole('columnheader', { name: 'Task' })).toBeNull();
     expect([asked.get('task'), asked.get('page'), asked.get('page_size')]).toEqual(['task-1', '1', '25']);
     const names = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent);
     expect(names.map((n) => n?.match(/job (\d+)/)?.[1])).toEqual(['2666230', '2666209', '2666180', '2666150']);

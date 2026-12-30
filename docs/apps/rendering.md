@@ -18,7 +18,8 @@ Phase R1 reads the studio's Muster 9 farm; nothing is sent to it.
 | Settings → Render farm (`/settings/system/render-farm`, `render.farm.manage`) | built (frontend `modules/rendering`) |
 | The task page's **Renders** tab (`modules/rendering/components/TaskRenders.tsx`, `GET rendering/jobs/?task=`) | built |
 | The Farm page (`/farm`, `render.view`; `modules/rendering/farm.tsx`) | built |
-| Renders on the shot page, My Work chip | not started |
+| The shot page's Renders tab (`ShotRenders`, `?shot=`) | built |
+| My Work chip | not started |
 
 ## The studio's Dispatcher
 
@@ -133,6 +134,11 @@ job's artist and holders of `render.view`): the task's jobs newest first, with t
 Done, Failed; the farm's own words as the tooltip), progress, frames, the artist, when submitted and finished, the scene
 file and the farm's job id. A job the farm no longer lists is **Gone from the farm**, never still rendering. The tab
 asks again every minute while a job on screen can still change, and pages like the other lists (CR-113).
+
+**The shot page's Renders tab** (after Versions): the render jobs of every task of the shot, `GET rendering/jobs/?shot=`,
+which goes through the job's task (a job no task matches is on the Farm page only), with a Task column linking to the
+task's own Renders tab; otherwise the task tab's table, paging and refresh (`components/RenderJobs.tsx` holds both).
+Each person sees what the backend gives them: a lead every task's renders, an artist their own task's.
 
 **The Farm page** (`/farm`, Render farm in the sidebar after Needs attention, for holders of `render.view`: leads,
 supervisors, production and administrators): every render job of the project chosen in the toolbar, and of that
